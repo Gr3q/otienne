@@ -129,14 +129,12 @@
   .sprite { display: none; }
   svg.icon {
     width: 18px; height: 18px;
-    fill: none; stroke: currentColor;
-    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    fill: currentColor;
     flex: 0 0 auto;
   }
   svg.icon.small { width: 14px; height: 14px; }
   svg.icon.xsmall { width: 12px; height: 12px; }
   .chev { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-  .starred .star-btn svg { fill: var(--ink); stroke: var(--ink); }
 
   /* ---------- page chrome ---------- */
   .page-header {
@@ -265,7 +263,6 @@
   .toggle-pill.on {
     background: var(--surface-soft); color: var(--ink); border-color: var(--line-strong); font-weight: 700;
   }
-  .toggle-pill.on svg.icon { stroke-width: 2.2; }
   .back-btn {
     margin-left: -6px;
   }
@@ -297,7 +294,6 @@
   }
   .nav-item.active { color: var(--ink); font-weight: 700; }
   .nav-item.active .nav-icon { background: var(--surface-soft); }
-  .nav-item.active .nav-icon svg.icon { stroke-width: 2.2; }
   .nav-item svg.icon { width: 18px; height: 18px; }
 
   /* ---------- cards ---------- */
@@ -362,7 +358,7 @@
     font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
     color: var(--muted); background: var(--surface-soft); border-radius: 999px; padding: 2px 6px;
   }
-  .read-marker svg { width: 10px; height: 10px; stroke-width: 2.2; }
+  .read-marker svg { width: 10px; height: 10px; }
   .card-reading { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
   .reading-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--muted); font-size: 11px; line-height: 1.2; }
   .reading-meta .meta-dot { color: var(--faint); }
@@ -371,7 +367,6 @@
   .reader-progress span { width: 62%; }
   .progress-label { color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .bookmark-glyph { color: var(--muted); }
-  .bookmark-btn.on svg { fill: var(--ink); stroke: var(--ink); }
   .later-heading { margin: 8px 2px 0; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .later-heading:first-child { margin-top: 2px; }
   .reading-preview { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
@@ -448,7 +443,7 @@
     background: var(--surface-soft); color: var(--ink);
     display: grid; place-items: center; margin-bottom: 4px;
   }
-  .empty-art svg.icon { width: 32px; height: 32px; stroke-width: 1.5; }
+  .empty-art svg.icon { width: 32px; height: 32px; }
   .empty-title {
     margin: 0; font-family: var(--serif); font-weight: 500; font-size: 25px; letter-spacing: -.02em;
     color: var(--ink);
@@ -477,7 +472,7 @@
     background: var(--surface-soft); color: var(--ink);
     display: grid; place-items: center; margin-bottom: 6px;
   }
-  .brand-mark svg.icon { width: 30px; height: 30px; stroke-width: 1.6; }
+  .brand-mark svg.icon { width: 30px; height: 30px; }
   .auth-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 27px; letter-spacing: -.02em; color: var(--ink); }
   .auth-copy { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 270px; }
   .auth-dots { display: flex; gap: 4px; margin-top: 12px; }
@@ -619,7 +614,7 @@
     background: var(--surface-soft); color: var(--ink);
     display: grid; place-items: center;
   }
-  .success-mark svg.icon { width: 34px; height: 34px; stroke-width: 1.8; }
+  .success-mark svg.icon { width: 34px; height: 34px; }
   .success-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 28px; letter-spacing: -.02em; color: var(--ink); }
   .success-detail { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
   .success-actions { display: flex; flex-direction: column; gap: 8px; width: 220px; margin-top: 10px; }
@@ -862,8 +857,6 @@
   .icon-btn:disabled, .icon-btn.is-disabled, .icon-btn[aria-disabled="true"] { opacity: .45; }
   .icon-btn.is-pending, .icon-btn[aria-busy="true"] { color: var(--muted); }
   .star-btn.is-selected, .star-btn[aria-pressed="true"] { color: var(--ink); }
-  .star-btn.is-selected svg, .star-btn[aria-pressed="true"] svg { fill: var(--ink); stroke: var(--ink); }
-  .star-btn.is-hover svg { stroke-width: 2; }
   .bookmark-btn.on { color: var(--ink); }
   .restore-btn:hover, .restore-btn.is-hover { background: var(--line); }
   .restore-btn:active, .restore-btn.is-pressed { background: var(--line-strong); }

@@ -165,9 +165,9 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Sources:** Iconify *Iconify for Tailwind CSS 4* docs and `@iconify/tailwind4@1.2.3` (MIT); Iconify *Phosphor* icon set and `@iconify-json/ph@1.2.2` (MIT); git history of `docs/foundations/visual/components/mocks.html`.
 
-**Observed:** The mock sprite icons first appear in commit `7c18f4b` with no source or license note. Exact path comparison of the mock sprite against Feather, Heroicons, Lucide, Phosphor, Remix Icon, and Tabler icon sets found no matches. Iconify's Tailwind CSS 4 plugin generates CSS mask utilities for the icons referenced in source, so icons inherit `currentColor` and need no runtime network request.
+**Observed:** The original mock sprite icons first appeared in commit `7c18f4b` with no source or license note. Exact path comparison of that sprite against Feather, Heroicons, Lucide, Phosphor, Remix Icon, and Tabler icon sets found no matches. Iconify's Tailwind CSS 4 plugin generates CSS mask utilities for the icons referenced in source, so icons inherit `currentColor` and need no runtime network request. The app and static mock sprites now use Phosphor artwork, including filled variants for active/selected states.
 
-**Implications:** Use `@iconify/tailwind4` with Phosphor (`ph`) for app icons, keeping logical app icon names in one local map. Phosphor supplies outline and fill variants for active/selected states and is MIT licensed. Treat the earlier mock sprites as unattributed local artwork rather than a sourced icon family; align mock iconography with the app family if exact parity is needed.
+**Implications:** Use `@iconify/tailwind4` with Phosphor (`ph`) for app icons, keeping logical app icon names in one local map. Phosphor supplies outline and fill variants for active/selected states and is MIT licensed. Static mocks embed the same Phosphor glyphs as inline SVG symbols so the design references and app share one icon family.
 
 ## Open research questions
 

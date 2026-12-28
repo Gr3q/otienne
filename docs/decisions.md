@@ -270,11 +270,11 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 ---
 
-## OQ-44 — Tags direction (deferred follow-up)
+## OQ-44 — Tags direction (resolved: Epoch 1 research-first exploration)
 
-**Status:** Deferred. Tags and automatic tagging are removed from the initial design (OQ-08 resolved). No tag surfaces are designed for the first release.
+**Decision:** Tags and automatic tagging remain removed from Epoch 0 (OQ-08 resolved) and sit in **Epoch 1 as research-first exploration**. Do not reintroduce tag UI or partial auto-tagging until a research-backed presentation and editing model is approved. Keep the existing research on tag confusion, bias, provenance, and cross-feed semantics as the starting point.
 
-**Future research questions:** Is automatic tagging valuable enough to readers? How should tags be presented on cards and in Reader? Should readers be able to add/remove/correct tags? How should provenance, accuracy, bias, and cross-feed semantics work? Which research supports the presentation and editing model? Revisit only when there is a clear research-backed direction; do not reintroduce tag UI piecemeal.
+**Future research questions:** Is automatic tagging valuable enough to readers? How should tags be presented on cards and in Reader, if at all? Automatic, manual, or both; can readers add/remove/correct tags? How should provenance, accuracy, bias, and cross-feed semantics work? What evidence supports the presentation/editing model?
 
 ---
 
@@ -311,4 +311,4 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-41 | Resolved: Epoch 1 exploration bucket (feed health, highlights/export, search, full text, tables/faster reading); no alerts/ranking |
 | OQ-42 | Open validation: one-viewport threshold/finish detection; store raw signals separately from heuristic (open/read timestamps, progress, state, override) |
 | OQ-43 | Resolved: Epoch 1 exploration only; Epoch 0 does not handle link-only feeds differently |
-| OQ-44 | Deferred: tags/auto-tagging direction removed from initial design |
+| OQ-44 | Resolved: Epoch 1 research-first tags direction; no tag UI/auto-tagging until research-backed model approved |

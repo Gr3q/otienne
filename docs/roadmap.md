@@ -29,7 +29,7 @@ Not in Epoch 0: **tags** and auto-tagging (removed from initial design; OQ-44).
 
 All items below are deferred; they may move to later epochs and are not ordered by priority yet.
 
-- **Tags and auto-tagging direction** — OQ-44, formerly TAG-01–07; no tag chips, Tag views, Tags sheet, or tag editing until a research-backed presentation/editing direction is approved.
+- **Tags and auto-tagging direction (research-first)** — OQ-44 resolved: Epoch 1 research-first exploration only; no tag chips, Tag views, Tags sheet, tag editing, or partial auto-tagging until a research-backed presentation/editing direction is approved.
 - **Highlights and notes with export** — deferred reading knowledge feature; no social or popular-highlight layer.
 - **Search** — within articles and across saved/Later/Favourites items.
 - **Read aloud / TTS, dictionary/translation, and other ebook-reader candidates** — exploratory only; not committed.

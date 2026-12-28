@@ -33,11 +33,9 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 **Decision:** Swipe left = **Dismiss**; on the Dismissed page, swipe left = **Restore** (same slot, contextual opposite action). Swipe right = **Read later / Remove from Later** on lists. Star/Unstar moves to the visible star button, card overflow, and Reader star; it is not a default swipe action. RTL mirrors physical directions while keeping the same logical slots. The mapping still needs usability testing, especially on the Dismissed page and with accidental gestures; long-press is not a primary path.
 
-## OQ-04 — Dismissed: "never shown" scope and interaction with Favourites
+## OQ-04 — Dismissed scope and restoration (resolved)
 
-**Proposed:** Dismissal excludes an article from **every** active list including Later, Favourites, and all Tag views; the Dismissed page is the only place it appears. Reading state, progress, defer state, and star state are preserved and visible there. Restoring returns it to Feed (if eligible and not deferred), Later (if deferred), and Favourites (if starred).
-
-**Check:** Is it correct that dismissing a starred card also removes it from Favourites? Or should starred items be immune to dismissal / remain in Favourites? The docs assume dismissal wins everywhere for a calm "not for me" signal.
+**Decision:** Dismissal hides an article from **every** other list — Feed, Later, Favourites, Tag views, Source view, and future search — and only the **Dismissed** page shows it. Dismissing preserves reading state, reading progress, read-later/defer state, and star state. It must remain easy to restore: immediate **Undo** after dismissal, and the Dismissed page always provides Restore. Restoring returns the article according to eligibility: Feed if included/not deferred/Show read allows, Later if deferred, Favourites if starred, plus Tag/Source views.
 
 ## OQ-05 — Naming: Dismissed vs Hidden, Favourites vs Starred
 
@@ -278,7 +276,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | --- | --- |
 | OQ-02 | Resolved: each list has its own Show read state/default; Feed/Tag/Source off, Later/Favourites/Dismissed on |
 | OQ-03 | Resolved: left = Dismiss/Restore; right = Read later / Remove from Later; Star visible |
-| OQ-04 | Dismissal hides from Later/Favourites/Tag too; read, progress, defer, star preserved |
+| OQ-04 | Resolved: Dismissed hides from every other list; reading state, progress, defer, and star preserved; Undo + Dismissed restore |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Max 2 tag chips on cards; automatic tags only; no manual editing |
 | OQ-11 | Dismiss from Reader closes back to list + Undo |

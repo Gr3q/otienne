@@ -138,11 +138,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** Keep the single control labelled **Show read**. Off hides finished/read articles and keeps unread and in-progress articles visible; on shows read cards dimmed with the Read marker. Retire "Only unread" as a label because in-progress articles now remain visible when Show read is off. Helper text: *"Off hides finished articles. Unread and in-progress articles stay visible."*
 
-## OQ-26 — Default for First X per feed
+## OQ-26 — Default for First X per feed (resolved for Epoch 0)
 
-**Proposed:** Global default is **All (no limit)** so nothing is hidden without explicit choice. Onboarding does not ask; First X lives in Feed controls (OQ-21 resolved).
-
-**Alternative:** Ship with a calm default such as First 5 per feed for everyone; the reader can change it. This hides older unread items from Feed immediately, though they remain in Source view — confirm whether that matches "user choice paramount".
+**Decision:** Epoch 0 global default is **All (no limit)**, so nothing is hidden without explicit reader choice. First X is set in Feed controls (OQ-21 resolved). **Epoch 1 investigation:** whether Feed controls and Source view are visible/discoverable enough for readers with high-volume feeds; revisit the default only if evidence shows the control is not found and the firehose problem persists.
 
 ## OQ-27 — First X presets and scope
 
@@ -283,7 +281,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-23 | Resolved: OPML import deferred to Epoch 1 if ever implemented; no Epoch 0 Import feeds action |
 | OQ-24 | Resolved: Welcome exit says "Skip for now" |
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
-| OQ-26 | First X global default All; set in Feed controls (not onboarding) |
+| OQ-26 | Resolved for Epoch 0: First X default All in Feed controls; Epoch 1 investigates control/Source visibility |
 | OQ-27 | Presets 1/3/5/10/Custom; cap applies Feed only |
 | OQ-28 | Include in Feed excludes from Feed only; still in Tags/Favourites/Source |
 | OQ-29 | No immediate cap backfill on dismiss/defer/finish; recompute on refresh |

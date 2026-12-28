@@ -41,3 +41,4 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Optional card thumbnails** — future setting only; Epoch 0 cards stay text-first.
 - **Customisable swipe action mapping** (F-16 / UC-17).
 - **Richer content controls** — faceted per-feed rules, transparent suggestions, subscription levels/batching, mute updates (CUR-12; tier 2/3 in [Content controls](experience/content-controls.md)).
+- **Feed controls/Source view discoverability & First X default revisit** — OQ-26; only if evidence shows the control is not visible enough for high-volume feeds.

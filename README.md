@@ -4,38 +4,9 @@ A calm, mobile-first feed reader for FreshRSS and future backends, designed arou
 
 > **Status: implementation phase — Version 0 in preparation.**
 
-Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, backend connection and sign-in) is per-user and durable; onboarding and add-feed state join in Post-Version 0. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
-
-## Purpose
-
-**Otienne is a quiet place to read the sites and writers you follow.** It turns feeds into a quiet menu of things to look at — not a growing list of things you owe attention — and leaves you in control of what appears.
-
-- **A menu, not an inbox.** Browse what's here, take what interests you, leave the rest without debt.
-- **You are in control, and your actions are honest signals.** Read, save for later, favourite, dismiss. Otienne never turns actions into ranking or a personalised feed, and never removes anything for you. Nothing is hidden or filtered unless you choose it yourself.
-- **No scoreboard, no rush, no interruptions.** Nothing counts what you missed; no notifications; feed stays as left until you refresh. Read one thing or ten; pause and resume long pieces; stop whenever.
-- **Private by design.** No tracking, ads, engagement optimisation, or behavioural profiling. Feeds, reading state, and progress stay with your chosen backend.
-
 ## Why Otienne exists
 
 Reading my feeds felt like a chore — a checklist always growing, never finished. FreshRSS and the apps I used made me feel that way. Opening an article to check its length marked it read; a piece paused halfway could vanish into "read". I wanted a place I can call my own and shape easily, where I can start, pause, save, and resume without guilt. Maybe later I can find new things and people to read based on what I've read before.
-
-## Core promises
-
-Deliberate value choices, not universal findings — especially no unread counts and no notifications. [Research](docs/research.md) records evidence, challenges, and personal choices.
-
-- **No unread counts anywhere.** No numbers on tabs, feeds, title bars, icons, or anywhere else.
-- **You choose what appears.** Show read, First X per feed, source inclusion, Source view, Dismiss, Read later, and Star are explicit choices.
-- **No autonomous decisions.** Only your actions change your feed or attention — no ranking, auto-hiding, removal, or learned filtering.
-- **Dismiss is a real state**, separate from reading, read later, and star. It never marks read, changes progress, un-defers, un-stars, or brings a card back.
-- **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards; restoring is explicit.
-- **Read later is an explicit Later queue.** Save via Reader bookmark, card menu, or right swipe; leaves Feed only and waits in Later. Reading has three calm states: unread, in progress, read. Long pieces resume where left off with a quiet indicator — no percentages, streaks, or pressure.
-- **Calm from first launch.** Connect to your reader once — using any sign-in method your reader supports — then open directly to Feed for existing sources; no sources shows quiet "No sources yet". One gesture hint appears when cards first show and stays in Help. Post-Version 0 adds calm, visual, skippable onboarding/Add feed.
-- **Feels instant and predictable.** Immediate feedback, clear undo where needed, no surprise movement while reading.
-- **Accessible by default.** Every gesture has a visible button/keyboard equivalent; Refresh works without a gesture.
-- **No notifications, ever.** No push, pings, badges, or email.
-- **Your feed stays as you left it.** Reopening restores same list/place; new articles arrive only on explicit refresh.
-- **A comfortable reading surface.** Word count/estimated reading time, configurable typography/spacing with accessible presets/live preview, optional immersive tap-to-toggle mode, article outline, footnote handling — no reading stats, streaks, or countdowns.
-- **External sharing is small and later.** Social feeds, comments, and shared discovery are non-goals.
 
 ## Where to look
 

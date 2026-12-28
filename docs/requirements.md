@@ -124,6 +124,10 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | READ-06 | P0 | Opening and closing an article from Later, Favourites, Dismissed, a Tag view, or Source view returns to that page, preserving its toggle and scroll state. |
 | READ-07 | P0 | Reading position is remembered per article once it becomes in progress and is durable per user (synced when backend state sync is available). A first meaningful scroll (about one viewport) starts in-progress tracking; reaching the end of the article, or content fitting on screen without scrolling, marks it read; manual Mark as read/unread is always available. In-progress cards show a quiet thin progress line; Reader shows a calm progress indicator and restores the saved position. No percentages, timers, reminders, streaks, rankings, or engagement uses of progress. |
 | READ-08 | P0 | Reading state and progress update optimistically and queue offline with other actions. Opening an article offline stays unread until a meaningful scroll moves it to in progress; finishing marks read when the end is reached. Failures roll back the affected state and show a brief message. |
+| READ-09 | P0 | Word count and estimated reading time appear as quiet reading metadata on cards (compact, when content is available and space permits; source name truncates first) and in Reader metadata. Formats may be compact on cards (e.g., "6 min · 1.2k words") and exact in Reader. They are informational only: no countdowns, time-left claims, streaks, goals, or reading statistics, and no values when content is missing/unavailable (e.g., link-only feeds). |
+| READ-10 | P0 | **Reading settings** are reachable from Account (S-09) as S-24 with a live preview. Controls cover reading presets (Compact / Open / Relaxed), text size, line spacing, page width, reading typeface including an accessibility-oriented option, Show reading progress (visual progress lines only; In progress state/resume remains), Immersive reading, and Reset reading settings. Settings persist per user and sync when preferences sync. |
+| READ-11 | P0 | **Immersive reading** is configurable: Off or Tap page to show/hide controls (default tap-to-toggle). Tapping the article body toggles Reader chrome; links and controls still work; scrolling never auto-hides chrome. Escape/keyboard focus can always reveal controls; hidden controls remain accessible to assistive tech or are announced when revealed; motion respects reduced motion. |
+| READ-12 | P0 | Reader **Contents** (when the article has multiple headings) opens an outline sheet listing headings; selecting one scrolls to it and marks the current section without counts. Footnote/endnote links open a readable note view or jump with a clear return-to-position control; Back returns to the article position. Both are keyboard/screen-reader accessible. |
 
 ---
 
@@ -231,6 +235,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | A11Y-04 | P0 | Text and UI colours meet WCAG AA contrast. Reading states, progress, read-later, and actions are not conveyed by colour alone. Text respects system scaling. |
 | A11Y-05 | P0 | Reduced motion preferences shorten or remove non-essential animation. |
 | A11Y-06 | P0 | Refresh is operable without a gesture on Feed, Tag view, and Source view via the visible Refresh control and desktop `r` shortcut; refresh status, zero-result completion, "New articles", and errors are exposed in a polite live region. Pull-to-refresh is optional. |
+| A11Y-07 | P0 | Reading settings controls and live preview are keyboard/screen-reader operable with labelled values and announced changes; reading presets and custom spacing support WCAG text-spacing/resize; outline and footnote controls manage focus and return position; immersive mode never traps or loses access to controls. |
 | PLAT-01 | P0 | The app is an installable PWA with a standalone display and offline shell. It never displays unread counts in the document title, app icon, badges, or anywhere else. |
 | PLAT-02 | P0 | Cached cards are readable offline. State-changing actions and reading-progress updates made offline show a pending state and reconcile when back online; repeated taps never duplicate an action. |
 | PLAT-03 | P0 | Mobile-first responsive layout with safe-area support; desktop/tablet shows a centred reading-width column with hover/focus actions and keyboard shortcuts. RTL layouts mirror direction while preserving logical action slots. |
@@ -253,7 +258,8 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 - Later page with **Read later** and **In progress** sections; quiet reading-progress indicators and resume position
 - Dismissed page with restore
 - Favourites page
-- Article Reader: stays unread at top until meaningful scroll starts in progress, resumes at saved position, marks read at end or manually, can mark unread, shows tags and metadata
+- Article Reader: stays unread at top until meaningful scroll starts in progress, resumes at saved position, marks read at end or manually, can mark unread, shows tags and metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle
+- Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
 - Automatic tags on cards and in the reader; tap a tag to open a Tag view; Tags sheet
 - Add-feed quick flow: URL entry → discovery → preview → category → add; handles multiple discoveries, duplicates, errors
 - OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
@@ -273,6 +279,9 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 - Faceted rule-based content controls, suggested rules, and subscription levels
 - Additional sources and content extraction options
 - Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
+- Highlights/notes with export (deferred reading feature)
+- Search within articles and across saved/Later/Favourites items (future)
+- Link-only feeds handling (later direction — OQ-43)
 - Feed health/broken-feed status and reading-quality features such as search and full-text extraction (later direction — OQ-41)
 - External Share article action (OS share sheet / copy link; later scope)
 
@@ -320,7 +329,7 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |
-| READ-01–08 | F-05, F-06 | S-06 | M-09, M-25, M-29 |
+| READ-01–12 | F-05, F-06, F-22 | S-06, S-24 | M-09, M-25, M-29, M-31, M-32, M-33 |
 | LATER-01–08 | F-21, F-05 | S-23, S-03, S-04, S-05, S-07, S-21 | M-28, M-29, M-30 |
 | TAG-01–07 | F-10 | S-07, S-08 | M-10, M-11 |
 | ADD-01–10 | F-11, F-12 | S-10–S-14 | M-12–M-15 |

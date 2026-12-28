@@ -38,6 +38,9 @@ These mocks are for reviewing behavior and visual direction during the design ph
 | M-28 | S-23 Later | Read later + In progress sections; four-item nav; no counts or percentages |
 | M-29 | S-06 Reader | In-progress resume, quiet reading-progress line, saved bookmark, star, More |
 | M-30 | S-03 Feed | In-progress card with quiet progress line in Feed; finished hidden with Show read off |
+| M-31 | S-03 Feed | Cards show compact reading time + word count when content is available |
+| M-32 | S-24 Reading settings | Live preview, presets, typography/spacing/width, accessible font, progress toggle, immersive mode |
+| M-33 | S-06 Reader | Contents/outline sheet for long articles; no counts |
 
 ## Behaviors to verify while reviewing
 
@@ -56,6 +59,7 @@ These mocks are for reviewing behavior and visual direction during the design ph
 13. **Visual system (all mocks; M-24–M-26 dark)** — warm monochrome chrome; filled star is monochrome; favicons/article images are the only regular colour; Attention accent appears only on onboarding primary actions (provisional), Caution only on Reset presentation settings/refresh error (provisional); light and dark keep the same hierarchy and state cues. Use the top-right preview switch to compare themes.
 14. **Refresh works without a gesture (M-02, M-11, M-23)** — Refresh is visible in Feed, Tag view, and Source view; pull-to-refresh is an optional touch shortcut; refresh status, zero-result "Up to date", "New articles", and errors are announced. Later, Favourites, and Dismissed have no Refresh control.
 15. **Later and reading progress (M-28, M-29, M-30)** — Later has Read later and In progress sections with no duplicates or counts. In-progress starts after meaningful scroll, shows a quiet progress line, resumes position, and never shows percentages, timers, or pressure cues.
+16. **Reading comfort and metadata (M-31, M-32, M-33)** — Cards show compact reading time + word count when content is available; Reading settings live in Account with a live preview, accessible presets, progress visibility, and immersive tap-to-toggle; Contents appears for long articles. No countdowns, time-left claims, reading stats, or streaks.
 
 ## Review links
 

@@ -369,6 +369,16 @@
   .bookmark-btn.on svg { fill: var(--ink); stroke: var(--ink); }
   .later-heading { margin: 8px 2px 0; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .later-heading:first-child { margin-top: 2px; }
+  .reading-preview { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .reading-preview-title { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .reading-preview p { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.62; color: var(--ink); }
+  .setting-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .setting-row:last-child { border-bottom: 0; }
+  .setting-row .value { margin-left: auto; color: var(--ink); font-weight: 650; font-size: 11px; white-space: nowrap; }
+  .setting-row .chev { color: var(--muted); }
+  .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .preset-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-soft); color: var(--muted); font-size: 10.5px; font-weight: 650; }
+  .preset-pill.active { background: var(--ink); color: var(--screen); border-color: var(--ink); }
   .reader-progress { height: 3px; background: var(--line); flex: 0 0 auto; }
   .reader-progress span { display: block; height: 100%; width: 62%; background: var(--ink); opacity: .78; }
   .resume-note { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -1274,7 +1284,7 @@
       <div class="reader-body">
         <div class="reader-meta">
           <span class="favicon fav-sage" style="width:18px;height:18px;">FN</span>
-          <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span>
+          <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span>
         </div>
         <h1 class="reader-title">The quiet architecture of a reading room</h1>
         <div class="reader-tags">
@@ -2020,7 +2030,7 @@
       <div class="reader-body">
         <div class="reader-meta">
           <span class="favicon fav-sage" style="width:18px;height:18px;">FN</span>
-          <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span>
+          <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span>
         </div>
         <h1 class="reader-title">The quiet architecture of a reading room</h1>
         <div class="reader-tags">
@@ -2230,7 +2240,7 @@
       <div class="reader-body">
         <div class="reader-meta">
           <span class="favicon fav-slate" style="width:18px;height:18px;">QW</span>
-          <span>The Quiet Web</span><span class="meta-dot">·</span><span>12 March 2026</span>
+          <span>The Quiet Web</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span>
         </div>
         <h1 class="reader-title">Small sites, long memories</h1>
         <div class="reader-tags">
@@ -2312,6 +2322,168 @@
     <figcaption>
       <span class="id">M-30</span><strong>Feed — In progress cards</strong>
       <p>With Show read off, finished cards are hidden while unread and in-progress cards stay in their normal position. The in-progress card keeps full contrast and shows a quiet progress line with no percentage; opening it resumes. Read later is separate: saved items leave Feed only and appear under Later → Read later.</p>
+    </figcaption>
+  </figure>
+
+
+  <!-- M-31 CARD READING METADATA -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="meta-dot">·</span><span class="meta-time">6 min · 1.2k words</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="meta-dot">·</span><span class="meta-time">4 min · 860 words</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="meta-dot">·</span><span class="meta-time">3 min · 620 words</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-31</span><strong>Feed — card reading metadata</strong>
+      <p>Cards show compact estimated reading time and word count when content is available and it fits; the source name truncates first, and Reader always shows both. No time-left or countdown language. Missing content (e.g. link-only feeds) omits metadata rather than guessing.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-32 READING SETTINGS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar dim">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body dim">
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+      </div>
+      <div class="backdrop"></div>
+      <div class="controls-sheet" style="height:90%;">
+        <div class="grabber"></div>
+        <div class="controls-head">
+          <h2 class="controls-title">Reading settings</h2>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
+        </div>
+        <div class="controls-scroll">
+          <div class="reading-preview">
+            <div class="reading-preview-title">Preview</div>
+            <p>The quiet architecture of a reading room does not ask you to stay longer. It simply makes room for the act of reading.</p>
+          </div>
+          <div class="control-section">
+            <span class="control-label">Preset</span>
+            <div class="preset-row">
+              <span class="preset-pill">Compact</span>
+              <span class="preset-pill active">Open</span>
+              <span class="preset-pill">Relaxed</span>
+            </div>
+          </div>
+          <div class="control-section">
+            <span class="control-label">Layout</span>
+            <div class="setting-row"><span>Text size</span><span class="value">Medium +</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="setting-row"><span>Line spacing</span><span class="value">Relaxed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="setting-row"><span>Page width</span><span class="value">Standard</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="setting-row"><span>Reading font</span><span class="value">Serif</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          </div>
+          <div class="control-section">
+            <span class="control-label">Reading</span>
+            <div class="control-row"><span>Show reading progress</span><span class="switch on" aria-label="Show reading progress on"></span></div>
+            <div class="control-row"><span>Immersive reading</span><span class="value">Tap to show/hide</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          </div>
+          <span class="reset-link">Reset reading settings</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-32</span><strong>Reading settings — Account</strong>
+      <p>Opened from Account → Reading settings. Live preview updates with presets (Compact / Open / Relaxed), text size, line spacing, page width, and reading font (including an accessibility-oriented option). Show reading progress hides only visual progress lines; In progress state/resume remain. Immersive reading defaults to tap-to-show/hide controls; scrolling never auto-hides.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-33 READER CONTENTS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <div class="top-actions">
+          <span class="icon-btn bookmark-btn"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+          <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
+          <span class="icon-btn subtle more-glyph">⋯</span>
+        </div>
+      </div>
+      <div class="reader-body dim">
+        <div class="reader-meta"><span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span></div>
+        <h1 class="reader-title">The quiet architecture of a reading room</h1>
+        <div class="reader-text"><p class="lead">What changes when we design a place for attention instead of engagement?</p></div>
+      </div>
+      <div class="backdrop"></div>
+      <div class="sheet" style="height:48%;">
+        <div class="grabber"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">Contents</h2>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
+        </div>
+        <div class="tag-list">
+          <div class="tag-row"><span>What changes when we design for attention</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span>Light from the side, not above</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span>The trust that nothing will move</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        </div>
+        <div class="sheet-note">Jump to a section. No counts. Back returns to your place.</div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-33</span><strong>Reader — Contents</strong>
+      <p>More → Contents appears when the article has multiple headings. The quiet sheet lists headings; selecting one scrolls there and marks the current section. No counts. Footnote links use a readable note view or jump with a clear return-to-position control.</p>
     </figcaption>
   </figure>
 

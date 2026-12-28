@@ -18,6 +18,8 @@ These are deliberate product choices, not claims that research proves them unive
 | Privacy | Core promise | No tracking, no ads, no engagement optimisation; feeds, state, and progress stay with the chosen backend; quiet note in Account/Help. |
 | Discovery | Focused first release | URL entry and optional OPML; curated starter list later (OQ-40); feed health and reading-quality features later (OQ-41). |
 | Sharing | External share later only | Social feeds, comments, and shared discovery are non-goals; a simple external Share article action is later scope. |
+| Word count & read time | Decided | Shown as quiet reading metadata on cards (compact, when it fits and content is available) and in Reader; never as countdowns, time-left claims, streaks, or reading statistics. |
+| Reading display | Decided | Reader typography/layout settings live in Account with a live preview; includes accessible type/spacing presets, progress visibility, and configurable tap-to-toggle immersive mode. |
 
 ## OQ-01 — Working title and repo name
 
@@ -209,7 +211,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-36 — Article content typeface direction
 
-**Proposed:** Sans-serif for all interface text; article titles and reading body use a distinct, highly readable text face (serif direction shown in the mocks), selected and tested for sustained reading. Research does not establish a consistent serif-vs-sans legibility advantage; line length, size, leading, and contrast requirements carry the legibility guarantee (VIS-09–VIS-11). Confirm the serif reading direction; the specific typeface is chosen later and tested in light/dark and at mobile sizes.
+**Proposed:** Sans-serif for all interface text; article titles and reading body use a distinct, highly readable text face (serif direction shown in the mocks), selected and tested for sustained reading. Reading settings expose a small typeface choice (including an accessibility-oriented option) and live preview; final faces are tested in light/dark at mobile sizes. Research does not establish a consistent serif-vs-sans legibility advantage; line length, size, leading, spacing, and contrast requirements carry the legibility guarantee (VIS-09–VIS-11).
 
 ## OQ-37 — Appearance setting placement and behaviour
 
@@ -252,7 +254,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-41 — Feed health and reading-quality features (later direction)
 
-**Direction:** First release stays focused on URL entry, optional OPML import, and reading for subscribed feeds. Later, investigate broken-feed health/status and reading-quality retention features such as search, full-text extraction, footnotes/tables, and faster reading. Reading-position memory is now part of the first-release reading-progress design.
+**Direction:** First release stays focused on URL entry, optional OPML import, and reading for subscribed feeds. Reading typography/layout settings, word count/read time, immersive mode, outline, and footnote handling are now in the first-release reading direction. Later, investigate broken-feed health/status, highlights/notes with export (deferred), search within articles and across saved/Later/Favourites items, full-text extraction, and tables/faster reading. Reading-position memory is part of the first-release reading-progress design.
 
 ---
 
@@ -263,6 +265,14 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 **Why it is important:** This is the core of the three-state reading model. It must be tested against real article layouts, short posts, images loading, footnotes, long reading times, accessibility scrolling, and accidental scrolls. The exact threshold (one viewport vs a smaller distance/percentage, and what counts as "end" with footers/footnotes) is deliberately tunable, but the principle is fixed: no time tracking, no hidden attention monitoring, and opening + backing out at the top must leave an article unread.
 
 **Validation needed:** usability tests for start detection, resume accuracy, completion detection, and comprehension of In progress; confirm with keyboard/screen-reader and reduced-motion users.
+
+---
+
+## OQ-43 — Link-only feeds
+
+**Context:** Some feeds publish only a title, a link, and perhaps brief commentary (link blogs, link roundups, community/aggregator feeds). They often carry little or no article body in the feed item; opening the link may go to an external page. The current Reader is designed around article content and word count/read-time metadata.
+
+**Future direction:** Decide how Calmfeed presents link-only items: show the feed's title/commentary and a clear "Open link" action; optionally fetch or extract the linked page where appropriate and permitted; keep the curator's note visible; handle word count/read time as unavailable rather than guessing; consider how link-only source cards look in Feed and Source view. Not designed for the first release; record as a later direction.
 
 ---
 
@@ -298,3 +308,4 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-40 | Later direction: curated starter feed list in Add feed/onboarding |
 | OQ-41 | Later direction: feed health and reading-quality features (search, full text, footnotes) |
 | OQ-42 | Important validation: one-viewport scroll threshold and finish detection calibration |
+| OQ-43 | Later direction: link-only feeds (title/commentary + external link, optional extraction) |

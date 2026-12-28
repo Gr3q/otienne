@@ -72,6 +72,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | [UC-20](source-view/use-case.md) Find a capped or excluded article via Source view | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-19](source-view/flows/source-view-and-controls.md) | [M-22](source-view/mocks.md), [M-23](source-view/mocks.md) |
 | [UC-21](import-feeds/use-case.md) Import feeds during onboarding (optional/later) | [J9](onboarding/journeys/first-five-minutes.md) | [F-20](import-feeds/flows/opml-import.md) | — |
 | [UC-22](read-later/use-case.md) Save for later and resume long reads | [J11](read-later/journeys/long-essay.md) | [F-21](read-later/flows/read-later-and-progress.md) | [M-04](read-later/mocks.md), [M-28](read-later/mocks.md), [M-29](read-later/mocks.md), [M-30](read-later/mocks.md) |
+| [UC-23](reading-display/use-case.md) Adjust reading display and navigate a long article | — | [F-22](reading-display/flows/reading-settings-and-long-article.md) | [M-31](reading-display/mocks.md), [M-32](reading-display/mocks.md), [M-33](reading-display/mocks.md) |
 
 ## Journey index
 
@@ -114,6 +115,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | [F-19](source-view/flows/source-view-and-controls.md) | Source view & Source controls |
 | [F-20](import-feeds/flows/opml-import.md) | OPML import (optional / later) |
 | [F-21](read-later/flows/read-later-and-progress.md) | Read later and reading progress |
+| [F-22](reading-display/flows/reading-settings-and-long-article.md) | Reading settings & long-article navigation |
 
 ## Journey-to-feature map
 
@@ -157,3 +159,4 @@ Each use case is written from the reader's point of view. Main success scenarios
 | UC-20 Source view access | F-19 | S-20, S-21 |
 | UC-21 OPML import (optional/later) | F-20 | S-17, S-03 |
 | UC-22 Read later & progress | F-21 | S-23, S-06, S-03 |
+| UC-23 Reading display & long articles | F-22 | S-24, S-06, S-03 |

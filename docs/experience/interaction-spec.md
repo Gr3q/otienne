@@ -48,7 +48,7 @@ Every article has independent user-visible attributes:
 
 Mobile card, top to bottom:
 
-1. **Source line:** small favicon (optional if unavailable) + source feed name + publication time (relative on cards, e.g. "2h ago"; exact date/time available on hover/long-press/Reader). The source name/favicon is a button that opens the Source view for that source; tapping the rest of the card opens the Reader. The source button has its own accessible label and target (no nested interactive clash with the star/overflow buttons).
+1. **Source line:** small favicon (optional if unavailable) + source feed name + publication time (relative on cards, e.g. "2h ago"; exact date/time available on hover/long-press/Reader) + quiet reading metadata when content is available (compact estimated reading time and word count, e.g. "6 min · 1.2k words"). Source name truncates first if space is tight; if both still cannot fit, show reading time on the card and keep both in Reader. The source name/favicon is a button that opens the Source view for that source; tapping the rest of the card opens the Reader. The source button has its own accessible label and target (no nested interactive clash with the star/overflow buttons).
 2. **Title:** up to 3 lines on mobile, serif or high-legibility font; unread = full contrast; read = muted.
 3. **Optional excerpt:** up to 2 lines, muted; may be omitted by the feed.
 4. **Tag row:** up to 2 tag chips; each chip is a tappable button labelled with the tag. No "+N" number; extra tags live in the Reader and Tags sheet. If an article has >2 tags, choose a stable order (e.g., most relevant/assigned order) and omit the rest.
@@ -236,14 +236,29 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 ---
 
+## Reading settings and immersive mode
+
+- **Entry:** Account menu → **Reading settings** (S-24). No separate Aa button in Reader; the Reader respects the saved preferences.
+- **Live preview:** settings show a sample reading block that updates immediately with text size, line spacing, width, and typeface.
+- **Controls:**
+  - Reading presets: **Compact / Open / Relaxed** (quick combinations of size, spacing, and width; fine controls remain editable).
+  - Text size, line spacing, page width/measure (keeps readable measure; respect system scaling).
+  - Reading typeface (including an accessibility-oriented option; final faces pending OQ-36 testing).
+  - **Show reading progress**: on/off. Off hides visual progress lines on cards and in Reader; the In progress state, Later → In progress, and resume position remain.
+  - **Immersive reading**: **Tap page to show/hide controls** (default) or **Off**.
+  - Reset reading settings.
+- **Immersive behavior:** tapping a non-link area of the article toggles Reader chrome; it does not auto-hide on scroll. Links and controls still work; Escape or keyboard focus can reveal controls; screen-reader users never lose access to controls. Reduced motion makes the toggle instant. No reading stats, streaks, countdowns, or time-left estimates are added.
+
 ## Reader behavior
 
-- Opens from a card with a quick, calm transition (slide/fade; reduced-motion: fade/instant).
+- Opens from a card with a quick, calm transition (slide/fade; reduced-motion: fade/instant). Respects Reading settings (typeface, size, spacing, width, progress visibility, immersive mode).
 - Structure:
   - Top bar: Back, **Read later bookmark** (toggle), Star button, More (`⋯`).
   - Calm reading-progress indicator (e.g., thin line at the top edge or near the bottom) shown for in-progress articles; no percentage or number.
-  - Content: Title, meta line (source feed · publication time; exact date), all tag chips, optional hero/excerpt, article body (sanitised, readable typography, images responsive max-width), Open original link near top or bottom.
-  - More menu: Mark as read/unread, Dismiss, Open original.
+  - Content: Title, meta line (source feed · publication time; exact date; estimated reading time and word count when content is available), all tag chips, optional hero/excerpt, article body (sanitised, readable typography respecting Reading settings, images responsive max-width), Open original link near top or bottom.
+  - More menu: Contents (when the article has multiple headings), Mark as read/unread, Dismiss, Open original.
+  - Outline/contents: a quiet sheet listing article headings; selecting one scrolls there and marks the current section. No counts.
+  - Footnotes/endnotes: footnote links open a readable note view/popover or jump with a clear return-to-position control; Back returns to the article position. External links open outside the app.
 - Opening unread stays unread at the top; a first meaningful scroll (about one viewport) moves it to **in progress**. Opening an in-progress article restores the saved reading position and shows the progress indicator. Reaching the end (or content fitting without scrolling) marks **read**. Manual Mark as read/unread is available.
 - Back returns to previous list with scroll/toggle preserved; in-progress card shows its progress line; a read card dims in place.
 - Tapping the bookmark toggles Read later/Remove from Later without changing reading state, progress, star, or dismiss. From Feed, the card leaves Feed on return with *"Saved to Later · Undo"*; from other lists the card stays with a brief status.
@@ -366,6 +381,14 @@ Key microcopy table:
 | Later sections | "Read later" / "In progress" |
 | Later bookmark | "Read later" / "Remove from Later" |
 | Reader progress label | "In progress" (no percentage or time estimate) |
+| Card reading metadata | "6 min · 1.2k words" (compact; exact values in Reader) |
+| Reader metadata | "6 min read · 1,240 words" |
+| Reading settings title | "Reading" / "Reading settings" |
+| Reading presets | "Compact" / "Open" / "Relaxed" |
+| Reading settings controls | "Text size" / "Line spacing" / "Page width" / "Reading font" / "Show reading progress" / "Immersive reading" |
+| Immersive options | "Tap page to show/hide controls" / "Off" |
+| Outline entry | "Contents" |
+| Reading settings reset | "Reset reading settings" |
 | Refresh zero-result | "Up to date" (transient status, no timestamp) |
 | Refresh error with cache | "Couldn't refresh. Showing saved articles." |
 | Uncached offline reader | "This article isn't available offline. Try again when you're connected." |
@@ -398,6 +421,9 @@ Key microcopy table:
 
 - **Focus:** visible focus ring (≥2 px, high contrast); logical tab order: skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (including Feed controls and Source controls) trap focus; Escape closes; focus returns to opener. Source name buttons within cards have their own accessible labels ("Open source view: <source>") and do not trigger the Reader.
 - **Controls:** Show read, Read later bookmark, Feed controls, First X per feed selectors, Include in Feed switches, and custom numeric input are keyboard-operable with accessible roles, labels, and error associations; errors are announced; lists have single-choice semantics; no unread, hidden-item, or progress-percentage counts in accessible names. Reduced motion honored when list membership changes after controls close.
+- **Reading settings:** controls are keyboard/screen-reader operable with labelled values and announced changes; the preview has an accessible label; presets and spacing support WCAG text-spacing/resize; reading typeface options include an accessibility-oriented choice; progress visibility and immersive mode are clear toggles.
+- **Outline & footnotes:** Contents sheet traps focus and returns it; headings are buttons; selecting scrolls the article; footnote note views return focus and position; no counts.
+- **Immersive mode:** tap/keyboard/Escape can reveal controls; focus is never lost; screen readers retain access; hidden chrome never traps or removes the only copy of a control.
 - **Screen readers:** cards expose article title, source, time, reading state (unread / in progress / read), read-later state, starred state, tags as text/buttons, and progress as a state without numeric percentage; actions have unique labels including article title. Dismiss/restore/star/unstar/defer/undo announce via polite live region. Where platform supports custom accessibility actions on a card, expose Dismiss/Restore, Read later/Remove from Later, and Star/Unstar so swipe is not required.
 - **Gestures:** no functionality requires a swipe; overflow menu, visible buttons, and Reader bookmark provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls. Star is a visible button; Read later has bookmark/menu/right-swipe; Refresh has a visible control, `r` shortcut, and status announcements; pull-to-refresh is optional.
 - **Touch targets:** minimum 44×44 px with spacing; star button, overflow, chips, bottom nav items.
@@ -419,4 +445,4 @@ Key microcopy table:
 - **RTL:** mirror swipe directions and layout; keep logical action slots (leading = Star, trailing = Dismiss/Restore); icons/text mirror as appropriate.
 - **System back:** from Reader/Tag/Add feed returns to previous screen with preserved state; Android back on root Feed exits app.
 - **Safe areas:** top/bottom insets; bottom nav and snackbar above gesture bar.
-- **No notifications exist. No unread counts or progress percentages appear in browser tab title, app icon, share previews, or accessibility labels. Reading progress never triggers notifications, recommendations, or ranking.**
+- **No notifications exist. No unread counts or progress percentages appear in browser tab title, app icon, share previews, or accessibility labels. Word count and estimated reading time are allowed reading metadata, never countdowns or pressure. Reading progress never triggers notifications, recommendations, or ranking.**

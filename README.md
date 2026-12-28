@@ -35,6 +35,7 @@ Several promises below are deliberate value choices rather than universal resear
 - **Accessible by default.** Every gesture has a visible button and keyboard equivalent, and refresh works without a gesture.
 - **No notifications, ever.** Nothing pushes, pings, badges, or emails you back.
 - **Your feed stays as you left it.** Reopening restores the same list and place; new articles arrive only when you refresh.
+- **A comfortable reading surface.** Word count and estimated reading time, configurable typography/spacing with accessible presets and live preview, an optional immersive tap-to-toggle mode, article outline, and footnote handling — all without reading stats, streaks, or countdowns.
 - **External sharing is small and later.** Sharing an article outside the app is later scope; social feeds, comments, and shared discovery are non-goals.
 
 ## Where to look
@@ -57,7 +58,8 @@ Several promises below are deliberate value choices rather than universal resear
 - Dismissed articles hidden from all active lists; Dismissed page with restore
 - Later page: **Read later** + **In progress** sections; quiet reading-progress bars and resume position; no counts
 - Favourites page
-- Article reader with resume-where-you-left-off and quiet progress indicator
+- Article reader with resume-where-you-left-off, quiet progress indicator, word count/reading time, outline, footnote handling, and configurable immersive mode
+- Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
 - Automatic tags displayed on cards and in the reader; Tag views and Tags sheet
 - Add-feed flow: URL discovery → preview → category → add, with an advanced section designed for full feed options
 - OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
@@ -73,6 +75,8 @@ Several promises below are deliberate value choices rather than universal resear
 - Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
 - Feed health/broken-feed status and reading-quality features such as search and full-text extraction (later direction — OQ-41)
 - External Share article action (OS share sheet / copy link; later scope)
+- Highlights/notes with export; search within and across saved articles
+- Link-only feed handling (title/commentary + external link; OQ-43)
 
 **Explicit non-goals**
 
@@ -82,6 +86,7 @@ Several promises below are deliberate value choices rather than universal resear
 - Automatic content refresh, background fetching, or freshness cues
 - Autonomous hiding, removal, marking, ranking, or learned filtering
 - Social feeds, comments, or shared discovery
+- Reading statistics, streaks, reading goals, countdowns, and time-left pressure
 
 ## How to review
 

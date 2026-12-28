@@ -36,7 +36,9 @@ Read later is a deliberate save state, not a proxy for unread and not a favourit
 
 Reading has three states: **unread**, **in progress**, and **read** (finished). Opening an article moves it from unread to in progress rather than immediately marking it read or removing it from Feed. In-progress articles stay in their normal place in Feed (and Later → In progress) until finished. Reaching the end — or an article that fits without scrolling — marks it read; manual Mark as read / Mark as unread is always available. Mark as unread clears saved progress.
 
-Reading position is remembered per article and resumes where the reader stopped, with a quiet progress indicator on started items only. No percentages, timers, streaks, reminders, recommendations, or engagement pressure are derived from it. Progress is state that serves the reader, not a metric that drives the product.
+Reading position is remembered per article and resumes where the reader stopped, with a quiet progress indicator on started items only. No percentages, timers, streaks, reminders, recommendations, or engagement pressure are derived from it. Progress is state that serves the reader, not a metric that drives the product. Word count and estimated reading time are quiet metadata only — never countdowns, time-left pressure, goals, streaks, or reading statistics — and the visual progress indicator can be hidden while In progress state and resume stay intact.
+
+Reading typography, spacing, width, accessible type/spacing presets, and immersive tap-to-toggle controls live in Account → Reading settings with a live preview. Reader features respect those settings, system scaling, contrast, and reduced motion. Article outline and footnote handling support long-form reading without adding counts or pressure.
 
 ### Tags are automatic and cross-feed
 

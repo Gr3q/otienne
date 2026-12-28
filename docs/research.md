@@ -263,6 +263,35 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 
 ---
 
+## Reading surfaces and ebook-reader patterns
+
+**Sources and evidence quality:**
+- Librera Reader features — https://librera.app/librera-reader ; reading modes — https://librera.mobi/faq/reading-mode-vertical-book-musician ; changelog/sync — https://librera.app/librera-reader/changelog — product documentation; **product observation, not user outcome evidence**.
+- KOReader user guide — http://koreader.rocks/user_guide — product documentation (highlights/notes, dictionary, typography, progress sync, reading statistics).
+- Amazon Kindle: notes/highlights export and reading settings — https://www.amazon.com/gp/help/customer/display.html?nodeId=TjL0S8E711X6kzJtdk ; Kindle customization — https://www.amazon.com/gp/help/customer/display.html?nodeId=TT200NNkr2BE4Jnsy9 — product documentation.
+- COR Reading Themes (CHI 2024) — https://dl.acm.org/doi/10.1145/3613904.3642108 — data-driven iteration with hundreds of readers; **strong support for a small set of preset spacing/measure combinations** (Compact, Open, Relaxed), not for endless fine controls as the only option.
+- *How to present more readable text for people with dyslexia* (2015) — https://link.springer.com/article/10.1007/s10209-015-0438-8 — larger text and character spacing improved reading speed for participants with and without dyslexia; **moderate**.
+- EBSCO eBook accessibility guidance — https://connect.ebsco.com/s/article/EBSCO-eBook-Accessibility-Guide?language=en_US — vendor guidance on text size, spacing, OpenDyslexic/accessible fonts, TTS with on-screen highlighting.
+- IDEAL dyslexia-friendly ebook reader (ASSETS 2012) — https://www.changedyslexia.org/publications/pdfs/2012-ASSETS-Ideal%20ebook%20reader%20dyslexia.pdf — research prototype; **moderate/old but relevant for customization**.
+
+**Observed features:**
+- Ebook readers treat reading as a **long-form surface with durable personal state**: reading position sync (Librera, KOReader, Kindle), progress display options omitting pressure (Kindle can set progress to None), typography/spacing/width, reading modes, notes/highlights/bookmarks, dictionary/translation, TTS with highlighting, and table-of-contents/footnote navigation.
+- **Typography and accessibility:** Librera offers font/background/theme controls, custom CSS, day/night, tap zones, and many reading modes; KOReader is known for deep typography (margins, line spacing, fonts, hyphenation). Research supports a few well-designed **presets** (COR themes) plus accessible spacing/larger text rather than only infinite sliders. Kindle offers OpenDyslexic and font-size/page-colour/margin/layout options.
+- **Annotations and export:** Librera supports bookmarks, annotations, EPUB3 TOC; KOReader supports highlights with styles, notes, search within highlights/notes, and export plugins; Kindle has a Notebook with export/share. These are mature knowledge features, but social/popular highlights and rainbow categories add pressure or noise.
+- **Reading modes and automation:** Librera has scroll, book, and musician/auto-scroll modes; KOReader has progress statistics and reading-speed estimates. Auto-scroll and speed/RSVP modes conflict with Calmfeed's calm, non-automated attention stance; reading statistics can create guilt or goals.
+- **Time/progress estimates:** Kindle offers Time to Read (time left in chapter/book) and can disable progress; many readers value knowing length before starting. The same information can also cause avoidance ("83 min — close it"), so presentation matters. Word count/read time as quiet metadata is a user-requested design choice, not a proven calm default.
+- **TTS and accessibility:** EBSCO/Librera/KOReader support read-aloud with adjustable speed and highlighted text; research on dyslexia and accessibility supports TTS as an alternative reading mode. Background playback and media controls need careful non-notification treatment.
+- **Link-only feeds:** Many RSS items are title + link + commentary rather than full articles; ebook readers do not face this content-source shape. Word count/read time must be omitted when no content is available (OQ-43).
+
+**Implications for Calmfeed:**
+- Add **Reading settings** in Account with a live preview, presets, type/spacing/width, accessible option, progress visibility, and configurable immersive tap-to-toggle.
+- Use **word count and estimated reading time** as quiet card/Reader metadata when content is available, never as countdowns, time-left, goals, streaks, or statistics; omit for link-only/truncated content.
+- Add **outline (Contents)** and **footnote handling** for long articles.
+- Keep **highlights/notes with export** and **search within/across saved articles** as later directions (user deferred them); search is a future reading-quality feature.
+- Do not copy reading stats, streaks, goals, auto-scroll, RSVP speed-reading, or rainbow/popular highlights. Link-only feeds remain a recorded future design item (OQ-43).
+
+---
+
 ## Product landscape patterns
 
 These observations are about user-facing features and patterns, not technology choices.
@@ -317,6 +346,8 @@ These are deliberate choices, not empirical claims. See [Decisions](decisions.md
 | **Manual-only refresh** | User-initiated change fits autonomy guidance (COGA 4.9.1); platform norms and Apple HIG expect auto-refresh; pull-to-refresh alone risks WCAG 2.5.7/2.1.1 failure and hiddenness. | Keep no auto-refresh; add visible Refresh control, `r` shortcut, status feedback, optional pull-to-refresh (OQ-38 resolved). |
 | **Read later & reading progress** | Read-it-later research describes deliberate deferral as a save model; progress/resume is a valued reading feature; hidden bookmark queues are rarely retrieved. No direct test of the exact three-state + Later model yet. | Explicit Later queue + three-state reading (unread / in progress / read) + quiet resume; one-viewport start threshold to validate (OQ-42). |
 | **Warm low-chroma visuals** | Low chroma and low complexity support calm and first impressions; warm backgrounds help reading; warm hues themselves skew high-arousal and monochrome preference varies. | Keep warm low-chroma direction; treat warmth as comfort/brand choice; verify contrast and dark mode separately. |
+| **Word count & read time** | Utility reading metadata; ebook readers commonly show length/time, but estimates can invite avoidance or pressure; no direct test of Calmfeed presentation yet. | Show quiet metadata on cards when it fits and in Reader; never countdowns/time-left/reading stats; user-requested. |
+| **Reading settings** | Reading-theme research supports presets plus accessible spacing/font options; ebook readers show demand for typography control and progress visibility. | Account → Reading settings with live preview, presets, accessible font/spacing, progress visibility, immersive mode. |
 | **Automatic tags** | Tags can confuse users; algorithmic tags can be subjective/biased; same-name cross-feed coherence is unsupported. | Keep auto-tags as core, but plan provenance/correction and avoid overclaiming consistency. |
 
 ---
@@ -358,6 +389,9 @@ These are deliberate choices, not empirical claims. See [Decisions](decisions.md
 14. What curated source-discovery experience reduces the "where do I find feeds?" barrier without adding ranking or pressure? (OQ-40.)
 15. Should privacy/no-tracking be prominent in onboarding and settings, and does sharing remain an explicit non-goal?
 16. How should reading-start and finish detection be calibrated across article lengths, images, footnotes, and assistive scrolling (OQ-42)?
+17. Does quiet word count/reading time on cards help readers decide without creating avoidance or pressure? Test card density, compact formatting, and whether Read time/word count should be hideable.
+18. Which reading presets and accessible typefaces/spacing work best in light/dark at mobile sizes, and do preset defaults match readers' adjustments?
+19. Do outline and footnote interactions work for long articles without adding clutter or losing position?
 
 ---
 

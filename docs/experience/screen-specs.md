@@ -139,7 +139,7 @@ Components:
 **Bottom nav:** Feed (selected), Later, Favourites, Dismissed.
 
 **Card content:**
-- Source feed name (as a button opening Source view) + relative time (e.g., "Field Notes · 3h ago"). Favicon shown if available; no broken icon if unavailable (fallback initial/glyph).
+- Source feed name (as a button opening Source view) + relative time (e.g., "Field Notes · 3h ago") + compact reading metadata when content is available and it fits (e.g., "· 6 min · 1.2k words"); source truncates first if needed and word count falls back to Reader only on very narrow layouts. Favicon shown if available; no broken icon if unavailable (fallback initial/glyph).
 - Title (max 3 lines; unread and in-progress full contrast; read muted + Read marker). Quiet progress line shown only for in-progress cards.
 - Optional excerpt (max 2 lines).
 - Up to two tag chips.
@@ -180,7 +180,7 @@ Components:
 - Tap avatar = S-09 Account menu.
 - Tap Refresh = explicit refresh (also available by pulling down at the top on touch, `r` on desktop, or Refresh in empty states).
 
-**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme), `M-27` (first populated list hint).
+**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme), `M-27` (first populated list hint), `M-30` (in-progress cards), `M-31` (card reading metadata).
 
 ---
 
@@ -265,7 +265,7 @@ Components:
 │ │ [←]             [🔖] [☆]      [⋯]   │ │
 │ └──────────────────────────────────────┘ │
 │                                          │
-│  Field Notes · 12 Mar 2026               │
+│  Field Notes · 12 Mar 2026 · 6 min · 1.2k w │
 │  [design] [typography] [reading]         │
 │                                          │
 │  The quiet architecture of reading       │
@@ -282,12 +282,13 @@ Components:
 ```
 
 - **Top bar:** Back arrow (left); Read later bookmark, Star button, More `⋯` (right).
-- **Meta:** source feed name, exact publication date/time (localised; relative for <24h optionally with full date accessible), all tag chips.
+- **Meta:** source feed name, exact publication date/time (localised; relative for <24h optionally with full date accessible), estimated reading time and word count when content is available, all tag chips.
 - **Title:** prominent readable heading in the content face.
 - **Body:** readable typography (content face; measure roughly 50–75 chars, never above 80; see [Visual design system](../foundations/visual/design-system.md)), responsive images (max-width 100%), code blocks scroll horizontally, quotes/lists/tables/figures styled, safe external links. Content is read-only (no edit).
 - **Reading progress:** slim, quiet progress indicator for in-progress articles (top edge or near bottom); no percentage, timer, or time-left text. On reopen, restore the saved reading position with a brief clear indicator that this is where you left off.
 - **Open original:** clear secondary link; opens outside app in browser; present at bottom at minimum, optionally also in meta.
-- **More menu:** Mark as read/unread, Dismiss, Open original.
+- **More menu:** Contents (when the article has multiple headings), Mark as read/unread, Dismiss, Open original.
+- **Outline & footnotes:** Contents opens a quiet headings sheet; selecting scrolls to the heading and marks the current section. Footnote/endnote links open a readable note view or jump with a clear return-to-position control; Back returns to the article position.
 - **States:**
   - Loading: skeleton title/meta/body if not cached.
   - Loaded: full article; unread opens at top and stays unread until meaningful scroll; in-progress restores saved position; read opens at top.
@@ -297,11 +298,13 @@ Components:
   - Error loading: "This article couldn't be loaded." + Retry + Open original.
 - **Back behavior:** returns to previous list preserving scroll/toggle/position; in-progress card remains in place with its progress line; a card that became read remains in place read-styled (not removed) until the next explicit refresh; opening from Later/Tag view/Favourites/Dismissed/Source view returns there.
 - **Reading state:** unread stays unread at top; first meaningful scroll (about one viewport) moves to in progress; reaching end (or full article fits) → read; manual Mark as read/unread in More. No unread counts shown here either.
+- **Reading settings:** typography, spacing, width, typeface, progress visibility, and immersive mode are controlled from Account → Reading settings (S-24), with a live preview. When immersive mode is on, tapping a non-link area toggles Reader chrome; scrolling never auto-hides it; Escape/keyboard focus reveals controls.
+- **Word count & read time:** shown in metadata as quiet information (e.g., "6 min read · 1,240 words"), never as a countdown or time-left estimate; omitted when content is unavailable.
 - **Read later bookmark:** toggles Read later/Remove from Later without changing reading state, progress, star, or dismiss; from Feed the card leaves on return with *"Saved to Later · Undo"*.
 - **Dismiss from reader:** closes Reader, removes card from underlying list, snackbar Undo restores card without reopening reader.
 - **Tag tap:** opens S-07 Tag view; Back returns to Reader.
 
-**Mocks:** `M-09` (light), `M-25` (dark), `M-29` (reading progress and resume).
+**Mocks:** `M-09` (light), `M-25` (dark), `M-29` (reading progress and resume), `M-33` (contents/outline sheet).
 
 ---
 
@@ -350,8 +353,9 @@ Components:
 - Menu items:
   - Signed-in identity display (name/username/email as provided by sign-in; read-only).
   - **Appearance:** System (default) / Light / Dark (OQ-37; [Visual design system](../foundations/visual/design-system.md)).
+  - **Reading settings** — opens S-24 (typography/layout presets, accessible options, preview, progress visibility, immersive mode).
   - If server-side preferences are unavailable (e.g., FreshRSS without the optional extension), a quiet note may appear: *"Preferences are saved on this device."* (OQ-33).
-  - **Help** — gestures, reading progress, Read later, Refresh controls (including `r`), and keyboard shortcuts; also opens with `?` on desktop.
+  - **Help** — gestures, reading progress, Read later, reading settings/immersive mode, Refresh controls (including `r`), and keyboard shortcuts; also opens with `?` on desktop.
   - Quiet privacy note: *"No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend."*
   - "Install app" hint/action when not installed and install is available (optional).
   - **Sign out** (destructive style at bottom).
@@ -506,6 +510,7 @@ Placeholder scope so future flows stay consistent with patterns above. Reached f
 Also placeholder; first release keeps account/sign-out in S-09. Later settings can live as a simple page:
 - Account (identity, sign out)
 - Appearance (System / Light / Dark; text size and reduced motion follow system defaults — see [Visual design system](../foundations/visual/design-system.md))
+- Reading settings (S-24: typography/layout presets, accessible options, progress visibility, immersive mode)
 - Reading (default Show read toggles per page; open behaviour defaults already fixed)
 - Feed controls (link to S-19; Show read, First X per feed, Include in Feed, Your sources)
 - Swipe actions (F-16)
@@ -718,8 +723,31 @@ Follow same progressive disclosure and plain-language rules.
 - **Presentation:** bottom sheet/dialog on mobile; centred dialog on desktop. Focus moves to the heading, traps inside, and returns to the opener on close/Escape.
 - **Content:**
   - **Gestures:** swipe left to dismiss (Restore on Dismissed); swipe right to read later / remove from Later; tap to read. Star stays on the visible star button; every action has a menu/button alternative.
-  - **Reading progress:** articles have three states — unread, in progress, read. An article stays unread at the top until a meaningful scroll starts in progress; long pieces resume where you left off with a quiet progress line; reaching the end marks read; Mark as read/unread is in the menu.
+  - **Reading progress:** articles have three states — unread, in progress, read. An article stays unread at the top until a meaningful scroll starts in progress; long pieces resume where you left off with a quiet progress line; reaching the end marks read; Mark as read/unread is in the menu. Word count and estimated reading time are quiet metadata, not a countdown.
+  - **Reading settings:** Account → Reading settings adjusts presets, text size, spacing, width, typeface, progress visibility, and immersive tap-to-toggle; outline (Contents) and footnotes are in Reader when available.
   - **Read later:** save from the Reader bookmark, card menu, or right swipe; saved items appear under Later → Read later; started-unfinished items appear under Later → In progress and stay in Feed.
   - **Refresh:** Refresh control in Feed, Tag view, and Source view; pull-to-refresh on touch as a shortcut; `r` on desktop. New articles appear only after an explicit refresh.
   - **Keyboard shortcuts:** the full desktop shortcut list.
 - **Accessibility:** headings and lists use real semantics; no animated demo required; text-only explanation works without motion; no counts or freshness cues.
+
+---
+
+## S-24 — Reading settings
+
+**Purpose:** Let the reader make long-form reading comfortable and accessible, with a live preview, without cluttering Reader chrome.
+
+- **Entry:** Account menu (S-09) → **Reading settings**. Also linked from future Settings (S-16).
+- **Presentation:** bottom sheet/dialog on mobile; centred dialog on desktop. Focus moves to heading, traps, and returns to Account menu on close/Escape.
+- **Layout:**
+  - **Live preview** at top: a short sample paragraph rendered in the current reading typeface, text size, line spacing, and measure; updates immediately.
+  - **Reading presets:** Compact / Open / Relaxed (quick combinations of size, spacing, width; fine controls stay editable).
+  - **Text size:** stepper or slider with labelled value; respects system scaling.
+  - **Line spacing:** stepper or options; supports WCAG text-spacing overrides.
+  - **Page width:** narrow / standard / wide; default keeps 50–75 character measure.
+  - **Reading font:** selectable options including an accessibility-oriented face (final faces pending OQ-36 testing); preview updates.
+  - **Show reading progress:** on by default. Off hides visual progress lines on cards and Reader; In progress state, Later → In progress, and resume position remain.
+  - **Immersive reading:** **Tap page to show/hide controls** (default) or **Off**.
+  - **Reset reading settings.**
+- **Behavior:** changes apply immediately to the preview; saved per reader and synced when preferences sync are available; Reader respects the saved settings; no counts, stats, streaks, or time-left estimates. Settings do not change article content, reading state, or feed layout.
+- **Accessibility:** controls keyboard/screen-reader operable; values and changes announced; preview accessible label; WCAG text-spacing/resize and contrast respected; reduced motion for preview changes; no focus trap on close.
+- **Mock:** `M-32`.

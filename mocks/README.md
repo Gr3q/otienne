@@ -24,7 +24,7 @@ These mocks are for reviewing behavior and visual direction during the design ph
 | M-16 | S-03 Empty | "You're all caught up" when no unread or in-progress; Show read and Add a feed |
 | M-17 | S-03 Offline | Offline banner; queued reading/progress/read-later/star/dismiss |
 | M-18 | S-02 Session expired | In-place sign-in prompt preserving context |
-| M-19 | S-17 Onboarding Welcome | One calm welcome screen; Add first feed / Maybe later; no principle strip or Import action in Epoch 0 |
+| M-19 | S-17 Onboarding Welcome | One calm welcome screen; Add first feed / Skip for now; no principle strip or Import action in Epoch 0 |
 | M-20 | S-18 First-feed success | Confirmation, Start reading, Add another feed; no hint or limit question |
 | M-21 | S-19 Feed controls | Show read (off hides finished, keeps unread + in-progress), Newest per feed, sources, Reset |
 | M-22 | S-20 Source controls | Include in Feed switch, Newest per feed override, Open source view |

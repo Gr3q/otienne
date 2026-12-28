@@ -132,7 +132,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-24 — Welcome exit wording
 
-**Proposed:** **"Maybe later"** as the Welcome exit link, a softer alternative to "Skip". Alternative: "Skip for now". Both lead to the empty Feed and mark onboarding skipped; no nagging on return.
+**Proposed:** **"Skip for now"** as the Welcome exit link, a softer alternative to "Skip". Alternative: "Skip for now". Both lead to the empty Feed and mark onboarding skipped; no nagging on return.
 
 ## OQ-25 — Label: "Show read" vs "Only unread" (resolved)
 
@@ -281,7 +281,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
 | OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
 | OQ-23 | Resolved: OPML import deferred to Epoch 1 if ever implemented; no Epoch 0 Import feeds action |
-| OQ-24 | Welcome exit says "Maybe later" (alternative "Skip for now") |
+| OQ-24 | Welcome exit says "Skip for now" (alternative "Skip for now") |
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
 | OQ-26 | First X global default All; set in Feed controls (not onboarding) |
 | OQ-27 | Presets 1/3/5/10/Custom; cap applies Feed only |

@@ -11,7 +11,7 @@ Technology and implementation are out of scope here; this describes the experien
 Grounded in the research summary in [Research and references](../research.md):
 
 1. **Value first.** The fastest path to value is signing in, adding a feed, and seeing it in the Feed. Everything else is optional and secondary.
-2. **Minimal and skippable.** No mandatory multi-screen carousel, no feature promotion deck, no forced tour. Every onboarding surface has an obvious low-friction exit ("Maybe later" / Back / Close).
+2. **Minimal and skippable.** No mandatory multi-screen carousel, no feature promotion deck, no forced tour. Every onboarding surface has an obvious low-friction exit ("Skip for now" / Back / Close).
 3. **Do not ask what is not needed yet.** SSO already gives identity. Do not ask for visual themes, notification preferences, or feed lists before the reader has seen the app. One optional content choice (how much to show per source) is offered only after the first feed works — with a clear reason and a "Everything" default.
 4. **Teach only what is unique, when cards are visible.** Swipe to dismiss and swipe to star are the only unfamiliar interactions; they get one quiet, dismissible hint on the first populated card list, not a tutorial deck. Everything is also available via visible buttons/menus.
 5. **Contextual help over upfront instruction.** The gesture hint appears when cards are visible, can be dismissed, and can be re-found in **Help**; it never interrupts the act of reading.
@@ -27,9 +27,9 @@ Grounded in the research summary in [Research and references](../research.md):
 | **First authenticated session, no source feeds, onboarding not completed/skipped** | Show Welcome (S-17) after SSO. |
 | **First authenticated session, source feeds already exist** | Skip onboarding entirely; open Feed directly. Optionally the empty/hint element never blocks. |
 | **Account previously skipped or completed onboarding** | Never show onboarding again automatically. If still no feeds, Feed shows its normal empty state with Add a feed / Feed controls. |
-| **First session offline (no feeds)** | Do not block on network. Show a brief offline state with "Try again" and "Maybe later"; Maybe later opens the empty Feed with the offline banner. |
+| **First session offline (no feeds)** | Do not block on network. Show a brief offline state with "Try again" and "Skip for now"; Skip for now opens the empty Feed with the offline banner. |
 | **Session expires during onboarding** | Preserve current step and form input; show S-02 session expired; resume after SSO (F-13). |
-| **Reader chooses "Maybe later"** | Onboarding marked skipped for this account; land on Feed empty state with persistent Add first feed CTA. No nagging modals on return. |
+| **Reader chooses "Skip for now"** | Onboarding marked skipped for this account; land on Feed empty state with persistent Add first feed CTA. No nagging modals on return. |
 | **Reader opens Add feed later** | Normal add-feed flow; no onboarding-specific screens. If onboarding was skipped, success uses the normal confirmation; the one-time gesture hint appears on the first populated list if it has not been shown. |
 
 **Persistent onboarding state (behavior):** per account: onboarding `not_started`, `completed`, `skipped`; plus which first feed was added (for the success step) and whether the one-time gesture hint has been shown/dismissed. If the account has sources, treat onboarding as completed. No counts involved.
@@ -46,11 +46,11 @@ flowchart TD
     D -- yes --> E[Empty Feed S-03]
     D -- no --> F[S-17 Welcome]
     F -->|Add your first feed| G[Add feed S-10 → S-11/S-12]
-    F -->|Maybe later| E
+    F -->|Skip for now| E
     G -->|Feed added first time| I[S-18 First feed success]
     I -->|Start reading| C
     I -->|Add another| G
-    I -->|Close / Maybe later| C
+    I -->|Close / Skip for now| C
     E -->|Add a feed| G
 ```
 
@@ -63,7 +63,7 @@ flowchart TD
 - Supporting line (one or two short sentences): **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**
 - Actions (one primary, one optional secondary, one gentle exit):
   1. Primary: **Add your first feed**
-  3. Text link: **Maybe later**
+  3. Text link: **Skip for now**
 - No form fields; no theme picker; no notification prompt; no signup.
 - Accessibility: heading announced as page heading; primary button first in focus order; skip/exit reachable by keyboard/screen reader.
 
@@ -73,7 +73,7 @@ Reuses the normal Add feed flow (F-11) in an onboarding frame:
 
 - Back from Add feed returns to Welcome with no lost state if none entered; if URL entered, Back asks to discard? Keep simple: Back returns to Welcome if URL empty, otherwise confirm discard.
 - If a feed is added successfully → continue to S-18 (first-feed success).
-- If discovery fails, no feed found, or duplicate → normal inline error states; the reader can edit, retry, or use **Maybe later** (which skips onboarding and lands on empty Feed). Do not trap the reader in a loop.
+- If discovery fails, no feed found, or duplicate → normal inline error states; the reader can edit, retry, or use **Skip for now** (which skips onboarding and lands on empty Feed). Do not trap the reader in a loop.
 - If the reader cancels Add feed before adding → return to Welcome (no onboarding step lost).
 
 ### Step 3 — First feed success (S-18)
@@ -139,8 +139,8 @@ Design intent (keep it simple; no implementation detail here):
 | Reader adds first feed later after skipping | Add feed works normally; on success, if onboarding was skipped, no full S-18; a quiet success confirmation is enough. The one-time gesture hint appears on the first populated list if it has not been shown. |
 | No sources included in Feed (all excluded via Feed controls) | Feed empty state: **"No sources are included in Feed"** / **"Turn a source back on in Feed controls to see its articles here."** Action: **Open Feed controls**. No unread counts. |
 | First feed has no articles | See "Waiting for new articles" empty state above. |
-| Adding first feed fails repeatedly | Errors stay inline in Add feed (F-11); **Maybe later** always available. No dead end. |
-| Reader goes offline during onboarding | If Welcome/S-18 already loaded, content remains viewable; Add feed network errors show normal retry; Maybe later remains available; empty Feed shows offline banner. |
+| Adding first feed fails repeatedly | Errors stay inline in Add feed (F-11); **Skip for now** always available. No dead end. |
+| Reader goes offline during onboarding | If Welcome/S-18 already loaded, content remains viewable; Add feed network errors show normal retry; Skip for now remains available; empty Feed shows offline banner. |
 | Session expires on Welcome/S-18/Add feed | Preserve step/input; use S-02; return to same step after sign-in. |
 | Reader installs PWA after onboarding | Install hint appears in the Account menu/Help, not as an onboarding blocker. |
 | Re-authenticating or signing in on a second device | Onboarding decisions and Feed controls are account-level and persist per user; they follow the reader across devices when server-side user preferences are available, otherwise remain local to each device. Onboarding is not repeated on an account that already completed/skipped it. |
@@ -165,7 +165,7 @@ Design intent (keep it simple; no implementation detail here):
 | Welcome heading | "A quieter way to read" |
 | Welcome support | "Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love." |
 | Primary action | "Add your first feed" |
-| Exit link | "Maybe later" |
+| Exit link | "Skip for now" |
 | First feed confirmation heading | "Your first feed is in." |
 | First feed confirmation detail | "Field Notes — New articles will appear in your Feed when you refresh." |
 | First populated-list gesture hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." / action "Dismiss" |
@@ -197,7 +197,7 @@ We will evaluate the onboarding design against:
 Tracked in [Decisions and open questions](../decisions.md):
 
 - **OQ-23** — Resolved: OPML import deferred to Epoch 1 if ever implemented; Epoch 0 has no Import feeds action.
-- **OQ-24** — Exit wording: "Maybe later" vs "Skip for now" on Welcome.
+- **OQ-24** — Exit wording: "Skip for now" vs "Skip for now" on Welcome.
 - **OQ-40** — Later, whether to offer a curated starter feed list to reduce the "where do I find feeds?" barrier.
 
 Resolved: **OQ-21** (no First X question in onboarding; lives in Feed controls) and **OQ-22** (one dismissible hint on the first populated list, re-findable in Help).

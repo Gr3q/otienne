@@ -211,7 +211,7 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 
 - Simplified onboarding is now specified: Welcome has no principle strip; S-18 has confirmation, Start reading, and Add another feed; the gesture hint appears once on the first populated list and is re-findable in Help (S-22).
 - Refresh appears as a visible control in Feed and Source view; pull-to-refresh remains optional; `r` shortcut and status announcements complete the non-gesture path (OQ-38 resolved).
-- Keep "Maybe later" / skip wording under test (OQ-24); test whether the one-time hint is noticed and understood.
+- Keep "Skip for now" / skip wording under test (OQ-24); test whether the one-time hint is noticed and understood.
 - Test refresh placement, status wording, and trust; keep transient action feedback distinct from freshness cues.
 
 ---

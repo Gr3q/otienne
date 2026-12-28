@@ -1,17 +1,17 @@
 
 :root {
-    --page: #f5f2ea;
-    --screen: #f9f0de;
-    --surface: #fffdf8;
-    --surface-soft: #f5ebd7;
-    --surface-sunken: #fbf4e6;
+    --page: #f7f5f0;
+    --screen: #fbf6ec;
+    --surface: #fffefb;
+    --surface-soft: #f7f0e3;
+    --surface-sunken: #fcf8f1;
     --ink: #24211d;
     --ink-soft: #35302a;
     --ink-control: #494238;
     --muted: #675f52;
     --faint: #72695a;
-    --line: #e8dfcc;
-    --line-strong: #d6c9b1;
+    --line: #ece4d6;
+    --line-strong: #dcd2c0;
     --phone: #1f1c18;
     --shadow: 0 1px 2px rgba(36, 33, 29, .05), 0 8px 24px rgba(36, 33, 29, .04);
     --shadow-sheet: 0 -12px 40px rgba(25, 21, 17, .18);
@@ -22,7 +22,7 @@
     --snack-bg: #2a2620;
     --snack-fg: #f7f4ef;
     --snack-action: #ffffff;
-    --underlay-bg: #d6c9b1;
+    --underlay-bg: #dcd2c0;
     --underlay-fg: #24211d;
     --focus-ring: #24211d;
     --focus-halo: rgba(36, 33, 29, .18);

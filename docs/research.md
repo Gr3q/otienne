@@ -1,6 +1,6 @@
 # Research and references
 
-This document records the research informing the design. It separates observed product/design patterns from our proposals. Nothing here dictates implementation technology; it only informs the app experience.
+All design choices — UX, visual design, and technical architecture — must be grounded in real research or verified evidence. This document records sources and implications, separates observed product/design patterns from our proposals, and keeps decisions traceable. Nothing here dictates implementation technology; it informs the app experience and the direction of the codebase. If research contradicts a proposal or its assumptions, raise it and discuss it — a contradiction may point to a better approach.
 
 ---
 

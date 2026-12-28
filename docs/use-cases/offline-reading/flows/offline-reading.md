@@ -20,5 +20,6 @@ flowchart TD
 - Cached content shows; uncached article opens metadata with "This article isn't available offline. Try again when connected." + Open original (when online).
 - Pending indication is subtle (e.g., small cloud/pending glyph or dimmed status) and never a blocking spinner.
 - Sign-out with pending changes is covered by F-02 and OQ-13.
+- Reconnect syncs queued reader actions only; it never fetches new articles or refreshes a list automatically.
 
 ---

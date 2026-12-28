@@ -36,7 +36,7 @@ Current reader-facing labels: **Favourites**, **Dismissed**, **Star** (verb), **
 
 ## OQ-06 — Mark read timing and card disappearance
 
-**Proposed:** Opening the Reader marks the article read immediately. Going back keeps the card in place, dimmed with a Read marker, until the next natural list refresh. If Show read is off, it disappears only after that refresh/re-entry — never while the reader is looking at it.
+**Proposed:** Opening the Reader marks the article read immediately. Going back keeps the card in place, dimmed with a Read marker, until the next explicit refresh. If Show read is off, it disappears only after that refresh — never while the reader is looking at it.
 
 **Alternatives:** mark read only after scrolling/reading time; or remove the card immediately on return when Show read is off (more current behavior in some apps, but jarring). Current docs assume immediate mark-on-open + hold-in-place.
 
@@ -102,11 +102,9 @@ Check whether pending markers should be a small icon, reduced opacity, or no mar
 
 **Questions:** Do you want optional thumbnails later? Is the excerpt desirable by default, or should cards be title + tags only for maximum calm/scan speed? Mock includes excerpts; easy to simplify.
 
-## OQ-16 — Refresh behavior and auto-refresh
+## OQ-16 — Refresh behavior and auto-refresh (resolved)
 
-**Proposed:** Refresh on app open/resume when stale, plus manual pull-to-refresh/top-bar refresh. Never auto-poll while actively reading. If new articles arrive while scrolled down, show a text-only "New articles" pill (no number); tapping scrolls to top and inserts. No numbers ever.
-
-Confirm whether resume auto-refresh is wanted (could feel like a slot machine if too eager) or manual-only. Current docs assume gentle refresh on open/resume when stale + manual.
+**Decision:** No automatic content refresh of any kind. Opening or resuming the app restores the same feed exactly as left; only explicit pull-to-refresh fetches new articles. No freshness cue is shown. If an explicit refresh finds new articles while scrolled down, show a text-only "New articles" pill (no number) that scrolls to top; no numbers anywhere.
 
 ## OQ-17 — Time display
 
@@ -170,7 +168,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-29 — Limit recalculation timing
 
-**Proposed:** First X is applied on Feed load/refresh. Dismissing or reading a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. The next natural refresh/re-entry recomputes the window. Changing the limit setting updates Feed when the sheet closes/refreshes with a brief "Feed limit updated" toast.
+**Proposed:** First X is applied on initial Feed load and explicit refresh. Dismissing or reading a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet closes with a brief "Feed limit updated" toast.
 
 **Alternative:** Backfill immediately as soon as a dismiss/read removes a card from within the cap (more "full", but cards can keep appearing as you triage). Confirm.
 
@@ -212,6 +210,12 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** Add **Appearance: System / Light / Dark** to Account/Settings. System is the default and follows the OS setting live; the reader's override is stored per user and syncs with other preferences when available. No theme question appears during onboarding. Confirm placement and wording.
 
+## OQ-38 — Refresh control accessibility and research
+
+**Context:** Current decision is manual-only refresh with pull-to-refresh as the only refresh control; no visible refresh icon or persistent button for now. Pull-to-refresh needs a non-gesture/accessibility alternative eventually, especially for keyboard, desktop, screen-reader, and assistive-technology users.
+
+**Proposed:** Keep pull-to-refresh only for now (plus the existing Refresh action in contextual empty states where shown), with no freshness cue. Research refresh affordances and accessible alternatives before adding a persistent control. Revisit after research.
+
 ---
 
 ## Summary of assumptions waiting on confirmation
@@ -221,13 +225,12 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-02 | Feed/Tag/Source hide read by default; Favourites/Dismissed show read by default; per-page memory |
 | OQ-03 | Left = Dismiss, right = Star; left on Dismissed = Restore |
 | OQ-04 | Dismissal hides from Favourites and Tag views too; star/read preserved |
-| OQ-06 | Read on open; held in place until natural refresh |
+| OQ-06 | Read on open; held in place until explicit refresh |
 | OQ-08 | Max 2 tag chips on cards; automatic tags only; no manual editing |
 | OQ-11 | Dismiss from Reader closes back to list + Undo |
 | OQ-12 | Three bottom-nav tabs; Tags sheet + pushed Tag view |
 | OQ-13 | Sign-out warns about pending offline changes |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
-| OQ-16 | Gentle refresh on open/resume when stale + manual; "New articles" pill has no number |
 | OQ-21 | First-feed success offers optional First X choice (Everything default) |
 | OQ-22 | No modal tutorial for existing readers; at most one quiet inline hint |
 | OQ-23 | OPML import offered on Welcome/empty Feed if in scope |
@@ -242,3 +245,4 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
+| OQ-38 | Refresh is pull-to-refresh only for now; no visible refresh icon; accessible alternative pending research |

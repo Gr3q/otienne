@@ -1,5 +1,7 @@
 # UX philosophy
 
+UX decisions are grounded in real research or verified evidence, recorded in [Research](../research.md). If evidence contradicts a principle or proposal, raise it and discuss it.
+
 ## Principles
 
 ### No unread counts
@@ -28,7 +30,15 @@ Read, starred, dismissed, tags, and preferences are durable and scoped to the si
 
 ### Calm interaction
 
-No surprising movement. Opening a card and returning keeps your place. A card that becomes read stays in place until the next natural refresh, even when read cards are hidden. Actions that remove a card are undoable. Destructive-looking confirmations are reserved for things that affect the account, not ordinary reading.
+No surprising movement. Opening a card and returning keeps your place. A card that becomes read stays in place until the next explicit refresh, even when read cards are hidden. Actions that remove a card are undoable. Destructive-looking confirmations are reserved for things that affect the account, not ordinary reading.
+
+### No notifications or interruptions
+
+The app sends no notifications of any kind — no push, local, OS, badge, email, or in-app alerts — and offers no notification settings. Nothing pulls the reader back to the app or suggests they should be checking it.
+
+### Your feed stays as you left it
+
+Opening or resuming the app restores the last view exactly: same cards, order, filters, scroll position, and card states. There is no automatic content refresh on open, resume, reconnect, or in the background, and no freshness cue. New articles arrive only when the reader explicitly refreshes. State changes the reader makes on another device may reconcile quietly, but never fetch or insert new content.
 
 ### Accessible and fast
 

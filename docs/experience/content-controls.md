@@ -46,7 +46,7 @@ Five layers determine what appears in each list:
 | **Feed controls** | Central sheet | Reading, Each feed, Your sources, Reset presentation settings | All controls | P0 design |
 | **Source controls** | Per source | Include in Feed; First X override; Open source view | Per source | P0 design |
 | **Source view** | Per source | Filters to that source; all non-dismissed items; no cap | Access capped/excluded source items | P0 design |
-| **Mute updates** | Per source | On / off (stop automatic refreshing; manual refresh still possible) | P1 (feed settings/Source controls) | P1 |
+| **Mute updates** | Per source | On / off (stop the source from updating; manual refresh still possible) | P1 (feed settings/Source controls) | P1 |
 | **Rule-based content controls** | Per source / cross-source | Rule builder, preview, transparency, suggested rules | Future tier | P2 |
 | **Subscription levels / batching** | Per source | Show everything / latest N / digest / important only / quiet / bookmark-only | Future tier | P2 |
 
@@ -84,7 +84,7 @@ Five layers determine what appears in each list:
   - in Favourites if starred,
   - from Feed controls/Source controls.
 - **No counts:** Never display how many articles are omitted. The Source view can explain the rule in plain language: *"Feed shows the newest 5 from this source."* with a Change action.
-- **When it recomputes:** The limit is applied when Feed is loaded/refreshed. Dismissing or reading a card does **not** immediately pull in the next capped card from that source; the list stays calm and predictable for the current session. The next natural refresh or re-entry recomputes the window. Changing the limit setting updates Feed when the sheet is closed/refreshed, with a brief confirmation (e.g., "Feed limit updated") and no counts.
+- **When it recomputes:** The limit is applied on initial Feed load and explicit refresh, not on app open or resume. Dismissing or reading a card does **not** immediately pull in the next capped card from that source; the list stays calm and predictable for the current session. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet is closed, with a brief confirmation (e.g., "Feed limit updated") and no counts.
 - **Default:** **All (no limit).** Nothing is hidden from the Feed unless the reader chooses a limit. Onboarding may offer an optional, explicit choice of First 5 / First 10 / Everything (see [Onboarding](onboarding.md); OQ-21).
 - **Presets & custom:** First 1, First 3, First 5, First 10, All, Custom. Custom accepts a positive whole number (validate; no zero — use Include in Feed = off to exclude a source, or limit 1 minimum). Invalid/empty input shows inline help and does not save. Presets are discussed in OQ-27.
 - **Per-source override:** Each source inherits the global limit (`Default — First 5`) unless overridden: `All` (no limit for this source), or a specific number. Reset to default restores inheritance.
@@ -99,7 +99,7 @@ Five layers determine what appears in each list:
 | Limit = First 5; Show read on; A has 8 read and 4 unread non-dismissed | 5 newest non-dismissed from A regardless of read state (whatever their read status), plus B. |
 | Source C overrides to All while global = First 5 | C contributes all eligible articles; other sources remain capped at 5. |
 | Source D set Include in Feed = off | D contributes nothing to Feed; D still appears in Feed controls, Source view, Tag views, Favourites if starred. |
-| Reader dismisses one of A's capped 5 | A shows 4 cards in the current list; the 6th article does not jump in until the next refresh/re-entry, then A contributes its newest 5 again. |
+| Reader dismisses one of A's capped 5 | A shows 4 cards in the current list; the 6th article does not jump in until the next explicit refresh, then A contributes its newest 5 again. |
 
 ### Include in Feed (per source)
 
@@ -111,7 +111,7 @@ Five layers determine what appears in each list:
   - Favourites (if any of its articles are starred).
 - Does **not** unsubscribe, mute, hide articles from Tag/Favourites, or mark anything read. Unsubscribe and Mute are separate, later controls with their own confirmations.
 - **When all included sources are off / Feed empty:** Feed empty state explains *"No sources are included in Feed"* with an **Open Feed controls** action. No counts.
-- Toggling back on includes eligible items from that source at the next natural Feed refresh (or immediately on closing controls if convenient), respecting Show read and First X rules.
+- Toggling back on includes eligible items from that source when controls close (an explicit action), respecting Show read and First X rules; reopening the app later does not recompute.
 
 ### Source view & Source controls
 
@@ -151,13 +151,13 @@ Central sheet for what appears in Feed and sources.
     - If no sources: explanatory text *"No sources yet. Add a feed to get started."*
   - **Reset presentation settings** text action at bottom. Confirmation dialog: *"Reset Feed controls? Sources will be included again, per-source limits and the newest-per-feed limit return to All. Dismissed articles, stars, and read progress won't change."* [Cancel] [Reset].
 - No counts anywhere. No "X articles hidden".
-- Selecting a limit closes the selector; the sheet reflects the new value; on close, Feed updates (or refreshes) and a small toast may confirm *"Feed limit updated"* (no Undo needed; reset/reopen to change back).
+- Selecting a limit closes the selector; the sheet reflects the new value; on close, Feed updates and a small toast may confirm *"Feed limit updated"* (no Undo needed; reset/reopen to change back).
 
 ### Interaction with other features
 
-- **Dismiss:** Always removes from every active list immediately, including capped lists. Dismissed count not shown. Restore from Dismissed returns to Feed if eligible (included source, read filter, within current cap at next refresh; if not within cap, it is still unread and available in Source view). No error if capped.
+- **Dismiss:** Always removes from every active list immediately, including capped lists. Dismissed count not shown. Restore from Dismissed returns to Feed if eligible (included source, read filter, within current cap at the next explicit refresh; if not within cap, it is still unread and available in Source view). No error if capped.
 - **Star:** Independent; starring a capped article is possible if encountered in Source view/Tag view/Favourites; it appears in Favourites regardless of cap/include. Dismissing a starred article hides it from Favourites until restored.
-- **Read / unread:** Opening marks read; if Show read is off, card stays in place until natural refresh. No cap backfill during the session.
+- **Read / unread:** Opening marks read; if Show read is off, card stays in place until explicit refresh. No cap backfill during the session.
 - **Tags:** Tag views show all non-dismissed articles with that tag regardless of First X or Include in Feed; Show read applies per page. Tapping a tag still works from any card.
 - **Source view:** Always shows all non-dismissed eligible items from that source, no cap, regardless of Include in Feed. This is the escape hatch that makes caps safe.
 - **Lexical/semantic search:** Not in first release; future controls may add saved views/rules. Not needed for caps because Source view + Tags cover access.

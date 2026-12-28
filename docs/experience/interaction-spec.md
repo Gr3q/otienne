@@ -77,8 +77,9 @@ Mobile card, top to bottom:
     - **Account** button (avatar/initial; opens Account menu, minimal Settings/Sign out).
   - On narrow screens, keep Show read and Feed controls directly accessible; Tags, Add feed, and Account may collapse into a top-right overflow if truly needed, but the mock's compact row fits at 390 px. Desktop shows all with labels/tooltips.
 - **Snackbar:** appears above bottom navigation, full-width inset, with message + optional Undo action; auto-dismiss ~6s; does not block scrolling; accessible live region.
-- **Pull-to-refresh:** supported at top of any list; refresh indicator is calm (no count).
-- **Scroll behaviour:** scroll anchored to card; new articles pill at top when scrolled away.
+- **Restore:** opening or resuming restores the list exactly as left — same cards, order, filters, scroll position, and states; no automatic refresh.
+- **Pull-to-refresh:** pull-to-refresh at the top of any list is the only refresh action for now; the indicator is calm (no count). No refresh on launch/resume/background and no visible refresh icon; accessible/non-gesture alternative pending research (OQ-38).
+- **Scroll behaviour:** scroll anchored to card; new articles pill at top only after an explicit refresh while scrolled away.
 
 ### Desktop / tablet
 
@@ -161,8 +162,8 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 - **Mark read on open:** Opening an article in the Reader marks it read as soon as the Reader opens. If the save fails, revert to unread and show a gentle message (F-15).
 - **Visual difference:** Unread cards use full-contrast title; read cards use a muted tone (still meeting AA contrast) and a subtle **Read** marker (small check + label in metadata). Never rely on colour alone. No unread dot is required; the Read marker plus contrast is sufficient.
-- **Returning to list:** The card the reader just read remains in its position (now read-styled) until the next natural list refresh/navigation, even if Show read is off. This avoids disorienting disappearance under the reader's eye.
-- **Toggling read manually:** Card menu allows Mark as read/unread; Reader More allows Mark as unread (and Mark as read if currently unread). Changes update immediately; on next load Show read decides membership.
+- **Returning to list:** The card the reader just read remains in its position (now read-styled) until the next explicit refresh, even if Show read is off. This avoids disorienting disappearance under the reader's eye.
+- **Toggling read manually:** Card menu allows Mark as read/unread; Reader More allows Mark as unread (and Mark as read if currently unread). Changes update immediately; on the next explicit refresh Show read decides membership.
 - **Read later:** Simply leave unread. No extra "keep unread" flag exists.
 
 ---
@@ -186,7 +187,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
   - Each feed: global **Newest per feed** selector — All (default), First 1, First 3, First 5, First 10, Custom positive whole number.
   - Your sources: searchable list showing each source's summary (included/excluded, limit) → Source controls (S-20). Tapping a source name/favicon on any card opens **Source view** (S-21).
   - Reset presentation settings (confirmation; resets include/limits only, never read/star/dismissed/tags).
-- **First X per feed** caps each source's contribution to Feed only, applied after Dismiss and Show read filtering. Capped items are never marked read/dismissed and remain available in Source view, Tag views, Favourites if starred, and controls. Recalculated on Feed load/refresh — no immediate backfill while dismissing/reading in the same session. No counts of hidden/omitted items are shown.
+- **First X per feed** caps each source's contribution to Feed only, applied after Dismiss and Show read filtering. Capped items are never marked read/dismissed and remain available in Source view, Tag views, Favourites if starred, and controls. Recalculated on initial Feed load and explicit refresh, never on app open/resume — no immediate backfill while dismissing/reading in the same session. No counts of hidden/omitted items are shown.
 - **Include in Feed** excludes a source from Feed only; it stays subscribed and visible in Tag views, Favourites, Source view, and Feed controls.
 - **Source view** shows all non-dismissed eligible cards from one source, newest first, no First X cap, Show read default off, with the same card shell/actions; explains an active limit or exclusion in a quiet note with Change/Include.
 - **No unread counts or hidden-item counts** appear in any control, helper, summary, or toast. Plain setting values ("First 5") are allowed.
@@ -233,7 +234,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 | Feed, Show read on, truly empty | "No articles yet" | "When your feeds publish something, it will show up here." | Add a feed |
 | Feed, no feeds at all | "Nothing here yet" | "Add your first feed to start building a calm reading list." | **Add a feed** |
 | Feed, no sources included | "No sources are included in Feed" | "Turn a source back on in Feed controls to see its articles here." | **Open Feed controls** |
-| Feed, waiting for first articles | "Your feed is ready" | "Nothing has arrived yet. New articles will show up here after the next refresh." | **Refresh** · View Feed controls |
+| Feed, waiting for first articles | "Your feed is ready" | "Nothing has arrived yet. New articles will show up here after you refresh." | **Refresh** · View Feed controls |
 | Favourites empty | "No favourites yet" | "Swipe right on a card or tap the star to keep something here." | **Go to Feed** |
 | Dismissed empty | "Nothing dismissed" | "Swipe left on a card you don't want to see again. You can always find it here." | **Go to Feed** |
 | Tag view empty | "#tag" | "No articles with this tag right now." (If Show read off and read tagged exist: add "Some read articles are hidden." + Show read action) | **Show read** if applicable; Back |
@@ -243,7 +244,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 ### Loading states
 
-- Lists: 3–5 skeleton cards matching real card dimensions; no spinner takeover; cached cards shown instantly instead of skeletons when present.
+- Lists: 3–5 skeleton cards matching real card dimensions only when no saved view exists; no spinner takeover; a saved view is restored exactly as left.
 - Reader: skeleton title/body lines; cached content immediate if available.
 - Add feed discovery: inline loading text "Looking for a feed…" with subtle activity indicator; allows Cancel.
 - Add feed submit: button becomes loading ("Adding…"), disabled to prevent duplicate; form stays visible.
@@ -264,7 +265,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 - Banner is slim, non-blocking, at top below top bar; clears automatically on reconnect.
 - Actions queued offline update UI immediately; a subtle pending marker (small cloud queue icon or reduced opacity on action icon with accessible label "Pending sync") shows. No counts of pending items unless needed? Could show plain "Pending sync" text; avoid numbers.
-- On reconnect, queued actions sync in order; failures roll back with notice (F-15).
+- On reconnect, queued actions sync in order; failures roll back with notice (F-15). Reconnect does not fetch new articles or refresh any list.
 - Opening uncached article offline: metadata + notice; no blank screen.
 
 ---
@@ -313,7 +314,7 @@ Key microcopy table:
 | New articles pill | "New articles" (no number) |
 | Feed empty (unread) | "You're all caught up" / "Nothing new right now. Take a break, or look back at what you've read." |
 | Feed no sources included | "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." |
-| Feed waiting for first articles | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after the next refresh." |
+| Feed waiting for first articles | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after you refresh." |
 | Feed controls entry / sheet title | "Feed controls" |
 | Newest per feed helper | "Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source." |
 | Limit updated toast | "Feed limit updated" |
@@ -339,7 +340,7 @@ Key microcopy table:
 - **Focus:** visible focus ring (≥2 px, high contrast); logical tab order: skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (including Feed controls and Source controls) trap focus; Escape closes; focus returns to opener. Source name buttons within cards have their own accessible labels ("Open source view: <source>") and do not trigger the Reader.
 - **Controls:** Show read, Feed controls, First X per feed selectors, Include in Feed switches, and custom numeric input are keyboard-operable with accessible roles, labels, and error associations; errors are announced; lists have single-choice semantics; no unread or hidden-item counts in accessible names. Reduced motion honored when list membership changes after controls close.
 - **Screen readers:** cards expose article title, source, time, read/unread state, starred state, tags as text/buttons; actions have unique labels including article title. Dismiss/restore/star/unstar/undo announce via polite live region. Where platform supports custom accessibility actions on a card, expose Dismiss/Restore and Star/Unstar so swipe is not required.
-- **Gestures:** no functionality requires a swipe; overflow menu and visible buttons provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls.
+- **Gestures:** no functionality requires a swipe; overflow menu and visible buttons provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls. Pull-to-refresh currently has no visible non-gesture alternative; this is pending research (OQ-38).
 - **Touch targets:** minimum 44×44 px with spacing; star button, overflow, chips, bottom nav items.
 - **Colour/contrast:** WCAG AA minimum for text and UI in both light and dark themes; read/unread and on/off states use weight/icon/label plus tone; chrome is monochrome with at most sparse functional accents (see [Visual design system](../foundations/visual/design-system.md)).
 - **Motion:** respect prefers-reduced-motion; no autoplay/animated GIFs; list animations short and subtle.
@@ -359,4 +360,4 @@ Key microcopy table:
 - **RTL:** mirror swipe directions and layout; keep logical action slots (leading = Star, trailing = Dismiss/Restore); icons/text mirror as appropriate.
 - **System back:** from Reader/Tag/Add feed returns to previous screen with preserved state; Android back on root Feed exits app.
 - **Safe areas:** top/bottom insets; bottom nav and snackbar above gesture bar.
-- **No unread counts in browser tab title, app icon badge, OS notifications, share previews, or accessibility labels.**
+- **No notifications exist. No unread counts appear in browser tab title, app icon, share previews, or accessibility labels.**

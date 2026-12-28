@@ -13,6 +13,10 @@ ethos/app-purpose
 cross-cutting: requirements, research, decisions, glossary
 ```
 
+## Research and evidence
+
+Every design choice — UX, visual design, technical architecture, and seams — must be backed by real research or verified evidence. Record sources and implications in [Research](research.md), separating observed evidence from proposals. If research contradicts a proposal, raise it and discuss it; a contradiction can reveal a better approach.
+
 ## Ethos and foundations
 
 | Document | Covers |

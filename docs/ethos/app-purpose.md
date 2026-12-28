@@ -4,4 +4,4 @@
 
 - **A menu, not an inbox.** Browse what's here, take what interests you, and leave the rest without it becoming a debt.
 - **You are in control, and your actions are honest signals.** Read what draws you in, favourite what you love, and dismiss what isn't for you. Calmfeed never turns those actions into a ranking or personalised feed, and never removes anything from your feed for you. If you want to see less, that is your choice — nothing is hidden or filtered unless you choose it yourself.
-- **No scoreboard, no rush.** Nothing counts what you missed; read one thing or ten, and stop whenever you're done.
+- **No scoreboard, no rush, no interruptions.** Nothing counts what you missed, the app never sends notifications, and your feed stays exactly as you left it until you choose to refresh. Read one thing or ten, and stop whenever you're done.

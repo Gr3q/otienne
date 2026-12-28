@@ -10,8 +10,9 @@
   3. Reader scrolls; more cards load progressively.
   4. At the end of the list, the list simply ends.
 - **Extensions:**
-  - *1a. Cached content exists:* shown immediately while refreshing.
+  - *1a. Saved Feed view exists:* restored exactly as left; no automatic refresh.
   - *2a. No articles match the current view:* calm empty state with guidance ("No new articles", Show read, Add feed as appropriate).
   - *3a. Loading fails:* error message with Try again and cached content if available.
-  - *3b. Offline:* cached cards shown with an offline banner; actions queue.
+  - *3b. Offline:* cached cards shown with an offline banner; actions queue. Reconnect syncs queued actions only; no new content is fetched.
+  - *4a. Explicit refresh:* pull-to-refresh fetches new articles and applies current controls; no freshness cue.
 - **Postconditions:** Reader can scan available articles; no numeric unread state is introduced.

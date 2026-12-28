@@ -20,13 +20,16 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 
 ## Non-negotiable product rules
 
-- **No unread counts anywhere.** No numeric unread badges, counts, counters, or guilt copy in any screen, state, mock, label, notification, or title. Do not introduce a count disguised as "hidden items".
+- **No unread counts anywhere.** No numeric unread badges, counts, counters, or guilt copy in any screen, state, mock, label, or title. Do not introduce a count disguised as "hidden items".
 - **Dismissed is a distinct state from read and starred.** Dismissing does not mark read and does not unstar. Dismissed articles never appear in Feed, Favourites, Tag views, or Source views; the Dismissed page is the only place they appear.
 - **Read later is simply unread.** Do not add a separate read-later queue or state.
 - **Read, starred, dismissed are independent.** Preserve state on restore/dismiss; no accidental side effects.
 - **State is durable, per-user, and sync-aware.** All stateful features are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/foundations/technical/seams/backend.md`.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
+- **No notifications of any kind.** No push, local, OS, badge, email, or in-app alerts, and no notification settings. Nothing pulls the reader back to the app.
+- **No automatic content refresh; restore the feed as you left it.** Opening or resuming restores the same cards, order, filters, scroll position, and states. No fetching, inserting, removing, or reordering on launch, resume, reconnect, or in the background, and no freshness cue. Only explicit pull-to-refresh fetches new content. State changes from another device may reconcile quietly but never fetch new content.
+- **Research-backed.** Every UX, visual-design, and technical-architecture choice must be backed by real research or verified evidence. Record sources and implications in `docs/research.md`; never rely on memory or unverified claims. If research contradicts a proposal or its assumptions, raise it and discuss it — it may point to a better approach.
 
 ## Repository conventions
 
@@ -62,7 +65,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/experience/onboarding.md` — onboarding behavior if first-run/first-feed changes
 - `docs/experience/content-controls.md` — controls/precedence if shown-content rules change
 - `docs/requirements.md` — requirements, acceptance criteria, traceability, scope, assumptions
-- `docs/research.md` — research sources and design implications
+- `docs/research.md` — research sources and design implications; every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
 - `docs/decisions.md` — add or resolve decisions
 - `docs/glossary.md` — vocabulary
 - `mocks/index.html` + `mocks/README.md` — visual mock + mock index
@@ -89,9 +92,10 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ### Research
 
-- Cite sources when drawing on external research; put references in `docs/research.md`.
-- Clearly separate observed research from our design proposal.
+- Cite sources for every external claim and design choice across UX, visual design, and technical architecture; put references and implications in `docs/research.md`.
+- Clearly separate observed research from our proposal.
 - Do not claim an external product/backend capability without checking its docs/source.
+- If evidence contradicts a proposal or its assumptions, stop and raise it for discussion instead of quietly working around it.
 
 ## Workflow for agents
 

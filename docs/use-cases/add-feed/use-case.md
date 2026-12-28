@@ -16,4 +16,4 @@
   - *Already subscribed:* duplicate message with Done; no duplicate created.
   - *Invalid/unreachable/blocked address:* inline error with Try again / Edit address.
   - *Add fails:* inline error after the button stops loading; entered data preserved for retry.
-- **Postconditions:** New source feed is subscribed; appears in Feed on next refresh; no partial subscription on failure.
+- **Postconditions:** New source feed is subscribed; its articles appear in Feed on the next explicit refresh; no partial subscription on failure.

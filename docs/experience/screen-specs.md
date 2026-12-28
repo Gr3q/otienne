@@ -81,7 +81,7 @@ Components:
 - **Top bar:** page title; in Tag view a Back button and `#tag`; in Source view a Back button and source name; Show read toggle; **Feed controls** (sliders icon); Tags icon button; Add feed button; Account avatar.
 - **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, tag chips, star button, overflow button, read marker.
 - **Snackbar:** bottom above nav; message + Undo action; live region.
-- **New articles pill:** top-center below top bar, appears only when new cards arrive while scrolled down; text only, no number.
+- **New articles pill:** top-center below top bar, appears only when an explicit refresh finds new cards while scrolled down; text only, no number.
 - **Offline/refresh banner:** slim strip below top bar; offline banner is automatic; refresh-failure banner has Try again.
 - **Empty/error/loading states:** replace card list; keep top bar and bottom nav available.
 - **Swipe underlay:** card translation reveals icon+label; see interaction spec.
@@ -146,20 +146,20 @@ Components:
 
 | State | Content |
 | --- | --- |
-| Loading (no cache) | 4 skeleton cards + bottom nav/top bar. |
-| Loading (cache) | Cached cards immediately; subtle refresh indicator near top; no blocking. |
+| Initial load (no saved view) | 4 skeleton cards + bottom nav/top bar. |
+| Reopen / resume (saved view) | Restored exactly as left — same cards, order, filters, scroll, and states; no skeleton, no refresh. |
 | Populated, Show read off | Unread non-dismissed cards only. |
 | Populated, Show read on | Mixed cards; read cards dimmed with Read marker in chronological order. |
-| New items available while scrolled | Text pill "New articles" at top (tap scrolls to top and inserts). |
+| New items available while scrolled | Text pill "New articles" at top, only after an explicit refresh while scrolled down (tap scrolls to top and inserts). |
 | Empty — no feeds | Heading "Nothing here yet"; copy "Add your first feed to start building a calm reading list."; primary **Add a feed**. (On first run, Welcome S-17 precedes this.) |
 | Empty — all caught up | Heading "You're all caught up"; copy "Nothing new right now. Take a break, or look back at what you've read."; actions **Show read** (primary) and **Add a feed** (text). |
 | Empty — Show read on, no cards | "No articles yet"; copy "When your feeds publish something, it will show up here."; action Add a feed. |
 | Empty — no sources included | Heading "No sources are included in Feed"; copy "Turn a source back on in Feed controls to see its articles here."; action **Open Feed controls**. |
-| Empty — waiting for first articles | Heading "Your feed is ready"; copy "Nothing has arrived yet. New articles will show up here after the next refresh."; actions **Refresh** (primary), View Feed controls (text). |
+| Empty — waiting for first articles | Heading "Your feed is ready"; copy "Nothing has arrived yet. New articles will show up here after you refresh."; actions **Refresh** (primary), View Feed controls (text). |
 | Error — no cache | "Couldn't load your feed."; copy "Check your connection and try again."; **Try again**. |
 | Error — with cache | Inline banner "Couldn't refresh. Showing saved articles." + Try again. |
 | Offline | Slim banner "Offline — showing saved articles"; cached cards; pending actions indicated subtly. |
-| Refresh loading | Pull-to-refresh indicator; top refresh control spins; existing content stays. |
+| Refresh loading | Pull-to-refresh indicator only; no top-bar refresh control; existing content stays. |
 
 **Interactions:**
 - Tap source name/favicon = open Source view (S-21).
@@ -173,6 +173,7 @@ Components:
 - Tap Tags = open S-08.
 - Tap + = open S-10 Add feed.
 - Tap avatar = S-09 Account menu.
+- Pull down at top = explicit refresh (only refresh action for now; OQ-38).
 
 **Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme).
 
@@ -189,7 +190,7 @@ Components:
 - Swipe right = Unstar (card leaves with *"Removed from favourites · Undo"*); star icon visible/tappable. On unstar, previous read/dismissed state unchanged.
 - Empty state: heading "No favourites yet"; copy "Swipe right on a card or tap the star to keep something here."; action **Go to Feed**.
 - Loading/error/offline states same patterns as Feed (cached cards, skeletons, Try again, offline banner).
-- Reader open/return behaves as Feed (scroll preserved; read card remains in place until refresh).
+- Reader open/return behaves as Feed (scroll preserved; read card remains in place until explicit refresh).
 
 **Mock:** `M-07`.
 
@@ -256,7 +257,7 @@ Components:
   - Offline cached: content shown normally (global offline banner may not be inside Reader; show small note "Offline" or rely on list banner; decide: since Reader is full-screen, show a slim offline chip in the top bar or beneath meta if opened offline).
   - Content unavailable: metadata + tags + notice "This article isn't available offline. Try again when you're connected." with Retry (when online) and Open original.
   - Error loading: "This article couldn't be loaded." + Retry + Open original.
-- **Back behavior:** returns to previous list preserving scroll/toggle/position; card remains in place read-styled (not removed) until next refresh; opening from Tag view/Favourites/Dismissed returns there.
+- **Back behavior:** returns to previous list preserving scroll/toggle/position; card remains in place read-styled (not removed) until the next explicit refresh; opening from Tag view/Favourites/Dismissed returns there.
 - **Mark read:** on open. No unread counts shown here either.
 - **Dismiss from reader:** closes Reader, removes card from underlying list, snackbar Undo restores card without reopening reader.
 - **Tag tap:** opens S-07 Tag view; Back returns to Reader.
@@ -443,7 +444,7 @@ Components:
   - Primary: **Done** (returns to the screen invoked from, usually Feed; scroll preserved)
   - Secondary: **Add another** (returns to S-10 with URL cleared, category remembered)
 - No unread counts, no feed counts.
-- If user adds another, previous success not required to be revisited; new post appears on next feed refresh.
+- If user adds another, previous success not required to be revisited; new posts appear after the reader refreshes.
 - Failure never reaches this screen; stays on S-12/S-13 with errors.
 
 **Mock:** `M-15`.
@@ -530,8 +531,8 @@ Follow same progressive disclosure and plain-language rules.
 │                  ✓                       │
 │        Your first feed is in.            │
 │              Field Notes                 │
-│   Articles will appear in your Feed      │
-│              as they arrive.             │
+│  New articles will appear in your Feed   │
+│            when you refresh.             │
 │                                          │
 │   ┌──────────────────────────────────┐   │
 │   │ ←  Swipe left to dismiss what     │   │
@@ -562,12 +563,12 @@ Follow same progressive disclosure and plain-language rules.
 ```
 
 - **Content & states:**
-  - Confirmation: monochrome check mark; heading **"Your first feed is in."**; feed title (fallback to domain if needed); **"Articles will appear in your Feed as they arrive."** If items already exist, optionally **"It's already got something for you."**
+  - Confirmation: monochrome check mark; heading **"Your first feed is in."**; feed title (fallback to domain if needed); **"New articles will appear in your Feed when you refresh."** If items already exist, optionally **"It's already got something for you."**
   - Gesture hint block: three visual rows (swipe left dismiss / swipe right star / tap to read) plus note **"You can always use the buttons on each card instead."** One-time informational; never blocks navigation. Reduced motion: static icons.
   - Optional content choice: heading **"How much from each feed?"**; helper text; radios **Everything** (default), **First 5 per feed**, **First 10 per feed**; footnote **"You can change this anytime in Feed controls."** Selecting updates the global First X setting (CUR-02).
   - Actions: primary **Start reading** → Feed; secondary **Add another feed** → S-10, then returns to S-18 for new feed; close/back not required except system back? Treat as terminal onboarding step; Back from "Add another" returns to S-18.
 - **Accessibility:** heading focus; radio group labelled; errors/selection announced; gesture hint text reads naturally; no auto-dismissing or timed motion; scrollable at 200% text scaling.
-- **Edge states:** no articles yet → after Start reading, Feed shows "Your feed is ready" empty state; offline → hint/content still visible; failed feed never reaches S-18.
+- **Edge states:** no articles yet → after Start reading, Feed shows "Your feed is ready" empty state (no automatic refresh); offline → hint/content still visible; failed feed never reaches S-18.
 - **Mock:** `M-20`.
 
 ---

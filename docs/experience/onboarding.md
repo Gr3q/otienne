@@ -92,7 +92,7 @@ Layout (single calm page; scrolls on small screens):
 1. **Confirmation**
    - Calm monochrome check mark.
    - Heading: **"Your first feed is in."**
-   - Detail: feed title (e.g., **"Field Notes"**), line **"Articles will appear in your Feed as they arrive."**
+   - Detail: feed title (e.g., **"Field Notes"**), line **"New articles will appear in your Feed when you refresh."**
    - If articles are already available, optionally show one sentence **"It's already got something for you."** (no counts). If none yet, keep the calm "Articles will appear…" line.
 2. **One-time gesture hint** (visual, 3 rows, dismissible/not blocking)
    - Swipe left icon + **"Dismiss what you don't want to see"**
@@ -123,9 +123,10 @@ Layout (single calm page; scrolls on small screens):
 ### Step 4 — Land in Feed
 
 - If the first feed has articles: Feed shows cards, no unread counts, empty onboarding complete.
+- There is no automatic refresh in onboarding or after it; new articles appear only when the reader refreshes.
 - If no articles yet: Feed shows a "Waiting for new articles" empty state:
   - Heading: **"Your feed is ready"**
-  - Copy: **"Nothing has arrived yet. New articles will show up here after the next refresh."**
+  - Copy: **"Nothing has arrived yet. New articles will show up here after you refresh."**
   - Actions: **Refresh** (primary), **View Feed controls** (text). No count.
   - The top bar and bottom nav are fully functional; no tutorial overlays remain.
 
@@ -185,7 +186,7 @@ Design intent (keep it simple; no implementation detail here):
 | Secondary action (when available) | "Import feeds" |
 | Exit link | "Maybe later" |
 | First feed confirmation heading | "Your first feed is in." |
-| First feed confirmation detail | "Field Notes — Articles will appear in your Feed as they arrive." |
+| First feed confirmation detail | "Field Notes — New articles will appear in your Feed when you refresh." |
 | Gesture hint rows | "Swipe left to dismiss what you don't want to see" / "Swipe right to star what you love" / "Tap a card to read" |
 | Gesture hint note | "You can always use the buttons on each card instead." |
 | Content choice heading | "How much from each feed?" |
@@ -195,7 +196,7 @@ Design intent (keep it simple; no implementation detail here):
 | Primary on success | "Start reading" |
 | Secondary on success | "Add another feed" |
 | Feed waiting for articles heading | "Your feed is ready" |
-| Feed waiting copy | "Nothing has arrived yet. New articles will show up here after the next refresh." |
+| Feed waiting copy | "Nothing has arrived yet. New articles will show up here after you refresh." |
 | Import success | "Your feeds were imported" |
 | Import empty/error | "We couldn't find any feeds in that file." |
 

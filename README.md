@@ -12,7 +12,7 @@ Stateful behavior (read, star, dismiss/restore, automatic tags, content controls
 
 - **A menu, not an inbox.** Browse what's here, take what interests you, and leave the rest without it becoming a debt.
 - **You are in control, and your actions are honest signals.** Read what draws you in, favourite what you love, and dismiss what isn't for you. Calmfeed never turns those actions into a ranking or personalised feed, and never removes anything from your feed for you. If you want to see less, that is your choice — nothing is hidden or filtered unless you choose it yourself.
-- **No scoreboard, no rush.** Nothing counts what you missed; read one thing or ten, and stop whenever you're done.
+- **No scoreboard, no rush, no interruptions.** Nothing counts what you missed, the app never sends notifications, and your feed stays exactly as you left it until you choose to refresh. Read one thing or ten, and stop whenever you're done.
 
 ## Why Calmfeed exists
 
@@ -20,7 +20,7 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 
 ## Core promises
 
-- **No unread counts anywhere.** No numbers on tabs, feeds, tags, title bars, icons, or notifications.
+- **No unread counts anywhere.** No numbers on tabs, feeds, tags, title bars, icons, or anywhere else.
 - **You choose what appears.** Only unread / Show read, First X per feed, source inclusion, Source view, Dismiss, and Star are all explicit user choices.
 - **Dismiss is a real state, separate from read.** Dismissing is a deliberate "not for me" action. It does not mark an article read, and dismissing never brings a card back later.
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards. Restoring is explicit.
@@ -29,6 +29,8 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 - **Onboarding is calm by design.** A short, visual, skippable first-run experience: add a first feed, see the gestures once, optionally choose how much appears per feed.
 - **Feels instant and predictable.** One swipe or one click, clear feedback, undo where it matters, no surprise movement while reading.
 - **Accessible by default.** Every gesture has a visible button and keyboard equivalent.
+- **No notifications, ever.** Nothing pushes, pings, badges, or emails you back.
+- **Your feed stays as you left it.** Reopening restores the same list and place; new articles arrive only when you refresh.
 
 ## Where to look
 
@@ -36,7 +38,7 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
 - [Visual foundations](docs/foundations/visual/ethos.md) and [Technical foundations](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, and flows](docs/use-cases/README.md)
-- [Decisions](docs/decisions.md) and [mocks](mocks/README.md)
+- [Decisions](docs/decisions.md), [research](docs/research.md), and [mocks](mocks/README.md)
 
 ## User-facing feature set in scope
 
@@ -68,7 +70,9 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 - Unread counts or any "inbox zero" mechanic
 - A separate read-later queue
 - Algorithmic ranking or engagement-driven recommendations
-- Social features, comments, or notifications
+- Notifications or reminders of any kind
+- Automatic content refresh, background fetching, or freshness cues
+- Social features or comments
 
 ## How to review
 

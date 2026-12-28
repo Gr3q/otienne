@@ -11,16 +11,26 @@ Provisional client stack: **Tauri 2** desktop/mobile shell with a **Rust** core,
 - **Strong linting.** Oxlint runs correctness, suspicious, pedantic, performance, and style categories as errors, with type-aware rules from `tsrs` (TypeScript 7.1 port). Prettier formats TypeScript, Svelte, JSON, HTML, CSS, and Markdown. Rust workspace lints deny compiler warnings and Clippy `all` + `pedantic`; `rustfmt` checks formatting.
 - **Design corpus stays canonical.** DTCG tokens flow to app CSS through a build step tracked in [OQ-43](../../docs/decisions.md); static mocks remain hand-authored and openable from disk.
 
+## Development
+
+Install the prerequisites in the [root README](../../README.md#development), then from `apps/reader/` (Node 22.17+, pnpm 12.29):
+
+- `pnpm install` — install frontend dependencies
+- `pnpm tauri dev` — run the Tauri app in development; starts the SvelteKit dev server on port 1420
+- `pnpm dev` — SvelteKit/Vite frontend dev server only
+- `pnpm tauri build` — build the release desktop app bundle
+
+The Tauri CLI is available as `pnpm tauri ...`. Mobile targets are not configured yet.
+
 ## Checks
 
-From `apps/reader/` (pnpm 12.29, Node 22.17+):
+From `apps/reader/`:
 
-- `pnpm install`
 - `pnpm run lint` — Oxlint with type-aware `tsrs`
 - `pnpm run check` — `svelte-check` with the TypeScript 7 content mapper and `tsc --noEmit`
 - `pnpm run format:check` — Prettier
+- `pnpm run format` — fix Prettier formatting
 - `pnpm run build` — SvelteKit static SPA build
-- `pnpm run tauri ...` — Tauri CLI for the blank `src-tauri/` shell
 
 From the repository root:
 

@@ -102,6 +102,54 @@ May move later; not approved work items yet.
 - Social feeds, comments, or shared discovery.
 - Reading statistics, streaks, goals, countdowns, time-left pressure.
 
+## Development
+
+### Prerequisites
+
+- **Rust** stable toolchain with edition 2024 support (Rust 1.85 or newer), including `rustfmt` and `clippy`. Install via [rustup](https://rustup.rs/).
+- **Node.js** 22.17 or newer and **pnpm** 12.29. Install pnpm via [pnpm's installation guide](https://pnpm.io/installation).
+- **Tauri 2 system prerequisites** for your OS: [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+- Optional: Chromium for rendering and reviewing static mocks.
+
+The design corpus and static mocks need no install or build step — open [`mocks/index.html`](mocks/index.html) directly from disk.
+
+### Run the app
+
+From `apps/reader/`:
+
+```sh
+pnpm install
+pnpm tauri dev
+```
+
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The current app shell is blank tooling only; no authentication or product screens exist yet. Mobile targets are not configured yet.
+
+Useful frontend commands, also from `apps/reader/`:
+
+- `pnpm dev` — SvelteKit/Vite frontend dev server only
+- `pnpm build` — build the static SPA into `build/`
+- `pnpm tauri build` — build a release desktop app bundle
+
+### Checks
+
+From `apps/reader/`:
+
+```sh
+pnpm format:check
+pnpm lint
+pnpm check
+pnpm build
+```
+
+From the repository root:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+```
+
+Use `pnpm format` from `apps/reader/` and `cargo fmt --all` from the root to fix formatting. There is no CI yet; run the relevant checks locally before committing. See [apps/reader/README.md](apps/reader/README.md) for stack rules and tooling details, [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and contribution standards, and [.agents/conventions/testing.md](.agents/conventions/testing.md) for where checks live.
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist.

@@ -13,7 +13,7 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 ## Direction (user-set, highest priority)
 
 1. **Calm reading experience** — quiet, predictable, no guilt mechanics.
-2. **User choice over shown content** — dismiss, star, only unread / show read, first X per feed, source visibility, and future curation rules. The reader decides what appears.
+2. **User choice over shown content** — dismiss, read later, star, show read, read progress, first X per feed, source visibility, and future curation rules. The reader decides what appears.
 3. **Excellent onboarding (presentation)** — first-run and first-feed experience should feel calm, visual, effortless, and respectful; never a mandatory marketing carousel or a wall of settings.
 4. **Mobile-friendly UI with swipes and gestures** — every gesture has a visible button/menu and keyboard/assistive alternative.
 5. **Backend encapsulated behind one approved seam** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends implement the same seam. Every backend has users from the start, just like FreshRSS. The seam is documented in `docs/foundations/technical/seams/backend.md`; backend design does not drive UX features.
@@ -21,14 +21,17 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 ## Non-negotiable product rules
 
 - **No unread counts anywhere.** No numeric unread badges, counts, counters, or guilt copy in any screen, state, mock, label, or title. Do not introduce a count disguised as "hidden items".
-- **Dismissed is a distinct state from read and starred.** Dismissing does not mark read and does not unstar. Dismissed articles never appear in Feed, Favourites, Tag views, or Source views; the Dismissed page is the only place they appear.
-- **Read later is simply unread.** Do not add a separate read-later queue or state.
-- **Read, starred, dismissed are independent.** Preserve state on restore/dismiss; no accidental side effects.
-- **State is durable, per-user, and sync-aware.** All stateful features are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/foundations/technical/seams/backend.md`.
+- **Dismissed is a distinct state from reading progress, starred, and read later.** Dismissing does not mark read, unstar, or un-defer. Dismissed articles never appear in Feed, Later, Favourites, Tag views, or Source views; the Dismissed page is the only place they appear.
+- **Read later is an explicit state, not unread.** Deferring removes an article from the main Feed only and adds it to Later; it remains in Source, Tag, and Favourites where eligible. The Later page has explicit **Read later** and **In progress** sections. Do not use unread as a read-later proxy.
+- **Reading has three states: unread, in progress, read (finished).** A first meaningful scroll (about one viewport into the article) moves unread to in progress; opening and leaving at the top leaves it unread. In-progress articles stay in Feed and other lists until finished. Reaching the end (or content fitting without scrolling) marks read; manual Mark as read / Mark as unread is available. Mark as unread clears saved progress.
+- **Reading progress is quiet state, not pressure.** Remember reading position to resume; show a quiet progress indicator on started items only, with no percentages, timers, completion streaks, or notifications. Progress is deterministic personal state, never used for recommendations, ranking, notifications, or engagement optimisation.
+- **Read state, reading progress, read later, starred, and dismissed are independent.** Preserve state on restore/dismiss/defer; no accidental side effects.
+- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/foundations/technical/seams/backend.md`.
+- **Privacy is a core promise.** No tracking, no ads, no engagement optimisation, and no behavioural profiling. Feeds, reading state, and progress stay with the reader's chosen backend. Surface this as a quiet note, not a marketing deck. External article sharing is later scope; social feeds, comments, and shared discovery are non-goals.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
 - **No notifications of any kind.** No push, local, OS, badge, email, or in-app alerts, and no notification settings. Nothing pulls the reader back to the app.
-- **No automation over the reader's feed or attention.** The app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. Invisible infrastructure — automatic tags, state and preference sync, offline queued-action replay, following the OS theme in System mode, and scroll-based loading — is not feed/attention automation and must never make autonomous content decisions.
+- **No automation over the reader's feed or attention.** The app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. Invisible infrastructure — automatic tags, state and preference sync, reading-position persistence, offline queued-action replay, following the OS theme in System mode, and scroll-based loading — is not feed/attention automation and must never make autonomous content decisions.
 - **No automatic content refresh; restore the feed as you left it.** Opening or resuming restores the same cards, order, filters, scroll position, and states. No fetching, inserting, removing, or reordering on launch, resume, reconnect, or in the background, and no freshness cue. Only explicit reader refresh (Refresh control, pull-to-refresh, or keyboard shortcut) fetches new content. State changes from another device may reconcile quietly but never fetch new content.
 - **Research-backed.** Every UX, visual-design, and technical-architecture choice must be backed by real research or verified evidence. Record sources and implications in `docs/research.md`; never rely on memory or unverified claims. If research contradicts a proposal or its assumptions, raise it and discuss it — it may point to a better approach.
 
@@ -40,7 +43,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 
 | Prefix | Meaning | Source of truth |
 | --- | --- | --- |
-| `FEED`, `DISM`, `FAV`, `READ`, `TAG`, `ADD`, `ONB`, `CUR`, `GEST`, `AUTH`, `A11Y`, `PLAT` | Requirement groups | `docs/requirements.md` |
+| `FEED`, `DISM`, `FAV`, `READ`, `LATER`, `TAG`, `ADD`, `ONB`, `CUR`, `GEST`, `AUTH`, `A11Y`, `PLAT` | Requirement groups | `docs/requirements.md` |
 | `VIS` | Visual-design requirements (platform-agnostic) | `docs/foundations/visual/design-system.md` |
 | `UC-xx` | Use cases | `docs/use-cases/*/use-case.md` |
 | `Jx` | User journeys | `docs/use-cases/*/journeys/*.md` |

@@ -107,7 +107,7 @@ There is no gesture hint and no "How much from each feed?" question on S-18. Fir
 
 - If the first feed has articles: Feed shows cards, no unread counts; onboarding is complete.
 - On the first populated list where cards are visible, show one quiet, dismissible inline hint at the top:
-  > **"Swipe left to dismiss, right to star — or use the buttons on every card."** · **Dismiss**
+  > **"Swipe left to dismiss, right to read later — or use the buttons and card menu."** · **Dismiss**
 - The hint is shown once per account, never as a modal, and can be re-found in **Help** (Account menu; `?` on desktop). Dismissing it stores that state; it does not reappear.
 - There is no automatic refresh in onboarding or after it; new articles appear only when the reader explicitly refreshes.
 - If no articles yet: Feed shows a "Waiting for new articles" empty state:
@@ -172,7 +172,7 @@ Design intent (keep it simple; no implementation detail here):
 | Exit link | "Maybe later" |
 | First feed confirmation heading | "Your first feed is in." |
 | First feed confirmation detail | "Field Notes — New articles will appear in your Feed when you refresh." |
-| First populated-list gesture hint | "Swipe left to dismiss, right to star — or use the buttons on every card." / action "Dismiss" |
+| First populated-list gesture hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." / action "Dismiss" |
 | Help entry | "Help" (gestures, refresh, keyboard shortcuts) |
 | Primary on success | "Start reading" |
 | Secondary on success | "Add another feed" |

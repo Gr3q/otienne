@@ -362,6 +362,16 @@
     color: var(--muted); background: var(--surface-soft); border-radius: 999px; padding: 2px 6px;
   }
   .read-marker svg { width: 10px; height: 10px; stroke-width: 2.2; }
+  .progress-line { margin-top: 9px; height: 2px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .progress-line span { display: block; height: 100%; background: var(--ink); opacity: .72; border-radius: 999px; }
+  .progress-label { color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .bookmark-glyph { color: var(--muted); }
+  .bookmark-btn.on svg { fill: var(--ink); stroke: var(--ink); }
+  .later-heading { margin: 8px 2px 0; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .later-heading:first-child { margin-top: 2px; }
+  .reader-progress { height: 3px; background: var(--line); flex: 0 0 auto; }
+  .reader-progress span { display: block; height: 100%; width: 62%; background: var(--ink); opacity: .78; }
+  .resume-note { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
   .dismissed-meta { color: var(--muted); font-weight: 700; }
 
   .restore-btn {
@@ -759,6 +769,7 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8"/><path d="M4 4v5h5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v14l-6.5-4-6.5 4V6A1.5 1.5 0 0 1 7 4.5z"/></symbol>
   <symbol id="i-feed" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
   <symbol id="i-dismissed" viewBox="0 0 24 24"><path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-12z"/><path d="M3 4.5h18V7.5H3zM9.5 11.5h5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -864,6 +875,7 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
@@ -926,6 +938,7 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
@@ -936,7 +949,7 @@
     </figcaption>
   </figure>
 
-  <!-- M-04 SWIPE RIGHT STAR -->
+  <!-- M-04 SWIPE RIGHT READ LATER -->
   <figure class="mock">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
@@ -953,7 +966,7 @@
       </div>
       <div class="app-body">
         <div class="swipe-wrap swipe-right">
-          <div class="swipe-underlay star"><span class="underlay-inner"><svg class="icon"><use href="#i-star"/></svg>Star</span></div>
+          <div class="swipe-underlay star"><span class="underlay-inner"><svg class="icon"><use href="#i-bookmark"/></svg>Read later</span></div>
           <article class="card">
             <div class="card-top">
               <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
@@ -988,13 +1001,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
-      <span class="id">M-04</span><strong>Swipe right → Star / Unstar</strong>
-      <p>Monochrome underlay with star icon + label. On release the card springs back and the star fills; it stays in place in Feed. On Favourites, unstarring removes the card with an Undo toast. Both gesture slots are designed to become configurable later.</p>
+      <span class="id">M-04</span><strong>Swipe right → Read later</strong>
+      <p>Monochrome underlay with bookmark icon + label. On release the card leaves Feed with “Saved to Later · Undo”; on other lists it toggles Later while staying in place. Star/Unstar stays on the visible star button and overflow menu. Both gesture slots are designed to become configurable later.</p>
     </figcaption>
   </figure>
 
@@ -1051,6 +1065,7 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
@@ -1081,11 +1096,13 @@
           <div class="card-top">
             <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
             <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="meta-dot">·</span><span class="progress-label">In progress</span>
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
           <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+          <div class="progress-line"><span style="width:62%"></span></div>
         </article>
 
         <article class="card is-read">
@@ -1113,13 +1130,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
-      <span class="id">M-06</span><strong>Feed — Show read on</strong>
-      <p>Read cards appear dimmed with a subtle check + "Read" label (never colour alone). The toggle keeps its state per page; Feed defaults off, Favourites and Dismissed default on. Toggling updates in place without reloading or showing counts.</p>
+      <span class="id">M-06</span><strong>Feed — Show read on, in progress</strong>
+      <p>Read cards appear dimmed with a subtle check + “Read” label; in-progress cards keep full contrast and show a quiet progress line with no percentage. Show read off still shows unread and in-progress cards; on adds read cards. Toggling updates in place without reloading or showing counts.</p>
     </figcaption>
   </figure>
 
@@ -1158,6 +1176,7 @@
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
           <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+          <div class="progress-line"><span style="width:38%"></span></div>
         </article>
 
         <article class="card starred is-read">
@@ -1174,13 +1193,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-07</span><strong>Favourites</strong>
-      <p>Same card shell and actions as Feed, filtered to starred non-dismissed articles. Show read defaults on, so both unread and read favourites are visible. Swipe right unstars with Undo. Dismissing a starred card removes it here too; its star is preserved on the Dismissed page.</p>
+      <p>Same card shell and actions as Feed, filtered to starred non-dismissed articles. Show read defaults on, so unread, in-progress (quiet progress line), and read favourites are visible. Star tap/menu unstars with Undo; right swipe toggles Read later. Dismissing a starred card removes it here too; its star, progress, reading state, and defer state are preserved on the Dismissed page.</p>
     </figcaption>
   </figure>
 
@@ -1192,7 +1212,6 @@
         <h1 class="page-title">Dismissed</h1>
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1229,13 +1248,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-08</span><strong>Dismissed page</strong>
-      <p>The only place dismissed cards appear. Same card layout and star/read states. Restore is available as a visible button, in the overflow menu, and via the contextual left swipe (shown mid-swipe on the second card). Restoring returns the card to Feed/Favourites with read and star states preserved.</p>
+      <p>The only place dismissed cards appear. Same card layout and reading/progress/read-later/star states. Restore is available as a visible button, in the overflow menu, and via the contextual left swipe (shown mid-swipe on the second card); right swipe toggles Read later. Restoring returns the card to Feed if eligible and not deferred, to Later if deferred, and to Favourites if starred, with all states preserved.</p>
     </figcaption>
   </figure>
 
@@ -1246,6 +1266,7 @@
       <div class="top-bar">
         <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
         <div class="top-actions">
+          <span class="icon-btn bookmark-btn"><svg class="icon"><use href="#i-bookmark"/></svg></span>
           <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
           <span class="icon-btn subtle more-glyph">⋯</span>
         </div>
@@ -1270,7 +1291,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-09</span><strong>Article reader</strong>
-      <p>Opening marks the article read. Back returns to the exact list position with the card dimmed in place until the next explicit refresh. Top bar has Star and More (Mark as unread, Dismiss, Open original). All tags are shown here; tapping one opens that Tag view. No counts.</p>
+      <p>Opening keeps an unread article unread at the top until a meaningful scroll starts In progress. Top bar has the Read later bookmark, Star, and More (Mark as read/unread, Dismiss, Open original). Back returns to the exact list position; in-progress cards keep their quiet progress line, and finished cards stay dimmed in place until the next explicit refresh. No counts.</p>
     </figcaption>
   </figure>
 
@@ -1371,13 +1392,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-11</span><strong>Tag view — #design</strong>
-      <p>Cross-feed list of non-dismissed cards carrying the tag, using the same shell, Show read control (default off), and actions as Feed. Dismissed cards never appear here. Back returns to the origin (Feed, Tags sheet, or Reader).</p>
+      <p>Cross-feed list of non-dismissed cards carrying the tag, using the same shell, Show read control (default off; unread and in-progress stay), and actions as Feed. Deferred cards remain visible here; dismissed cards never appear. Right swipe toggles Read later. Back returns to the origin (Feed, Tags sheet, or Reader).</p>
     </figcaption>
   </figure>
 
@@ -1568,13 +1590,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-16</span><strong>Empty Feed — nothing new</strong>
-      <p>Shown when Show read is off and there are no unread, non-dismissed cards. Calm copy with no guilt and no counts, offering Show read to see history or Add a feed. (OQ-10 checks whether "You're all caught up" is the right heading.)</p>
+      <p>Shown when Show read is off and there are no unread or in-progress, non-dismissed, non-deferred cards. Calm copy with no guilt and no counts, offering Show read to see finished history or Add a feed. (OQ-10 checks the heading.)</p>
     </figcaption>
   </figure>
 
@@ -1630,13 +1653,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-17</span><strong>Offline state</strong>
-      <p>Cached cards remain readable; a slim non-blocking banner explains. Read, star, dismiss, and restore apply immediately with a subtle pending state and sync when back online. If a queued action fails, the card reverts with an explanation and retry.</p>
+      <p>Cached cards remain readable; a slim non-blocking banner explains. Reading state, progress, read later, star, dismiss, and restore apply immediately with a subtle pending state and sync when back online. If a queued action fails, the affected state reverts with an explanation and retry.</p>
     </figcaption>
   </figure>
 
@@ -1670,6 +1694,7 @@
       </div>
       <nav class="bottom-nav dim">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
@@ -1759,7 +1784,7 @@
               <span>Show read</span>
               <span class="switch" aria-label="Show read off"></span>
             </div>
-            <p class="section-note">Off shows only unread articles in Feed, Tag views, and Source views.</p>
+            <p class="section-note">Off hides finished articles. Unread and in-progress articles stay visible.</p>
           </div>
 
           <div class="control-section">
@@ -1789,7 +1814,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-21</span><strong>Feed controls sheet</strong>
-      <p>Opened from the sliders icon. Reading mirrors Show read; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never read/star/dismissed/tags.</p>
+      <p>Opened from the sliders icon. Show read off hides finished articles and keeps unread + in-progress; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never reading state, progress, read later, star, dismiss, or tags.</p>
     </figcaption>
   </figure>
 
@@ -1823,7 +1848,7 @@
               <span>Include in Feed</span>
               <span class="switch on" aria-label="Include in Feed on"></span>
             </div>
-            <p class="section-note">When off, this source's articles won't appear in Feed. They stay available in Tag views, Favourites, and Source view.</p>
+            <p class="section-note">When off, this source's articles won't appear in Feed. They stay available in Tag views, Favourites, Later, and Source view.</p>
           </div>
 
           <div class="control-section">
@@ -1844,7 +1869,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-22</span><strong>Source controls</strong>
-      <p>Per-source sheet opened from Feed controls or the sliders icon in Source view. Include in Feed defaults on; Newest per feed can use the global default or override with All / presets / Custom. Helper text explains scope and that older articles remain available here. No counts.</p>
+      <p>Per-source sheet opened from Feed controls or the sliders icon in Source view. Include in Feed defaults on and leaves items available in Tag views, Favourites, Later, and Source view. Newest per feed can use the global default or override with All / presets / Custom. No counts.</p>
     </figcaption>
   </figure>
 
@@ -1901,13 +1926,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-23</span><strong>Source view</strong>
-      <p>Opened by tapping a source name/favicon on a card or from Feed controls. Shows all non-dismissed cards from that source, newest first, with no First X cap; Show read defaults off; same card actions. The quiet note explains the Feed limit ("newest 5") and offers Change. No counts.</p>
+      <p>Opened by tapping a source name/favicon on a card or from Feed controls. Shows all non-dismissed cards from that source, newest first, with no First X cap; Show read defaults off (unread and in-progress stay); same card actions including progress and Read later. Deferred cards remain visible here. The quiet note explains the Feed limit and offers Change. No counts.</p>
     </figcaption>
   </figure>
 
@@ -1968,13 +1994,14 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-24</span><strong>Dark theme — Feed</strong>
-      <p>Warm charcoal surfaces replace paper tones; hierarchy, borders, filled star, read state, and focus affordances keep the same monochrome logic. Favicons are content and retain their colour. All mocks can be viewed in dark mode with the top-right preview switch.</p>
+      <p>Warm charcoal surfaces replace paper tones; hierarchy, borders, filled star, reading states, quiet progress line, and focus affordances keep the same monochrome logic. Favicons are content and retain their colour. All mocks can be viewed in dark mode with the top-right preview switch.</p>
     </figcaption>
   </figure>
 
@@ -1985,6 +2012,7 @@
       <div class="top-bar">
         <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
         <div class="top-actions">
+          <span class="icon-btn bookmark-btn on"><svg class="icon"><use href="#i-bookmark"/></svg></span>
           <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
           <span class="icon-btn subtle more-glyph">⋯</span>
         </div>
@@ -2009,7 +2037,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-25</span><strong>Dark theme — Reader</strong>
-      <p>Reading typography in dark mode: warm near-white text on charcoal, calm rule and tag tones, no inverted images, same title/body hierarchy. Content typeface direction is pending OQ-36; legibility requirements are in the visual design system.</p>
+      <p>Reading typography in dark mode: warm near-white text on charcoal, calm rule and tag tones, no inverted images, same title/body hierarchy. Bookmark shows Read later saved state; progress and resume follow the same quiet monochrome treatment. Content typeface direction is pending OQ-36.</p>
     </figcaption>
   </figure>
 
@@ -2045,7 +2073,7 @@
               <span>Show read</span>
               <span class="switch" aria-label="Show read off"></span>
             </div>
-            <p class="section-note">Off shows only unread articles in Feed, Tag views, and Source views.</p>
+            <p class="section-note">Off hides finished articles. Unread and in-progress articles stay visible.</p>
           </div>
 
           <div class="control-section">
@@ -2075,7 +2103,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-26</span><strong>Dark theme — Feed controls</strong>
-      <p>Bottom sheet in dark mode: elevated sheet tone and scrim preserve depth without blur or heavy shadows. The Reset presentation settings action shows the provisional Caution accent; everything else stays monochrome.</p>
+      <p>Bottom sheet in dark mode: elevated sheet tone and scrim preserve depth without blur or heavy shadows. Show read off hides finished articles and keeps unread + in-progress. The Reset presentation settings action shows the provisional Caution accent; everything else stays monochrome.</p>
     </figcaption>
   </figure>
 
@@ -2096,7 +2124,7 @@
         </div>
       </div>
       <div class="app-body">
-        <div class="info-note"><span>Swipe left to dismiss, right to star — or use the buttons on every card.</span><span class="note-action">Dismiss</span></div>
+        <div class="info-note"><span>Swipe left to dismiss, right to read later — or use the buttons and card menu.</span><span class="note-action">Dismiss</span></div>
         <article class="card">
           <div class="card-top">
             <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
@@ -2110,13 +2138,180 @@
       </div>
       <nav class="bottom-nav">
         <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
         <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
       </nav>
     </div></div>
     <figcaption>
       <span class="id">M-27</span><strong>First populated list — gesture hint</strong>
-      <p>One quiet, dismissible inline hint appears the first time cards are visible: swipe left to dismiss, swipe right to star — or use the buttons on every card. It is shown once per account, never as a modal, and can be re-found in Help (S-22).</p>
+      <p>One quiet, dismissible inline hint appears the first time cards are visible: swipe left to dismiss, swipe right to read later — or use the buttons and card menu. It is shown once per account, never as a modal, and can be re-found in Help (S-22).</p>
+    </figcaption>
+  </figure>
+
+
+  <!-- M-28 LATER -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Later</h1>
+        <div class="top-actions">
+          <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <div class="later-heading">Read later</div>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall"><use href="#i-bookmark"/></svg></span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+          <div class="progress-line"><span style="width:34%"></span></div>
+        </article>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall"><use href="#i-bookmark"/></svg></span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+        <div class="later-heading">In progress</div>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="meta-dot">·</span><span class="progress-label">In progress</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+          <div class="progress-line"><span style="width:62%"></span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-28</span><strong>Later — Read later and In progress</strong>
+      <p>Fourth bottom-nav destination. Two sections: <strong>Read later</strong> holds explicitly saved articles (here one with progress and one unread); <strong>In progress</strong> holds started-unfinished articles not explicitly saved, most recently read first. No item appears twice, no counts, no percentages. Show read defaults on; no Refresh.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-29 READER PROGRESS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <div class="top-actions">
+          <span class="icon-btn bookmark-btn on"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+          <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
+          <span class="icon-btn subtle more-glyph">⋯</span>
+        </div>
+      </div>
+      <div class="reader-progress"><span></span></div>
+      <div class="reader-body">
+        <div class="reader-meta">
+          <span class="favicon fav-slate" style="width:18px;height:18px;">QW</span>
+          <span>The Quiet Web</span><span class="meta-dot">·</span><span>12 March 2026</span>
+        </div>
+        <h1 class="reader-title">Small sites, long memories</h1>
+        <div class="reader-tags">
+          <span class="tag">web</span><span class="tag">essays</span>
+        </div>
+        <div class="rule"></div>
+        <p class="resume-note"><svg class="icon xsmall"><use href="#i-bookmark"/></svg>Resumed where you left off</p>
+        <div class="reader-text">
+          <p class="lead">A personal site is less a publication than a room someone keeps returning to. Its archive is a record of attention, not a feed.</p>
+          <p>The best ones resist the shape of the timeline. They have doors, corners, and a lamp left on for whoever happens by.</p>
+          <p>Webrings were one answer: small sites linking to small sites, a quiet map of the personal web.</p>
+          <p>Perhaps the same is true for the software we read in: fewer signals, a stable place for the page, and the trust that nothing will move unless we move it.</p>
+        </div>
+        <span class="open-original"><svg class="icon small"><use href="#i-external"/></svg>Open original</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-29</span><strong>Reader — progress and resume</strong>
+      <p>An in-progress article restores its saved reading position and shows a quiet progress line across the top — no percentage, timer, or time-left copy. A faint “Resumed where you left off” note appears briefly. Bookmark is filled because the article is saved in Read later; Star and More remain available.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-30 IN-PROGRESS FEED -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="meta-dot">·</span><span class="progress-label">In progress</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+          <div class="progress-line"><span style="width:62%"></span></div>
+        </article>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-30</span><strong>Feed — In progress cards</strong>
+      <p>With Show read off, finished cards are hidden while unread and in-progress cards stay in their normal position. The in-progress card keeps full contrast and shows a quiet progress line with no percentage; opening it resumes. Read later is separate: saved items leave Feed only and appear under Later → Read later.</p>
     </figcaption>
   </figure>
 

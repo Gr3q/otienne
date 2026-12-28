@@ -7,7 +7,7 @@
 1. Maya signs in with her organisation account (SSO). The app opens to **Welcome** (S-17): "A quieter way to read." One clear button: **Add your first feed**. She can tap **Maybe later**.
 2. She taps **Add your first feed**, pastes her favourite blog's address, sees "Looking for a feed…", then a preview with the blog name, description, and recent titles.
 3. She taps **Add feed**. Instead of a cold empty screen, she sees **"Your first feed is in."** with the feed name and one clear next action: **Start reading**.
-4. She taps **Start reading**. The Feed opens with her first blog's newest cards. At the top is one quiet, dismissible hint: "Swipe left to dismiss, right to star — or use the buttons on every card." No counts, no confetti, no tutorial overlay. If no articles have arrived yet, a calm "Your feed is ready" state explains they'll show up after she refreshes.
+4. She taps **Start reading**. The Feed opens with her first blog's newest cards. At the top is one quiet, dismissible hint: "Swipe left to dismiss, right to read later — or use the buttons and card menu." No counts, no confetti, no tutorial overlay. If no articles have arrived yet, a calm "Your feed is ready" state explains they'll show up after she refreshes.
 5. Later, when she wants a calmer mix, she can open Feed controls and choose **How much from each feed?**. Nothing she did in onboarding is permanent or hidden.
 
 **Emotional arc:** cautious curiosity → pleasant, quiet welcome → quick win (feed added) → feeling in control before reading begins.

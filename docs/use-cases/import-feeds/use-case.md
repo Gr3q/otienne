@@ -23,10 +23,10 @@
 | UC-01 Sign in | F-01 | S-01 |
 | UC-02 Sign out | F-02 | S-09 |
 | UC-03 Browse Feed | F-03 | S-03 |
-| UC-04 Show/hide read | F-04 | S-03, S-04, S-05, S-07 |
+| UC-04 Show/hide read | F-04 | S-03, S-04, S-05, S-07, S-23, S-21 |
 | UC-05 Read article | F-05 | S-06 |
-| UC-06 Mark unread | F-06 | S-06, S-03 |
-| UC-07 Dismiss | F-07 | S-03, S-04, S-05, S-06, S-07 |
+| UC-06 Mark read/unread | F-06 | S-06, S-03 |
+| UC-07 Dismiss | F-07 | S-03, S-23, S-04, S-05, S-06, S-07, S-21 |
 | UC-08 Undo dismiss | F-07 | Snackbar on any list |
 | UC-09 Dismissed page | F-09 | S-05 |
 | UC-10 Star/unstar | F-08 | S-03, S-04, S-06 |
@@ -41,3 +41,4 @@
 | UC-19 Shape Feed content | F-18 | S-19, S-20 |
 | UC-20 Source view access | F-19 | S-20, S-21 |
 | UC-21 OPML import (optional/later) | F-20 | S-17, S-03 |
+| UC-22 Read later & progress | F-21 | S-23, S-06, S-03 |

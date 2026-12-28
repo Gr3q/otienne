@@ -39,7 +39,7 @@ Every design choice — UX, visual design, technical architecture, and seams —
 | [Interaction specification](experience/interaction-spec.md) | Gestures, card states, feedback, offline/error behaviour, accessibility |
 | [Screen specifications](experience/screen-specs.md) | Information architecture and screen-by-screen specifications |
 | [Onboarding](experience/onboarding.md) | First-run, first-feed, first populated-list gesture hint, Help |
-| [Content controls](experience/content-controls.md) | Show read, First X per feed, source inclusion, Source view, precedence |
+| [Content controls](experience/content-controls.md) | Show read, First X per feed, source inclusion, Source view, Later, precedence |
 
 ## Cross-cutting
 

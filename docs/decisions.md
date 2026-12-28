@@ -14,7 +14,10 @@ These are deliberate product choices, not claims that research proves them unive
 | No notifications | Kept as a personal/value choice | Evidence supports reducing interruptions, but notification-disabling trials did not automatically reduce checking and sometimes increased FOMO or anxiety. |
 | Manual-only refresh | Kept; accessibility gap fixed | No automatic refresh. A non-gesture Refresh control and status feedback are now specified in OQ-38. |
 | Warm low-chroma visual direction | Kept as a comfort/brand choice | Low chroma and light tones are better backed than warmth itself; warm colours skew high-arousal in emotion-association research. |
-| Read later is unread | Under review | Read-it-later research challenges conflation with unread; see OQ-39. |
+| Read later & reading progress | Decided (OQ-39) | Explicit Later queue; three-state reading (unread / in progress / read); quiet resume progress; no counts or pressure. |
+| Privacy | Core promise | No tracking, no ads, no engagement optimisation; feeds, state, and progress stay with the chosen backend; quiet note in Account/Help. |
+| Discovery | Focused first release | URL entry and optional OPML; curated starter list later (OQ-40); feed health and reading-quality features later (OQ-41). |
+| Sharing | External share later only | Social feeds, comments, and shared discovery are non-goals; a simple external Share article action is later scope. |
 
 ## OQ-01 — Working title and repo name
 
@@ -22,21 +25,19 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 ## OQ-02 — Show read defaults per page
 
-**Proposed:** Show read defaults to **off** on Feed and Tag views, and **on** on Favourites and Dismissed. Each page remembers its own toggle state per reader.
+**Proposed:** Show read defaults to **off** on Feed, Tag views, and Source view, and **on** on Later, Favourites, and Dismissed. Off hides finished/read articles; unread and in-progress stay visible. Each page remembers its own toggle state per reader.
 
 **Alternative:** one shared global toggle for all list pages (simpler, but either hides read favourites by default or includes read articles in Feed by default).
 
 **Why it matters:** Library pages (Favourites/Dismissed) normally should show everything you saved, while Feed is calmer with read articles hidden. Confirm or pick the global alternative.
 
-## OQ-03 — Swipe directions and Dismissed-page contextual action
+## OQ-03 — Swipe directions and Dismissed-page contextual action (resolved)
 
-**Proposed:** Swipe left = Dismiss; swipe right = Star/Unstar. On the Dismissed page, swipe left = **Restore** (same slot, contextual opposite action). RTL mirrors physical directions while keeping the same logical slots.
-
-**Alternative:** swipe left = Star, swipe right = Dismiss; or keep swipe left = Dismiss on Dismissed page as a no-op and only use a Restore button. Current docs assume the proposed version.
+**Decision:** Swipe left = **Dismiss**; on the Dismissed page, swipe left = **Restore** (same slot, contextual opposite action). Swipe right = **Read later / Remove from Later** on lists. Star/Unstar moves to the visible star button, card overflow, and Reader star; it is not a default swipe action. RTL mirrors physical directions while keeping the same logical slots. The mapping still needs usability testing, especially on the Dismissed page and with accidental gestures; long-press is not a primary path.
 
 ## OQ-04 — Dismissed: "never shown" scope and interaction with Favourites
 
-**Proposed:** Dismissal excludes an article from **every** active list including Favourites and all Tag views; the Dismissed page is the only place it appears. Star state and read state are preserved and visible there. Restoring returns it to Feed (if applicable) and Favourites (if starred).
+**Proposed:** Dismissal excludes an article from **every** active list including Later, Favourites, and all Tag views; the Dismissed page is the only place it appears. Reading state, progress, defer state, and star state are preserved and visible there. Restoring returns it to Feed (if eligible and not deferred), Later (if deferred), and Favourites (if starred).
 
 **Check:** Is it correct that dismissing a starred card also removes it from Favourites? Or should starred items be immune to dismissal / remain in Favourites? The docs assume dismissal wins everywhere for a calm "not for me" signal.
 
@@ -46,11 +47,9 @@ Current reader-facing labels: **Favourites**, **Dismissed**, **Star** (verb), **
 
 **Alternative:** "Hidden" instead of "Dismissed"; "Starred" instead of "Favourites". "Dismissed" pairs well with "restore"; confirm wording for tabs, snackbars, empty states and account copy.
 
-## OQ-06 — Mark read timing and card disappearance
+## OQ-06 — Reading state, progress timing, and card disappearance (resolved)
 
-**Proposed:** Opening the Reader marks the article read immediately. Going back keeps the card in place, dimmed with a Read marker, until the next explicit refresh. If Show read is off, it disappears only after that refresh — never while the reader is looking at it.
-
-**Alternatives:** mark read only after scrolling/reading time; or remove the card immediately on return when Show read is off (more current behavior in some apps, but jarring). Current docs assume immediate mark-on-open + hold-in-place.
+**Decision:** Reading has three states: **unread → in progress → read (finished)**. A first meaningful scroll (about one viewport into the article) moves it from unread to in progress; opening and leaving at the top leaves it unread (or to read immediately if the whole article fits without scrolling). In-progress articles remain in Feed and other lists in their normal position, with a quiet progress indicator on cards and in Reader. Reaching the end marks read; manual Mark as read / Mark as unread is available in card and Reader menus. Mark as unread resets to unread and clears saved progress. A card that becomes read stays in place, dimmed with a Read marker, until the next explicit refresh when Show read is off — never disappears under the reader's eyes. Reading position is remembered and resumes on reopen.
 
 ## OQ-07 — Favourites page defaults
 
@@ -90,11 +89,9 @@ Check tone: is "You're all caught up" too close to inbox-zero language? Alternat
 
 **Alternative:** keep the Reader open with a dismissed indicator, letting the user continue reading; Back removes card on return. Recommendation is current proposal (action completes and returns to the list), but confirm.
 
-## OQ-12 — Navigation model and Tag views
+## OQ-12 — Navigation model and Tag views (resolved)
 
-**Proposed:** Bottom nav has exactly Feed / Favourites / Dismissed. Tags is a top-bar sheet and Tag views are pushed pages with a Back arrow. Tag views canvas uses same list shell; bottom nav stays visible (with origin section selected) so the reader can jump away; Back returns to origin.
-
-**Questions:** Should Tags be a fourth bottom-nav destination instead of a sheet? Should Tag views appear as their own history entries when jumping via chip? Confirm mobile nav item budget (3 tabs + top bar icons).
+**Decision:** Bottom nav has four destinations: **Feed / Later / Favourites / Dismissed**. Tags remains a top-bar sheet and Tag views are pushed pages with a Back arrow. Tag views use the same list shell; bottom nav stays visible (with origin section selected) so the reader can jump away; Back returns to origin. Tags is not a bottom-nav destination.
 
 ## OQ-13 — Signing out with pending offline changes
 
@@ -144,7 +141,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-22 — Gesture hint placement (resolved)
 
-**Decision:** No gesture hint on S-18 and no Welcome principle strip. A single quiet, dismissible inline hint appears on the first populated card list where cards are visible: *"Swipe left to dismiss, right to star — or use the buttons on every card."* It is shown once per account, never as a modal, and can be re-found in Help. Existing readers with feeds see it only on their first populated list if it has not been shown yet.
+**Decision:** No gesture hint on S-18 and no Welcome principle strip. A single quiet, dismissible inline hint appears on the first populated card list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account, never as a modal, and can be re-found in Help. Existing readers with feeds see it only on their first populated list if it has not been shown yet.
 
 ## OQ-23 — OPML import in onboarding
 
@@ -154,21 +151,19 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** **"Maybe later"** as the Welcome exit link, a softer alternative to "Skip". Alternative: "Skip for now". Both lead to the empty Feed and mark onboarding skipped; no nagging on return.
 
-## OQ-25 — Label: "Show read" vs "Only unread"
+## OQ-25 — Label: "Show read" vs "Only unread" (resolved)
 
-**Proposed:** Keep a single control labelled **Show read** (off = only unread), with helper text in Feed controls clarifying "Off shows only unread articles…". The semantics are the same; the label stays positive about revealing history.
-
-**Alternative:** Label the default state **"Only unread"** (on by default for Feed). Check which is clearer to readers; changing it updates top bars, Feed controls, copy tables, and mocks.
+**Decision:** Keep the single control labelled **Show read**. Off hides finished/read articles and keeps unread and in-progress articles visible; on shows read cards dimmed with the Read marker. Retire "Only unread" as a label because in-progress articles now remain visible when Show read is off. Helper text: *"Off hides finished articles. Unread and in-progress articles stay visible."*
 
 ## OQ-26 — Default for First X per feed
 
-**Proposed:** Global default is **All (no limit)** so nothing is hidden without explicit choice. Onboarding optionally offers First 5 / First 10 with Everything preselected.
+**Proposed:** Global default is **All (no limit)** so nothing is hidden without explicit choice. Onboarding does not ask; First X lives in Feed controls (OQ-21 resolved).
 
 **Alternative:** Ship with a calm default such as First 5 per feed for everyone; the reader can change it. This hides older unread items from Feed immediately, though they remain in Source view — confirm whether that matches "user choice paramount".
 
 ## OQ-27 — First X presets and scope
 
-**Proposed:** Presets All / First 1 / First 3 / First 5 / First 10 / Custom positive whole number (minimum 1; sensible upper bound to validate, no zero). Applies to **Feed only**, after Dismiss and Show read filtering; Tag views, Favourites, Dismissed, and Source views show all eligible items without this cap.
+**Proposed:** Presets All / First 1 / First 3 / First 5 / First 10 / Custom positive whole number (minimum 1; sensible upper bound to validate, no zero). Applies to **Feed only**, after Dismissed, Read later, and Show read filtering; Later, Tag views, Favourites, Dismissed, and Source views show all eligible items without this cap.
 
 **Questions:** Are these the right presets? Should Tag views also honour per-feed limits, or is Feed-only correct? Should custom have a max (e.g., 50/100)?
 
@@ -178,9 +173,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-29 — Limit recalculation timing
 
-**Proposed:** First X is applied on initial Feed load and explicit refresh. Dismissing or reading a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet closes with a brief "Feed limit updated" toast.
+**Proposed:** First X is applied on initial Feed load and explicit refresh. Dismissing, deferring to Later, or finishing reading a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. Opening/in-progress does not remove a card from Feed. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet closes with a brief "Feed limit updated" toast.
 
-**Alternative:** Backfill immediately as soon as a dismiss/read removes a card from within the cap (more "full", but cards can keep appearing as you triage). Confirm.
+**Alternative:** Backfill immediately as soon as a dismiss/defer/finish removes a card from within the cap (more "full", but cards can keep appearing as you triage). Confirm.
 
 ## OQ-30 — Source view entry, defaults, and access
 
@@ -222,7 +217,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-38 — Refresh control accessibility and status feedback (resolved)
 
-**Decision:** Refresh is manual and explicit, available only on lists where new items can arrive: **Feed**, **Tag view**, and **Source view**. Favourites and Dismissed do not offer refresh.
+**Decision:** Refresh is manual and explicit, available only on lists where new items can arrive: **Feed**, **Tag view**, and **Source view**. Later, Favourites, and Dismissed do not offer refresh.
 
 - **Non-gesture path:** a visible **Refresh** control in the list top bar with accessible label "Refresh articles" (desktop shows a tooltip/label), plus the desktop keyboard shortcut `r`. Pull-to-refresh remains an optional touch shortcut, and contextual empty states keep their existing **Refresh** action.
 - **While refreshing:** existing cards stay; the control shows a busy state and ignores repeat triggers; a polite live region announces *"Refreshing…"*.
@@ -231,16 +226,21 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 - **Action-result feedback vs freshness cue:** transient status shown only as the result of an explicit refresh is feedback and is allowed. Ambient or persistent freshness information — last-updated timestamps, "new since last visit" markers, app-icon dots/badges, or automatic freshness text — is not allowed. Status messages are never stored as list metadata.
 - **Placement follow-up:** test the mobile top-bar control with keyboard, screen-reader, and motor-impaired users. If Tag/Source top bars are too dense, move Refresh into a clearly labelled overflow menu with the same keyboard, screen-reader, and status behavior.
 
-## OQ-39 — Read later model
+## OQ-39 — Read later and reading progress model (resolved)
 
-**Context:** Research on read-it-later tools and email triage challenges "read later = unread": deliberate deferral is a save mental model with its own retrieval problems; opening an article accidentally marks it read and removes it from Feed on the next explicit refresh when Show read is off; and First X per feed can hide unread items from Feed. Keeping read later as unread avoids a separate queue and matches evidence that hidden bookmark queues are rarely retrieved.
+**Decision:** Read later is an explicit state, independent of reading state, progress, star, and dismiss. Reading has three states: **unread → in progress → read (finished)**.
 
-**Options under discussion:**
-- Keep "read later = unread" and add safety nets: a visible **Keep unread** / undo path around accidental opening, clear explanation of First X caps, and an easy **Mark unread** action. Preserves the no-queue ethos.
-- Add an explicit **Defer / Read later** state or view. More faithful to deferral research, but adds another queue to maintain and conflicts with the current non-goal.
-- Treat **Star / Favourites** as the only save state and make its relationship to reading explicit.
+- **Deferring / Read later:** available from the Reader bookmark, card overflow menu, and right swipe. Deferring removes an article from the main Feed only; it remains in Source view, Tag views, and Favourites where eligible, and appears in **Later**. Removing from Later returns it to Feed on the next explicit refresh if eligible (included source, Show read/open, within First X); otherwise it remains available in Source/Tag/Favourites.
+- **Later page:** fourth bottom-nav tab. Two sections: **Read later** (explicitly deferred; includes unread, in-progress, and read items) and **In progress** (started, unfinished, not explicitly deferred). No item appears in both sections. Show read defaults on; no Refresh; no counts. Read later is sorted newest saved first; In progress is sorted most recently read first.
+- **Reading state:** a first meaningful scroll (about one viewport into the article) moves unread to in progress; opening and leaving at the top leaves it unread. Reaching the end, or content that fits without scrolling, marks it read. Manual Mark as read / Mark as unread is available. Mark as unread clears saved progress. In-progress articles stay in Feed and other lists in normal position; Show read off hides only finished/read articles.
+- **Reading progress:** store position per article to resume where the reader stopped. Card shows a quiet thin progress line only on in-progress items; Reader shows a progress indicator and restores position. No percentages, timers, streaks, notifications, rankings, recommendations, or engagement optimisation.
+- **Swipe mapping:** left = Dismiss (Restore on Dismissed); right = Read later / Remove from Later. Star/Unstar stays on the visible star button, card overflow, and Reader star; long-press is not a primary control.
+- **Independence:** deferring does not mark read, star, or dismiss. Dismissing preserves read state, progress, star, and defer state; dismissed articles appear only on Dismissed and never in Later. Restoring returns them according to eligibility (Feed if eligible and not deferred, Later if still deferred, Favourites if starred).
+- **Offline/durability:** reading state, reading progress, and defer state are durable per user, sync when backend state sync is available, and queue offline like other actions.
 
-**Decision pending.** Current docs still describe read later = unread.
+**Research note:** This replaces "read later = unread" because read-it-later research describes deliberate deferral as a save mental model, and progress/resume is a commonly valued reading feature. Netflix-style engagement tracking is explicitly not copied: progress serves resume only.
+
+---
 
 ---
 
@@ -250,33 +250,51 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ---
 
+## OQ-41 — Feed health and reading-quality features (later direction)
+
+**Direction:** First release stays focused on URL entry, optional OPML import, and reading for subscribed feeds. Later, investigate broken-feed health/status and reading-quality retention features such as search, full-text extraction, footnotes/tables, and faster reading. Reading-position memory is now part of the first-release reading-progress design.
+
+---
+
+## OQ-42 — Reading-start and finish detection calibration (important validation)
+
+**Decision direction:** In-progress starts after a first meaningful scroll (about one viewport into the article), not on open and not by a timer. Reaching the end (or content fitting without scrolling) marks read; manual Mark as read/unread overrides.
+
+**Why it is important:** This is the core of the three-state reading model. It must be tested against real article layouts, short posts, images loading, footnotes, long reading times, accessibility scrolling, and accidental scrolls. The exact threshold (one viewport vs a smaller distance/percentage, and what counts as "end" with footers/footnotes) is deliberately tunable, but the principle is fixed: no time tracking, no hidden attention monitoring, and opening + backing out at the top must leave an article unread.
+
+**Validation needed:** usability tests for start detection, resume accuracy, completion detection, and comprehension of In progress; confirm with keyboard/screen-reader and reduced-motion users.
+
+---
+
 ## Summary of assumptions waiting on confirmation
 
 | # | Assumption currently baked into docs |
 | --- | --- |
-| OQ-02 | Feed/Tag/Source hide read by default; Favourites/Dismissed show read by default; per-page memory |
-| OQ-03 | Left = Dismiss, right = Star; left on Dismissed = Restore |
-| OQ-04 | Dismissal hides from Favourites and Tag views too; star/read preserved |
-| OQ-06 | Read on open; held in place until explicit refresh |
+| OQ-02 | Feed/Tag/Source hide read by default; Later/Favourites/Dismissed show read by default; off keeps in-progress |
+| OQ-03 | Resolved: left = Dismiss/Restore; right = Read later / Remove from Later; Star visible |
+| OQ-04 | Dismissal hides from Later/Favourites/Tag too; read, progress, defer, star preserved |
+| OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Max 2 tag chips on cards; automatic tags only; no manual editing |
 | OQ-11 | Dismiss from Reader closes back to list + Undo |
-| OQ-12 | Three bottom-nav tabs; Tags sheet + pushed Tag view |
+| OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; Tags sheet + pushed Tag view |
 | OQ-13 | Sign-out warns about pending offline changes |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
 | OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
 | OQ-23 | OPML import offered on Welcome/empty Feed if in scope |
 | OQ-24 | Welcome exit says "Maybe later" (alternative "Skip for now") |
-| OQ-25 | Single Show read control; "Only unread" = Show read off |
-| OQ-26 | First X global default All; explicit choice in onboarding possible |
+| OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
+| OQ-26 | First X global default All; set in Feed controls (not onboarding) |
 | OQ-27 | Presets 1/3/5/10/Custom; cap applies Feed only |
 | OQ-28 | Include in Feed excludes from Feed only; still in Tags/Favourites/Source |
-| OQ-29 | No immediate cap backfill on dismiss/read; recompute on refresh |
+| OQ-29 | No immediate cap backfill on dismiss/defer/finish; recompute on refresh |
 | OQ-31 | Sliders icon in top bar opens Feed controls sheet |
 | OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
 | OQ-38 | Resolved: Refresh control on Feed/Tag/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Favourites/Dismissed |
-| OQ-39 | Under discussion: read later = unread vs explicit defer state |
+| OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |
 | OQ-40 | Later direction: curated starter feed list in Add feed/onboarding |
+| OQ-41 | Later direction: feed health and reading-quality features (search, full text, footnotes) |
+| OQ-42 | Important validation: one-viewport scroll threshold and finish detection calibration |

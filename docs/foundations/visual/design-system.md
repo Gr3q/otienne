@@ -26,7 +26,7 @@ Interaction behaviour is in [UX interaction specification](../../experience/inte
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-05 | P0 | Read/unread, starred/unstarred, selected/unselected, play/paused, on/off, pending, and disabled states remain distinguishable without colour: through fill vs outline, icon shape, weight, tone contrast, position, and visible labels/text equivalents. No state is signalled by colour alone in either theme. |
+| VIS-05 | P0 | Unread/in-progress/read, starred/unstarred, read-later, selected/unselected, play/paused, on/off, pending, and disabled states remain distinguishable without colour: through fill vs outline, icon shape, weight, tone contrast, position, progress line/label, and visible labels/text equivalents. No state is signalled by colour alone in either theme. |
 
 ---
 
@@ -69,7 +69,7 @@ Motion exists to show **continuity and cause-and-effect**, not to decorate or de
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-16 | P0 | Nothing pops in or vanishes abruptly. Every appearance, removal, movement, or state change is transitioned — including cold start to first composed screen, skeleton to content, cached content appearing, new cards arriving, cards leaving/returning after Dismiss/Restore/Undo, Show read toggling, sheets/dialogs/snackbars, Reader open/close, pushed screen navigation, tab changes, star fill, read-state dimming, and theme switches. |
+| VIS-16 | P0 | Nothing pops in or vanishes abruptly. Every appearance, removal, movement, or state change is transitioned — including cold start to first composed screen, skeleton to content, cached content appearing, new cards arriving, cards leaving/returning after Dismiss/Restore/Undo, Show read toggling, sheets/dialogs/snackbars, Reader open/close, pushed screen navigation, tab changes, star fill, read-state dimming, in-progress progress-line changes, and theme switches. |
 | VIS-17 | P0 | Transitions stay **calm but not slow**. Input feedback is immediate and never waits for an animation; animation never blocks taps, typing, scrolling, or navigation and is always interruptible. As provisional guidance (not tokens): micro-feedback around 100–150 ms, standard transitions around 180–240 ms, and large surfaces up to about 300 ms. Easing is smooth and decelerating on entry, slightly faster on exit; no bounce, overshoot, spring wobble, or elastic loops. |
 | VIS-18 | P0 | Choreography is consistent: sheets slide from their edge with the scrim fading; dialogs fade with minimal lift/scale; pushed screens slide horizontally and reverse on Back; tab/list changes crossfade or settle without large travel; removals collapse/fade and undo reinserts calmly; the scrim fades concurrently. Nothing moves the reader's scroll position unless they explicitly request it ("New articles"). |
 | VIS-19 | P0 | Forbidden motion: ambient/looping animation, autoplay, parallax, confetti, flashing, shimmering or pulsing skeletons, smooth-scrolling that hijacks the reader, and animated backgrounds. Loading skeletons are static or very subtle and crossfade to content. |

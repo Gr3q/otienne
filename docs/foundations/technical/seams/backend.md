@@ -20,7 +20,7 @@ The app must work with all of these backends through the same seam:
 
 | Backend | Status | Description | Users | Server-side user preferences |
 | --- | --- | --- | --- | --- |
-| **FreshRSS** | First / current | FreshRSS provides feeds, articles, read/starred state, labels/tags, etc. The app connects through the FreshRSS adapter. | Users come from FreshRSS + SSO identity provider from the start. | **Optional FreshRSS extension** stores app user preferences server-side. Without the extension, preferences are kept locally per user on the device. |
+| **FreshRSS** | First / current | FreshRSS provides feeds, articles, read/starred state, labels/tags, etc.; app-only states such as reading progress, read later, and dismissed are mapped behind the adapter. The app connects through the FreshRSS adapter. | Users come from FreshRSS + SSO identity provider from the start. | **Optional FreshRSS extension** stores app user preferences server-side. Without the extension, preferences are kept locally per user on the device. |
 | **Fully local backend** | Future | Runs entirely on the device; no server required. Feeds/articles/user state live locally. | Users exist from the start; each user has isolated state on the device. | Local per user on the device (no cross-device sync). |
 | **Fully self-hosted backend** | Future | A standalone self-hosted service behind the same seam. | Users exist from the start; per-user accounts and state. | Server-side per user. |
 
@@ -46,8 +46,8 @@ The app must work with all of these backends through the same seam:
 ### Backend owns
 
 - **Users and identity** — accounts, sessions, per-user isolation, user-facing preferences and app state.
-- **Durable reader data** — source feeds/subscriptions, articles, source settings, read/unread, starred, dismissed state, tags, and auto-tag data.
-- **Durable preferences where supported** — onboarding state, default Show read choices, First X per feed (global + per-source overrides), Include in Feed choices, future swipe mappings, etc.
+- **Durable reader data** — source feeds/subscriptions, articles, source settings, reading state (unread / in progress / read), reading progress/position, read-later (deferred) state, starred, dismissed state, tags, and auto-tag data.
+- **Durable preferences where supported** — onboarding state, default Show read choices, First X per feed (global + per-source overrides), Include in Feed choices, future swipe mappings, etc. Reading state, reading progress, and read-later are durable article state, not presentation preferences.
 - **Capability metadata** — what this backend supports (SSO, server-side preference sync, OPML import, full feed options, auto-tagging, etc.).
 
 ### App owns
@@ -83,7 +83,6 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 
 - Whether the user has any source feeds.
 - Onboarding state: `not_started`, `completed`, `skipped` (account-level).
-- Initial preference choices from onboarding (e.g., global First X per feed value if chosen).
 - Signals used for first-run empty states ("your feed is ready", no feeds).
 - OPML import capability (if in scope) and import operation.
 
@@ -99,14 +98,15 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 ### Articles, lists & state
 
 - Fetch card/list content for:
-  - **Feed** (with Include in Feed, Show read, First X per feed applied per product rules),
+  - **Feed** (with Include in Feed, Show read, Read later exclusion, First X per feed applied per product rules),
+  - **Later** (two sections: Read later = deferred non-dismissed; In progress = in-progress non-dismissed and not deferred),
   - **Favourites** (starred, non-dismissed),
   - **Dismissed** (dismissed only, newest dismissed first),
   - **Tag views** (non-dismissed with tag, all sources; no First X cap),
   - **Source view** (non-dismissed from one source; no First X cap),
-  - **Reader** (article content, metadata, tags, original link).
-- Apply user state changes idempotently: mark read/unread, star/unstar, dismiss/restore.
-- Stable article identity across refreshes and updates; dismissal remains effective if a publisher updates or re-publishes the same article URL as the same item. Restoring/dismissing must not alter read/star state.
+  - **Reader** (article content, metadata, tags, saved reading position, original link).
+- Apply user state changes idempotently: mark read/unread, update reading progress, read later/un-defer, star/unstar, dismiss/restore. Reading state transitions are unread → in progress → read as specified in requirements.
+- Stable article identity across refreshes and updates; dismissal remains effective if a publisher updates or re-publishes the same article URL as the same item. Restoring/dismissing must not alter reading state, progress, read-later, or star state.
 - Tag data attached to articles (zero or more, from automatic tagging).
 - Pagination/cursors, refresh/load-more behavior; newest-first ordering.
 - **No unread counts are required for display.** Aggregates for hidden-item counts are not exposed to UI copy.
@@ -115,8 +115,8 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 
 All preferences are per user. The seam exposes read/write with validation and reset semantics; the backend decides where they are stored:
 
-- Onboarding completion/skip state and optional first-feed First X choice.
-- Show read per page: Feed, Favourites, Dismissed, Tag view, Source view.
+- Onboarding completion/skip state and gesture-hint dismissed state (First X is set in Feed controls).
+- Show read per page: Feed, Later, Favourites, Dismissed, Tag view, Source view.
 - **First X per feed**: global default (All / preset / custom) + per-source overrides (`use default`, All, or number).
 - **Include in Feed** per source.
 - Future: custom swipe action mapping, other display preferences.
@@ -125,7 +125,7 @@ All preferences are per user. The seam exposes read/write with validation and re
   - FreshRSS without extension: local per user per device → no cross-device preference sync; app remains fully functional.
   - Local backend: local per user on device.
   - Self-hosted backend: server-side per user.
-- **Reset presentation settings**: resets Include in Feed and First X/overrides only; never read/star/dismissed/tags/onboarding state.
+- **Reset presentation settings**: resets Include in Feed and First X/overrides only; never reading state, progress, read later, star, dismissed, tags, or onboarding state.
 - Server-side preference writes should be safe for repeated updates/offline replay.
 
 ### Automatic tags
@@ -139,7 +139,7 @@ All preferences are per user. The seam exposes read/write with validation and re
 ### Offline, cache & synchronization
 
 - The app caches per user on device: lists/cards, article content/basic metadata, preferences where local, queued actions.
-- State-changing actions (read, star, dismiss, restore, preference updates) work optimistically and are queued when offline.
+- State-changing actions (reading state, progress updates, read later/un-defer, star, dismiss/restore, preference updates) work optimistically and are queued when offline.
 - Replaying queued actions must be idempotent; latest user intent wins for quick toggles; repeated taps never duplicate state changes.
 - On failure, the app rolls back the affected UI state and reports it; the backend always remains the source of truth for synced state.
 - Local backend: device storage is the source of truth; cross-device sync is not implied.
@@ -156,12 +156,13 @@ All preferences are per user. The seam exposes read/write with validation and re
   - future capabilities (rules, subscription levels).
 - When a capability is unavailable, the app hides the dependent affordance or explains it in plain language; core reading/dismiss/star/show-read/first-X/source-view/onboarding remain usable.
 - No capability check should reintroduce unread counts or backend-specific UI.
+- Privacy: the app must not send feeds, reading state, progress, or preferences to third-party tracking, analytics, or profiling services. All state stays within the chosen backend and the app's own per-user cache.
 
 ### Refresh & change propagation
 
 - The app refreshes lists/articles only when the reader explicitly refreshes (Refresh control, pull-to-refresh, keyboard shortcut, or a contextual Refresh action shown on Feed, Tag view, or Source view); there is no automatic content fetch on launch, resume, reconnect, or in the background. There is no notification capability and no freshness cue; transient refresh-result status is allowed.
 - After an explicit refresh, the backend returns updated data without requiring a page reload; the UI preserves scroll and calm update behavior ("New articles" pill, no counts).
-- User state changes (read/star/dismiss, preferences) may reconcile quietly per the seam; syncing state never fetches or inserts new articles.
+- User state changes (reading state, progress, read later, star, dismiss, preferences) may reconcile quietly per the seam; syncing state never fetches or inserts new articles. Syncing progress must not create notifications, rankings, or recommendations.
 - Backend operations can return partial success where meaningful (e.g., import, feed add); errors are structured enough for plain-language UI.
 
 ---
@@ -169,9 +170,9 @@ All preferences are per user. The seam exposes read/write with validation and re
 ## FreshRSS specifics (first backend)
 
 - **Users & auth:** FreshRSS users + organisation SSO identity provider. Session expiry and sign-out follow existing app flows (F-01/F-02/F-13).
-- **Core data:** feeds, articles, read/unread, starred, labels/tags and source settings come from FreshRSS through the FreshRSS adapter behind the seam.
+- **Core data:** feeds, articles, reading state (mapped where backend supports it), reading progress, read later, starred, labels/tags, and source settings come from or are represented behind the FreshRSS adapter. App-only state mapping is an implementation detail decided later; the seam guarantees the specified behavior.
 - **Optional extension:** stores the app's user preferences server-side per FreshRSS user. When installed, preferences (and preference-like app settings defined above) behave as account-level and sync across devices. When absent, the app still works with the FreshRSS backend; preferences fall back to local per-user storage on the device, and the app communicates that state calmly (see OQ-33).
-- **App-only state mapping:** how app-specific durable state (for example, dismissed state) is represented in FreshRSS is an implementation detail decided later, behind the adapter. The seam guarantees the behavior in [Seam capabilities](#seam-capabilities); FreshRSS must satisfy it for the features in scope.
+- **App-only state mapping:** how app-specific durable state (for example, dismissed state, read-later, reading progress, and three-state reading) is represented in FreshRSS is an implementation detail decided later, behind the adapter. The seam guarantees the behavior in [Seam capabilities](#seam-capabilities); FreshRSS must satisfy it for the features in scope.
 - **FreshRSS implementation details do not leak:** no screen may assume FreshRSS-specific labels, categories, unread counters, or IDs; all semantics stay in the adapter.
 
 ---
@@ -195,7 +196,7 @@ All preferences are per user. The seam exposes read/write with validation and re
 ## Implications for the current UX docs
 
 - Docs that say state or preferences persist "across sessions and devices" mean: per-user and durable; cross-device sync applies when the backend supports server-side preferences/state for that item (FreshRSS with optional extension, or future self-hosted backend). Without server-side preferences, preferences remain local per user on the device (OQ-33).
-- Onboarding, Feed controls, First X per feed, Include in Feed, Show read, and Source view all operate on this seam and stay backend-agnostic.
+- Onboarding, Feed controls, First X per feed, Include in Feed, Show read, Later, reading progress, and Source view all operate on this seam and stay backend-agnostic.
 - User accounts are foundational: every future backend has users from the start, so app flows always work per signed-in user.
 - No other technical seams are documented yet; the user will define them after design approval.
 

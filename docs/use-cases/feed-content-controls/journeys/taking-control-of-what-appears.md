@@ -21,7 +21,7 @@
 
 | Journey | Features exercised | Requirements |
 | --- | --- | --- |
-| J1 Morning coffee | Feed, reader, swipe dismiss, swipe star, undo | FEED, GEST, DIS, FAV, READ |
+| J1 Morning coffee | Feed, reader, swipe dismiss, swipe read later, star button, undo, progress | FEED, GEST, DIS, FAV, READ, LATER |
 | J2 Returning after break | No counts, calm list, dismissal | FEED-01, FEED-02, DIS |
 | J3 Mistake & recovery | Undo, Dismissed page, Restore, read-state independence | DIS-02, DIS-07–09 |
 | J4 Add blog | Add feed quick flow, discovery chooser, preview, category | ADD-01–06 |

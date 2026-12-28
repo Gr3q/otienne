@@ -17,9 +17,9 @@ flowchart TD
     K -- some fail --> M[Rollback affected items + explain<br/>Try again / dismiss message]
 ```
 
-- Cached content shows; uncached article opens metadata with "This article isn't available offline. Try again when connected." + Open original (when online).
+- Cached content shows; uncached article opens metadata with "This article isn't available offline. Try again when connected." + Open original (when online). Reading state, reading progress, read-later, star, and dismiss changes queue optimistically; progress starts only after meaningful scroll.
 - Pending indication is subtle (e.g., small cloud/pending glyph or dimmed status) and never a blocking spinner.
 - Sign-out with pending changes is covered by F-02 and OQ-13.
-- Reconnect syncs queued reader actions only; it never fetches new articles or refreshes a list automatically.
+- Reconnect syncs queued reader actions (reading state, progress, read later, star, dismiss) only; it never fetches new articles or refreshes a list automatically.
 
 ---

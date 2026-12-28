@@ -4,6 +4,10 @@ UX decisions are grounded in real research or verified evidence, recorded in [Re
 
 ## Principles
 
+### Privacy by design
+
+Calmfeed does not track, profile, advertise to, or optimise engagement for the reader. Feeds, reading state, reading progress, and preferences stay with the chosen backend. This is a core promise, not a settings afterthought; it is stated plainly in the app's purpose and surfaced quietly in Help/Account rather than as a marketing deck. External article sharing is a later convenience; social feeds, comments, and shared discovery are non-goals.
+
 ### No unread counts
 
 No numeric unread counts anywhere in the product: not in navigation, page titles, tag lists, browser/app icons, widgets, or messages. Read state is shown quietly on each card through contrast and a subtle read marker. The only count-like thing allowed is a non-unread-count utility such as the number of characters in a field; avoid numbers elsewhere when a plain state works.
@@ -22,11 +26,17 @@ Invisible infrastructure is not feed/attention automation and must never make au
 
 ### Dismiss is a real, durable state
 
-Dismissing is distinct from reading. It does not change an article's read/unread state. Dismissed articles are excluded from **every** active list: Feed, Favourites, Tag views, and Source views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.
+Dismissing is distinct from reading, read later, and starring. It does not change reading state, progress, defer state, or star. Dismissed articles are excluded from **every** active list: Feed, Later, Favourites, Tag views, and Source views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.
 
-### Read later is unread
+### Read later is an explicit later queue
 
-There is no separate read-later flag. To keep something for later, do not open it; it stays unread and remains in the Feed. Starring is for favourites, not a reading queue, and Favourites can contain both read and unread items.
+Read later is a deliberate save state, not a proxy for unread and not a favourite. Deferring removes an article from the main Feed only (it stays in Source view, Tag views, and Favourites where eligible) and puts it in **Later**, with **Read later** and **In progress** sections. Reading state, progress, star, and dismiss remain independent. Deferring does not mark read, star, or dismiss.
+
+### Reading has a calm middle state
+
+Reading has three states: **unread**, **in progress**, and **read** (finished). Opening an article moves it from unread to in progress rather than immediately marking it read or removing it from Feed. In-progress articles stay in their normal place in Feed (and Later → In progress) until finished. Reaching the end — or an article that fits without scrolling — marks it read; manual Mark as read / Mark as unread is always available. Mark as unread clears saved progress.
+
+Reading position is remembered per article and resumes where the reader stopped, with a quiet progress indicator on started items only. No percentages, timers, streaks, reminders, recommendations, or engagement pressure are derived from it. Progress is state that serves the reader, not a metric that drives the product.
 
 ### Tags are automatic and cross-feed
 
@@ -34,7 +44,7 @@ Tags are assigned automatically. They appear on cards and in the reader. Tapping
 
 ### State is durable, per-user and honest about sync
 
-Read, starred, dismissed, tags, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/tag state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, onboarding choices) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [Backend seam](../foundations/technical/seams/backend.md).
+Reading state, reading progress, read later, starred, dismissed, tags, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/deferred/progress/tag state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, onboarding choices) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [Backend seam](../foundations/technical/seams/backend.md).
 
 ### Calm interaction
 
@@ -58,11 +68,11 @@ Every swipe action has a visible button and keyboard equivalent. Touch targets a
 
 The reader controls the composition of Feed without guilt or guesswork:
 
-- **Only unread / Show read** toggles read visibility per page.
-- **First X per feed** limits how many of the newest articles each source contributes to Feed (off by default; presets and per-source overrides).
+- **Show read** toggles read visibility per page: off hides finished/read articles and keeps unread and in-progress ones.
+- **First X per feed** limits how many of the newest eligible articles each source contributes to Feed (off by default; presets and per-source overrides).
 - **Include in Feed** keeps a source out of Feed without unsubscribing it.
 - **Source view** opens every eligible article from one source, including items beyond a Feed limit.
-- **Dismiss** and **Star** remain per-article choices; **Tags** filter across sources.
+- **Dismiss**, **Read later**, and **Star** remain per-article choices; **Tags** filter across sources.
 
 Controls are transparent, reversible, and never delete or mark articles by themselves. See [Content controls](../experience/content-controls.md).
 

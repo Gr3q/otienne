@@ -41,7 +41,7 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 
 - No unread counts anywhere (FEED-01); subtle read styling and Read marker only.
 - Feed is newest-first and calm, with **First X per feed** and **Include in Feed** as explicit user controls for mix (CUR-01–CUR-06) and future subscription levels mapped in [Content controls](experience/content-controls.md).
-- Dismiss is a first-class, durable state separate from read; read later = leave unread (under review in OQ-39).
+- Dismiss is a first-class, durable state separate from reading; read later is an explicit Later queue; reading has three states (unread, in progress, read) with quiet progress/resume.
 - Automatic tags provide instant organisation without filing work; tags open cross-feed Tag views.
 - Onboarding is minimal, visual, skippable, and gives one quiet gesture hint on the first populated list; no coercion.
 - Source view + Dismissed page make hidden/removed content transparently recoverable.
@@ -90,9 +90,9 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 
 - The calm, alert-free, skimmable reading experience is well motivated; the specific RSS audience and business tradeoff are not proven.
 - Keep counts and notifications as value choices, but acknowledge they cost some existing RSS users.
-- Make privacy/no-tracking explicit in positioning.
-- Treat curated starter feeds (OQ-40), source discovery, broken-feed handling, and reading-quality features as later research directions.
-- Make sharing an explicit non-goal or future decision rather than an accidental omission.
+- Make privacy/no-tracking explicit in positioning and surface a quiet note in Account/Help.
+- Keep first-release discovery focused on URL entry and optional OPML; treat curated starter feeds (OQ-40), feed health, and reading-quality features (OQ-41) as later research directions.
+- Keep social feeds/comments/shared discovery as explicit non-goals; external Share article is later scope.
 
 ---
 
@@ -160,20 +160,20 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 **Observed findings:**
 
 - **Swipe actions are unevenly discovered.** Pong & Malacria found swipe-revealed actions only moderately known; discovery came mostly from exploring (42.6%) and accidental activation (15.9%).
-- **Swipe conventions lean destructive.** Li finds contextual swipe associated with destructive actions and warns against state-dependent or nonstandard meanings, unexpected positive actions, and accidental loss. Calmfeed's right-swipe Star and left-swipe Dismiss/Restore on different pages need testing.
+- **Swipe conventions lean destructive.** Li finds contextual swipe associated with destructive actions and warns against state-dependent or nonstandard meanings, unexpected positive actions, and accidental loss. Calmfeed's right-swipe Read later and left-swipe Dismiss/Restore on different pages need testing, especially now that Star is a visible control.
 - **Visible alternatives are required and useful.** WCAG 2.5.1 requires a non-path-based alternative for path-based gestures. Apple HIG says gestures must not be the only way to perform an important action.
 - **Controls are often not found or understood.** Hsu et al. found about half of participants performed no better than chance at recognising feed settings; 94% changed at least one when shown. Storms et al. found transparency without control frustrates, while control without transparency leaves impact unclear.
 - **Controls can create placebo satisfaction or self-blame.** Vaccaro et al. found control settings increased satisfaction even when randomly functioning, and users blamed themselves when expectations were violated. A cap that only applies on refresh, or a restore that returns to Source view but not Feed, risks feeling ineffective.
 - **Read-it-later is a deliberate save mental model.** Jo et al. describe retrieval difficulty and a need for multiple navigation strategies; accidental opening removing an item from Feed conflates "never seen" with "deliberately deferred". Bergman's bookmark finding supports visible saving over a hidden queue, but does not prove that "unread" is the right save state.
-- **First X per feed is untested.** Feeder reports high value for filters generally low (37.6% positive, 12.3% most important); default Everything may recreate the firehose given median news volume; per-feed defaults may work better than global. Caps also interact with "read later = unread": capped items are unread but absent from Feed.
+- **First X per feed is untested.** Feeder reports high value for filters generally low (37.6% positive, 12.3% most important); default Everything may recreate the firehose given median news volume; per-feed defaults may work better than global. Caps now interact with explicit/non-deferred states: deferred items are excluded from Feed and not capped; capped unread/in-progress items still appear in Source view and Later → In progress if started.
 - **Tags are confusing without provenance.** Kim & Rieh found users unclear about what tags are for and some assumed tags were automatic; Strohmaier et al. found disagreement in categorising; algorithmic tagging can be subjective or biased (Kyriakou et al.). The same tag name meaning the same concept everywhere is not empirically supported.
 - **Dismiss is not the same as archive to all users.** Email archives remain searchable in context; hiding dismissed items from Source, Tag, and Favourites views may surprise readers or feel delete-like. Recovery currently means scrolling the Dismissed page.
 - **Skimming and triage differ from reading.** Cards, excerpts, and Dismiss without opening match observed news checking behaviour, but the "menu not inbox" metaphor itself has no direct empirical test.
 
 **Implications for Calmfeed:**
 
-- Revisit read-later = unread in OQ-39; whichever model is chosen needs a clear safety path for accidental opening and cap interaction.
-- Keep visible buttons/menus for every swipe; test swipe mapping (especially Star on right-swipe and Restore on Dismissed).
+- Read later is now an explicit Later queue, and reading has three states (unread → in progress → read) with quiet resume; test whether this solves the "opened to check length, marked read"/"forgot a half-read piece" failures without adding obligation (OQ-39 resolved, OQ-42 validation).
+- Keep visible buttons/menus for every swipe; test the new mapping (right-swipe Read later, visible Star, Restore on Dismissed) and accidental triggers.
 - Surface active controls in context (e.g., a quiet note when First X is limiting Feed) and test control discoverability.
 - Give tags provenance/correction later; label them as automatic and avoid overclaiming cross-feed consistency.
 - Test Dismiss expectations and recovery; consider whether Dismissed needs searchable/context discoverability later.
@@ -275,17 +275,17 @@ These observations are about user-facing features and patterns, not technology c
 ### Capy Reader
 
 - Offers selectable **Unread Badges**: exact count, simple dot, or hide; per-feed badge visibility in simple mode. Supports labels and label editing.
-- **Implication:** count-free display is a proven user desire; our default goes further — no unread counts anywhere — while keeping read state visible per card.
+- **Implication:** count-free display is a proven user desire; our default goes further — no unread counts anywhere — while keeping reading state and quiet progress visible per card.
 
 ### FeedFlow
 
 - Cross-platform simple timeline; Settings → Appearance offers **hiding unread counts**; swipe actions for mark read/unread, bookmark, open in browser; read-later via bookmarks; blocked words; minimal chronological feed.
-- **Implication:** hiding counts and swipe gestures are understood patterns; gestures need visible alternatives and onboarding; our Favourites/dismiss/read-later model must be clearly distinguished from a generic bookmark pile.
+- **Implication:** hiding counts and swipe gestures are understood patterns; gestures need visible alternatives and onboarding. Our separate Dismiss, Read later, Favourites, and reading-progress states must be clearly distinguishable from one generic bookmark pile.
 
 ### Readwise Reader
 
 - Separates **Feed** from **Library** with triage locations (Inbox, Later, Archive, Shortlist). New items are triaged to later/archive.
-- **Implication:** triage is valuable, but a counted inbox and separate read-later queue add obligation and maintenance. Calmfeed instead uses: Dismiss (archive-like, never shown in active lists), Favourites (starred shelf), and unread-as-read-later (under review in OQ-39), without inbox counts. The Dismissed page gives recoverability without an Archive queue.
+- **Implication:** triage is valuable, but a counted inbox and mandatory queue add obligation and maintenance. Calmfeed uses explicit states instead: Dismiss (only on Dismissed), Read later (explicit Later queue with Read later + In progress), Favourites (starred shelf), and three reading states (unread, in progress, read) with quiet resume. No counted inbox.
 
 ### Miniflux
 
@@ -315,7 +315,7 @@ These are deliberate choices, not empirical claims. See [Decisions](decisions.md
 | **No unread counts** | Many RSS users value counts (Feeder 2020 self-selected); no direct evidence counts harm wellbeing; badge evidence mixed; dots vs numbers untested. No-count is a values choice with an audience cost. | Keep no counts anywhere. Test awareness of what's new and felt pressure. |
 | **No notifications** | Interruptions and unpredictable alerts cost attention; batching helps. But notification-off trials showed no automatic drop in checking and sometimes more FOMO/anxiety. | Keep no notifications of any kind. Do not claim a proven wellbeing cure. |
 | **Manual-only refresh** | User-initiated change fits autonomy guidance (COGA 4.9.1); platform norms and Apple HIG expect auto-refresh; pull-to-refresh alone risks WCAG 2.5.7/2.1.1 failure and hiddenness. | Keep no auto-refresh; add visible Refresh control, `r` shortcut, status feedback, optional pull-to-refresh (OQ-38 resolved). |
-| **Read later = unread** | Read-it-later research describes deliberate deferral as a save model; accidental opening and First X can hide unread items; Bergman supports visible saving over hidden queues. | Under review in OQ-39; current docs still describe read later = unread. |
+| **Read later & reading progress** | Read-it-later research describes deliberate deferral as a save model; progress/resume is a valued reading feature; hidden bookmark queues are rarely retrieved. No direct test of the exact three-state + Later model yet. | Explicit Later queue + three-state reading (unread / in progress / read) + quiet resume; one-viewport start threshold to validate (OQ-42). |
 | **Warm low-chroma visuals** | Low chroma and low complexity support calm and first impressions; warm backgrounds help reading; warm hues themselves skew high-arousal and monochrome preference varies. | Keep warm low-chroma direction; treat warmth as comfort/brand choice; verify contrast and dark mode separately. |
 | **Automatic tags** | Tags can confuse users; algorithmic tags can be subjective/biased; same-name cross-feed coherence is unsupported. | Keep auto-tags as core, but plan provenance/correction and avoid overclaiming consistency. |
 
@@ -329,27 +329,27 @@ These are deliberate choices, not empirical claims. See [Decisions](decisions.md
 | Flat river of all posts | **Adapt** — single newest-first Feed, with user-chosen First X per feed and source inclusion, plus Tag and Source views. |
 | Last N per source / hybrid view | **Adapt** — First X per feed control, default off/All, per-source presets, Source view escape hatch. |
 | Subscription levels / batching | **Later direction** — map into Tier 3 controls once first-release controls are validated. |
-| Triage/archive | **Adapt** — Dismiss is a durable distinct state; Dismissed page recovers; read later remains unread for now, under review (OQ-39); no counted inbox. |
-| Starred/Favourites | **Adopt** — explicit library; independent of dismiss/read; visible on Favourites page. |
+| Triage/archive | **Adapt** — Dismiss is a durable distinct state; Dismissed page recovers; read later is an explicit Later queue; reading has three states with quiet resume; no counted inbox. |
+| Starred/Favourites | **Adopt** — explicit library; independent of reading state, progress, read later, and dismiss; visible on Favourites page. |
 | Filter rules | **Adopt as transparent future tier** — faceted rule builder, preview, suggestions, opt-in. |
 | Automatic tagging | **Adopt** — core feature; tags shown on cards/readers, cross-feed Tag views and Tag index; provenance/correction to follow. |
 | Onboarding tours / feature promos | **Reject** — minimal, skippable, value-first; no Welcome principle strip; gesture hint once on first populated list; Help recallable. |
 | Unread badges/dots with counts | **Reject counts**; read style per card only. |
 | Visual customisation during onboarding | **Reject** — later in settings if needed. |
-| Counted inbox / mandatory read-later queue | **Reject** — no unread counts; unread is read later for now, under review (OQ-39). |
+| Counted inbox / mandatory read-later queue | **Reject** — no unread counts; Later is optional and explicit, not a mandatory queue. |
 
 ---
 
 ## Open research questions
 
 1. Does Calmfeed's no-count/no-notification promise actually reduce felt pressure and support return after a break for current RSS users and lapsed/casual readers? Measure awareness of what's new, trust, sense of control, satisfaction, and return behaviour — not engagement.
-2. Which read-later model works best (OQ-39): unread with visible safety nets, explicit defer state, or Favourites-as-save? Test comprehension, accidental opening, cap interaction, and retrieval.
+2. Does the explicit Later queue + three-state reading model (OQ-39) work in practice? Test comprehension, accidental opening, cap interaction, retrieval, and whether In progress feels helpful rather than like a todo list. This is important to get right (OQ-42).
 3. Can people tell when content is stale or refresh worked with no ambient freshness cue? Compare no cue vs transient action feedback, and test the mobile Refresh control with keyboard, screen-reader, and motor-impaired users.
 4. What refresh status copy is clearest: "Up to date", "No new articles", or something else? Does any wording become a perceived freshness cue?
 5. What First X default and control presentation works: Everything default, First 5 default, or per-feed defaults? Is active control status in Feed helpful or noisy? How do caps interact with read-later and Restore feedback?
 6. Does Dismiss match users' mental model when it removes a card from Favourites, Tag, and Source views? Is Dismissed recoverable enough, or does it need search/context later?
 7. How do readers understand automatic tags? Does a provenance/correction affordance increase trust? Is cross-feed tag merging reliable enough to claim "same tag = same concept"?
-8. Which swipe mapping causes fewest accidental actions, especially positive Star on right-swipe and contextual Restore on Dismissed?
+8. Which swipe mapping causes fewest accidental actions, especially right-swipe Read later and contextual Restore on Dismissed, now that Star is a visible button?
 9. Does the simplified onboarding (no principle strip, no S-18 choice/hint) feel complete and premium? Is the first-populated-list gesture hint noticed, understood, and dismissed appropriately? Is Help findable later?
 10. Which accent hues (if any) are calm and meet contrast, or should Attention/Caution rely on shape/text only?
 11. Which reading typeface performs best for sustained reading in light and dark at mobile sizes?
@@ -357,6 +357,7 @@ These are deliberate choices, not empirical claims. See [Decisions](decisions.md
 13. Which motion tiers and durations feel calm for large sheets and list changes without slowing interaction?
 14. What curated source-discovery experience reduces the "where do I find feeds?" barrier without adding ranking or pressure? (OQ-40.)
 15. Should privacy/no-tracking be prominent in onboarding and settings, and does sharing remain an explicit non-goal?
+16. How should reading-start and finish detection be calibrated across article lengths, images, footnotes, and assistive scrolling (OQ-42)?
 
 ---
 

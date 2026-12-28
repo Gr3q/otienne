@@ -10,6 +10,14 @@ Reading my feeds felt like a chore — a checklist always growing, never finishe
 
 See [app purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md).
 
+## Screenshots
+
+Mock frames from the [Version 0 mocks](mocks/index.html):
+
+| Feed | Reader | Later | Feed (dark) |
+| --- | --- | --- | --- |
+| <a href="docs/use-cases/browse-feed/mocks.html#M-02"><img src="docs/assets/mock-screenshots/feed.png" width="200" alt="Feed mock"></a> | <a href="docs/use-cases/read-article/mocks.html#M-09"><img src="docs/assets/mock-screenshots/reader.png" width="200" alt="Reader mock"></a> | <a href="docs/use-cases/read-later/mocks.html#M-28"><img src="docs/assets/mock-screenshots/later.png" width="200" alt="Later mock"></a> | <a href="docs/use-cases/browse-feed/mocks.html#M-24"><img src="docs/assets/mock-screenshots/feed-dark.png" width="200" alt="Feed dark mock"></a> |
+
 ## Where to look
 
 - [Documentation map](docs/README.md) — dependency order and reading path

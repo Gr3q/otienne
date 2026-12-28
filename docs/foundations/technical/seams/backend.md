@@ -123,6 +123,7 @@ All preferences are per user. The seam exposes read/write with validation and re
   - Local backend: local per user on device.
   - Self-hosted backend: server-side per user.
 - **Reset presentation settings**: resets Include in Feed and First X/overrides only; never reading state, progress, read later, star, dismissed, or onboarding state.
+- **Migration & reconciliation (Epoch 1 extension):** when a per-user server-side preference store first becomes available, migrate local preferences atomically if server has none; adopt server preferences if local is uncustomized; if both are customized and differ, present a one-time choice (device vs account) with a short summary; on failure keep local preferences, retain the device-local note, and offer Try again. Migration is idempotent/per-user; when the extension is removed keep the last-synced local copy and fall back to the device-local note; no notifications/badges/counts.
 - Server-side preference writes should be safe for repeated updates/offline replay.
 
 ### Tags (deferred)
@@ -162,7 +163,7 @@ Tags are not part of the initial design (OQ-08 resolved; OQ-44). The initial sea
 
 - **Users & auth:** FreshRSS users + organisation SSO identity provider. Session expiry and sign-out follow existing app flows (F-01/F-02/F-13).
 - **Core data:** feeds, articles, reading state (mapped where backend supports it), reading progress, read later, starred, and source settings (labels/tags are deferred under OQ-44) come from or are represented behind the FreshRSS adapter. Word count/read-time metadata is derived from article content; no words are invented when content is unavailable. App-only state mapping is an implementation detail decided later; the seam guarantees the specified behavior.
-- **Optional extension:** Epoch 0 works without it and stores preferences locally per user on the device; Account/Settings shows the quiet *"Preferences are saved on this device."* note. Epoch 1 adds the optional FreshRSS extension to store preferences server-side per user; when active, preferences behave as account-level and sync across devices with no noisy badge and no local-device note (OQ-33 resolved).
+- **Optional extension:** Epoch 0 works without it and stores preferences locally per user on the device; Account/Settings shows the quiet *"Preferences are saved on this device."* note. Epoch 1 adds the optional FreshRSS extension to store preferences server-side per user; when active, preferences behave as account-level and sync across devices with no noisy badge and no local-device note. Local→server migration, conflict choice, failure fallback, and extension-removal behavior follow the migration path in OQ-33.
 - **App-only state mapping:** how app-specific durable state (for example, dismissed state, read-later, reading progress, and three-state reading) is represented in FreshRSS is an implementation detail decided later, behind the adapter. The seam guarantees the behavior in [Seam capabilities](#seam-capabilities); FreshRSS must satisfy it for the features in scope.
 - **FreshRSS implementation details do not leak:** no screen may assume FreshRSS-specific labels, categories, unread counters, or IDs; all semantics stay in the adapter.
 

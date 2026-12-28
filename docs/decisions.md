@@ -178,6 +178,16 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 **Epoch 1** will include the optional FreshRSS extension for server-side preference sync. Design preferences to be sync-capable now: when the extension is active (or on a server-side backend), preferences sync server-side with no noisy badge and the device-local note is omitted. Epoch 1 work should implement the extension with this model in mind.
 
+**Migration path (Epoch 0 local → Epoch 1 server-side):**
+- **Server has no preferences for this user:** migrate the device's local preferences atomically to the server; keep a local cache; the Account note is removed (no "synced" badge).
+- **Server has preferences and local has no customizations:** adopt server preferences, so a new device does not overwrite account settings.
+- **Both server and local have differing customized preferences:** do not silently overwrite; show a one-time calm choice in Account/Settings — **Use settings from this device** or **Use account settings** — with a short summary of what differs.
+- **Migration fails offline/error:** keep local preferences untouched, keep *"Preferences are saved on this device."*, and show a quiet explanation + **Try again**; retry later, no silent loss.
+- **While active:** server is the per-user source of truth; all existing preference keys migrate; changes sync across devices; local cache remains for offline use; migration is idempotent and per-user.
+- **Extension removed/disabled:** keep the last-synced local copy per user, revert to the device-local note, and keep edits local; when active again, reconcile with the same rules (one-time choice only if values genuinely conflict).
+- **Sign-out:** local cache/preferences clear per user as before; when the extension is active, signing in again pulls the user's server preferences; no cross-user leakage.
+- **No notifications, badges, or counts** accompany migration.
+
 ## OQ-34 — Sign-in and user switching for future local/self-hosted backends
 
 **Proposed:** Every backend has users from the start. FreshRSS-first uses SSO (AUTH-01). The sign-in, local user creation/switching, and session UX for the future fully local and fully self-hosted backends will be designed when those backends enter scope; current screens and state remain per-user ready.
@@ -288,7 +298,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-28 | Resolved: Include in Feed excludes from Feed only; still in Favourites/Later/Source view/Feed controls |
 | OQ-29 | Resolved: no immediate cap backfill on dismiss/defer/finish; recompute on refresh/limit change |
 | OQ-31 | Resolved: sliders opens Feed controls; top-bar + removed; Add a feed lives in Feed controls → Your sources + empty states |
-| OQ-33 | Resolved: Epoch 0 local-only preferences + quiet "saved on this device" note; Epoch 1 optional FreshRSS extension for server-side sync |
+| OQ-33 | Resolved: Epoch 0 local-only preferences + quiet note; Epoch 1 optional FreshRSS extension with explicit local→server migration and conflict/fallback rules |
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |

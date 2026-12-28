@@ -33,7 +33,7 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Highlights and notes with export** — deferred reading knowledge feature; no social or popular-highlight layer.
 - **Search** — within articles and across saved/Later/Favourites items.
 - **Read aloud / TTS, dictionary/translation, and other ebook-reader candidates** — exploratory only; not committed.
-- **Optional FreshRSS extension for server-side preference sync** — OQ-33 resolved for Epoch 1; implement with sync-capable preferences already designed, omit the device-local note when active, no noisy badge.
+- **Optional FreshRSS extension for server-side preference sync + migration** — OQ-33 resolved for Epoch 1; migrate Epoch 0 local preferences with conflict choice/fallback rules, omit the device-local note when active, no noisy badge.
 - **OPML import (if ever implemented)** — OQ-23 resolved; no Epoch 0 Import feeds button or backend requirement.
 - **Curated starter feed list** — OQ-40; later source discovery.
 - **Feed health and reading-quality features** — OQ-41: broken-feed status, full-text extraction, tables, search-related retention work; reading-position memory itself is already in Epoch 0.

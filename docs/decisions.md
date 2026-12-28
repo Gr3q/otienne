@@ -196,9 +196,9 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 **Decision:** Adopt both sparse functional accent roles from [Visual design system](foundations/visual/design-system.md): **Caution** for destructive operations and error/warning emphasis (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner) and **Attention** for rare flow nudges or transient emphasis (onboarding primary action, one-time hint, "New articles"). Apply only to small elements (icon, label, hairline border, soft tint), never large surfaces or body text; at most one accented element per screen; always pair with icon/text/shape. Muted clay (Caution) and muted ochre (Attention) remain provisional candidate hues; exact values must pass AA contrast (4.5:1 text / 3:1 UI) and calmness validation before locking. Do not expand accents to routine chrome, links, or large surfaces.
 
-## OQ-36 — Article content typeface direction
+## OQ-36 — Article content typeface direction (resolved)
 
-**Proposed:** Sans-serif for all interface text; article titles and reading body use a distinct, highly readable text face (serif direction shown in the mocks), selected and tested for sustained reading. Reading settings expose a small typeface choice (including an accessibility-oriented option) and live preview; final faces are tested in light/dark at mobile sizes. Research does not establish a consistent serif-vs-sans legibility advantage; line length, size, leading, spacing, and contrast requirements carry the legibility guarantee (VIS-09–VIS-11).
+**Decision:** Sans-serif for all interface chrome; article titles and reading body use a distinct **serif-direction** reading face as the default (as shown in mocks). Reading settings expose serif / sans / accessibility-oriented choices with live preview. Final specific typefaces are chosen and tested later at mobile sizes in light and dark. Legibility is guaranteed by measure, size, leading, spacing, contrast, and avoiding light/ultralight weights — not by serif-vs-sans category, since research does not establish a consistent legibility advantage.
 
 ## OQ-37 — Appearance setting placement and behaviour
 
@@ -296,7 +296,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-31 | Resolved: sliders opens Feed controls; top-bar + removed; Add a feed lives in Feed controls → Your sources + empty states |
 | OQ-33 | Resolved: Epoch 0 local-only preferences + quiet note; Epoch 1 optional FreshRSS extension with explicit local→server migration and conflict/fallback rules |
 | OQ-35 | Resolved: both sparse accents (Caution, Attention); muted clay/ochre provisional pending contrast/calm validation |
-| OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
+| OQ-36 | Resolved: Sans UI; default serif-direction reading face; Reading settings offer serif/sans/accessibility choices; final faces tested later |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
 | OQ-38 | Resolved: Refresh control on Feed/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Later/Favourites/Dismissed |
 | OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |

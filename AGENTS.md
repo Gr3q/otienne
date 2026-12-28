@@ -128,7 +128,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 ### Skills
 
 - Project skills live in the repo under `.agents/skills/` (discovered by OpenCode); do not install project skills in global OpenCode config.
-- `mr-review` lives in `.agents/skills/mr-review/` with calmfeed's project profile in `.agents/mr-review/profile.md`.
+- `mr-review` lives in `.agents/skills/mr-review/` with Otienne's project profile in `.agents/mr-review/profile.md`.
 
 ## Workflow for agents
 

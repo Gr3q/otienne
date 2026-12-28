@@ -95,3 +95,13 @@ Deliberate value choices, not universal findings — especially no unread counts
 4. Review [`docs/decisions.md`](docs/decisions.md), [`seams`](docs/foundations/technical/seams/README.md), and leave decisions there.
 
 All names, copy, and visual styling are proposals for review.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist.
+
+## License
+
+Otienne is licensed under the GNU General Public License, version 2 only (GPL-2.0-only). See [LICENSE](LICENSE).
+
+Copyright (C) 2026 Otienne contributors.

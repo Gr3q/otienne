@@ -13,9 +13,9 @@
 | Reading settings | E-reader demand for presets + accessible spacing/fonts + progress visibility | Account Reading settings live preview + accessible options |
 | Tags | Tags confuse; algorithmic tags subjective/biased; cross-feed coherence unsupported | Removed initial design (OQ-08); Epoch 1 research-first (OQ-44) |
 
-## OQ-01 — Working title and repo name (resolved)
+## OQ-01 — Product and repo name (resolved)
 
-**Decision:** Product name **Otienne**, coined from Latin *ōtium* ("leisure, free time; peace, quiet, repose, ease"; [Wiktionary](https://en.wiktionary.org/wiki/otium)); replaces working title Calmfeed. Local repo folder remains `~/Projects/calmfeed` for now; rename git repo/remote when practical. Informal app/software clash check only; formal trademark/app-store check later; change spelling only if formal check collides.
+**Decision:** Product name **Otienne**, coined from Latin *ōtium* ("leisure, free time; peace, quiet, repose, ease"; [Wiktionary](https://en.wiktionary.org/wiki/otium)). Local repo folder is `~/Projects/otienne`; remote repo naming follows the project name. Informal app/software clash check only; formal trademark/app-store check later; change spelling only if formal check collides.
 
 ## OQ-02 — Show read defaults per page (resolved)
 

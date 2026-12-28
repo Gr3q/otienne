@@ -6,9 +6,17 @@ A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated ba
 
 Stateful behavior (read, star, dismiss/restore, automatic tags, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
 
-## The idea in one paragraph
+## Purpose
 
-Most feed readers feel like an ever-growing inbox. Calmfeed removes unread counts entirely and gives you a finite, quiet menu of articles. You read what interests you, star what you love, and dismiss what you don't. Dismissed articles disappear for good — they never resurface in your feed, favourites, or tag views — but remain recoverable from a dedicated Dismissed page. Articles are tagged automatically, and adding feeds should feel like a guided, friendly flow rather than a settings form.
+**Calmfeed is a quiet place to read the sites and writers you follow.** It turns your feeds into a quiet menu of things to look at — not a growing list of things you owe attention — and leaves you in control of what appears.
+
+- **A menu, not an inbox.** Browse what's here, take what interests you, and leave the rest without it becoming a debt.
+- **You are in control, and your actions are honest signals.** Read what draws you in, favourite what you love, and dismiss what isn't for you. Calmfeed never turns those actions into a ranking or personalised feed, and never removes anything from your feed for you. If you want to see less, that is your choice — nothing is hidden or filtered unless you choose it yourself.
+- **No scoreboard, no rush.** Nothing counts what you missed; read one thing or ten, and stop whenever you're done.
+
+## Why Calmfeed exists
+
+Reading my feeds felt like a chore — a checklist that is always growing and can never reach the end. Both FreshRSS and the apps I use made me feel that way. I wanted to make a place, a feed I can easily call my own and shape easily, that doesn't feel like that. Maybe in the future I can find new things and people to read based on what I've read before.
 
 ## Core promises
 

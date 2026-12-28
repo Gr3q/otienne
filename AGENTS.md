@@ -49,7 +49,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 
 When changing behavior, update every affected document and mock together. Documents are ordered by dependency, not numbered; start at [`docs/README.md`](docs/README.md).
 
-- `docs/ethos/app-purpose.md` — purpose, target users, problem/vision
+- `docs/ethos/app-purpose.md` — purpose, principles, and why Calmfeed exists
 - `docs/ethos/ux-philosophy.md` — UX principles
 - `docs/foundations/visual/ethos.md` — visual ethos/character
 - `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states

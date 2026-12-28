@@ -233,9 +233,9 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 ---
 
-## OQ-40 — Curated starter feed list
+## OQ-40 — Curated starter feed list (resolved: Epoch 1 direction)
 
-**Direction:** Later, offer a curated list of good RSS feeds people can choose from in Add feed/onboarding to reduce the "where do I find feeds?" barrier. Not in the first release. Requires decisions on curation, freshness, categories, and neutrality; URL entry is the Epoch 0 path; OPML import is deferred to Epoch 1 if implemented.
+**Decision:** Add a curated starter feed list as an **Epoch 1 exploration** (not Epoch 0): optional, editorial (not algorithmic), non-personalised, no counts/popularity numbers, no ads/paid placement, no tracking, with broad neutral categories and periodic review of broken feeds. Entry lives inside Add feed / Your sources with URL entry always available; onboarding stays minimal. Exact curation, sourcing, frequency, and whether it ships with the app or chosen backend remain Epoch 1 research.
 
 ---
 
@@ -300,7 +300,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-37 | Resolved: Appearance System/Light/Dark in Account; System default follows OS live; no onboarding theme question |
 | OQ-38 | Resolved: Refresh control on Feed/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Later/Favourites/Dismissed |
 | OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |
-| OQ-40 | Later direction: curated starter feed list in Add feed/onboarding |
+| OQ-40 | Resolved: Epoch 1 optional editorial curated starter feed list in Add feed/Your sources; no counts/ads/tracking |
 | OQ-41 | Later direction: feed health and reading-quality features (search, full text, footnotes) |
 | OQ-42 | Important validation: one-viewport scroll threshold and finish detection calibration |
 | OQ-43 | Later direction: link-only feeds (title/commentary + external link, optional extraction) |

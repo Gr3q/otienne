@@ -120,7 +120,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-19 — Scope of automatic tagging controls in the app
 
-**Proposed:** First release shows auto-tags and exposes Tag views/index only; no rule editor or tagging settings in the app. Tag quality/taxonomy is managed outside the reader UI (administrator/backend); cross-feed/community tagging is an evolution of the backend with no UI change.
+**Proposed:** First release shows auto-tags and exposes Tag views/index only; no rule editor or tagging settings in the app. Tagging stays automatic; cross-feed/community tagging improves without changing the UI.
 
 **Questions:** Should readers ever be able to correct a wrong tag or add/remove a tag manually? Should there be a link/hint anywhere that explains tags are automatic? (Current docs keep it implicit and quiet.)
 
@@ -128,13 +128,71 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** Categories are selectable/creatable when adding a feed for FreshRSS compatibility, but the first release does not include a category navigation or feed browser in Calmfeed; feed editing/unsubscribing (S-15) comes later. Confirm this is acceptable or whether category filtering should be in the first release.
 
+## OQ-21 — Onboarding: optional First X per feed choice
+
+**Proposed:** First-feed success (S-18) includes one optional content choice: **"How much from each feed?"** with **Everything** selected by default, plus First 5 per feed and First 10 per feed. Choosing a value sets the global First X per feed control; the helper explains older articles stay unread and available from the source, and that it can be changed in Feed controls.
+
+**Alternative:** Omit it from onboarding entirely and only offer First X per feed in Feed controls. (Current proposal gives user choice early, without forcing it or hiding content by default.)
+
+## OQ-22 — Existing-reader gesture hint
+
+**Proposed:** Readers who already have feeds skip onboarding completely. On their first Feed open, show at most one quiet, dismissible inline hint at the top of Feed: *"Swipe left to dismiss, right to star — or use the buttons on every card."* Alternative: no hint at all; rely on visible star/overflow buttons and Help.
+
+## OQ-23 — OPML import in onboarding
+
+**Proposed:** Offer **Import feeds** on Welcome (S-17) and the empty Feed as an optional alternate path (file picker, processing, plain-language success/partial-error states, landing in Feed). Open question: include in first release or treat as later scope? If later, omit the Import feeds button until available.
+
+## OQ-24 — Welcome exit wording
+
+**Proposed:** **"Maybe later"** as the Welcome exit link, a softer alternative to "Skip". Alternative: "Skip for now". Both lead to the empty Feed and mark onboarding skipped; no nagging on return.
+
+## OQ-25 — Label: "Show read" vs "Only unread"
+
+**Proposed:** Keep a single control labelled **Show read** (off = only unread), with helper text in Feed controls clarifying "Off shows only unread articles…". The semantics are the same; the label stays positive about revealing history.
+
+**Alternative:** Label the default state **"Only unread"** (on by default for Feed). Check which is clearer to readers; changing it updates top bars, Feed controls, copy tables, and mocks.
+
+## OQ-26 — Default for First X per feed
+
+**Proposed:** Global default is **All (no limit)** so nothing is hidden without explicit choice. Onboarding optionally offers First 5 / First 10 with Everything preselected.
+
+**Alternative:** Ship with a calm default such as First 5 per feed for everyone; the reader can change it. This hides older unread items from Feed immediately, though they remain in Source view — confirm whether that matches "user choice paramount".
+
+## OQ-27 — First X presets and scope
+
+**Proposed:** Presets All / First 1 / First 3 / First 5 / First 10 / Custom positive whole number (minimum 1; sensible upper bound to validate, no zero). Applies to **Feed only**, after Dismiss and Show read filtering; Tag views, Favourites, Dismissed, and Source views show all eligible items without this cap.
+
+**Questions:** Are these the right presets? Should Tag views also honour per-feed limits, or is Feed-only correct? Should custom have a max (e.g., 50/100)?
+
+## OQ-28 — Include in Feed semantics
+
+**Proposed:** Include in Feed is per source, on by default; off excludes the source from the **main Feed only**. The source remains subscribed and visible in Feed controls, Source view, Tag views, and Favourites (if starred). Unsubscribe and mute are separate later controls. If all sources are off → empty Feed with Open Feed controls. Confirm this separation and that starred items from an excluded source still appear in Favourites.
+
+## OQ-29 — Limit recalculation timing
+
+**Proposed:** First X is applied on Feed load/refresh. Dismissing or reading a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. The next natural refresh/re-entry recomputes the window. Changing the limit setting updates Feed when the sheet closes/refreshes with a brief "Feed limit updated" toast.
+
+**Alternative:** Backfill immediately as soon as a dismiss/read removes a card from within the cap (more "full", but cards can keep appearing as you triage). Confirm.
+
+## OQ-30 — Source view entry, defaults, and access
+
+**Proposed:** Tapping the source name/favicon on any card opens Source view (the rest of the card opens Reader). Source view can also be opened from Feed controls → Your sources. It shows all non-dismissed eligible cards from that source, newest first, no First X cap, Show read default off (toggle available), and quiet notes when a limit or exclusion applies. Confirm default Show read and entry points.
+
+## OQ-31 — Feed controls surface in the top bar
+
+**Proposed:** Add a sliders icon for **Feed controls** to the list top bar between Show read and Tags. At 390px the row is: title · Show read pill · sliders · tag · + · avatar (fits; See M-21 and updated mocks). The sheet contains Reading, Each feed, Your sources, and Reset. Alternatives: combine Tags under the same sheet, move Add feed into a FAB, or use an overflow for lower-priority icons. Confirm the density.
+
+## OQ-32 — Future content-control priorities
+
+**Directions proposed in 10-content-controls.md §6:** Tier 2 faceted per-feed rules from feed data with transparent previews and suggestions; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. Which of these should be designed next after the first release is reviewed?
+
 ---
 
 ## Summary of assumptions waiting on confirmation
 
 | # | Assumption currently baked into docs |
 | --- | --- |
-| OQ-02 | Feed/Tag hide read by default; Favourites/Dismissed show read by default; per-page memory |
+| OQ-02 | Feed/Tag/Source hide read by default; Favourites/Dismissed show read by default; per-page memory |
 | OQ-03 | Left = Dismiss, right = Star; left on Dismissed = Restore |
 | OQ-04 | Dismissal hides from Favourites and Tag views too; star/read preserved |
 | OQ-06 | Read on open; held in place until natural refresh |
@@ -144,3 +202,13 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-13 | Sign-out warns about pending offline changes |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
 | OQ-16 | Gentle refresh on open/resume when stale + manual; "New articles" pill has no number |
+| OQ-21 | First-feed success offers optional First X choice (Everything default) |
+| OQ-22 | No modal tutorial for existing readers; at most one quiet inline hint |
+| OQ-23 | OPML import offered on Welcome/empty Feed if in scope |
+| OQ-24 | Welcome exit says "Maybe later" (alternative "Skip for now") |
+| OQ-25 | Single Show read control; "Only unread" = Show read off |
+| OQ-26 | First X global default All; explicit choice in onboarding possible |
+| OQ-27 | Presets 1/3/5/10/Custom; cap applies Feed only |
+| OQ-28 | Include in Feed excludes from Feed only; still in Tags/Favourites/Source |
+| OQ-29 | No immediate cap backfill on dismiss/read; recompute on refresh |
+| OQ-31 | Sliders icon in top bar opens Feed controls sheet |

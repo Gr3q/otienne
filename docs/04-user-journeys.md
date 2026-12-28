@@ -131,6 +131,40 @@ Journeys describe how Calmfeed feels over time. For screen-level steps and branc
 
 ---
 
+## J9 — Maya's first five minutes (onboarding)
+
+**Persona:** Maya, first time · **Device:** phone, installed PWA
+
+1. Maya signs in with her organisation account (SSO). The app opens to **Welcome** (S-17): "A quieter way to read." Three quiet points: No unread counts · Swipe left to dismiss · Swipe right to star. One clear button: **Add your first feed**. She can tap **Maybe later**.
+2. She taps **Add your first feed**, pastes her favourite blog's address, sees "Looking for a feed…", then a preview with the blog name, description, and recent titles.
+3. She taps **Add feed**. Instead of a cold empty screen, she sees **"Your first feed is in."** with the feed name and a small, calm gesture hint: swipe left to dismiss what she doesn't want, swipe right to star what she loves, tap to read. A note reminds her every card also has buttons.
+4. She sees an optional question: **"How much from each feed?"** with **Everything** preselected, plus First 5 / First 10. She is curious about a calmer feed and taps First 5; the note says she can change it anytime in Feed controls.
+5. She taps **Start reading**. The Feed opens with her first blog's newest cards (up to 5 if available). No counts, no confetti, no tutorial overlay. If no articles have arrived yet, a calm "Your feed is ready" state explains they'll show up after the next refresh.
+6. Later, when she wants more from a quieter blog, she can open Feed controls and adjust it. Nothing she did in onboarding is permanent or hidden.
+
+**Emotional arc:** cautious curiosity → pleasant, quiet welcome → quick win (feed added) → feeling in control before reading begins.
+
+**Success:** Maya reaches a real Feed with a real feed added in about a minute, knows the two novel gestures exist, and was not forced through a carousel or a settings interview.
+
+---
+
+## J10 — Sam takes control of what appears
+
+**Persona:** Sam, occasional reader · **Duration:** 2 minutes
+
+1. Sam has a few favourite blogs and two very noisy feeds. The Feed feels mixed, so she taps the sliders icon in the top bar → **Feed controls** (S-19).
+2. Under **Each feed**, she opens **Newest per feed** and chooses **First 5**. The helper explains that older articles stay unread and are always available from the source. She closes the sheet; after a brief "Feed limit updated", the Feed calmly shows at most 5 newest from each source. There are no numbers telling her what was "hidden".
+3. In **Your sources**, she finds one noisy site and opens its Source controls (S-20). She turns **Include in Feed** off. Its articles disappear from Feed, but it remains subscribed and available from its Source view and from Tag views.
+4. She opens a quieter blog's Source view by tapping the blog name on one of its cards. Here she sees everything from that source, including older unread articles beyond any limit, with a note: "Feed shows the newest 5 from this source. You're seeing everything here."
+5. Later, she decides she wants all articles from that quiet blog in Feed, so in Source controls she sets **Newest per feed** to **All**. Only that source changes.
+6. When she wants to start fresh, she opens Feed controls → **Reset presentation settings**, confirms, and limits/inclusion return to defaults; her dismissed articles, stars, and reading progress are untouched.
+
+**Emotional arc:** feeling crowded → agency (simple controls with plain explanations) → confidence that nothing was deleted or lost → calm Feed.
+
+**Design implication:** First X per feed and Include in Feed must feel like presentation choices, not deletion; Source view is the safety net; every label explains the state; no hidden-item or unread counts.
+
+---
+
 ## Journey-to-feature map
 
 | Journey | Features exercised | Requirements |
@@ -143,3 +177,5 @@ Journeys describe how Calmfeed feels over time. For screen-level steps and branc
 | J6 Offline commute | Offline banner, cached reading, queued actions, rollback | PLAT-02, PLAT-04, FEED-10 |
 | J7 Tag trail | Auto-tags, tag chips, Tag view, Tags sheet | TAG-01–06 |
 | J8 Favourites shelf | Favourites page, Show read default, unstar undo, dismissed exclusion | FAV-01–05, DIS-03 |
+| J9 First five minutes | Welcome, first feed, success, gesture hint, optional First X choice | ONB-01–06 |
+| J10 Taking control | Feed controls, First X per feed, Include in Feed, Source controls/view, Reset | CUR-01–11 |

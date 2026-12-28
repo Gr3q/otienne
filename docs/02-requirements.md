@@ -32,7 +32,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07
 | --- | --- | --- |
 | FEED-01 | P0 | No unread counts appear anywhere in the app: not on navigation, page headers, tag lists, cards, reader, browser/app icon, or messages. No unread-count API value is displayed. |
 | FEED-02 | P0 | The Feed shows non-dismissed articles from all subscribed sources, newest first, in a single calm list. No algorithmic ranking, personalised score, or re-ordering by source. |
-| FEED-03 | P0 | Each list page provides a **Show read** toggle. When off, read cards are hidden; when on, read cards are included. The toggle takes effect immediately without a full-page reload and its state is remembered for that page. Dismissed cards are never affected by this toggle and never appear outside the Dismissed page. |
+| FEED-03 | P0 | Each list page provides a **Show read** toggle. When off, read cards are hidden (Only unread); when on, read cards are included. The toggle takes effect immediately without a full-page reload and its state is remembered for that page. Dismissed cards are never affected by this toggle and never appear outside the Dismissed page. Defaults: Feed, Tag view, and Source view = off; Favourites and Dismissed = on. |
 | FEED-04 | P0 | A card shows: source feed name (and optional icon), publication time, title, optional short excerpt, zero or more auto-tag chips, the star indicator/button, and an overflow action menu. It never shows unread counts or any numeric badge. |
 | FEED-05 | P0 | Read and unread cards are distinguishable without colour alone: unread titles use full contrast and normal weight; read cards are visibly muted and carry a subtle "Read" indicator/check. The read style must remain legible. |
 | FEED-06 | P0 | Initial load uses skeleton cards, not a blocking spinner. If cached cards are available, they appear immediately and refresh quietly. |
@@ -78,14 +78,14 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| DIS-01 | P0 | Dismissing marks the article as dismissed without changing its read/unread or starred state. It can be triggered by swipe left on Feed, Favourites, or Tag views, by the card's overflow menu, or from the Reader menu. |
+| DIS-01 | P0 | Dismissing marks the article as dismissed without changing its read/unread or starred state. It can be triggered by swipe left on Feed, Favourites, Tag views, or Source views, by the card's overflow menu, or from the Reader menu. |
 | DIS-02 | P0 | On dismissal, the card is removed from the current active list with a short animation and an **Undo** snackbar appears for about 6 seconds. Undo restores the card in its previous position and with its previous state. |
-| DIS-03 | P0 | Dismissed articles never appear in Feed, Favourites, Tag views, or any other active list. The Dismissed page is the only place dismissed cards are shown. |
+| DIS-03 | P0 | Dismissed articles never appear in Feed, Favourites, Tag views, Source views, or any other active list. The Dismissed page is the only place dismissed cards are shown. |
 | DIS-04 | P0 | Dismissal is durable: it survives refresh, app restart, reinstall/sign-in on another device, and updates or re-publication of the article. Dismissed cards never resurface later in active lists. |
 | DIS-05 | P0 | If dismissal fails (for example, offline or a server error), the card returns with a clear message and the action can be retried. If offline, the action appears as pending and commits when connectivity returns. |
 | DIS-06 | P0 | When the user dismisses from inside the Reader, the Reader closes back to the previous list, the card is removed there, and the same Undo toast is shown. Undo restores the card without reopening the Reader. |
 | DIS-07 | P0 | The Dismissed page shows all dismissed cards (subject to Show read), newest dismissed first, using the same card layout and actions. Dismissed cards can be starred/unstarred there. |
-| DIS-08 | P0 | Restoring a dismissed card removes its dismissed state. The card returns to Feed (according to read state and Show read) and to Favourites if it is starred. Its previous read and star states are unchanged. |
+| DIS-08 | P0 | Restoring a dismissed card removes its dismissed state. The card returns to Feed if it is eligible under the current controls (included source, read visibility, Feed recalculated on next refresh), to Favourites if it is starred, and is always available in Source view and Tag views. Its previous read and star states are unchanged. |
 | DIS-09 | P0 | Restoring is available from the Dismissed page via a Restore button/menu and via the contextual swipe action. After restoring, a short **Undo** snackbar (or equivalent) lets the user re-dismiss immediately. |
 | DIS-10 | P1 | On the Dismissed page, the left swipe slot changes contextually from Dismiss to Restore. |
 
@@ -153,7 +153,54 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07
 
 ---
 
-## 9. Accessibility, platform & performance
+## 9. Onboarding
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| ONB-01 | P0 | Onboarding runs on the first authenticated session when the reader has no source feeds and onboarding is neither completed nor skipped. Readers with source feeds skip onboarding entirely and land on Feed. A skipped or completed onboarding is never shown again automatically. |
+| ONB-02 | P0 | Welcome (S-17) is one calm, visual screen: a short value headline and support line, a three-point principle strip (No unread counts / Swipe left to dismiss / Swipe right to star), one primary action **Add your first feed**, an optional **Import feeds** secondary action when OPML import is in scope, and a visible **Maybe later** exit. It contains no form fields, no theme/settings questionnaire, no feature-promotion carousel, and no sign-up. |
+| ONB-03 | P0 | **Add your first feed** reuses the normal Add feed flow (F-11). Discovery/validation errors stay inline; the reader can back out or choose Maybe later at any point without being trapped. On successful first add, show First-feed success (S-18). |
+| ONB-04 | P0 | First-feed success (S-18) confirms the feed calmly and includes: a one-time, non-blocking visual gesture hint (swipe left to dismiss, swipe right to star, tap to read; note that card buttons are always available), an optional **How much from each feed?** choice with Everything (default), First 5 per feed, First 10 per feed, and actions **Start reading** (primary) and **Add another feed**. The hint is informational on the page, not an overlay/tour. |
+| ONB-05 | P0 | Onboarding choices (completion/skipped, optional per-feed limit) are account-level and consistent across sessions/devices. After skipping, the reader lands on the normal empty Feed with a persistent Add a feed action; later adding a first feed shows only a normal success confirmation (no full onboarding replay). |
+| ONB-06 | P0 | Onboarding is fully accessible: heading focus on screen change, clear button labels, 44px targets, readable contrast, text description of the gesture hint, and reduced-motion transitions. |
+| ONB-07 | P1 | OPML import may be offered as an alternate onboarding path from Welcome and the empty Feed: file picker for an OPML file, processing state, success/partial-error result with plain-language explanations, continue/retry, and no dead ends. If not in a release, the Import feeds option is omitted. |
+| ONB-08 | P0 | If a session expires or connectivity drops during onboarding, the current step and any entered address/input are preserved and restored after re-authentication/retry. Maybe later remains available. |
+
+**Acceptance criteria (ONB-04, ONB-05):**
+
+- Given a first-time reader with no feeds, when they add their first feed, then they see the confirmation, a one-time gesture hint, and the optional "How much from each feed?" choice with Everything selected by default.
+- Given a reader with existing feeds, when they sign in, then they go straight to Feed with no Welcome screen or tour overlay.
+- Given a reader chooses Maybe later on Welcome, when they return later, then no Welcome nags them again; Feed shows its empty state with Add a feed.
+
+---
+
+## 10. Content controls & user choice
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| CUR-01 | P0 | The reader controls Feed composition through: Dismiss/Restore, Star/Unstar, Show read / Only unread, First X per feed, Include in Feed (per source), Source view, and Tags. All controls are transparent, reversible presentation choices except Dismiss (which is durable but restorable from Dismissed). |
+| CUR-02 | P0 | **First X per feed**: a global default (default **All / no limit**; presets First 1, First 3, First 5, First 10, or Custom positive whole number) caps each source's contribution to the main Feed at the newest X eligible non-dismissed articles per source, applied after Dismiss and Show read filtering. The Feed merges eligible cards from included sources newest-first. |
+| CUR-03 | P0 | Capped articles are **not** marked read, dismissed, or altered in any way. They stay unread and are available in Source view, Tag views, Favourites if starred, and from Feed controls. The limit applies only to the main Feed — not Favourites, Dismissed, Tag views, or Source views. No count of omitted articles is ever shown. |
+| CUR-04 | P0 | Per-source override: each source inherits the global First X value (`Use default (<value>)`) or overrides with All or a specific number. Overrides persist; Reset presentation settings restores inheritance. |
+| CUR-05 | P0 | The First X window is recomputed on Feed load/refresh, not immediately when a card is dismissed/read: dismissing or reading a card does not pull in the next capped card during the same session. Changing the setting updates Feed when controls close/refresh with brief feedback and no counts. |
+| CUR-06 | P0 | **Include in Feed** per source: on by default. Off excludes the source's articles from the main Feed only. It does not unsubscribe, mute, mark read, or hide the source from Tag views, Favourites, Source view, or Feed controls. All sources off → Feed empty state with **Open Feed controls**. |
+| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in list top bars. It contains Reading (Only unread / Show read synchronized with the top-bar toggle), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls), and Reset presentation settings. Changes apply immediately; no unread counts or hidden-item counts appear. |
+| CUR-08 | P0 | **Source controls** (S-20) for one source: Include in Feed toggle, Newest per feed selector (use default / All / presets / Custom), Open source view, with plain-language helpers. No counts. |
+| CUR-09 | P0 | **Source view** (S-21): opened by tapping a source name/favicon on any card or from Feed controls → source. Shows non-dismissed cards from that source, newest first, with **no First X cap** and Show read default off (toggle available); same card layout and actions as Feed. Shows a quiet note if the source is excluded from Feed or has a Feed limit, with a Change/Include action. Back returns to origin. |
+| CUR-10 | P0 | Presentation controls (Show read, First X, Include in Feed, overrides) persist per reader across sessions/devices. **Reset presentation settings** (confirmed) resets Include in Feed to on and limits/overrides to All/default; it never changes dismissed, starred, read, tags, or onboarding state. |
+| CUR-11 | P0 | No control displays unread counts or counts of hidden/omitted articles. Plain setting values like "First 5" are allowed. Empty states caused by controls are plain-language with an action (e.g., no sources included); controls never delete content. Show read/First X/Include in Feed changes leave focus and scroll calm and are accessible (sheets trap/return focus, radios/inputs keyboard operable, errors linked, validations announced). |
+| CUR-12 | P1 | Future content controls build on this model without changing it: faceted per-feed rule builder (authors, recurring titles, tags, domains, length, cadence), transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, and unsubscribe. Rules are previewable, visible, editable, reversible; nothing is auto-dismissed without explicit configuration. |
+
+**Acceptance criteria (CUR-02, CUR-06, CUR-09):**
+
+- Given Feed has Source A with 12 unread articles and limit First 5, when Feed loads (Show read off), then A contributes its 5 newest unread non-dismissed articles; the other 7 remain unread and appear in Source view and relevant Tag views.
+- Given Source A is set Include in Feed = off, when Feed loads, then no A cards appear in Feed; A still appears in Feed controls and its articles still appear in Source view/Favourites/Tags.
+- Given a source is excluded from Feed and is the only source, when Feed is opened, then the empty state says no sources are included with an Open Feed controls action and no counts.
+- Given the reader changes the global limit from All to First 5, when the sheet closes, then Feed updates calmly with a brief confirmation and no count of hidden items.
+
+---
+
+## 11. Accessibility, platform & performance
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
@@ -170,16 +217,18 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07
 
 ---
 
-## 10. Requirement → flow → screen traceability
+## 12. Requirement → flow → screen traceability
 
 | Requirement group | Primary flows | Primary screens | Mocks |
 | --- | --- | --- | --- |
 | AUTH-01–07 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18 |
-| FEED-01–10 | F-03, F-04 | S-03, S-04, S-05, S-07 | M-02, M-05, M-06, M-07, M-16 |
+| FEED-01–10 | F-03, F-04, F-18 | S-03, S-04, S-05, S-07, S-21 | M-02, M-05, M-06, M-07, M-16 |
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |
 | READ-01–06 | F-05, F-06 | S-06 | M-09 |
 | TAG-01–07 | F-10 | S-07, S-08 | M-10, M-11 |
 | ADD-01–10 | F-11, F-12 | S-10–S-14 | M-12–M-15 |
+| ONB-01–08 | F-17 | S-17, S-18, S-10 | M-19, M-20 |
+| CUR-01–12 | F-18, F-19 | S-19, S-20, S-21 | M-21, M-22, M-23 |
 | A11Y / PLAT | Cross-cutting | All | Annotations in `mocks/README.md` |

@@ -13,9 +13,9 @@
 ### Jonas — the heavy self-hoster
 
 - **Context:** Runs FreshRSS and the identity provider; subscribes to 150+ feeds, including authenticated feeds, sites with truncated feeds, and niche sources that publish irregularly.
-- **Goal:** Keep his reading setup powerful and accurate; add and configure feeds without hunting through FreshRSS settings; trust that state is consistent across devices.
-- **Frustrations:** Tagging and filtering require manual work in a clunky PHP interface; feed settings are powerful but buried; most alternative frontends are either too slow, too bloated, or give up control to the client.
-- **What he needs from Calmfeed:** SSO that just works; automatic, sensible tags; a fast reader; full access to FreshRSS feed options behind progressive disclosure; state that lives durably and synchronises.
+- **Goal:** Keep his reading setup powerful and accurate; add and configure feeds without hunting through settings; trust that state is consistent across devices.
+- **Frustrations:** Tagging and filtering require manual work in a clunky interface; feed settings are powerful but buried; most alternative frontends are either too slow, too bloated, or give up control to the client.
+- **What he needs from Calmfeed:** SSO that just works; automatic, sensible tags; a fast reader; full access to feed settings behind progressive disclosure; state that lives durably and synchronises.
 - **Success moment:** He pastes a blog URL, sees the right feed candidate, opens *More options* to add HTTP credentials and a content selector, tests it, and adds it — without opening the old FreshRSS interface.
 
 ### Sam — the occasional reader
@@ -240,10 +240,10 @@ Each use case is written from the reader's point of view. Main success scenarios
   - *Add fails:* inline error after the button stops loading; entered data preserved for retry.
 - **Postconditions:** New source feed is subscribed; appears in Feed on next refresh; no partial subscription on failure.
 
-### UC-14 — Add a feed with advanced FreshRSS options (long-term path)
+### UC-14 — Add a feed with advanced feed options (long-term path)
 
 - **Actor:** Reader (typically Jonas)
-- **Goal:** Add an authenticated, custom-parsed, or otherwise advanced feed with parity to FreshRSS feed settings.
+- **Goal:** Add an authenticated, custom-parsed, or otherwise advanced feed with full feed-options coverage.
 - **Preconditions:** Triggered from Add feed premium path ("More options") or Edit feed later.
 - **Main scenario:**
   1. Reader starts from Add feed, enters URL, gets to Preview.
@@ -299,6 +299,74 @@ Each use case is written from the reader's point of view. Main success scenarios
 - **Extensions:** Reset to defaults restores Dismiss/Star.
 - **Postconditions:** Gesture mapping is consistent; non-gesture controls remain available for every action.
 
+### UC-18 — First-run onboarding
+
+- **Actor:** Reader
+- **Goal:** Start using the app calmly and add a first feed.
+- **Preconditions:** Signed in via SSO; no source feeds; onboarding not completed/skipped.
+- **Trigger:** First launch after sign-in.
+- **Main scenario:**
+  1. Welcome (S-17) presents a calm value statement, three principles (no unread counts, swipe left to dismiss, swipe right to star), and **Add your first feed** as the primary action, with optional **Import feeds** (if in scope) and **Maybe later**.
+  2. Reader taps **Add your first feed** and completes the normal Add feed flow.
+  3. First-feed success (S-18) confirms the feed and shows a one-time, non-blocking gesture hint plus an optional **How much from each feed?** choice (Everything default, First 5, First 10).
+  4. Reader taps **Start reading** and lands in Feed; no onboarding overlays remain.
+- **Extensions:**
+  - *Maybe later:* onboarding marked skipped; lands on empty Feed with Add a feed CTA; Welcome not shown again automatically.
+  - *Add feed fails/cancels:* inline errors in Add feed; back returns to Welcome; Maybe later always available.
+  - *Add another feed:* returns to Add feed; success returns to S-18 for the newly added feed.
+  - *Existing feeds:* onboarding is skipped; reader goes straight to Feed.
+- **Postconditions:** Reader has a feed (or chose to skip), onboarding state is saved, optional limit choice is saved if selected.
+
+### UC-19 — Use controls to shape Feed content
+
+- **Actor:** Reader
+- **Goal:** Decide how much of each source appears and what is included in Feed.
+- **Preconditions:** At least one source feed exists; Feed visible.
+- **Trigger:** Taps the sliders icon (Feed controls).
+- **Main scenario:**
+  1. Reader opens Feed controls (S-19) and sees Reading, Each feed, and Your sources.
+  2. In Each feed, reader chooses **Newest per feed** → First 5 (presets All/First 1/3/5/10/Custom).
+  3. Helper explains: limits how many newest articles each source adds to Feed; older articles stay unread and are available from the source.
+  4. Reader closes the sheet; Feed updates calmly; a brief toast "Feed limit updated" appears. No counts.
+  5. Optionally, reader opens a source's Source controls (S-20) and sets an override (e.g., All for a quiet personal blog) or turns **Include in Feed** off for a noisy source.
+- **Extensions:**
+  - *Custom value invalid:* inline "Enter a whole number of 1 or more."; value not saved until valid.
+  - *Include in Feed off for all sources:* Feed shows "No sources are included in Feed" with Open Feed controls.
+  - *Reset presentation settings:* confirmation dialog; resets include/limits, leaves read/star/dismiss/tags unchanged.
+- **Postconditions:** Reader's controls are saved; Feed reflects them; older/capped/excluded items remain accessible via Source view/Tag views/Favourites; no article was marked read/dismissed/deleted by the controls.
+
+### UC-20 — Find a capped or excluded article via Source view
+
+- **Actor:** Reader
+- **Goal:** Access older items from a source when Feed shows only the newest X or excludes that source.
+- **Preconditions:** A First X limit is active for a source, or a source is excluded from Feed.
+- **Trigger:** Reader taps the source name/favicon on a card, or Feed controls → Your sources → source.
+- **Main scenario:**
+  1. Source view (S-21) opens for that source, showing all non-dismissed eligible articles newest-first with no First X cap (Show read default off, toggle available).
+  2. If a limit applies, an inline note reads: "Feed shows the newest 5 from this source. You're seeing everything here." with Change action.
+  3. If the source is excluded from Feed, an inline note reads "Not included in Feed" with an Include action.
+  4. Reader can open, star, or dismiss cards here exactly as in Feed; Back returns to the previous screen.
+- **Extensions:**
+  - *Tone/controls:* sliders icon in Source view opens Source controls (S-20) for this source.
+  - *Default Show read off:* read cards hidden until toggled; empty state if none unread.
+- **Postconditions:** Reader finds the capped/excluded content without changing Feed's composition; no counts shown.
+
+### UC-21 — Import feeds during onboarding (optional/later)
+
+- **Actor:** Reader
+- **Goal:** Bring existing subscriptions in quickly during onboarding or from an empty Feed.
+- **Preconditions:** OPML import included in the release (OQ-23); reader has no feeds or opens Import feeds.
+- **Trigger:** Taps **Import feeds** on Welcome or empty Feed.
+- **Main scenario:**
+  1. File picker opens for an OPML file; cancel returns to previous screen.
+  2. "Importing your feeds…" processing state; on success, confirmation "Your feeds were imported" with **Start reading**.
+  3. Landing in Feed shows imported sources (or the onboarding gesture hint if this is the first experience; no counts).
+- **Extensions:**
+  - *Empty/invalid file:* "We couldn't find any feeds in that file." with Try another file / Add a feed manually.
+  - *Partial errors:* plain-language list of sources that could not be imported with Continue/Retry; successful feeds remain imported.
+  - *Session expiry/network error:* input/step preserved; retry available.
+- **Postconditions:** Valid feeds are imported; reader reaches Feed; no counts in import messages.
+
 ---
 
 ## Use case → flow/screen index
@@ -322,3 +390,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | UC-15 Offline | F-14, F-15 | Cross-cutting |
 | UC-16 Session expiry | F-13 | S-02 |
 | UC-17 Custom swipe (future) | F-16 | Future settings screen |
+| UC-18 First-run onboarding | F-17 | S-17, S-18, S-10–S-14 |
+| UC-19 Shape Feed content | F-18 | S-19, S-20 |
+| UC-20 Source view access | F-19 | S-20, S-21 |
+| UC-21 OPML import (optional/later) | F-20 | S-17, S-03 |

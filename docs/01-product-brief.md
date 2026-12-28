@@ -27,6 +27,8 @@ And leaving something unread is simply **read later**. There is no separate queu
 
 Automatic tagging adds useful metadata without asking the reader to file anything. Tags can be tapped to explore a subject across all feeds.
 
+You also control what appears, explicitly: switch between only unread and Show read, cap sources with **First X per feed**, keep a source out of Feed without unsubscribing, or open a single source in its **Source view**. Nothing is hidden without a control you set, and capped items stay unread and accessible.
+
 ## Target users
 
 1. **The calm daily reader** — checks their feeds once or twice a day on a phone, dislikes backlog pressure, wants to skim, dismiss noise, and save a few things.
@@ -45,7 +47,7 @@ The Feed is a browsable list of recent, non-dismissed cards. It is ordered newes
 
 ### 3. Dismiss is a real, durable state
 
-Dismissing is distinct from reading. It does not change an article's read/unread state. Dismissed articles are excluded from **every** active list: Feed, Favourites, and all Tag views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.
+Dismissing is distinct from reading. It does not change an article's read/unread state. Dismissed articles are excluded from **every** active list: Feed, Favourites, Tag views, and Source views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.
 
 ### 4. Read later is unread
 
@@ -67,6 +69,22 @@ No surprising movement. Opening a card and returning keeps your place. A card th
 
 Every swipe action has a visible button and keyboard equivalent. Touch targets are at least 44 px. Motion respects *reduce motion*. The interface is usable with a screen reader and keyboard, and feels responsive on a mid-range phone.
 
+### 9. You choose what appears
+
+The reader controls the composition of Feed without guilt or guesswork:
+
+- **Only unread / Show read** toggles read visibility per page.
+- **First X per feed** limits how many of the newest articles each source contributes to Feed (off by default; presets and per-source overrides).
+- **Include in Feed** keeps a source out of Feed without unsubscribing it.
+- **Source view** opens every eligible article from one source, including items beyond a Feed limit.
+- **Dismiss** and **Star** remain per-article choices; **Tags** filter across sources.
+
+Controls are transparent, reversible, and never delete or mark articles by themselves. See [10-content-controls.md](10-content-controls.md).
+
+### 10. Onboarding is part of the product
+
+The first experience is calm, visual, and brief: a single Welcome screen, the normal Add feed flow, then one First-feed-success page with a quiet gesture hint and an optional "How much from each feed?" choice. No mandatory carousel, no feature-promotion deck, no theme questionnaire, no wall of settings. It can be skipped with a visible "Maybe later" and returning readers with feeds skip it entirely. See [09-onboarding.md](09-onboarding.md).
+
 ## Vocabulary
 
 | Term | Definition |
@@ -78,38 +96,46 @@ Every swipe action has a visible button and keyboard equivalent. Touch targets a
 | **Favourites** | The card list of starred, non-dismissed articles. |
 | **Dismissed** | The card list of dismissed articles. The only place dismissed cards are shown. |
 | **Tag view** | A card list filtered to a single automatic tag, across all source feeds. |
+| **Source view** | A card list filtered to one source feed; shows all eligible items regardless of Feed limits (subject to Show read and Dismissed exclusion). |
 | **Read / Unread** | Whether the article has been opened. Unread is the default and the only form of "read later". |
 | **Starred** | Marked as a favourite. Independent of read and dismissed. |
 | **Dismissed** | Hidden from all active lists. Independent of read and starred. |
-| **Show read** | A per-list view toggle that controls whether read cards are included. It never shows dismissed cards outside the Dismissed page. |
-| **Auto-tag** | A tag assigned automatically to an article by the backend tagging capability. |
+| **Show read** | A per-list view toggle that controls whether read cards are included. Off means only unread articles. Never shows dismissed cards outside the Dismissed page. |
+| **First X per feed** | A content control limiting how many of the newest eligible articles each source contributes to Feed. Older items remain unread and accessible in Source view. |
+| **Include in Feed** | Per-source toggle that removes a source's articles from Feed only, without unsubscribing or muting it. |
+| **Feed controls** | The sheet where Show read, First X per feed, Include in Feed, and source overrides are managed. |
+| **Auto-tag** | A tag assigned automatically to an article; the reader never has to file manually. |
+| **Onboarding** | The first-run experience: Welcome, first feed, optional content preference, and gesture hint. |
 
 ## Scope
 
 ### First release (MVP)
 
 - SSO sign-in, session renewal, sign-out
-- Main Feed: card list, newest first, no unread counts, show/hide read
+- Calm, visual, skippable onboarding: Welcome → first feed → First-feed success with gesture hint and optional First X per feed choice
+- Main Feed: card list, newest first, no unread counts, Show read / Only unread
+- Content controls: First X per feed (global default + per-source overrides, default All), Include in Feed per source, Feed controls sheet, Source controls, Source view
 - Card gestures: swipe left to dismiss, swipe right to star/unstar; visible alternatives and keyboard shortcuts
-- Dismiss state synced and persistent; dismissed cards never appear in Feed, Favourites, or Tag views
+- Dismiss state synced and persistent; dismissed cards never appear in Feed, Favourites, Tag views, or Source views
 - Dismissed page with restore
 - Favourites page
 - Article Reader: marks read on open, can mark unread, shows tags and metadata
-- Automatic tags on cards and in the reader; tap a tag to open a Tag view; Tags index sheet
+- Automatic tags on cards and in the reader; tap a tag to open a Tag view; Tags sheet
 - Add-feed quick flow: URL entry → discovery → preview → category → add; handles multiple discoveries, duplicates, errors
+- OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
 - Loading, empty, error, offline, and session-expiry behaviors
 - Accessible gestures and keyboard support
 - Installable PWA shell with cached reading and offline action queueing
 
 ### Later (designed now where the UI depends on it)
 
-- Full FreshRSS add-feed/feed-settings parity behind progressive "More options"
-- Edit existing feeds using the same form
+- Full add-feed/feed-settings coverage behind progressive "More options"
+- Edit existing feeds using the same form; feed management/unsubscribe
 - Customisable swipe action mapping
 - Better/cross-feed tagging and community taxonomies
 - Manual tag correction and tag management
-- Feed management, category browsing, and feed-level filtering UI
-- Additional sources and content extraction options (as supported by FreshRSS)
+- Faceted rule-based content controls, suggested rules, and subscription levels
+- Additional sources and content extraction options
 
 ### Out of scope
 
@@ -126,6 +152,8 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 - **Calmness:** no unread count exists anywhere; users can describe the Feed as a menu, not a task list.
 - **Clarity of state:** users can explain the difference between read, starred, and dismissed after one use.
 - **Trust in dismissal:** dismissed cards never appear in an active list, and users can find and restore one from the Dismissed page.
+- **Sense of control:** readers can explain and use Show read, First X per feed, Include in Feed, and Source view; capped items are findable and no state is unexpectedly changed.
+- **Onboarding:** a first-time reader adds a feed and reaches the Feed quickly; the welcome and first-feed screens feel calm and premium; skipping is effortless; returning readers with feeds see no onboarding.
 - **Gesture discoverability:** first-time users can find how to dismiss or star without instruction; every gesture also has a visible control.
 - **Low-friction triage:** clearing noise takes one gesture and a glance, with immediate undo.
 - **Add-feed confidence:** a user can add a typical blog in under a minute and understands what happened; advanced feed needs are reachable without cluttering the common path.
@@ -133,7 +161,8 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 
 ## Assumptions
 
-- An SSO identity provider and FreshRSS accounts are managed by the administrator; the app never creates accounts.
-- Automatic tagging is produced by the backend; the app displays tags and uses them for filtering but does not guarantee how they are generated.
-- FreshRSS remains the home for subscribed sources, articles, and their state (read, starred, etc.). Features in this design that say "persisted" or "synced" mean the behavior must be consistent across sessions and devices, regardless of implementation.
+- SSO identity and accounts are managed externally by the administrator; the app never creates accounts.
+- Automatic tagging assigns tags to articles; how tags are generated is not part of the reader's UX contract. The reader never has to file or tag manually.
+- All state in this design (read, starred, dismissed, tags, content controls, onboarding choices) behaves consistently across sessions and devices. Features that say "persisted" or "synced" mean that user-visible behavior.
+- The FreshRSS backend with SSO is the current product context. It does not constrain the UX design; how the backend supports the approved design is discussed after design approval.
 - All screens are mobile-first; desktop and tablet are adaptations of the same model.

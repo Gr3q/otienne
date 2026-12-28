@@ -26,6 +26,11 @@ These mocks are for reviewing behavior and visual direction during the design ph
 | M-16 | S-03 Empty | "You're all caught up" state with Show read and Add a feed actions |
 | M-17 | S-03 Offline | Offline banner with cached cards |
 | M-18 | S-02 Session expired | In-place sign-in prompt preserving context |
+| M-19 | S-17 Onboarding Welcome | One calm welcome screen; principles strip; Add first feed / Import / Maybe later |
+| M-20 | S-18 First-feed success | Confirmation, one-time gesture hint, optional "How much from each feed?" choice |
+| M-21 | S-19 Feed controls | Show read, Newest per feed (First 5 example), Your sources, Reset |
+| M-22 | S-20 Source controls | Include in Feed switch, Newest per feed override, Open source view |
+| M-23 | S-21 Source view | All eligible items from one source, limit note, no cap, same card actions; compact top bar |
 
 ## Behaviors to verify while reviewing
 
@@ -39,9 +44,14 @@ These mocks are for reviewing behavior and visual direction during the design ph
 8. **Add feed**: the common path is URL → preview → add; all advanced FreshRSS options live behind More options (M-13/M-14).
 9. **Tags are automatic and cross-feed** — no filing UI; tag views are the same calm card list.
 10. **System states** — offline, empty, and session expiry are designed, not left to browser defaults.
+11. **Onboarding (M-19, M-20)** — minimal and visual: Welcome → first feed → confirmation + one-time gesture hint + optional First X choice (Everything default). No carousel or forced tour; existing readers with feeds skip it.
+12. **Content controls (M-21, M-22, M-23)** — top-bar sliders opens Feed controls. First X per feed caps each source's Feed contribution (First 5 example), Include in Feed excludes a source from Feed only, and Source view shows everything eligible from a source without a cap. No counts of hidden/unread items are shown. The controls never mark articles read, star, dismiss, or delete them; Reset only resets presentation settings.
 
 ## Review links
 
 - Open questions: [`../docs/08-open-questions.md`](../docs/08-open-questions.md)
+- Onboarding: [`../docs/09-onboarding.md`](../docs/09-onboarding.md)
+- Content controls: [`../docs/10-content-controls.md`](../docs/10-content-controls.md)
 - Interaction rules: [`../docs/06-ux-interaction-spec.md`](../docs/06-ux-interaction-spec.md)
 - Screen specifications: [`../docs/07-screen-specs.md`](../docs/07-screen-specs.md)
+- Research references: [`../docs/11-research-and-references.md`](../docs/11-research-and-references.md)

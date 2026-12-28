@@ -13,7 +13,7 @@ Notation: `S-xx` = screen, `F-xx` = flow.
 | F-01 | App launch & SSO sign-in | S-01 → S-03 (or requested screen) |
 | F-02 | Sign out | S-09 → S-01 / signed-out |
 | F-03 | Browse Feed & refresh | S-03 |
-| F-04 | Show/hide read | S-03, S-04, S-05, S-07 |
+| F-04 | Show/hide read | S-03, S-04, S-05, S-07, S-21 |
 | F-05 | Read article & return | S-03/S-04/S-05/S-07 → S-06 → back |
 | F-06 | Mark article unread | S-06, card menu |
 | F-07 | Dismiss + Undo | Card list or S-06 |
@@ -26,6 +26,10 @@ Notation: `S-xx` = screen, `F-xx` = flow.
 | F-14 | Offline reading & queued actions | Current screen + offline banner |
 | F-15 | Action failure & rollback | Current screen |
 | F-16 | Future: customise swipe actions | Future settings |
+| F-17 | Onboarding: Welcome → first feed → success | S-17, S-10–S-14, S-18 |
+| F-18 | Feed controls & First X per feed | S-19 |
+| F-19 | Source view & Source controls | S-21, S-20 |
+| F-20 | OPML import (optional/later) | S-17, S-03 |
 
 ---
 
@@ -39,22 +43,24 @@ flowchart TD
     D --> E[Redirect to organisation SSO]
     E --> F{Result}
     F -- success --> G{Account authorised?}
-    G -- yes --> C
+    G -- yes --> N{First visit, no source feeds,<br/>onboarding not skipped/completed?}
     G -- no --> H[S-01 Access not available<br/>Contact administrator · Try again]
+    N -- yes --> O[S-17 Welcome onboarding F-17]
+    N -- no --> C
     F -- cancelled/denied --> I[S-01 Sign-in not completed<br/>Try again]
     F -- network error --> J[S-01 Could not reach sign-in<br/>Try again · details]
-    C --> K{First visit with no feeds?}
-    K -- yes --> L[Feed empty state with Add feed CTA]
-    K -- no --> M[Feed cards or empty state]
+    C --> K{Feed state}
+    K -- no feeds --> L[Empty Feed with Add a feed CTA]
+    K -- has feeds --> M[Feed cards or empty state]
 ```
 
 | Step | Reader sees | Action / system behavior |
 | --- | --- | --- |
-| 1 | App opens to a calm loading/redirecting page with app name and "Signing you in…" | If a valid session exists, skip steps 2–3 and open Feed immediately. |
+| 1 | App opens to a calm loading/redirecting page with app name and "Signing you in…" | If a valid session exists, skip steps 2–3 and continue to onboarding check / Feed. |
 | 2 | Brief "Signing you in…" | Redirect to identity provider. Preserve originally requested destination (e.g., shared article/tag URL) if present. |
 | 3 | Identity provider sign-in / MFA | Managed outside app. No app password field. |
-| 4 | Return to app: loading skeleton → Feed or empty-onboarding state | If authorisation for FreshRSS fails, show explanation and contact guidance; never show private content. |
-| 5 | Optional first-run empty state | "Welcome. Add your first feed." with Add feed CTA when no sources exist. |
+| 4 | Return to app: loading skeleton → onboarding Welcome or Feed | If authorisation fails, show explanation and contact guidance; never show private content. |
+| 5 | Onboarding check | First visit with no sources and onboarding not skipped/completed → S-17 Welcome (F-17). Existing readers with sources, or returning after skip/completion, skip onboarding and land on Feed. |
 
 **Edge cases:** sign-in cancelled, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to a dismissed/favourites/tag page after sign-in. Destination must still resolve or cleanly fall back to Feed with explanation.
 
@@ -135,7 +141,7 @@ flowchart TD
 | 1 | Toggle is in the top bar of Feed, Favourites, Dismissed, and Tag views. It shows an eye icon + "Show read" label on wide screens; icon with accessible label on narrow screens. |
 | 2 | The control clearly shows on/off state visually (not just colour): e.g. filled/pressed for on, outline for off, with text/tooltip "Show read". |
 | 3 | Toggling updates the list instantly using loaded/cached data where possible; no full-page reload, no unread count. |
-| 4 | Defaults: Feed and Tag views = off (hide read); Favourites and Dismissed = on (show all). Each page remembers its last toggle state. |
+| 4 | Defaults: Feed, Tag views, and Source view = off (hide read); Favourites and Dismissed = on (show all). Each page remembers its last toggle state. |
 | 5 | Dismissed cards never appear because of this toggle; only the Dismissed page shows them. |
 
 **Edge cases:** toggling on when no read cards exist (no change, maybe empty state unchanged); toggling off scroll anchor; toggling while a card was just marked read (card may stay visible while its reader is open; see F-05).
@@ -487,3 +493,142 @@ Applies to read, star, dismiss, restore, and add-feed requests.
 3. Tapping a slot opens a list of available actions; unavailable/context rules explained (Dismissed page left = Restore by default).
 4. Selecting updates the preview and saves immediately; Reset restores Dismiss/Star defaults.
 5. Cards use the mapping everywhere; non-gesture buttons remain available regardless.
+
+---
+
+## F-17 — Onboarding: Welcome → first feed → success
+
+```mermaid
+flowchart TD
+    A[SSO success S-01] --> B{Has source feeds?}
+    B -- yes --> C[Feed S-03 — no onboarding]
+    B -- no --> D{Onboarding skipped or completed?}
+    D -- yes --> E[Empty Feed S-03]
+    D -- no --> F[S-17 Welcome]
+    F -- Add your first feed --> G[Add feed S-10 → S-11/S-12]
+    F -- Import feeds if in scope --> H[F-20 OPML import]
+    F -- Maybe later --> I[Mark onboarding skipped; Empty Feed S-03]
+    G -- feed added first time --> J[S-18 First-feed success]
+    G -- error/none/duplicate --> G
+    J -- optional choice Everything / First 5 / First 10 --> J
+    J -- Start reading --> K[Feed S-03]
+    J -- Add another feed --> G
+    H -- imported with feeds --> C
+    H -- cancel/error --> F
+```
+
+| Step | Screen / reader action | Behavior & feedback |
+| --- | --- | --- |
+| 1 | App checks onboarding state after SSO | If sources exist or onboarding already completed/skipped, go straight to Feed/empty Feed. No Welcome shown. |
+| 2 | **S-17 Welcome** | One calm screen: headline "A quieter way to read", support line, three-point strip (No unread counts / Swipe left to dismiss / Swipe right to star). Primary **Add your first feed**; optional **Import feeds** secondary; **Maybe later** exit. No forms, themes, notifications, or carousel. |
+| 3 | Reader taps **Add your first feed** | Opens normal Add feed at S-10 (F-11) within onboarding. Back/Close returns to Welcome; if URL entered, discard confirmation. Errors stay inline; Maybe later still available. |
+| 4 | First feed added | Continue to **S-18 First-feed success** (instead of the standard Add feed success screen). |
+| 5 | **S-18 First-feed success** | Confirmation: mark, "Your first feed is in.", feed title, "Articles will appear in your Feed as they arrive." (or "It's already got something for you." if items exist). One-time gesture hint rows (swipe left dismiss / swipe right star / tap read) + note "You can always use the buttons on each card instead." Optional content choice: **"How much from each feed?"** with Everything (preselected), First 5 per feed, First 10 per feed; helper explains older articles stay unread and available from source; note changable in Feed controls. |
+| 6 | Reader chooses a limit option | Selecting updates the default/global First X per feed setting (CUR-02); Everything = All. No confirmation needed; helper text remains. |
+| 7 | Reader taps **Start reading** | Onboarding marked completed; open Feed. If the first feed has no articles yet, show "Your feed is ready" empty state with Refresh / View Feed controls. |
+| 8 | Reader taps **Add another feed** | Opens Add feed again (pre-filled none); on success return to S-18 with the newly added feed confirmed; category remembered per F-11. |
+| 9 | Reader taps **Maybe later** on Welcome | Onboarding marked skipped; land on empty Feed with Add a feed CTA (and maybe Import feeds if in scope). No repeat Welcome later. |
+| 10 | Reader adds first feed later after skipping | Normal Add feed success confirmation only (no full S-18); if gesture hint never seen, an optional quiet inline hint may appear (OQ-22). |
+
+**Edge cases:** session expires during onboarding → preserve S-17/S-18/S-10 step and input, show S-02, resume after SSO. Offline on Welcome/Add feed → normal inline offline/error states; Maybe later works; S-18 works offline with cached/empty Feed. No counts in any copy. Back from Welcome after skip? N/A; Welcome has no back.
+
+---
+
+## F-18 — Feed controls & First X per feed
+
+```mermaid
+flowchart TD
+    A[Sliders icon in list top bar] --> B[S-19 Feed controls sheet]
+    B --> C{Section / action}
+    C -- Reading toggle --> D[Only unread / Show read toggled;<br/>synchronized with top-bar toggle]
+    C -- Newest per feed row --> E[Single-choice list:<br/>All / First 1 / First 3 / First 5 / First 10 / Custom…]
+    E --> F{Selected}
+    F -- preset --> G[Apply global default;<br/>sheet reflects new value]
+    F -- Custom --> H[Numeric input; validate positive whole number]
+    H -- invalid --> I[Inline error: Enter a whole number of 1 or more.<br/>Value not saved]
+    H -- valid --> G
+    C -- Your sources row --> J[Open Source view F-19 or Source controls S-20]
+    C -- Reset presentation settings --> K[Confirmation dialog]
+    K -- Cancel --> B
+    K -- Reset --> L[Include in Feed on; limits/overrides back to All/default;<br/>read/star/dismiss/tags unchanged]
+    G --> M[Close sheet: Feed updates calmly;<br/>toast Feed limit updated; no counts]
+```
+
+### Step details
+
+| Step | Reader sees / does | Behavior |
+| --- | --- | --- |
+| 1 | Taps sliders icon in top bar of Feed, Favourites, Dismissed, or Tag view | Opens **S-19 Feed controls** bottom sheet (desktop: dialog). Focus moves into sheet; title "Feed controls". |
+| 2 | **Reading** section | **Only unread / Show read** row mirrors the top-bar Show read toggle; toggling either updates both. Helper: "Off shows only unread articles in Feed, Tag views, and Source views." |
+| 3 | **Each feed** section | **Newest per feed** row shows current global value (e.g., "All" or "First 5") + chevron. Tapping opens single-choice list with descriptions. Helper explains limits and that older articles stay unread and available from the source. |
+| 4 | Chooses **First 5** | List closes; row shows "First 5"; setting applies globally at next list update. No count shown. |
+| 5 | Chooses **Custom…** | Numeric input appears/opens (inputmode numeric) with label "Articles per source", validation: whole number 1 or more. Empty/zero/decimal shows inline error; saved only when valid. "Update" applies. |
+| 6 | **Your sources** | Search field "Find a source" (when many) and list rows showing source name + summary (e.g., "First 5 · Included" or "Not in Feed"). No counts. Tapping a row opens Source controls (S-20) / Source view (F-19). Empty if no sources: "No sources yet. Add a feed to get started." |
+| 7 | **Reset presentation settings** | Confirmation: "Reset Feed controls? Sources will be included again, and per-source and newest-per-feed limits return to All. Dismissed articles, stars, and read progress won't change." Cancel/Reset. |
+| 8 | Closes sheet | Changes apply to Feed; brief toast "Feed limit updated" when a limit changed; focus returns to sliders icon; scroll anchored; no counts. If saving fails, setting reverts with explanation. |
+
+**Behavior notes:** changes are per-reader and persist across sessions/devices. Dismissing or reading cards does not backfill capped cards during the session — recalculation happens on next Feed load/refresh (CUR-05). Feed-only limit does not change Favourites, Dismissed, Tag views, or Source views. Empty Feed state when no sources included: *"No sources are included in Feed"* + **Open Feed controls**.
+
+---
+
+## F-19 — Source view & Source controls
+
+```mermaid
+flowchart TD
+    A{Entry} --> B[Tap source name/favicon on a card]
+    A --> C[Feed controls → Your sources → source]
+    B --> D[S-21 Source view]
+    C --> D
+    D --> E[Show non-dismissed cards from source,<br/>newest first, no First X cap, Show read default off]
+    E --> F[Same card actions: read/star/dismiss/overflow/tags]
+    D --> G[Sliders icon → S-20 Source controls]
+    G --> H[Toggle Include in Feed]
+    G --> I[Newest per feed: Use default / All / First 1/3/5/10 / Custom]
+    G --> J[Open source view]
+    G --> K[Close: changes apply; notes update in Source view/Feed]
+    D --> L[Inline note if limit active or source excluded]
+    L --> M[Change / Include action]
+    M --> G
+```
+
+| Step | Reader sees / does | Behavior |
+| --- | --- | --- |
+| 1 | Taps source name/favicon on a card (not the rest of the card) | Opens **S-21 Source view** for that source; Back returns to origin. Long-press/menu on card can offer "Open source view" as an accessible alternative. |
+| 2 | Source view content | Non-dismissed cards from that source, newest-first, same card layout/actions/Show read toggle; Show read defaults off; no First X cap. Reading/dismissing here updates other lists normally; dismissing removes from all active lists. |
+| 3 | If source has a Feed limit | Quiet inline note at top: *"Feed shows the newest 5 from this source. You're seeing everything here."* with **Change** action → Source controls. |
+| 4 | If source is excluded from Feed | Quiet inline note: *"Not included in Feed"* with **Include** action → sets Include in Feed on (from Source controls). |
+| 5 | Taps sliders icon | Opens **S-20 Source controls** bottom sheet/dialog: source name; Use/Include controls; Open source view. |
+| 6 | Toggles **Include in Feed** off | Saved immediately; source removed from Feed at next Feed refresh/close; helper explains it stays available in Tag views, Favourites, Source view. |
+| 7 | Chooses **Newest per feed** | Options: `Use default (<global value>)`, `All`, `First 1`, `First 3`, `First 5`, `First 10`, `Custom…`; validation as F-18. Override applies to Feed only for this source; persisted. |
+| 8 | Closes controls/back | Feeds/source view reflect changes; no counts; toast optional "Source settings updated". |
+| 9 | Source view empty state | If no visible cards: "No articles from this source right now." with Show read action if hiding read and read items exist; no counts. |
+
+**Accessibility:** source name within card is a button with accessible label "Open source view: Field Notes"; nested action targets are at least 44px; sheets trap/return focus; notes are text, not colour-only; no counts.
+
+---
+
+## F-20 — OPML import (optional / later)
+
+```mermaid
+flowchart TD
+    A[Welcome S-17 or Empty Feed] --> B[Tap Import feeds]
+    B --> C[File picker for .opml/.xml]
+    C -- cancel --> A
+    C -- file chosen --> D[Processing: Importing your feeds…]
+    D --> E{Result}
+    E -- success --> F[Confirmation: Your feeds were imported<br/>Start reading]
+    E -- some failed --> G[Partial result: list problem sources in plain language<br/>Continue · Retry]
+    E -- none found/invalid --> H[We couldn't find any feeds in that file.<br/>Try another file · Add a feed manually]
+    E -- network/session error --> I[Explain; Retry; input preserved<br/>Session expired → S-02 then resume]
+    F --> J[Feed S-03]
+    G -- Continue --> J
+    G -- Retry --> D
+    H -- Try another file --> C
+    H -- Add a feed manually --> K[S-10 Add feed]
+```
+
+- **Scope:** Optional; included only if OQ-23 confirms it for first release. If not included, **Import feeds** is omitted from Welcome and empty Feed.
+- **Presentation:** Same calm style as onboarding: one heading, plain explanation, file picker; no counts in confirmation/errors (avoid "N feeds imported"; use "Your feeds were imported" and a list/link if helpful).
+- **Errors:** Invalid file/no feeds found/partial failures are explained in plain language; successful feeds stay imported; retry or manual add offered; no dead end.
+- **Accessibility:** file picker button labelled; processing status announced politely; errors focusable and linked to Try again; reduced motion.
+- **Onboarding interplay:** Importing feeds counts as having sources → skip first-feed success (S-18); land in Feed. If imported feeds are empty of articles, normal waiting state handles it.

@@ -526,6 +526,118 @@
 
   .dim { opacity: .42; filter: saturate(.7); }
 
+  /* onboarding */
+  .onboarding-body {
+    flex: 1 1 auto; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 12px 24px 22px; gap: 12px;
+  }
+  .onboarding-body.success { justify-content: flex-start; gap: 8px; padding-top: 6px; text-align: center; }
+  .onboarding-mark {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--sage-soft); color: var(--sage-dark);
+    display: grid; place-items: center; margin-bottom: 2px;
+  }
+  .onboarding-mark svg.icon { width: 32px; height: 32px; }
+  .onboarding-title {
+    margin: 0; font-family: var(--serif); font-weight: 500;
+    font-size: 30px; line-height: 1.08; letter-spacing: -.025em;
+  }
+  .onboarding-copy {
+    margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 302px;
+  }
+  .principle-strip { display: flex; flex-direction: column; gap: 7px; width: 100%; max-width: 300px; margin: 4px 0; }
+  .principle-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+    padding: 8px 11px; font-size: 11.5px; font-weight: 600; color: #514a41; text-align: left;
+  }
+  .principle-icon {
+    width: 27px; height: 27px; border-radius: 9px;
+    display: grid; place-items: center; background: var(--surface-soft); color: var(--sage-dark); flex: 0 0 auto;
+  }
+  .principle-icon.clay { color: var(--clay); background: var(--clay-soft); }
+  .principle-icon.gold { color: #996d1e; background: var(--gold-soft); }
+  .gesture-card {
+    width: 100%; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 15px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .gesture-row {
+    display: flex; align-items: center; gap: 8px; font-size: 10.8px; font-weight: 600; color: #4d463d; text-align: left;
+  }
+  .gesture-ic {
+    width: 25px; height: 25px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto;
+  }
+  .gesture-ic.clay { background: var(--clay-soft); color: var(--clay); }
+  .gesture-ic.gold { background: var(--gold-soft); color: #996d1e; }
+  .gesture-ic.sage { background: var(--sage-soft); color: var(--sage-dark); }
+  .gesture-hint-note { font-size: 9.8px; color: var(--muted); line-height: 1.4; margin: 1px 0 0; }
+  .choice-heading { margin: 2px 0 0; font-family: var(--serif); font-weight: 500; font-size: 18px; letter-spacing: -.012em; }
+  .choice-group { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+  .choice {
+    display: flex; align-items: flex-start; gap: 8px;
+    border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
+    padding: 7px 9px; text-align: left;
+  }
+  .choice.selected { border-color: #bfd0bb; background: var(--sage-soft); }
+  .radio-dot {
+    width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #c9c2b6;
+    display: grid; place-items: center; flex: 0 0 auto; margin-top: 1px; background: #fff;
+  }
+  .choice.selected .radio-dot { border-color: var(--sage); }
+  .choice.selected .radio-dot::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
+  .choice-text { display: flex; flex-direction: column; gap: 1px; }
+  .choice-title { font-size: 11px; font-weight: 700; color: #433c34; }
+  .choice-desc { font-size: 9.6px; color: var(--muted); line-height: 1.35; }
+  .section-note { font-size: 9.8px; color: var(--muted); line-height: 1.4; margin: 0; }
+
+  /* controls sheets */
+  .controls-sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+    height: 87%; background: var(--screen); border-radius: 26px 26px 0 0;
+    box-shadow: 0 -12px 40px rgba(25, 21, 17, .18);
+    display: flex; flex-direction: column; padding: 8px 18px 14px; overflow: hidden;
+  }
+  .controls-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .controls-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 21px; letter-spacing: -.02em; }
+  .controls-scroll { overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .control-section { display: flex; flex-direction: column; gap: 5px; }
+  .control-label { font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .control-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+    padding: 9px 11px; font-size: 12px; font-weight: 650; color: #423b33;
+  }
+  .control-row .value { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--sage-dark); white-space: nowrap; }
+  .control-row .chev { color: var(--muted); flex: 0 0 auto; }
+  .switch { width: 34px; height: 21px; border-radius: 999px; background: #d9d3c8; position: relative; flex: 0 0 auto; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .switch.on { background: var(--sage); }
+  .switch.on::after { left: auto; right: 2px; }
+  .source-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 2px;
+    border-bottom: 1px solid var(--line); font-size: 11.5px; color: #403a32;
+  }
+  .source-row .src-name { font-weight: 650; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .source-row .src-sum { font-size: 9.8px; color: var(--muted); white-space: nowrap; }
+  .source-row .chev { color: var(--faint); }
+  .reset-link { font-size: 10.8px; font-weight: 700; color: var(--clay); padding: 4px 2px; text-align: left; }
+  .info-note {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 10px; font-size: 10.3px; color: #5f574d; line-height: 1.4; margin: 0 14px 2px;
+  }
+  .info-note .note-action { margin-left: auto; color: var(--sage-dark); font-weight: 700; white-space: nowrap; }
+  .radio-option {
+    display: flex; gap: 8px; align-items: flex-start;
+    font-size: 11px; color: #4a433a; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 7px 9px;
+  }
+  .radio-option.selected { border-color: #bfd0bb; background: var(--sage-soft); }
+  .radio-option small { display: block; font-size: 9.5px; color: var(--muted); line-height: 1.35; margin-top: 1px; }
+  .gesture-strip { display: flex; gap: 6px; justify-content: center; margin-top: 2px; }
+  .gesture-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); font-size: 9px; font-weight: 700; color: #5e574d; }
+
   @media (max-width: 430px) {
     .page-header { padding: 28px 18px 8px; }
     main.gallery { padding: 14px 14px 60px; gap: 32px; }
@@ -542,6 +654,7 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62l-5.1 2.68.98-5.68L3.75 9.6l5.7-.83L12 3.6z"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.2 13.1l-7.1 7.1a2 2 0 0 1-2.8 0L3.5 13.4V4.5h8.9l7.8 7.8a.6.6 0 0 1 0 .8z"/><circle cx="8" cy="9" r="1.2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
@@ -562,7 +675,8 @@
   <h1>Calmfeed — UI mocks</h1>
   <p class="lede">
     Static mobile mockups for the first review. They illustrate the calm, count-free reading experience, swipe triage,
-    favourites and dismissed views, automatic tags, single sign-on, and the add-feed flow. No implementation choices are implied.
+    favourites and dismissed views, automatic tags, single sign-on, the add-feed flow, onboarding (Welcome → first feed),
+    and content controls such as First X per feed, Include in Feed, and Source view. No implementation choices are implied.
   </p>
   <ul class="legend">
     <li><span class="dot sage"></span> Sage = calm primary / restore</li>
@@ -599,6 +713,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -664,6 +779,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -724,6 +840,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -784,6 +901,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -845,6 +963,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -905,6 +1024,7 @@
         <h1 class="page-title">Favourites</h1>
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -965,6 +1085,7 @@
         <h1 class="page-title">Dismissed</h1>
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1054,6 +1175,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1099,6 +1221,7 @@
         <h1 class="page-title tag-title">#design</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1319,6 +1442,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1353,6 +1477,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1413,6 +1538,7 @@
         <h1 class="page-title">Feed</h1>
         <div class="top-actions">
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
@@ -1450,6 +1576,254 @@
     <figcaption>
       <span class="id">M-18</span><strong>Session expired dialog</strong>
       <p>Shown over the preserved screen when a session expires. Sign in returns to the exact page, open article, scroll position, and add-feed input after SSO. Not now keeps cached content visible read-only; the next sync action prompts again.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-19 ONBOARDING WELCOME -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="onboarding-body">
+        <div class="onboarding-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <h1 class="onboarding-title">A quieter way to read</h1>
+        <p class="onboarding-copy">Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love.</p>
+        <div class="principle-strip">
+          <div class="principle-row"><span class="principle-icon"><svg class="icon small"><use href="#i-eye"/></svg></span>No unread counts</div>
+          <div class="principle-row"><span class="principle-icon clay"><svg class="icon small"><use href="#i-back"/></svg></span>Swipe left to dismiss</div>
+          <div class="principle-row"><span class="principle-icon gold"><svg class="icon small"><use href="#i-star"/></svg></span>Swipe right to star</div>
+        </div>
+        <span class="btn btn-primary btn-full" style="max-width:300px;">Add your first feed</span>
+        <span class="btn btn-ghost btn-full" style="max-width:300px;height:38px;">Import feeds</span>
+        <span style="font-size:11px;font-weight:650;color:var(--muted);padding:2px;">Maybe later</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-19</span><strong>Onboarding — Welcome</strong>
+      <p>One calm, visual screen after SSO when the reader has no feeds. Sets the tone (no unread counts, swipe gestures), gives one clear primary action, an optional Import feeds path (if in scope), and a visible Maybe later exit. No carousel, no theme questions, no settings form.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-20 ONBOARDING FIRST FEED SUCCESS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="onboarding-body success">
+        <div class="onboarding-mark" style="width:50px;height:50px;margin-bottom:0;"><svg class="icon" style="width:25px;height:25px;"><use href="#i-check"/></svg></div>
+        <h1 class="onboarding-title" style="font-size:24px;">Your first feed is in.</h1>
+        <p class="onboarding-copy" style="font-size:11.5px;margin-top:-4px;"><strong style="color:var(--ink);">Field Notes</strong><br>Articles will appear in your Feed as they arrive.</p>
+
+        <div class="gesture-card">
+          <div class="gesture-row"><span class="gesture-ic clay"><svg class="icon xsmall"><use href="#i-back"/></svg></span>Swipe left to dismiss what you don't want to see</div>
+          <div class="gesture-row"><span class="gesture-ic gold"><svg class="icon xsmall"><use href="#i-star"/></svg></span>Swipe right to star what you love</div>
+          <div class="gesture-row"><span class="gesture-ic sage"><svg class="icon xsmall"><use href="#i-book"/></svg></span>Tap a card to read</div>
+          <p class="gesture-hint-note">You can always use the buttons on each card instead.</p>
+        </div>
+
+        <h2 class="choice-heading">How much from each feed?</h2>
+        <p class="section-note" style="max-width:310px;">Choose how much of each feed appears in your Feed. Older articles stay unread and are always available from the source.</p>
+        <div class="choice-group" style="max-width:310px;">
+          <div class="choice selected">
+            <span class="radio-dot"></span>
+            <span class="choice-text"><span class="choice-title">Everything</span><span class="choice-desc">Show all new articles from every feed</span></span>
+          </div>
+          <div class="choice">
+            <span class="radio-dot"></span>
+            <span class="choice-text"><span class="choice-title">First 5 per feed</span><span class="choice-desc">A calmer mix; only the newest few from each source</span></span>
+          </div>
+          <div class="choice">
+            <span class="radio-dot"></span>
+            <span class="choice-text"><span class="choice-title">First 10 per feed</span><span class="choice-desc">A middle ground</span></span>
+          </div>
+        </div>
+        <p class="section-note">You can change this anytime in Feed controls.</p>
+        <span class="btn btn-primary btn-full" style="max-width:310px;height:42px;margin-top:2px;">Start reading</span>
+        <span style="font-size:11px;font-weight:650;color:var(--sage-dark);padding:2px;">Add another feed</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-20</span><strong>Onboarding — first-feed success</strong>
+      <p>Confirmation for the first feed, a one-time visual gesture hint (not a tutorial overlay), and an optional "How much from each feed?" choice with Everything preselected. No counts. Start reading lands in Feed; if no articles have arrived yet, Feed shows "Your feed is ready".</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-21 FEED CONTROLS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar dim">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body dim">
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
+      </div>
+      <div class="backdrop"></div>
+      <div class="controls-sheet">
+        <div class="grabber"></div>
+        <div class="controls-head">
+          <h2 class="controls-title">Feed controls</h2>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
+        </div>
+        <div class="controls-scroll">
+          <div class="control-section">
+            <span class="control-label">Reading</span>
+            <div class="control-row">
+              <span>Show read</span>
+              <span class="switch" aria-label="Show read off"></span>
+            </div>
+            <p class="section-note">Off shows only unread articles in Feed, Tag views, and Source views.</p>
+          </div>
+
+          <div class="control-section">
+            <span class="control-label">Each feed</span>
+            <div class="control-row">
+              <span>Newest per feed</span>
+              <span class="value">First 5</span>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <p class="section-note">Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source.</p>
+          </div>
+
+          <div class="control-section">
+            <span class="control-label">Your sources</span>
+            <div class="search-box" style="height:36px;margin-bottom:2px;">
+              <svg class="icon small"><use href="#i-search"/></svg>
+              <span class="placeholder">Find a source</span>
+            </div>
+            <div class="source-row"><span class="favicon fav-sage">FN</span><span class="src-name">Field Notes</span><span class="src-sum">First 5 · Included</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="source-row"><span class="favicon fav-slate">QW</span><span class="src-name">The Quiet Web</span><span class="src-sum">Default (All)</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="source-row"><span class="favicon fav-clay">CR</span><span class="src-name">Common Room</span><span class="src-sum">Not in Feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          </div>
+
+          <span class="reset-link">Reset presentation settings</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-21</span><strong>Feed controls sheet</strong>
+      <p>Opened from the sliders icon. Reading mirrors Show read; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never read/star/dismissed/tags.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-22 SOURCE CONTROLS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar dim">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">Field Notes</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+        </div>
+      </div>
+      <div class="info-note dim"><span>Feed shows the newest 5 from this source. You're seeing everything here.</span></div>
+      <div class="app-body dim">
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
+      </div>
+      <div class="backdrop"></div>
+      <div class="controls-sheet" style="height:66%;">
+        <div class="grabber"></div>
+        <div class="controls-head">
+          <h2 class="controls-title">Field Notes</h2>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
+        </div>
+        <div class="controls-scroll">
+          <div class="control-section">
+            <div class="control-row">
+              <span>Include in Feed</span>
+              <span class="switch on" aria-label="Include in Feed on"></span>
+            </div>
+            <p class="section-note">When off, this source's articles won't appear in Feed. They stay available in Tag views, Favourites, and Source view.</p>
+          </div>
+
+          <div class="control-section">
+            <span class="control-label">Newest per feed</span>
+            <div class="control-row">
+              <span>Use default (First 5)</span>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <p class="section-note">Applies to Feed only. Older articles stay unread and are always available here.</p>
+          </div>
+
+          <div class="control-row" style="margin-top:2px;">
+            <span>Open source view</span>
+            <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-22</span><strong>Source controls</strong>
+      <p>Per-source sheet opened from Feed controls or the sliders icon in Source view. Include in Feed defaults on; Newest per feed can use the global default or override with All / presets / Custom. Helper text explains scope and that older articles remain available here. No counts.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-23 SOURCE VIEW -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title" style="font-size:19px;">Field Notes</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+        </div>
+      </div>
+      <div class="info-note">
+        <span>Feed shows the newest 5 from this source. You're seeing everything here.</span>
+        <span class="note-action">Change</span>
+      </div>
+      <div class="app-body" style="padding-top:2px;">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">Sun</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Margin notes on a well-made page</h2>
+          <p class="excerpt">What the shape of a paragraph tells us before we have read a single word.</p>
+          <div class="tags"><span class="tag">typography</span><span class="tag">design</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">Thu</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">On rereading</h2>
+          <p class="excerpt">Notes on returning to books at different ages, and finding a different reader waiting.</p>
+          <div class="tags"><span class="tag">essays</span><span class="tag">reading</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-23</span><strong>Source view</strong>
+      <p>Opened by tapping a source name/favicon on a card or from Feed controls. Shows all non-dismissed cards from that source, newest first, with no First X cap; Show read defaults off; same card actions. The quiet note explains the Feed limit ("newest 5") and offers Change. No counts.</p>
     </figcaption>
   </figure>
 

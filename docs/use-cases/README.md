@@ -1,6 +1,6 @@
 # Use cases, personas, journeys, and flows
 
-Use cases are the parent layer for behaviour. Each use case has its own folder with `use-case.md`, `mocks.md`, and — where they exist — `journeys/` and `flows/`.
+Use cases are the parent layer for behaviour. Each use case has its own folder with `use-case.md`, `mocks.md`, `mocks.html`, and — where they exist — `journeys/` and `flows/`. Journey docs link their step-by-step mock storyboard (`journeys/<journey>-mocks.html`).
 
 > **Epoch 1 deferred:** **UC-13** (Add feed quick), **UC-14** (advanced Add feed), **UC-18** (first-run onboarding), **UC-21** (OPML import) and their journeys/flows/mocks are deferred to Epoch 1 (OQ-09 resolved). Designs retained in feature folders; Epoch 0 reads sources already present on backend. **M-27** (first-list hint) remains Epoch 0.
 
@@ -49,43 +49,43 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 
 | Use case | Journeys | Flows | Mocks |
 | --- | --- | --- | --- |
-| [UC-01](sign-in/use-case.md) Sign in with SSO | — | [F-01](sign-in/flows/app-launch-and-sso.md) | [M-01](sign-in/mocks.md) |
+| [UC-01](sign-in/use-case.md) Sign in with SSO | — | [F-01](sign-in/flows/app-launch-and-sso.md) | [M-01](sign-in/mocks.html#M-01) |
 | [UC-02](sign-out/use-case.md) Sign out on a shared device | — | [F-02](sign-out/flows/sign-out.md) | — |
-| [UC-03](browse-feed/use-case.md) Browse the Feed calmly | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-03](browse-feed/flows/browse-and-refresh.md) | [M-02](browse-feed/mocks.md), M-03–M-06, M-16, M-17, M-24, M-27 (onboarding/mocks.md), M-30, M-31, M-34 |
-| [UC-04](show-read/use-case.md) Show or hide read articles | J1, J2 | [F-04](show-read/flows/show-hide-read.md) | [M-06](show-read/mocks.md) |
-| [UC-05](read-article/use-case.md) Read an article | J1, J2 | [F-05](read-article/flows/read-and-return.md) | [M-09](read-article/mocks.md), [M-25](read-article/mocks.md), [M-29](read-article/mocks.md), [M-33](read-article/mocks.md) |
-| [UC-06](mark-unread/use-case.md) Mark an article read or unread | J1 | [F-06](mark-unread/flows/mark-unread.md) | M-06, [M-30](read-later/mocks.md) |
-| [UC-07](dismiss-article/use-case.md) Dismiss a card with a swipe | J1–J3, J6 | [F-07](dismiss-article/flows/dismiss-and-undo.md) | [M-03](dismiss-article/mocks.md), [M-05](dismiss-article/mocks.md), [M-08](dismiss-article/mocks.md) |
-| [UC-08](undo-dismissal/use-case.md) Undo a dismissal immediately | J1, J3 | F-07 | [M-05](undo-dismissal/mocks.md) |
-| [UC-09](dismissed-articles/use-case.md) Browse and restore dismissed articles | J3, J8 | [F-09](dismissed-articles/flows/dismissed-page-and-restore.md) | [M-08](dismissed-articles/mocks.md) |
-| [UC-10](star-article/use-case.md) Star / unstar (Favourites) | J1, J8 | [F-08](star-article/flows/star-unstar.md) | [M-02](browse-feed/mocks.md) |
-| [UC-11](favourites/use-case.md) Use Favourites | J1, J8 | F-08, F-09 | [M-07](favourites/mocks.md) |
-| [UC-13](add-feed/use-case.md) Add a feed quickly (Epoch 1 — deferred) | [J4](add-feed/journeys/add-a-blog.md), [J9](onboarding/journeys/first-five-minutes.md) | [F-11](add-feed/flows/add-feed-quick.md) | M-12, M-13, M-15 |
-| [UC-14](add-feed-advanced/use-case.md) Add a feed with advanced options (Epoch 1 — deferred) | [J5](add-feed-advanced/journeys/add-protected-feed.md) | [F-12](add-feed-advanced/flows/add-feed-advanced.md) | [M-14](add-feed-advanced/mocks.md) |
-| [UC-15](offline-reading/use-case.md) Lose connection while reading | [J6](offline-reading/journeys/offline-commute.md) | [F-14](offline-reading/flows/offline-reading.md), [F-15](cross-cutting/flows/action-failure-and-rollback.md) | [M-17](offline-reading/mocks.md) |
-| [UC-16](session-expiry/use-case.md) Session expires mid-task | — | [F-13](session-expiry/flows/session-expiry.md) | [M-18](session-expiry/mocks.md) |
-| [UC-17](customise-swipe-actions/use-case.md) Customise swipe actions (future) | — | [F-16](customise-swipe-actions/flows/customise-swipe-actions.md) | — |
-| [UC-18](onboarding/use-case.md) First-run onboarding (Epoch 1 — deferred) | [J9](onboarding/journeys/first-five-minutes.md) | [F-17](onboarding/flows/onboarding.md) | [M-19](onboarding/mocks.md), [M-20](onboarding/mocks.md), [M-27](onboarding/mocks.md) |
-| [UC-19](feed-content-controls/use-case.md) Use controls to shape Feed content | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-18](feed-content-controls/flows/feed-controls.md) | [M-21](feed-content-controls/mocks.md), [M-26](feed-content-controls/mocks.md) |
-| [UC-20](source-view/use-case.md) Find a capped/excluded article via Source view | J10 | [F-19](source-view/flows/source-view-and-controls.md) | [M-22](source-view/mocks.md), [M-23](source-view/mocks.md) |
-| [UC-21](import-feeds/use-case.md) Import feeds during onboarding (Epoch 1 — deferred if implemented) | J9 | [F-20](import-feeds/flows/opml-import.md) | — |
-| [UC-22](read-later/use-case.md) Save for later and resume long reads | [J11](read-later/journeys/long-essay.md) | [F-21](read-later/flows/read-later-and-progress.md) | [M-04](read-later/mocks.md), [M-28](read-later/mocks.md), [M-29](read-later/mocks.md), [M-30](read-later/mocks.md) |
-| [UC-23](reading-display/use-case.md) Adjust reading display & navigate long article | — | [F-22](reading-display/flows/reading-settings-and-long-article.md) | [M-31](reading-display/mocks.md), [M-32](reading-display/mocks.md), [M-33](reading-display/mocks.md) |
+| [UC-03](browse-feed/use-case.md) Browse the Feed calmly | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-03](browse-feed/flows/browse-and-refresh.md) | [M-02](browse-feed/mocks.html#M-02), [M-16](browse-feed/mocks.html#M-16), [M-24](browse-feed/mocks.html#M-24), [M-34](browse-feed/mocks.html#M-34); related [M-03](dismiss-article/mocks.html#M-03), [M-04](read-later/mocks.html#M-04), [M-05](undo-dismissal/mocks.html#M-05), [M-06](show-read/mocks.html#M-06), [M-17](offline-reading/mocks.html#M-17), [M-18](session-expiry/mocks.html#M-18), [M-27](onboarding/mocks.html#M-27), [M-30](read-later/mocks.html#M-30), [M-31](reading-display/mocks.html#M-31) |
+| [UC-04](show-read/use-case.md) Show or hide read articles | J1, J2 | [F-04](show-read/flows/show-hide-read.md) | [M-06](show-read/mocks.html#M-06) |
+| [UC-05](read-article/use-case.md) Read an article | J1, J2 | [F-05](read-article/flows/read-and-return.md) | [M-09](read-article/mocks.html#M-09), [M-25](read-article/mocks.html#M-25); related [M-29](read-later/mocks.html#M-29), [M-33](reading-display/mocks.html#M-33) |
+| [UC-06](mark-unread/use-case.md) Mark an article read or unread | J1 | [F-06](mark-unread/flows/mark-unread.md) | Related: [M-06](show-read/mocks.html#M-06), [M-30](read-later/mocks.html#M-30) |
+| [UC-07](dismiss-article/use-case.md) Dismiss a card with a swipe | J1–J3, J6 | [F-07](dismiss-article/flows/dismiss-and-undo.md) | [M-03](dismiss-article/mocks.html#M-03); related [M-05](undo-dismissal/mocks.html#M-05), [M-08](dismissed-articles/mocks.html#M-08) |
+| [UC-08](undo-dismissal/use-case.md) Undo a dismissal immediately | J1, J3 | F-07 | [M-05](undo-dismissal/mocks.html#M-05); related [M-03](dismiss-article/mocks.html#M-03), [M-08](dismissed-articles/mocks.html#M-08) |
+| [UC-09](dismissed-articles/use-case.md) Browse and restore dismissed articles | J3, J8 | [F-09](dismissed-articles/flows/dismissed-page-and-restore.md) | [M-08](dismissed-articles/mocks.html#M-08); related [M-03](dismiss-article/mocks.html#M-03), [M-05](undo-dismissal/mocks.html#M-05) |
+| [UC-10](star-article/use-case.md) Star / unstar (Favourites) | J1, J8 | [F-08](star-article/flows/star-unstar.md) | Related: [M-02](browse-feed/mocks.html#M-02), [M-07](favourites/mocks.html#M-07) |
+| [UC-11](favourites/use-case.md) Use Favourites | J1, J8 | F-08, F-09 | [M-07](favourites/mocks.html#M-07); related [M-02](browse-feed/mocks.html#M-02) |
+| [UC-13](add-feed/use-case.md) Add a feed quickly (Epoch 1 — deferred) | [J4](add-feed/journeys/add-a-blog.md), [J9](onboarding/journeys/first-five-minutes.md) | [F-11](add-feed/flows/add-feed-quick.md) | [M-12](add-feed/mocks.html#M-12), [M-13](add-feed/mocks.html#M-13), [M-15](add-feed/mocks.html#M-15); related [M-14](add-feed-advanced/mocks.html#M-14) |
+| [UC-14](add-feed-advanced/use-case.md) Add a feed with advanced options (Epoch 1 — deferred) | [J5](add-feed-advanced/journeys/add-protected-feed.md) | [F-12](add-feed-advanced/flows/add-feed-advanced.md) | [M-14](add-feed-advanced/mocks.html#M-14); related [M-12](add-feed/mocks.html#M-12), [M-13](add-feed/mocks.html#M-13), [M-15](add-feed/mocks.html#M-15) |
+| [UC-15](offline-reading/use-case.md) Lose connection while reading | [J6](offline-reading/journeys/offline-commute.md) | [F-14](offline-reading/flows/offline-reading.md), [F-15](cross-cutting/flows/action-failure-and-rollback.md) | [M-17](offline-reading/mocks.html#M-17) |
+| [UC-16](session-expiry/use-case.md) Session expires mid-task | — | [F-13](session-expiry/flows/session-expiry.md) | [M-18](session-expiry/mocks.html#M-18) |
+| [UC-17](customise-swipe-actions/use-case.md) Customise swipe actions (future) | — | [F-16](customise-swipe-actions/flows/customise-swipe-actions.md) | Related: [M-03](dismiss-article/mocks.html#M-03), [M-04](read-later/mocks.html#M-04), [M-08](dismissed-articles/mocks.html#M-08) |
+| [UC-18](onboarding/use-case.md) First-run onboarding (Epoch 1 — deferred) | [J9](onboarding/journeys/first-five-minutes.md) | [F-17](onboarding/flows/onboarding.md) | [M-19](onboarding/mocks.html#M-19), [M-20](onboarding/mocks.html#M-20), [M-27](onboarding/mocks.html#M-27); related [M-12](add-feed/mocks.html#M-12), [M-13](add-feed/mocks.html#M-13), [M-15](add-feed/mocks.html#M-15), [M-21](feed-content-controls/mocks.html#M-21) |
+| [UC-19](feed-content-controls/use-case.md) Use controls to shape Feed content | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-18](feed-content-controls/flows/feed-controls.md) | [M-21](feed-content-controls/mocks.html#M-21), [M-26](feed-content-controls/mocks.html#M-26); related [M-22](source-view/mocks.html#M-22), [M-23](source-view/mocks.html#M-23), [M-34](browse-feed/mocks.html#M-34) |
+| [UC-20](source-view/use-case.md) Find a capped/excluded article via Source view | J10 | [F-19](source-view/flows/source-view-and-controls.md) | [M-22](source-view/mocks.html#M-22), [M-23](source-view/mocks.html#M-23); related [M-21](feed-content-controls/mocks.html#M-21), [M-34](browse-feed/mocks.html#M-34) |
+| [UC-21](import-feeds/use-case.md) Import feeds during onboarding (Epoch 1 — deferred if implemented) | J9 | [F-20](import-feeds/flows/opml-import.md) | Related: [M-19](onboarding/mocks.html#M-19) |
+| [UC-22](read-later/use-case.md) Save for later and resume long reads | [J11](read-later/journeys/long-essay.md) | [F-21](read-later/flows/read-later-and-progress.md) | [M-04](read-later/mocks.html#M-04), [M-28](read-later/mocks.html#M-28), [M-29](read-later/mocks.html#M-29), [M-30](read-later/mocks.html#M-30); related [M-02](browse-feed/mocks.html#M-02), [M-09](read-article/mocks.html#M-09) |
+| [UC-23](reading-display/use-case.md) Adjust reading display & navigate long article | — | [F-22](reading-display/flows/reading-settings-and-long-article.md) | [M-31](reading-display/mocks.html#M-31), [M-32](reading-display/mocks.html#M-32), [M-33](reading-display/mocks.html#M-33); related [M-09](read-article/mocks.html#M-09), [M-29](read-later/mocks.html#M-29), [M-30](read-later/mocks.html#M-30) |
 
 ## Journey index
 
-| Journey | Title |
-| --- | --- |
-| [J1](browse-feed/journeys/daily-calm-read.md) | Maya's morning coffee (the daily calm read) |
-| [J2](browse-feed/journeys/return-after-break.md) | Sam returns after two weeks away |
-| [J3](dismiss-article/journeys/mistake-and-recovery.md) | Maya dismisses something by mistake |
-| [J4](add-feed/journeys/add-a-blog.md) | Jonas adds a blog from his phone (Epoch 1 — deferred) |
-| [J5](add-feed-advanced/journeys/add-protected-feed.md) | Jonas adds a protected, full-content feed (Epoch 1 — deferred) |
-| [J6](offline-reading/journeys/offline-commute.md) | Offline commute |
-| [J8](favourites/journeys/favourites-as-shelf.md) | Favourites as a shelf, not a queue |
-| [J9](onboarding/journeys/first-five-minutes.md) | Maya's first five minutes (onboarding — Epoch 1 deferred) |
-| [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | Sam takes control of what appears |
-| [J11](read-later/journeys/long-essay.md) | Maya reads a long essay across two sessions |
+| Journey | Title | Step mocks |
+| --- | --- | --- |
+| [J1](browse-feed/journeys/daily-calm-read.md) | Maya's morning coffee (the daily calm read) | [M-35–M-41](browse-feed/journeys/daily-calm-read-mocks.html) |
+| [J2](browse-feed/journeys/return-after-break.md) | Sam returns after two weeks away | [M-42–M-46](browse-feed/journeys/return-after-break-mocks.html) |
+| [J3](dismiss-article/journeys/mistake-and-recovery.md) | Maya dismisses something by mistake | [M-47–M-50](dismiss-article/journeys/mistake-and-recovery-mocks.html) |
+| [J4](add-feed/journeys/add-a-blog.md) | Jonas adds a blog from his phone (Epoch 1 — deferred) | [M-51–M-57](add-feed/journeys/add-a-blog-mocks.html) |
+| [J5](add-feed-advanced/journeys/add-protected-feed.md) | Jonas adds a protected, full-content feed (long-term) | [M-58–M-64](add-feed-advanced/journeys/add-protected-feed-mocks.html) |
+| [J6](offline-reading/journeys/offline-commute.md) | Offline commute | [M-65–M-69](offline-reading/journeys/offline-commute-mocks.html) |
+| [J8](favourites/journeys/favourites-as-shelf.md) | Favourites as a shelf, not a queue | [M-70–M-74](favourites/journeys/favourites-as-shelf-mocks.html) |
+| [J9](onboarding/journeys/first-five-minutes.md) | Maya's first five minutes (onboarding — Epoch 1 deferred) | [M-75–M-79](onboarding/journeys/first-five-minutes-mocks.html) |
+| [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | Sam takes control of what appears | [M-80–M-85](feed-content-controls/journeys/taking-control-of-what-appears-mocks.html) |
+| [J11](read-later/journeys/long-essay.md) | A long essay across two sessions | [M-86–M-90](read-later/journeys/long-essay-mocks.html) |
 
 ## Flow index
 

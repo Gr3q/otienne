@@ -125,4 +125,4 @@ Per-source "how this source participates": Show everything (default); Newest N p
 
 ## Requirements & traceability
 
-Ids in [Requirements](../requirements.md) **CUR-01–CUR-13**. Primary screens S-19 Feed controls, S-20 Source controls, S-21 Source view; mocks M-21, M-22, M-23. Related flows F-18, F-19. OQs from OQ-25 in [Decisions](../decisions.md).
+Ids in [Requirements](../requirements.md) **CUR-01–CUR-13**. Primary screens S-19 Feed controls, S-20 Source controls, S-21 Source view; mocks M-21, M-22, M-23; journey step mocks M-80–M-85. Related flows F-18, F-19. OQs from OQ-25 in [Decisions](../decisions.md).

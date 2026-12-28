@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-07](../use-case.md)
 
+**Step mocks:** [M-47–M-50 storyboard](mistake-and-recovery-mocks.html)
+
 **Persona:** Maya · **Duration:** 15 seconds
 
 1. Maya swipes left on a card she meant to keep; card slides away with "Dismissed · Undo".

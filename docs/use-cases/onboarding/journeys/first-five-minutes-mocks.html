@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otienne — J9 — Maya's first five minutes (onboarding — Epoch 1 deferred) — step mocks</title>
+<link rel="stylesheet" href="../../../../mocks/mock.css">
+</head>
+<body>
+
+<input type="checkbox" id="theme-toggle" class="theme-toggle" aria-label="Preview dark theme">
+<div class="stage">
+<label class="theme-switch" for="theme-toggle"><span class="theme-switch-mark" aria-hidden="true"></span><span class="theme-switch-text"></span></label>
+
+<!-- reusable icons -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.2C9.7 3.7 6.9 3.5 4.5 4.4v13.3c2.4-.9 5.2-.7 7.5.8m0-13.3c2.3-1.5 5.1-1.7 7.5-.8v13.3c-2.4-.9-5.2-.7-7.5.8m0-13.3v13.3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62l-5.1 2.68.98-5.68L3.75 9.6l5.7-.83L12 3.6z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8"/><path d="M4 4v5h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v14l-6.5-4-6.5 4V6A1.5 1.5 0 0 1 7 4.5z"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-dismissed" viewBox="0 0 24 24"><path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-12z"/><path d="M3 4.5h18V7.5H3zM9.5 11.5h5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9M11 6H6.5A1.5 1.5 0 0 0 5 7.5v10A1.5 1.5 0 0 0 6.5 19h10a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4 4 0 0 0 .8-7.9A5.6 5.6 0 0 0 7 9.6a4.5 4.5 0 0 0 .5 8.9z"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/></symbol>
+</svg>
+
+<header class="page-header">
+  <p class="eyebrow">Design phase · J9 journey step mocks</p>
+  <h1>J9 — Maya's first five minutes (onboarding — Epoch 1 deferred)</h1>
+  <p class="lede">Step-by-step storyboard for J9 — Maya's first five minutes (onboarding — Epoch 1 deferred). One frame per journey step, continuing the mock sequence at M-75–M-79; each frame shows the screen plus the behaviour of that step. <strong>Epoch 1 — deferred</strong> (OQ-09).</p>
+  <nav class="page-links" aria-label="Mock navigation"><a href="../../../../mocks/index.html">Mock directory</a> <span class="sep">·</span> <a href="../mocks.html">onboarding use-case mocks</a> <span class="sep">·</span> <a href="first-five-minutes.md">Journey document</a> <span class="sep">·</span> <a href="../use-case.md">Use case</a></nav>
+  <ul class="legend">
+    <li><span class="dot ink"></span> Monochrome chrome (warm grays)</li>
+    <li><span class="dot attention"></span> Attention accent — rare nudge (provisional)</li>
+    <li><span class="dot caution"></span> Caution accent — destructive / error (provisional)</li>
+    <li><span class="dot content"></span> Content colour only (favicons, article images)</li>
+    <li>No unread counts anywhere</li>
+  </ul>
+</header>
+
+<main class="gallery">
+  <figure id="M-75" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="onboarding-body">
+        <div class="onboarding-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <h1 class="onboarding-title">A quieter way to read</h1>
+        <p class="onboarding-copy">Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love.</p>
+        <span class="btn btn-attention btn-full" style="max-width:300px;">Add your first feed</span>
+        <span style="font-size:11px;font-weight:650;color:var(--muted);padding:2px;">Skip for now</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-75</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Step 1 — Welcome after SSO</strong>
+      <p>After SSO with no feeds, the Epoch 1 Welcome screen greets Maya with one calm promise, one primary Add your first feed action, and a visible Skip for now. There is no carousel, principle strip, theme question, or OPML import prompt.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-76" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">Add a feed</h1>
+      </div>
+      <div class="app-body" style="padding-left:16px;padding-right:16px;gap:10px;overflow:hidden;">
+        <div class="preview-card" style="padding-top:11px;padding-bottom:11px;">
+          <div class="preview-head">
+            <span class="favicon fav-sage">FN</span>
+            <div>
+              <div class="preview-title">Field Notes</div>
+              <div class="preview-site">fieldnotes.example</div>
+            </div>
+          </div>
+          <p class="preview-desc" style="margin-top:5px;margin-bottom:7px;">Slow essays on reading, design, and attention.</p>
+          <div class="preview-url">fieldnotes.example/feed.xml</div>
+          <div class="sample-label">Recent articles</div>
+          <div class="sample-item"><span class="bullet">·</span>The quiet architecture of a reading room</div>
+          <div class="sample-item"><span class="bullet">·</span>On rereading</div>
+        </div>
+
+        <div class="form-field">
+          <label class="label">Feed name</label>
+          <div class="input" style="min-height:42px;">Field Notes</div>
+        </div>
+
+        <div class="more-row">
+          <span>More options</span>
+          <span class="summary">Defaults</span>
+          <span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span>
+        </div>
+
+        <div class="add-actions">
+          <span class="btn btn-primary btn-full">Add feed</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-76</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Step 2 — Add the first feed</strong>
+      <p>Tapping Add your first feed opens address entry with the URL field focused. After pasting a blog address and continuing, a calm “Looking for a feed…” state leads to Preview with name, description, and recent titles; the name stays editable.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-77" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="onboarding-body success">
+        <div class="onboarding-mark" style="width:50px;height:50px;margin-bottom:0;"><svg class="icon" style="width:25px;height:25px;"><use href="#i-check"/></svg></div>
+        <h1 class="onboarding-title" style="font-size:24px;">Your first feed is in.</h1>
+        <p class="onboarding-copy" style="font-size:11.5px;margin-top:-4px;"><strong style="color:var(--ink);">Field Notes</strong><br>New articles will appear in your Feed when you refresh.</p>
+        <span class="btn btn-attention btn-full" style="max-width:310px;height:42px;margin-top:10px;">Start reading</span>
+        <span style="font-size:11px;font-weight:650;color:var(--ink);padding:2px;text-decoration:underline;text-underline-offset:2px;">Add another feed</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-77</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Step 3 — First feed confirmation</strong>
+      <p>Adding the first feed succeeds with “Your first feed is in.”, the feed name, a primary Start reading action, and a quiet Add another feed option. No count, confetti, tour, or content-limit question appears.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-78" class="mock deferred">
+    <div class="phone"><div class="phone-screen"><div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div><div class="top-bar"><h1 class="page-title">Feed</h1><div class="top-actions"><span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span><span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span><span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span><span class="avatar">M</span></div></div><div class="app-body" style=""><div class="info-note" style="margin:0 0 2px;"><span>Swipe left to dismiss, right to read later — or use the buttons and card menu.</span><span class="note-action">Dismiss</span></div><article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2><p class="excerpt">What changes when we design a place for attention instead of engagement?</p></article><article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">Sun</span><span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">Margin notes on a well-made page</h2><p class="excerpt">What the shape of a paragraph tells us before we have read a single word.</p></article></div><nav class="bottom-nav"><span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span><span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span><span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span><span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span></nav></div></div>
+    <figcaption>
+      <span class="id">M-78</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Step 4 — Start reading with one quiet hint</strong>
+      <p>Start reading opens the real Feed with the first blog cards and one dismissible inline hint: “Swipe left to dismiss, right to read later — or use the buttons and card menu.” No modal tutorial or counts. If no articles have arrived, Feed instead shows “Your feed is ready” with Refresh.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-79" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar dim">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body dim">
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+      </div>
+      <div class="backdrop"></div>
+      <div class="controls-sheet">
+        <div class="grabber"></div>
+        <div class="controls-head">
+          <h2 class="controls-title">Feed controls</h2>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
+        </div>
+        <div class="controls-scroll">
+          <div class="control-section">
+            <span class="control-label">Reading</span>
+            <div class="control-row">
+              <span>Show read</span>
+              <span class="switch" aria-label="Show read off"></span>
+            </div>
+            <p class="section-note">Off hides finished articles. Unread and in-progress articles stay visible.</p>
+          </div>
+
+          <div class="control-section">
+            <span class="control-label">Each feed</span>
+            <div class="control-row">
+              <span>Newest per feed</span>
+              <span class="value">First 5</span>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <p class="section-note">Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source.</p>
+          </div>
+
+          <div class="control-section">
+            <span class="control-label">Your sources</span>
+            <div class="search-box" style="height:36px;margin-bottom:2px;">
+              <svg class="icon small"><use href="#i-search"/></svg>
+              <span class="placeholder">Find a source</span>
+            </div>
+            <div class="source-row"><span class="favicon fav-sage">FN</span><span class="src-name">Field Notes</span><span class="src-sum">First 5 · Included</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="source-row"><span class="favicon fav-slate">QW</span><span class="src-name">The Quiet Web</span><span class="src-sum">Default (All)</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+            <div class="source-row"><span class="favicon fav-clay">CR</span><span class="src-name">Common Room</span><span class="src-sum">Not in Feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          </div>
+
+          <div class="control-row" style="margin-top:2px;"><span>Add a feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <span class="reset-link">Reset presentation settings</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-79</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Step 5 — Adjust later in Feed controls</strong>
+      <p>Nothing chosen during onboarding is locked or hidden. Later Maya can change First X per feed and source inclusion in Feed controls; Reset only resets presentation settings, never reading state, progress, stars, dismissals, or the gesture hint.</p>
+    </figcaption>
+  </figure>
+</main>
+</div>
+</body>
+</html>

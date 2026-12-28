@@ -1,6 +1,6 @@
 # UX interaction specification
 
-Behavior, gestures, state, feedback, language. Visual requirements: [design-system.md](../foundations/visual/design-system.md); screen layouts: [screen-specs.md](screen-specs.md); controls detail: [content-controls.md](content-controls.md); mocks: [mocks/index.html](../../mocks/index.html).
+Behavior, gestures, state, feedback, language. Visual requirements: [design-system.md](../foundations/visual/design-system.md); screen layouts: [screen-specs.md](screen-specs.md); controls detail: [content-controls.md](content-controls.md); mock directory: [mocks/index.html](../../mocks/index.html).
 
 ## Article state model (user-visible)
 

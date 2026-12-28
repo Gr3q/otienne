@@ -35,7 +35,7 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 
 | Document | Covers |
 | --- | --- |
-| [Use cases, personas, journeys, flows](use-cases/README.md) | Index; each use case folder has `use-case.md`, `mocks.md`, optional `journeys/`/`flows/` |
+| [Use cases, personas, journeys, flows](use-cases/README.md) | Index; each use case folder has `use-case.md`, `mocks.md`, `mocks.html`, optional `journeys/` (including step mocks)/`flows/` |
 | [Interaction specification](experience/interaction-spec.md) | Gestures, card states, feedback, offline/error, accessibility |
 | [Screen specifications](experience/screen-specs.md) | IA and screen-by-screen specs |
 | [Onboarding](experience/onboarding.md) | Epoch 0 hint/Help; deferred Epoch 1 onboarding |
@@ -53,4 +53,4 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 
 ## Visual mocks
 
-[`mocks/index.html`](../mocks/index.html) contains all screens in light/dark; index/review checklist in [mocks/README.md](../mocks/README.md).
+[`mocks/index.html`](../mocks/index.html) is the mock directory/legend. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own frames M-01–M-34; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/review checklist in [mocks/README.md](../mocks/README.md).

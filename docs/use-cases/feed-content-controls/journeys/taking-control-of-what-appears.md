@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-19](../use-case.md)
 
+**Step mocks:** [M-80–M-85 storyboard](taking-control-of-what-appears-mocks.html)
+
 **Persona:** Sam, occasional reader · **Duration:** 2 minutes
 
 1. Sam taps sliders → **Feed controls** S-19.

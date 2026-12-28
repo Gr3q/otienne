@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-11](../use-case.md)
 
+**Step mocks:** [M-70–M-74 storyboard](favourites-as-shelf-mocks.html)
+
 **Persona:** Sam · **Duration:** occasional
 
 1. Sam opens Favourites; starred cards show read, in-progress, unread mixed (Show read defaults on).

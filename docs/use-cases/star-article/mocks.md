@@ -1,5 +1,5 @@
 # Mocks — Star / unstar (Favourites)
 
-Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
-
-- **M-02** — S-03 star button; **M-07** — Favourites.
+Frames owned by this use case: [open mock page](mocks.html).
+- No dedicated frames are owned by this use case.
+- **Related frames (owned by other use cases):** [M-02](../browse-feed/mocks.html#M-02), [M-07](../favourites/mocks.html#M-07).

@@ -1,5 +1,4 @@
 # Mocks — Session expires mid-task
 
-Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
-
-- **M-18** — S-02 session expired dialog preserving context.
+Frames owned by this use case: [open mock page](mocks.html).
+- **[M-18](mocks.html#M-18)** — S-02 Session expired · in-place sign-in preserving context.

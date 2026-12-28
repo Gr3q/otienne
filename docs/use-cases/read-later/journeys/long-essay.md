@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-22](../use-case.md)
 
+**Step mocks:** [M-86–M-90 storyboard](long-essay-mocks.html)
+
 **Persona:** Maya · **Duration:** two short sessions · **Device:** phone, installed PWA
 
 1. Opens long essay from Feed; reads first screen and scrolls; after ~viewport moves **In progress**, thin progress line on card/Reader; no "unfinished"/percentage.

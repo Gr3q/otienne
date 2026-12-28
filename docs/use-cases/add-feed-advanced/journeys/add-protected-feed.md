@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-14](../use-case.md)
 
+**Step mocks:** [M-58–M-64 storyboard](add-protected-feed-mocks.html)
+
 **Persona:** Jonas · **Duration:** 2–3 minutes · **Device:** desktop browser · **Scope:** Epoch 1 deferred (OQ-09)
 
 1. Opens Add feed, subscribes URL, reaches Preview.

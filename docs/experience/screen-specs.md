@@ -1,6 +1,6 @@
 # Screen specifications & information architecture
 
-Visual mocks: [mocks/index.html](../../mocks/index.html). Interaction details: [interaction-spec.md](interaction-spec.md); visual: [design-system.md](../foundations/visual/design-system.md); controls: [content-controls.md](content-controls.md); onboarding: [onboarding.md](onboarding.md).
+Visual mocks: [mock directory](../../mocks/index.html) — use-case pages own M-xx frames; journey pages hold step storyboards M-35–M-90. Shared local styles: `mocks/mock.css`. Interaction details: [interaction-spec.md](interaction-spec.md); visual: [design-system.md](../foundations/visual/design-system.md); controls: [content-controls.md](content-controls.md); onboarding: [onboarding.md](onboarding.md).
 
 ---
 

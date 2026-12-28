@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-15](../use-case.md)
 
+**Step mocks:** [M-65–M-69 storyboard](offline-commute-mocks.html)
+
 **Persona:** Maya · **Duration:** 20 minutes on a train with no signal
 
 1. Opens app in tunnel: cached cards + banner **"Offline — showing saved articles. Changes will sync when you're back online."**

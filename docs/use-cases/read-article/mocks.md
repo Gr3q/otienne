@@ -1,8 +1,6 @@
 # Mocks — Read an article
 
-Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
-
-- **M-09** — S-06 Reader light; bookmark/Star/More; opening unread until scroll.
-- **M-25** — S-06 Reader dark.
-- **M-29** — S-06 in-progress resume/progress line/bookmark/star.
-- **M-33** — S-06 Contents/outline sheet.
+Frames owned by this use case: [open mock page](mocks.html).
+- **[M-09](mocks.html#M-09)** — S-06 Reader · reading view; Read later bookmark, Star, More; opening stays unread until meaningful scroll.
+- **[M-25](mocks.html#M-25)** — S-06 Reader dark theme · reading typography, bookmark/progress, controls on charcoal.
+- **Related frames (owned by other use cases):** [M-29](../read-later/mocks.html#M-29), [M-33](../reading-display/mocks.html#M-33).

@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-13](../use-case.md)
 
+**Step mocks:** [M-51–M-57 storyboard](add-a-blog-mocks.html)
+
 **Persona:** Jonas · **Duration:** ~45 seconds · **Device:** phone · **Scope:** Epoch 1 deferred (OQ-09)
 
 1. Copies site URL from browser, switches to Otienne.

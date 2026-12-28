@@ -1,45 +1,112 @@
 # UI mocks
 
-Open [`index.html`](index.html) in any browser. Self-contained (no build/dependencies/external assets).
+Open [`index.html`](index.html) in any browser — it is the directory and legend linking every mock page. Mock pages live with the behaviour they document: each use case owns its frames in `docs/use-cases/<use-case>/mocks.html`, and each journey has `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` with one step frame per step. Shared styles live in [`mock.css`](mock.css); no external fonts, scripts, images, CDNs, or build step, so every page opens directly from disk.
 
-Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding) retained/marked deferred (OQ-09); Epoch 0 has no Add feed/onboarding, no-sources state M-34. Names/copy/colours/layout proposals; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): warm low-chroma monochrome chrome, sparse provisional accents, content-only colour, light/dark themes. Use **Preview dark theme** top-right (M-24–M-26 representative dark).
+Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding), M-51–M-64 and M-75–M-79 (Epoch 1 journey steps) are retained/marked deferred (OQ-09); Epoch 0 has no Add feed/onboarding, with no-sources state M-34. Names/copy/colours/layout proposals; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): warm low-chroma monochrome chrome, sparse provisional accents, content-only colour, light/dark themes. Use **Preview dark theme** on any page; shared local styles cover every frame.
 
-## Mock index
+## Mock pages
 
-| Mock | Screen | What it demonstrates |
+- Directory/legend: [`index.html`](index.html)
+- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34)
+- Journey storyboards: `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` (step frames M-35–M-90)
+
+## Use-case mock index
+
+| Mock | Owner page | What it demonstrates |
 | --- | --- | --- |
-| M-01 | S-01 Sign in | SSO redirect; no local passwords/sign-up |
-| M-02 | S-03 Feed | Calm newest-first list; Refresh; no unread counts; Show read off; star; four-item nav |
-| M-03 | S-03 Feed | Swipe left → **Dismiss** underlay (monochrome icon+label) |
-| M-04 | S-03 Feed | Swipe right → **Read later** underlay |
-| M-05 | S-03 Feed | After dismiss: card removed + **Dismissed · Undo** |
-| M-06 | S-03 Feed | Show read on: read muted + Read marker; in-progress progress line |
-| M-07 | S-04 Favourites | Starred non-dismissed; Show read on; unread/in-progress/read visible |
-| M-08 | S-05 Dismissed | Only place dismissed cards; states preserved; Restore/Read later |
-| M-09 | S-06 Reader | Reading view; Read later bookmark, Star, More; opening stays unread until meaningful scroll |
-| M-12 | S-10 Add feed | **Epoch 1 deferred** address entry |
-| M-13 | S-12 Add feed | **Epoch 1 deferred** preview sample items/editable name/More options; no category picker |
-| M-14 | S-13 More options | **Epoch 1 deferred** progressive advanced sections/Test access; feed-derived filtering separate Epoch 1 direction (CUR-12) |
-| M-15 | S-14 Add feed | **Epoch 1 deferred** success Done/Add another; no category |
-| M-16 | S-03 Empty | "You're all caught up" when no unread/in-progress; Show read (no Add feed Epoch 0) |
-| M-17 | S-03 Offline | Offline banner; queued reading/progress/later/star/dismiss |
-| M-18 | S-02 Session expired | In-place sign-in preserving context |
-| M-19 | S-17 Onboarding Welcome | **Epoch 1 deferred** calm Welcome; Add your first feed/Skip for now; no principle strip/Import |
-| M-20 | S-18 First-feed success | **Epoch 1 deferred** confirmation, Start reading, Add another; no hint/limit question |
-| M-21 | S-19 Feed controls | Show read, Newest per feed, sources, Reset; no Add a feed row Epoch 0 |
-| M-22 | S-20 Source controls | Include in Feed switch, Newest override, Open source view |
-| M-23 | S-21 Source view | All eligible source items no cap; deferred stay; compact top bar |
-| M-24 | S-03 Feed | Dark theme: warm charcoal, reading states/progress, same monochrome logic |
-| M-25 | S-06 Reader | Dark theme: reading typography, bookmark/progress, controls on charcoal |
-| M-26 | S-19 Feed controls | Dark: Show read helper, sheet/scrim depth, provisional Caution Reset; no Add row |
-| M-27 | S-03 Feed | First populated list: one-time dismissible gesture hint; recallable Help |
-| M-28 | S-23 Later | Read later + In progress sections; four-item nav; no counts/percentages |
-| M-29 | S-06 Reader | In-progress resume, quiet progress line, bookmark, star, More |
-| M-30 | S-03 Feed | In-progress card with quiet line; finished hidden Show read off |
-| M-31 | S-03 Feed | Compact reading time + word count when content available |
-| M-32 | S-24 Reading settings | Live preview, presets, typography/spacing/width, accessible font, progress toggle, immersive |
-| M-33 | S-06 Reader | Contents/outline sheet for long articles; no counts |
-| M-34 | S-03 Empty | Epoch 0 no-sources: "No sources yet", Refresh · Feed controls; no Welcome/Add feed |
+| M-01 | [UC-01 Sign in with SSO](../docs/use-cases/sign-in/mocks.html#M-01) | S-01 Sign in · SSO redirect; no local passwords/sign-up |
+| M-02 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-02) | S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; four-item nav |
+| M-16 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-16) | S-03 Empty · "You're all caught up" when no unread/in-progress; Show read (no Add feed Epoch 0) |
+| M-24 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-24) | S-03 Feed dark theme · warm charcoal, reading states/progress, same monochrome logic |
+| M-34 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-34) | S-03 Empty no sources · "No sources yet", Refresh · Feed controls; no Welcome/Add feed (Epoch 0) |
+| M-06 | [UC-04 Show or hide read articles](../docs/use-cases/show-read/mocks.html#M-06) | S-03 Show read on · read muted + Read marker; in-progress progress line |
+| M-09 | [UC-05 Read an article](../docs/use-cases/read-article/mocks.html#M-09) | S-06 Reader · reading view; Read later bookmark, Star, More; opening stays unread until meaningful scroll |
+| M-25 | [UC-05 Read an article](../docs/use-cases/read-article/mocks.html#M-25) | S-06 Reader dark theme · reading typography, bookmark/progress, controls on charcoal |
+| M-03 | [UC-07 Dismiss a card with a swipe](../docs/use-cases/dismiss-article/mocks.html#M-03) | S-03 Swipe left → **Dismiss** underlay (monochrome icon+label) |
+| M-05 | [UC-08 Undo a dismissal immediately](../docs/use-cases/undo-dismissal/mocks.html#M-05) | S-03 After dismiss · card removed + **Dismissed · Undo** |
+| M-08 | [UC-09 Browse and restore dismissed articles](../docs/use-cases/dismissed-articles/mocks.html#M-08) | S-05 Dismissed · only place dismissed cards; states preserved; Restore/Read later |
+| M-07 | [UC-11 Use Favourites](../docs/use-cases/favourites/mocks.html#M-07) | S-04 Favourites · starred non-dismissed; Show read on; unread/in-progress/read visible |
+| M-12 | [UC-13 Add a feed quickly](../docs/use-cases/add-feed/mocks.html#M-12) | S-10 Add feed · **Epoch 1 deferred** address entry |
+| M-13 | [UC-13 Add a feed quickly](../docs/use-cases/add-feed/mocks.html#M-13) | S-12 Add feed · **Epoch 1 deferred** preview sample items/editable name/More options; no category picker |
+| M-15 | [UC-13 Add a feed quickly](../docs/use-cases/add-feed/mocks.html#M-15) | S-14 Add feed · **Epoch 1 deferred** success Done/Add another; no category |
+| M-14 | [UC-14 Add a feed with advanced options](../docs/use-cases/add-feed-advanced/mocks.html#M-14) | S-13 More options · **Epoch 1 deferred** progressive advanced sections/Test access; feed-derived filtering separate Epoch 1 direction (CUR-12) |
+| M-17 | [UC-15 Lose connection while reading](../docs/use-cases/offline-reading/mocks.html#M-17) | S-03 Offline · Offline banner; queued reading/progress/later/star/dismiss |
+| M-18 | [UC-16 Session expires mid-task](../docs/use-cases/session-expiry/mocks.html#M-18) | S-02 Session expired · in-place sign-in preserving context |
+| M-19 | [UC-18 First-run onboarding](../docs/use-cases/onboarding/mocks.html#M-19) | S-17 Onboarding Welcome · **Epoch 1 deferred** calm Welcome; Add your first feed/Skip for now; no principle strip/Import |
+| M-20 | [UC-18 First-run onboarding](../docs/use-cases/onboarding/mocks.html#M-20) | S-18 First-feed success · **Epoch 1 deferred** confirmation, Start reading, Add another; no hint/limit question |
+| M-27 | [UC-18 First-run onboarding](../docs/use-cases/onboarding/mocks.html#M-27) | S-03 First populated list · one-time dismissible gesture hint; recallable Help |
+| M-21 | [UC-19 Use controls to shape Feed content](../docs/use-cases/feed-content-controls/mocks.html#M-21) | S-19 Feed controls · Show read, Newest per feed, sources, Reset; no Add a feed row Epoch 0 |
+| M-26 | [UC-19 Use controls to shape Feed content](../docs/use-cases/feed-content-controls/mocks.html#M-26) | S-19 Feed controls dark · Show read helper, sheet/scrim depth, provisional Caution Reset; no Add row |
+| M-22 | [UC-20 Find a capped or excluded article via Source view](../docs/use-cases/source-view/mocks.html#M-22) | S-20 Source controls · Include in Feed switch, Newest override, Open source view |
+| M-23 | [UC-20 Find a capped or excluded article via Source view](../docs/use-cases/source-view/mocks.html#M-23) | S-21 Source view · all eligible source items no cap; deferred stay; compact top bar |
+| M-04 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-04) | S-03 Swipe right → **Read later** underlay |
+| M-28 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-28) | S-23 Later · Read later + In progress sections; four-item nav; no counts/percentages |
+| M-29 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-29) | S-06 Reader progress · in-progress resume, quiet progress line, bookmark, star, More |
+| M-30 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-30) | S-03 Feed in progress · in-progress card with quiet line; finished hidden Show read off |
+| M-31 | [UC-23 Reading settings and long articles](../docs/use-cases/reading-display/mocks.html#M-31) | S-03 Card reading metadata · compact reading time + word count when content available |
+| M-32 | [UC-23 Reading settings and long articles](../docs/use-cases/reading-display/mocks.html#M-32) | S-24 Reading settings · live preview, presets, typography/spacing/width, accessible font, progress toggle, immersive |
+| M-33 | [UC-23 Reading settings and long articles](../docs/use-cases/reading-display/mocks.html#M-33) | S-06 Reader Contents · Contents/outline sheet for long articles; no counts |
+
+## Journey step mock index
+
+| Mock | Journey storyboard | Step |
+| --- | --- | --- |
+| M-35 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-35) | Step 1 — Open — restored Feed with quiet progress |
+| M-36 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-36) | Step 2 — Scan — newest-first cards with reading metadata |
+| M-37 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-37) | Step 3 — Decide — Reader progress after meaningful scroll |
+| M-38 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-38) | Step 4 — Dismiss — swipe-left Dismiss underlay |
+| M-39 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-39) | Step 5 — Save — swipe-right Read later underlay |
+| M-40 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-40) | Step 6 — Wrap up — quiet end of list |
+| M-41 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-41) | Step 7 — Return later — Later Read later with progress |
+| M-42 | [J2 Sam returns after two weeks away](../docs/use-cases/browse-feed/journeys/return-after-break-mocks.html#M-42) | Step 1 — Open — no badge or count; recent cards |
+| M-43 | [J2 Sam returns after two weeks away](../docs/use-cases/browse-feed/journeys/return-after-break-mocks.html#M-43) | Step 2 — Scroll older — calm older unread cards |
+| M-44 | [J2 Sam returns after two weeks away](../docs/use-cases/browse-feed/journeys/return-after-break-mocks.html#M-44) | Step 3 — Triage — progress, dismiss Undo, read later |
+| M-45 | [J2 Sam returns after two weeks away](../docs/use-cases/browse-feed/journeys/return-after-break-mocks.html#M-45) | Step 4 — Dismissed record — Dismissed page and Restore |
+| M-46 | [J2 Sam returns after two weeks away](../docs/use-cases/browse-feed/journeys/return-after-break-mocks.html#M-46) | Step 5 — Close — Later Read later and In progress |
+| M-47 | [J3 Maya dismisses something by mistake](../docs/use-cases/dismiss-article/journeys/mistake-and-recovery-mocks.html#M-47) | Step 1 — Slip — dismiss with Undo |
+| M-48 | [J3 Maya dismisses something by mistake](../docs/use-cases/dismiss-article/journeys/mistake-and-recovery-mocks.html#M-48) | Step 2 — Undo — card restored with states intact |
+| M-49 | [J3 Maya dismisses something by mistake](../docs/use-cases/dismiss-article/journeys/mistake-and-recovery-mocks.html#M-49) | Step 3 — Find it later — Dismissed page Restore |
+| M-50 | [J3 Maya dismisses something by mistake](../docs/use-cases/dismiss-article/journeys/mistake-and-recovery-mocks.html#M-50) | Step 4 — Restored — card returns with states + Undo |
+| M-51 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-51) | Step 1 — Copy site address in browser |
+| M-52 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-52) | Step 2 — Feed controls → Add a feed (Epoch 1) |
+| M-53 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-53) | Step 3 — Paste address and load discovery |
+| M-54 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-54) | Step 4 — Choose Posts/Posts feed |
+| M-55 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-55) | Step 5 — Preview and editable name |
+| M-56 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-56) | Step 6 — Add feed → success |
+| M-57 | [J4 Jonas adds a blog from his phone (Epoch 1 — deferred)](../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html#M-57) | Step 7 — Done returns Feed; new posts on refresh |
+| M-58 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-58) | Step 1 — Reach Preview |
+| M-59 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-59) | Step 2 — Preview sign-in notice + More options |
+| M-60 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-60) | Step 3 — Access & fetching credentials + Test access |
+| M-61 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-61) | Step 4 — Content & cleanup selectors + preview |
+| M-62 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-62) | Step 5 — Refresh & archiving interval/archive |
+| M-63 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-63) | Step 6 — Rules title contains Open Thread → mark read |
+| M-64 | [J5 Jonas adds a protected, full-content feed (long-term)](../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html#M-64) | Step 7 — Success with custom options saved |
+| M-65 | [J6 Offline commute](../docs/use-cases/offline-reading/journeys/offline-commute-mocks.html#M-65) | Step 1 — Enter tunnel — offline banner + cached cards |
+| M-66 | [J6 Offline commute](../docs/use-cases/offline-reading/journeys/offline-commute-mocks.html#M-66) | Step 2 — Read cached — finished card dimmed in place |
+| M-67 | [J6 Offline commute](../docs/use-cases/offline-reading/journeys/offline-commute-mocks.html#M-67) | Step 3 — Act offline — Dismiss Undo, star fills |
+| M-68 | [J6 Offline commute](../docs/use-cases/offline-reading/journeys/offline-commute-mocks.html#M-68) | Step 4 — Reconnect — banner clears, queued changes settle |
+| M-69 | [J6 Offline commute](../docs/use-cases/offline-reading/journeys/offline-commute-mocks.html#M-69) | Step 5 — Failed sync restores card + Try again |
+| M-70 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-70) | Step 1 — Open Favourites — mixed reading states |
+| M-71 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-71) | Step 2 — States legible — Read marker, progress, contrast |
+| M-72 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-72) | Step 3 — Read without leaving shelf — in progress/read |
+| M-73 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-73) | Step 4 — Unstar with Undo |
+| M-74 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-74) | Step 5 — Dismissed keeps star until restored |
+| M-75 | [J9 Maya's first five minutes (onboarding — Epoch 1 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-75) | Step 1 — Welcome after SSO (Epoch 1) |
+| M-76 | [J9 Maya's first five minutes (onboarding — Epoch 1 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-76) | Step 2 — Add first feed URL → Preview |
+| M-77 | [J9 Maya's first five minutes (onboarding — Epoch 1 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-77) | Step 3 — First feed success with Start reading |
+| M-78 | [J9 Maya's first five minutes (onboarding — Epoch 1 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-78) | Step 4 — Feed with one quiet gesture hint |
+| M-79 | [J9 Maya's first five minutes (onboarding — Epoch 1 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-79) | Step 5 — Adjust later in Feed controls |
+| M-80 | [J10 Sam takes control of what appears](../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html#M-80) | Step 1 — Open Feed controls |
+| M-81 | [J10 Sam takes control of what appears](../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html#M-81) | Step 2 — Choose Newest per feed → First 5 |
+| M-82 | [J10 Sam takes control of what appears](../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html#M-82) | Step 3 — Include in Feed off for noisy source |
+| M-83 | [J10 Sam takes control of what appears](../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html#M-83) | Step 4 — Open quieter Source view |
+| M-84 | [J10 Sam takes control of what appears](../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html#M-84) | Step 5 — Override source Newest per feed to All |
+| M-85 | [J10 Sam takes control of what appears](../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html#M-85) | Step 6 — Confirm Reset Feed controls |
+| M-86 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-86) | Step 1 — Read → In progress with quiet line |
+| M-87 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-87) | Step 2 — Bookmark + close; saved to Read later |
+| M-88 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-88) | Step 3 — Later shows Read later + In progress |
+| M-89 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-89) | Step 4 — Finish → Read stays under Read later |
+| M-90 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-90) | Step 5 — Remove from Later → Undo; returns on refresh |
 
 ## Tags deferred
 
@@ -54,14 +121,15 @@ Tags/auto-tagging removed initial design (OQ-08/OQ-44). No tag chips, Tag view, 
 5. **Undo immediate; Restore later** — snackbar vs Dismissed page.
 6. **Gestures have alternatives** — star button, overflow, Reader bookmark, desktop/keyboard equivalents; right swipe = Read later not Star.
 7. **Show read** — off hides read, keeps unread/in-progress; per-list state; defaults Feed/Source off, Later/Favourites/Dismissed on (OQ-02).
-8. **Add feed (M-12–M-15, Epoch 1 deferred)** — Epoch 0 no entry/top-bar +/empty CTA (OQ-09); deferred quick path URL → preview → editable name → Add (no category); More options advanced; feed-derived direct filtering Epoch 1 direction (CUR-12).
+8. **Add feed (M-12–M-15, Epoch 1 deferred)** — Epoch 0 no entry/top-bar +/empty CTA (OQ-09); deferred quick path URL → preview → editable name → Add (no category); More options advanced; feed-derived direct filtering Epoch 1 direction (CUR-12); journey steps M-51–M-64 show the storyboards.
 9. **System states** — offline, empty, session expiry designed.
-10. **First launch Epoch 0 & onboarding Epoch 1 (M-19–M-20)** — Epoch 0 direct Feed; no sources "No sources yet" (M-34); one-time hint remains Epoch 0 on first populated list (M-27), Help in Account; deferred onboarding minimal/skippable.
-11. **Content controls (M-21/M-22/M-23/M-34)** — sliders opens Feed controls; Epoch 0 Your sources no Add a feed row; no sources M-34; First X caps each source Feed contribution (First 5 example); Include in Feed excludes Feed only; Source view all eligible no cap. No hidden/unread counts; controls never change reading state/progress/later/star/dismiss; never delete; Reset only presentation settings.
+10. **First launch Epoch 0 & onboarding Epoch 1 (M-19–M-20)** — Epoch 0 direct Feed; no sources "No sources yet" (M-34); one-time hint remains Epoch 0 on first populated list (M-27), Help in Account; deferred onboarding minimal/skippable; journey M-75–M-79.
+11. **Content controls (M-21/M-22/M-23/M-34)** — sliders opens Feed controls; Epoch 0 Your sources no Add a feed row; no sources M-34; First X caps each source Feed contribution (First 5 example); Include in Feed excludes Feed only; Source view all eligible no cap. No hidden/unread counts; controls never change reading state/progress/later/star/dismiss; never delete; Reset only presentation settings; journey M-80–M-85.
 12. **Visual system (all mocks; M-24–M-26 dark)** — warm monochrome; filled star monochrome; favicons/article images only regular colour; Attention accent only deferred Epoch 1 onboarding primary actions; Caution only Reset/refresh error (roles adopted; hues provisional pending contrast/calm validation); light/dark same hierarchy/cues. Top-right preview switch compares themes.
 13. **Refresh works without a gesture (M-02/M-23)** — visible Feed/Source Refresh; pull optional shortcut; status, zero-result "Up to date", "New articles", errors announced. Later/Favourites/Dismissed no Refresh.
-14. **Later and reading progress (M-28/M-29/M-30)** — Later Read later + In progress sections, no duplicates/counts; in-progress starts meaningful scroll, quiet line, resumes, no percentages/timers/pressure.
+14. **Later and reading progress (M-28/M-29/M-30)** — Later Read later + In progress sections, no duplicates/counts; in-progress starts meaningful scroll, quiet line, resumes, no percentages/timers/pressure; journey M-86–M-90.
 15. **Reading comfort/metadata (M-31/M-32/M-33)** — cards compact reading time + word count when available; Reading settings Account with live preview/accessible presets/progress visibility/immersive; Contents for long articles; no countdowns/time-left claims/stats/streaks.
+16. **Journey storyboards (M-35–M-90)** — one frame per step under its journey, with deferred Epoch 1 journeys marked; each step cross-checked against its use-case frames and behaviour docs.
 
 ## Review links
 

@@ -1,6 +1,5 @@
 # Mocks — Mark article read / unread
 
-Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
-
-- **M-06** — S-03 Show read/read marker/state.
-- **M-30** — S-03 in-progress card.
+Frames owned by this use case: [open mock page](mocks.html).
+- No dedicated frames are owned by this use case.
+- **Related frames (owned by other use cases):** [M-06](../show-read/mocks.html#M-06), [M-30](../read-later/mocks.html#M-30).

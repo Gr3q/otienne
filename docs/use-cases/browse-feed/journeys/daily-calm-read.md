@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-03](../use-case.md)
 
+**Step mocks:** [M-35–M-41 storyboard](daily-calm-read-mocks.html)
+
 **Persona:** Maya · **Duration:** 6–8 minutes · **Device:** phone, installed PWA
 
 **Goal:** Catch up on what is new without turning breakfast into a backlog-clearing shift.

@@ -80,5 +80,5 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 
 - Accent roles adopted (OQ-35); hues provisional pending contrast/calm validation. Mocks use muted ochre Attention on deferred Epoch 1 onboarding primary actions; muted clay Caution on Reset presentation settings/refresh-error banner only; everything else warm monochrome.
 - Reading face uses serif direction by default (OQ-36 resolved); final parent faces tested later in light/dark/mobile.
-- Mocks in [mocks/index.html](../../../mocks/index.html); top-right **Preview dark theme** switch toggles all light/dark. Representative dark: M-24 Feed, M-25 Reader, M-26 Feed controls.
+- Mocks via the [mock directory](../../../mocks/index.html); frames live under their use case or journey, sharing local [`mock.css`](../../../mocks/mock.css). The top-right **Preview dark theme** switch works on every page for light/dark review. Representative dark: M-24 Feed, M-25 Reader, M-26 Feed controls.
 - Theme setting wording: **Appearance: System / Light / Dark** in Account/Settings.

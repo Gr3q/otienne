@@ -51,7 +51,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 | `Jx` | User journeys | `docs/use-cases/*/journeys/*.md` |
 | `F-xx` | User flows | `docs/use-cases/*/flows/*.md` (cross-cutting flows under `docs/use-cases/cross-cutting/flows/`) |
 | `S-xx` | Screens | `docs/experience/screen-specs.md` |
-| `M-xx` | UI mocks | `mocks/index.html`, `mocks/README.md` |
+| `M-xx` | UI mocks | Use-case/journey mock pages; index in `mocks/README.md` |
 | `OQ-xx` | Open questions | `docs/decisions.md` |
 
 ### Keeping design in sync
@@ -65,7 +65,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/foundations/visual/themes/`, `tokens/`, `components/` — formal theme values, token roles, component states when defined
 - `docs/foundations/technical/ethos.md` — technical ethos
 - `docs/foundations/technical/seams/` — future-facing seams; `seams/backend.md` is the approved Backend seam (only change when confirmed)
-- `docs/use-cases/README.md` and use-case folders — relevant `use-case.md`, `journeys/`, `flows/`, `mocks.md`; cross-cutting flows under `use-cases/cross-cutting/flows/`
+- `docs/use-cases/README.md` and use-case folders — relevant `use-case.md`, `journeys/` (including step mocks), `flows/`, `mocks.md`, `mocks.html`; cross-cutting flows under `use-cases/cross-cutting/flows/`
 - `docs/experience/interaction-spec.md` — gestures, states, feedback, copy, accessibility
 - `docs/experience/screen-specs.md` — affected screen layouts/states
 - `docs/experience/onboarding.md` — onboarding behavior if first-run/first-feed changes
@@ -74,7 +74,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/research.md` — research sources and design implications; every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
 - `docs/decisions.md` — add or resolve decisions
 - `docs/glossary.md` — vocabulary
-- `mocks/index.html` + `mocks/README.md` — visual mock + mock index
+- `mocks/index.html` + `mocks/README.md` + `mocks/mock.css` — mock directory, index/checklist, shared local styles
 - `README.md` — overview, scope, and entry points
 
 Do not leave contradictory statements across docs. If a decision is unknown, add an **OQ** rather than silently choosing.
@@ -89,11 +89,12 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ### Mocks
 
-- `mocks/index.html` is a **self-contained static file**: no external fonts, scripts, images, CDNs, or build step. Keep it openable directly from disk.
-- Each mock is a 390px-ish phone frame in a `<figure class="mock">` with an `M-xx` ID and an annotation caption.
-- Add the mock to the table in `mocks/README.md` and reference it from `docs/experience/screen-specs.md` and, where relevant, the use case's `mocks.md`.
-- If you change a visual pattern used by multiple mocks, update all relevant mocks for consistency.
-- Verify the HTML parses cleanly (no mismatched tags) and, if chromium is available, render a screenshot to check clipping/overflow.
+- `mocks/index.html` is the **mock directory and legend**. Each use-case page (`docs/use-cases/<use-case>/mocks.html`) owns its `M-xx` frames; each journey page (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) has one step frame per journey step (`M-35+`). Shared local styles live in `mocks/mock.css`; pages use inline SVG sprites and local CSS only — no external fonts, scripts, images, CDNs, or build step. Keep every page openable directly from disk.
+- Each mock is a 390px-ish phone frame in a `<figure class="mock">` with an `M-xx` ID, an anchor `id="M-xx"`, and an annotation caption.
+- Shared frames get one canonical owning use case; other use cases link to the owning page/anchor rather than duplicating frame markup. Journey step frames are dedicated storyboard mocks.
+- Add the mock to the index in `mocks/README.md` and reference it from `docs/experience/screen-specs.md` and, where relevant, the owning use case's `mocks.md`.
+- If you change a visual pattern used by multiple mocks, update `mocks/mock.css` and all relevant mocks for consistency.
+- Verify the HTML parses cleanly (no mismatched tags), internal links resolve, and, if chromium is available, render a screenshot to check clipping/overflow.
 - Static mocks are proposals. If a behavior differs from the mock, update the mock or call it out in the caption/open questions.
 
 ### Research

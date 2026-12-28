@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otienne — UC-13 Add a feed quickly mockups</title>
+<link rel="stylesheet" href="../../../mocks/mock.css">
+</head>
+<body>
+
+<input type="checkbox" id="theme-toggle" class="theme-toggle" aria-label="Preview dark theme">
+<div class="stage">
+<label class="theme-switch" for="theme-toggle"><span class="theme-switch-mark" aria-hidden="true"></span><span class="theme-switch-text"></span></label>
+
+<!-- reusable icons -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.2C9.7 3.7 6.9 3.5 4.5 4.4v13.3c2.4-.9 5.2-.7 7.5.8m0-13.3c2.3-1.5 5.1-1.7 7.5-.8v13.3c-2.4-.9-5.2-.7-7.5.8m0-13.3v13.3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62l-5.1 2.68.98-5.68L3.75 9.6l5.7-.83L12 3.6z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8"/><path d="M4 4v5h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v14l-6.5-4-6.5 4V6A1.5 1.5 0 0 1 7 4.5z"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-dismissed" viewBox="0 0 24 24"><path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-12z"/><path d="M3 4.5h18V7.5H3zM9.5 11.5h5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9M11 6H6.5A1.5 1.5 0 0 0 5 7.5v10A1.5 1.5 0 0 0 6.5 19h10a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4 4 0 0 0 .8-7.9A5.6 5.6 0 0 0 7 9.6a4.5 4.5 0 0 0 .5 8.9z"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/></symbol>
+</svg>
+
+<header class="page-header">
+  <p class="eyebrow">Design phase · UC-13 use-case mocks</p>
+  <h1>UC-13 — Add a feed quickly — mocks</h1>
+  <p class="lede">Canonical mock frames owned by UC-13 — Add a feed quickly. <strong>Epoch 1 — deferred</strong> (OQ-09). Related frames owned by other use cases: <a href="../add-feed-advanced/mocks.html#M-14">M-14</a>. Step-by-step journey storyboards are linked above.</p>
+  <nav class="page-links" aria-label="Mock navigation"><a href="../../../mocks/index.html">Mock directory</a> <span class="sep">·</span> <a href="use-case.md">Use case</a> <span class="sep">·</span> <a href="mocks.md">Mock notes</a> <span class="sep">·</span> <a href="journeys/add-a-blog-mocks.html">J4 step mocks</a> <span class="sep">·</span> <a href="journeys/add-a-blog.md">J4 journey</a></nav>
+  <ul class="legend">
+    <li><span class="dot ink"></span> Monochrome chrome (warm grays)</li>
+    <li><span class="dot attention"></span> Attention accent — rare nudge (provisional)</li>
+    <li><span class="dot caution"></span> Caution accent — destructive / error (provisional)</li>
+    <li><span class="dot content"></span> Content colour only (favicons, article images)</li>
+    <li>No unread counts anywhere</li>
+  </ul>
+</header>
+
+<main class="gallery">
+  <figure id="M-12" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">Add a feed</h1>
+      </div>
+      <div class="app-body" style="padding-left:18px;padding-right:18px;gap:14px;">
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <h2 class="screen-heading" style="margin-top:0;">Add a feed</h2>
+          <p class="screen-sub">Paste a website address and we'll look for its feed, or paste the feed address directly.</p>
+        </div>
+        <div class="form-field">
+          <label class="label">Website or feed address</label>
+          <div class="input focus">
+            <span>fieldnotes.example/</span><span class="caret"></span>
+          </div>
+          <p class="helper">No need to type https:// — a domain or full address both work.</p>
+        </div>
+        <div class="inline-link">Paste from clipboard</div>
+        <div class="add-actions">
+          <span class="btn btn-primary btn-full">Continue</span>
+          <span class="btn btn-ghost btn-full">Cancel</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-12</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — address entry</strong>
+      <p>Entry field is focused on open. Accepts a website address or direct feed address with or without scheme; validates inline; Enter/Continue shows "Looking for a feed…". Cancel with typed data asks before discarding. Clipboard paste is user-initiated.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-13" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">Add a feed</h1>
+      </div>
+      <div class="app-body" style="padding-left:16px;padding-right:16px;gap:10px;overflow:hidden;">
+        <div class="preview-card" style="padding-top:11px;padding-bottom:11px;">
+          <div class="preview-head">
+            <span class="favicon fav-sage">FN</span>
+            <div>
+              <div class="preview-title">Field Notes</div>
+              <div class="preview-site">fieldnotes.example</div>
+            </div>
+          </div>
+          <p class="preview-desc" style="margin-top:5px;margin-bottom:7px;">Slow essays on reading, design, and attention.</p>
+          <div class="preview-url">fieldnotes.example/feed.xml</div>
+          <div class="sample-label">Recent articles</div>
+          <div class="sample-item"><span class="bullet">·</span>The quiet architecture of a reading room</div>
+          <div class="sample-item"><span class="bullet">·</span>On rereading</div>
+        </div>
+  
+        <div class="form-field">
+          <label class="label">Feed name</label>
+          <div class="input" style="min-height:42px;">Field Notes</div>
+        </div>
+  
+        <div class="more-row">
+          <span>More options</span>
+          <span class="summary">Defaults</span>
+          <span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span>
+        </div>
+  
+        <div class="add-actions">
+          <span class="btn btn-primary btn-full">Add feed</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-13</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — preview &amp; details</strong>
+      <p>Preview shows detected title, site, feed address, description, and 1–3 recent article titles so the reader can confirm it is the right feed. Name is editable; no category picker in the quick path. "More options" stays collapsed and expands to full feed options when built in Epoch 1.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-15" class="mock deferred">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="success-wrap">
+        <div class="success-mark"><svg class="icon"><use href="#i-check"/></svg></div>
+        <h2 class="success-title">Feed added</h2>
+        <p class="success-detail"><strong>Field Notes</strong></p>
+        <div class="success-actions">
+          <span class="btn btn-primary btn-full">Done</span>
+          <span class="btn btn-secondary btn-full">Add another</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-15</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — success</strong>
+      <p>Confirms the feed. Done returns to the invoking screen; Add another clears the address. No category picker in the quick path. No counts. Failures never reach this state — they stay on the form with values preserved and inline errors.</p>
+    </figcaption>
+  </figure>
+</main>
+</div>
+</body>
+</html>

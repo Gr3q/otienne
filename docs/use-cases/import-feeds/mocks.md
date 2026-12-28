@@ -1,5 +1,7 @@
 # Mocks — Import feeds during onboarding (deferred to Epoch 1 if implemented)
 
-Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
+> **Epoch 1 — deferred** (OQ-09).
 
-No mock; deferred Epoch 1 if ever implemented (OQ-23).
+Frames owned by this use case: [open mock page](mocks.html).
+- No dedicated frames are owned by this use case.
+- **Related frames (owned by other use cases):** [M-19](../onboarding/mocks.html#M-19).

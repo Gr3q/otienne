@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-03](../use-case.md)
 
+**Step mocks:** [M-42–M-46 storyboard](return-after-break-mocks.html)
+
 **Persona:** Sam · **Duration:** 4 minutes · **Device:** phone
 
 **Goal:** Re-enter after a break without being scared off by a backlog.

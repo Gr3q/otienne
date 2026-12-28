@@ -2,6 +2,8 @@
 
 **Primary use case:** [UC-18](../use-case.md)
 
+**Step mocks:** [M-75–M-79 storyboard](first-five-minutes-mocks.html)
+
 **Persona:** Maya, first time · **Device:** phone, installed PWA · **Scope:** Epoch 1 deferred (OQ-09)
 
 1. Signs in SSO → **Welcome** S-17 "A quieter way to read"; one primary **Add your first feed**, **Skip for now** visible.

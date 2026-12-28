@@ -1,5 +1,4 @@
 # Mocks — Sign in with SSO
 
-Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
-
-- **M-01** — S-01 Sign in/SSO redirect; no local password/signup.
+Frames owned by this use case: [open mock page](mocks.html).
+- **[M-01](mocks.html#M-01)** — S-01 Sign in · SSO redirect; no local passwords/sign-up.

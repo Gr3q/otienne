@@ -200,9 +200,9 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 **Decision:** Sans-serif for all interface chrome; article titles and reading body use a distinct **serif-direction** reading face as the default (as shown in mocks). Reading settings expose serif / sans / accessibility-oriented choices with live preview. Final specific typefaces are chosen and tested later at mobile sizes in light and dark. Legibility is guaranteed by measure, size, leading, spacing, contrast, and avoiding light/ultralight weights — not by serif-vs-sans category, since research does not establish a consistent legibility advantage.
 
-## OQ-37 — Appearance setting placement and behaviour
+## OQ-37 — Appearance setting placement and behaviour (resolved)
 
-**Proposed:** Add **Appearance: System / Light / Dark** to Account/Settings. System is the default and follows the OS setting live; the reader's override is stored per user and syncs with other preferences when available. No theme question appears during onboarding. Confirm placement and wording.
+**Decision:** **Appearance: System / Light / Dark** lives in Account/Settings. **System** is the default and follows the OS setting live; Light/Dark override is stored per user (local in Epoch 0; sync-capable/Epoch 1 extension). No theme question appears during onboarding. Theme changes are calm (short crossfade or instant with reduced motion), apply before first paint, and update status bar/PWA theme colour.
 
 ## OQ-38 — Refresh control accessibility and status feedback (resolved)
 
@@ -297,7 +297,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-33 | Resolved: Epoch 0 local-only preferences + quiet note; Epoch 1 optional FreshRSS extension with explicit local→server migration and conflict/fallback rules |
 | OQ-35 | Resolved: both sparse accents (Caution, Attention); muted clay/ochre provisional pending contrast/calm validation |
 | OQ-36 | Resolved: Sans UI; default serif-direction reading face; Reading settings offer serif/sans/accessibility choices; final faces tested later |
-| OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
+| OQ-37 | Resolved: Appearance System/Light/Dark in Account; System default follows OS live; no onboarding theme question |
 | OQ-38 | Resolved: Refresh control on Feed/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Later/Favourites/Dismissed |
 | OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |
 | OQ-40 | Later direction: curated starter feed list in Add feed/onboarding |

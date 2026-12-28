@@ -305,7 +305,7 @@ Components:
 - Trigger: avatar/initial button in top bar.
 - Menu items:
   - Signed-in identity display (name/username/email as provided by sign-in; read-only).
-  - **Appearance:** System (default) / Light / Dark (OQ-37; [Visual design system](../foundations/visual/design-system.md)).
+  - **Appearance:** System (default) / Light / Dark ([Visual design system](../foundations/visual/design-system.md)).
   - **Reading settings** — opens S-24 (typography/layout presets, accessible options, preview, progress visibility, immersive mode).
   - If server-side preferences are unavailable (e.g., FreshRSS without the optional extension), a quiet note may appear: *"Preferences are saved on this device."* (OQ-33).
   - **Help** — gestures, reading progress, Read later, reading settings/immersive mode, Refresh controls (including `r`), and keyboard shortcuts; also opens with `?` on desktop.

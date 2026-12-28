@@ -146,9 +146,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** Presets are **All / First 1 / First 3 / First 5 / First 10 / Custom**, with Custom accepting a whole number **1–100** (no zero; "All" is the clearer choice above 100). It applies to **Feed only**, after Dismissed, Read later, and Show read filtering; Later, Favourites, Dismissed, and Source view show all eligible items without this cap. Per-source overrides use the same presets/custom.
 
-## OQ-28 — Include in Feed semantics
+## OQ-28 — Include in Feed semantics (resolved)
 
-**Proposed:** Include in Feed is per source, on by default; off excludes the source from the **main Feed only**. The source remains subscribed and visible in Feed controls, Source view, and Favourites (if starred). Unsubscribe and mute are separate later controls. If all sources are off → empty Feed with Open Feed controls. Confirm this separation and that starred items from an excluded source still appear in Favourites.
+**Decision:** Include in Feed is per source, on by default; off excludes the source from the **main Feed only**. The source remains subscribed and visible in Feed controls → Your sources and Source view; starred articles still appear in Favourites; deferred articles still appear in Later. It does not unsubscribe, mute, mark read, dismiss, or change reading state. If all sources are off → empty Feed with **Open Feed controls**. Unsubscribe and mute remain separate later controls.
 
 ## OQ-29 — Limit recalculation timing
 
@@ -281,7 +281,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
 | OQ-26 | Resolved for Epoch 0: First X default All in Feed controls; Epoch 1 investigates control/Source visibility |
 | OQ-27 | Resolved: presets All/1/3/5/10/Custom 1–100; cap applies Feed only |
-| OQ-28 | Include in Feed excludes from Feed only; still in Tags/Favourites/Source |
+| OQ-28 | Resolved: Include in Feed excludes from Feed only; still in Favourites/Later/Source view/Feed controls |
 | OQ-29 | No immediate cap backfill on dismiss/defer/finish; recompute on refresh |
 | OQ-31 | Sliders icon in top bar opens Feed controls sheet |
 | OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |

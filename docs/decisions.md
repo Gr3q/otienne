@@ -260,6 +260,8 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 **Validation needed:** usability tests for start detection, resume accuracy, completion detection, and comprehension of In progress; confirm with keyboard/screen-reader and reduced-motion users.
 
+**Data basis (open; store signals separately):** Keep the underlying reading signals separate from the current detection heuristic so the heuristic can be amended without losing state: e.g., last opened/read timestamp, first opened timestamp, progress position/tracker (and progress-updated time), current reading state, and completion/manual-override source. Additional signals may be added after validation. These are per-user reading-state data used only for resume, ordering (In progress most recently read first), and detection; they are never engagement analytics, recommendations, notifications, or behavioral profiling. Keep OQ-42 open until validated.
+
 ---
 
 ## OQ-43 — Link-only feeds
@@ -309,6 +311,6 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |
 | OQ-40 | Resolved: Epoch 1 optional editorial curated starter feed list in Add feed/Your sources; no counts/ads/tracking |
 | OQ-41 | Resolved: Epoch 1 exploration bucket (feed health, highlights/export, search, full text, tables/faster reading); no alerts/ranking |
-| OQ-42 | Important validation: one-viewport scroll threshold and finish detection calibration |
+| OQ-42 | Open validation: one-viewport threshold/finish detection; store raw signals separately from heuristic (open/read timestamps, progress, state, override) |
 | OQ-43 | Later direction: link-only feeds (title/commentary + external link, optional extraction) |
 | OQ-44 | Deferred: tags/auto-tagging direction removed from initial design |

@@ -103,6 +103,7 @@ These are the capability groups the UX requires. Names here are conceptual, not 
   - **Source view** (non-dismissed from one source; no First X cap),
   - **Reader** (article content, metadata including word count/read-time inputs when content is available, saved reading position, outline headings, footnote targets, original link).
 - Apply user state changes idempotently: mark read/unread, update reading progress, read later/un-defer, star/unstar, dismiss/restore. Reading state transitions are unread → in progress → read as specified in requirements.
+- Store reading signals separately from the current detection heuristic (per article, per user): last opened/read time, progress position/tracker and update time, current reading state, completion/manual-override source. This lets start/finish detection be recalibrated (OQ-42) without losing reading state; data is for resume/ordering/detection only, never engagement analytics, recommendations, notifications, or behavioural profiling.
 - Stable article identity across refreshes and updates; dismissal remains effective if a publisher updates or re-publishes the same article URL as the same item. Restoring/dismissing must not alter reading state, progress, read-later, or star state.
 - Pagination/cursors, refresh/load-more behavior; newest-first ordering.
 - **No unread counts are required for display.** Aggregates for hidden-item counts are not exposed to UI copy.

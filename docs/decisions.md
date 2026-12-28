@@ -37,11 +37,9 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 **Decision:** Dismissal hides an article from **every** other list — Feed, Later, Favourites, Source view, and future search — and only the **Dismissed** page shows it. Dismissing preserves reading state, reading progress, read-later/defer state, and star state. It must remain easy to restore: immediate **Undo** after dismissal, and the Dismissed page always provides Restore. Restoring returns the article according to eligibility: Feed if included/not deferred/Show read allows, Later if deferred, Favourites if starred, plus Source view.
 
-## OQ-05 — Naming: Dismissed vs Hidden, Favourites vs Starred
+## OQ-05 — Naming: Dismissed vs Hidden, Favourites vs Starred (resolved)
 
-Current reader-facing labels: **Favourites**, **Dismissed**, **Star** (verb), **Dismiss** (verb), **Restore**.
-
-**Alternative:** "Hidden" instead of "Dismissed"; "Starred" instead of "Favourites". "Dismissed" pairs well with "restore"; confirm wording for tabs, snackbars, empty states and account copy.
+**Decision:** Keep **Dismissed / Dismiss / Restore** and **Favourites / Star / Unstar** as the reader-facing labels everywhere (tabs, snackbars, empty states, account copy). "Dismissed" pairs directly with Restore and avoids the "Show hidden" framing; Favourites names the destination while Star names the action.
 
 ## OQ-06 — Reading state, progress timing, and card disappearance (resolved)
 

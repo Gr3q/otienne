@@ -72,6 +72,14 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 **Implications:** connect to a reader by backend type and server address; sign-in is backend-directed with three UI modes — redirect (SSO/OIDC/reverse proxy), credentials (username + password or API password, with backend-supplied labels/help), and none (no sign-in step). FreshRSS maps all its access-control modes and API password behind the approved [Auth seam](foundations/technical/seams/auth.md); future backends use the same seam and may offer multiple options per deployment. No SSO-only or passwordless assumption; account creation and password reset stay with the backend.
 
+## Other self-hosted RSS backends and auth patterns
+
+**Sources:** Miniflux API Reference, Configuration, and How-To's; Tiny Tiny RSS API Reference, Authentication and Authorization, and Global Configuration; CommaFeed README, configuration reference, and API-key authentication source; Nextcloud News API v1-3 and Nextcloud Authentication manual; Yarr documentation.
+
+**Observed:** Miniflux's REST API accepts per-application API keys in `X-Auth-Token` (preferred) or HTTP Basic username/password; configuration supports OAuth2 (Google or generic OIDC), reverse-proxy header authentication (`AUTH_PROXY_HEADER` with trusted proxy networks), and WebAuthn/passkeys; `DISABLE_LOCAL_AUTH` hides the password form and rejects password authentication in the API Basic path, requiring API keys or another method. Tiny Tiny RSS has a stateful API: `login` returns a `session_id`, later JSON POST calls carry `sid`, explicit `logout`/`isLoggedIn` methods exist, API access can be enabled/disabled per user, and session cookie lifetime is configurable; bundled auth plugins are `auth_internal` (database, default) and `auth_remote` (external/remote identity, disabled by default). CommaFeed supports local accounts with encrypted cookie sessions (the cookie encryption key is random per startup unless configured, so sessions are invalidated on restart otherwise), OIDC login, and API keys generated/revoked from the authenticated profile; its API-key authentication mechanism applies `apiKey` query-parameter authentication to GET requests, while its Google Reader mechanism uses the API key as a token; unauthenticated server information reports whether OIDC is enabled. Nextcloud News is stateless per its API docs: clients send HTTP Basic username/password on every request (SSL strongly recommended), while Nextcloud owns accounts and authentication and documents app passwords for client login. Yarr documents Basic auth for remote access on a single-binary self-hosted app; its documentation does not describe a multi-user account model.
+
+**Implications:** the Auth contract must treat credentials as ordered backend-defined fields (including token-only API keys/app passwords), keep session material opaque (cookie jars, session IDs, static credentials, or tokens), allow multiple or changeable auth options, support backend/IdP browser handoffs and redirect exchanges, distinguish session expiry from authorization/API-disabled failures, and report remote sign-out as ended/not supported/failed while always clearing local material. Existing servers are research input to check contract flexibility; they are not additional approved backend variants or planned adapters.
+
 ## Auth seam and HTTP wire contract
 
 **Sources:** FreshRSS Developer manual *Writing extensions* (extension controllers, hooks, and API endpoint support); FreshRSS source `p/api/misc.php` (extension API endpoint); OpenAPI Specification 3.2.1 (latest).
@@ -300,6 +308,19 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html
 - https://freshrss.github.io/FreshRSS/en/developers/03_Backend/05_Extensions.html
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/misc.php
+- https://miniflux.app/docs/api.html
+- https://github.com/miniflux/v2/blob/main/docs/configuration.md
+- https://miniflux.app/docs/howto.html
+- https://tt-rss.org/docs/API-Reference.html
+- https://tt-rss.org/docs/Authentication-and-Authorization.html
+- https://tt-rss.org/docs/Global-Config.html
+- https://github.com/Athou/commafeed
+- https://athou.github.io/commafeed/documentation/
+- https://github.com/Athou/commafeed/blob/master/commafeed-server/src/main/java/com/commafeed/security/mechanism/ApiKeyAuthenticationMechanism.java
+- https://github.com/Athou/commafeed/blob/master/commafeed-server/src/main/java/com/commafeed/security/mechanism/GoogleReaderAuthenticationMechanism.java
+- https://nextcloud.github.io/news/development/api/api-v1-3/
+- https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/authentication.html
+- https://nkanaev.github.io/yarr/en/
 - https://spec.openapis.org/oas/latest.html
 - https://capyreader.com/
 - https://jocmp.com/2026/02/08/simple-unread-badges/

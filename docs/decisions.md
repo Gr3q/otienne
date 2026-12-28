@@ -74,11 +74,9 @@ Covered partly by OQ-02. Additionally: should unstarring on Favourites show an U
 
 Check tone: is "You're all caught up" too close to inbox-zero language? Alternative: "Nothing new right now" as heading, with the rest as body. Pick what feels calmest and least guilt-adjacent.
 
-## OQ-11 — Dismissing from the Reader
+## OQ-11 — Dismissing from the Reader (resolved)
 
-**Proposed:** Dismissing from the Reader closes it back to the previous list, removes the card there, and shows the "Dismissed · Undo" snackbar. Undo restores the card without reopening the Reader.
-
-**Alternative:** keep the Reader open with a dismissed indicator, letting the user continue reading; Back removes card on return. Recommendation is current proposal (action completes and returns to the list), but confirm.
+**Decision:** Dismissing from the Reader closes it back to the previous list, removes the card there, and shows the **"Dismissed · Undo"** snackbar. Undo restores the card to its previous place/state without reopening the Reader. Reading state, progress, read-later state, and star state are preserved.
 
 ## OQ-12 — Navigation model (resolved)
 
@@ -280,7 +278,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-04 | Resolved: Dismissed hides from every other list; reading state, progress, defer, and star preserved; Undo + Dismissed restore |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
-| OQ-11 | Dismiss from Reader closes back to list + Undo |
+| OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |
 | OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; no Tags destination in initial design |
 | OQ-13 | Sign-out warns about pending offline changes |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |

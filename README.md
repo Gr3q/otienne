@@ -73,6 +73,7 @@ Several promises below are deliberate value choices rather than universal resear
 - Feed health/broken-feed status and reading-quality features such as search and full-text extraction (later direction — OQ-41)
 - External Share article action (OS share sheet / copy link; later scope)
 - Highlights/notes with export; search within and across saved articles
+- Optional card thumbnails (future setting; cards stay text-first in Epoch 0)
 - Link-only feed handling (title/commentary + external link; OQ-43)
 - Tags and auto-tagging direction (deferred pending research — OQ-44)
 

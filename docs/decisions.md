@@ -92,11 +92,9 @@ Check tone: is "You're all caught up" too close to inbox-zero language? Alternat
 
 Check whether pending markers should be a small icon, reduced opacity, or no marker at all unless something fails. Calmness vs honesty trade-off.
 
-## OQ-15 — Card visuals: thumbnails, excerpts, density
+## OQ-15 — Card visuals: thumbnails, excerpts, density (resolved)
 
-**Proposed:** No thumbnails in the first release — text-first cards with source, time, title, optional 2-line excerpt, tags, star/overflow. Calmer, faster, avoids broken images. Excerpt omitted if feed provides none.
-
-**Questions:** Do you want optional thumbnails later? Is the excerpt desirable by default, or should cards be title + tags only for maximum calm/scan speed? Mock includes excerpts; easy to simplify.
+**Decision:** Epoch 0 uses text-first cards with no thumbnails: source line, publication time, compact reading time/word count, title (up to 3 lines), optional 2-line excerpt when the feed provides one, star button, overflow menu, and quiet progress line for in-progress items. Excerpts stay at 2 lines. Tag chips are removed with tags (OQ-08 resolved). **Optional thumbnails** are tracked as an Epoch 1 exploration (setting, not default); card layouts do not depend on them.
 
 ## OQ-16 — Refresh behavior and auto-refresh (resolved)
 
@@ -279,7 +277,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |
 | OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; no Tags destination in initial design |
 | OQ-13 | Resolved: sign-out lists unsynced changes explicitly; Keep me signed in / Sign out anyway; no forced block |
-| OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
+| OQ-15 | Resolved: text-first cards, no thumbnails in Epoch 0, 2-line excerpt; optional thumbnails tracked in Epoch 1 |
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
 | OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
 | OQ-23 | OPML import offered on Welcome/empty Feed if in scope |

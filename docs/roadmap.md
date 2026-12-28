@@ -38,6 +38,7 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Link-only feeds** — OQ-43: title/commentary + external link, optional extraction, no guessed read time.
 - **External Share article action** — OS share sheet / copy link; social feeds, comments, and shared discovery remain non-goals.
 - **Full add-feed/feed-settings coverage** behind More options, editing existing feeds, feed management/unsubscribe (S-13–S-15, ADD-07–10).
+- **Optional card thumbnails** — future setting only; Epoch 0 cards stay text-first.
 - **Customisable swipe action mapping** (F-16 / UC-17).
 - **Richer content controls** — faceted per-feed rules, transparent suggestions, subscription levels/batching, mute updates (CUR-12; tier 2/3 in [Content controls](experience/content-controls.md)).
 

@@ -74,7 +74,7 @@ Several promises below are deliberate value choices rather than universal resear
 - Highlights/notes with export; search within and across saved articles
 - Optional card thumbnails (future setting; cards stay text-first in Epoch 0)
 - OPML import (Epoch 1 if ever implemented; OQ-23 resolved)
-- Link-only feed handling (title/commentary + external link; OQ-43)
+- Link-only feed exploration (Epoch 1 only; no Epoch 0 special handling — OQ-43)
 - Tags and auto-tagging direction (deferred pending research — OQ-44)
 
 **Explicit non-goals**

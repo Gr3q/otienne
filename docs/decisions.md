@@ -264,11 +264,9 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 ---
 
-## OQ-43 — Link-only feeds
+## OQ-43 — Link-only feeds (resolved: Epoch 1 exploration only)
 
-**Context:** Some feeds publish only a title, a link, and perhaps brief commentary (link blogs, link roundups, community/aggregator feeds). They often carry little or no article body in the feed item; opening the link may go to an external page. The current Reader is designed around article content and word count/read-time metadata.
-
-**Future direction:** Decide how Calmfeed presents link-only items: show the feed's title/commentary and a clear "Open link" action; optionally fetch or extract the linked page where appropriate and permitted; keep the curator's note visible; handle word count/read time as unavailable rather than guessing; consider how link-only source cards look in Feed and Source view. Not designed for the first release; record as a later direction.
+**Decision:** Link-only feeds are an **Epoch 1 exploration only**. Epoch 0 does not handle them differently — no special card/Reader treatment, no extraction, no additional link-only fallback work. Keep the existing word count/read time rule (show only when content is available; never guess). Future Epoch 1 research can revisit link-only presentation, external-link reading state, optional extraction, and aggregator/multi-link posts.
 
 ---
 
@@ -312,5 +310,5 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-40 | Resolved: Epoch 1 optional editorial curated starter feed list in Add feed/Your sources; no counts/ads/tracking |
 | OQ-41 | Resolved: Epoch 1 exploration bucket (feed health, highlights/export, search, full text, tables/faster reading); no alerts/ranking |
 | OQ-42 | Open validation: one-viewport threshold/finish detection; store raw signals separately from heuristic (open/read timestamps, progress, state, override) |
-| OQ-43 | Later direction: link-only feeds (title/commentary + external link, optional extraction) |
+| OQ-43 | Resolved: Epoch 1 exploration only; Epoch 0 does not handle link-only feeds differently |
 | OQ-44 | Deferred: tags/auto-tagging direction removed from initial design |

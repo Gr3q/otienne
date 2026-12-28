@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calmfeed — UI mocks</title>
+<style>
+  :root {
+    --page: #ece9e2;
+    --screen: #faf8f4;
+    --surface: #ffffff;
+    --surface-soft: #f3f0ea;
+    --ink: #26221d;
+    --muted: #7f776b;
+    --faint: #a79f93;
+    --line: #e8e3da;
+    --line-strong: #d8d1c5;
+    --sage: #5d7059;
+    --sage-dark: #465743;
+    --sage-soft: #e8eee4;
+    --gold: #c18a2e;
+    --gold-soft: #fbf1dd;
+    --clay: #a65d4e;
+    --clay-soft: #f7e7e2;
+    --shadow: 0 1px 2px rgba(38, 34, 29, .05), 0 8px 24px rgba(38, 34, 29, .04);
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--page); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sprite { display: none; }
+  svg.icon {
+    width: 18px; height: 18px;
+    fill: none; stroke: currentColor;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    flex: 0 0 auto;
+  }
+  svg.icon.small { width: 14px; height: 14px; }
+  svg.icon.xsmall { width: 12px; height: 12px; }
+  .starred .star-btn svg { fill: var(--gold); stroke: var(--gold); }
+
+  /* ---------- page chrome ---------- */
+  .page-header {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 44px 28px 18px;
+  }
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--sage-dark); font-weight: 700;
+  }
+  .page-header h1 {
+    margin: 0 0 12px;
+    font-family: var(--serif); font-weight: 500;
+    font-size: clamp(32px, 4vw, 48px); letter-spacing: -.02em;
+  }
+  .page-header p.lede {
+    max-width: 760px; margin: 0 0 18px; color: #5e574d;
+    font-size: 15px; line-height: 1.6;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+    font-size: 12px; color: #655e54; margin: 0; padding: 0; list-style: none;
+  }
+  .legend li { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.sage { background: var(--sage); }
+  .dot.gold { background: var(--gold); }
+  .dot.clay { background: var(--clay); }
+  .dot.slate { background: #7b8794; }
+
+  main.gallery {
+    max-width: 1400px; margin: 0 auto; padding: 22px 28px 80px;
+    display: flex; flex-wrap: wrap; gap: 44px 28px; justify-content: center;
+    align-items: flex-start;
+  }
+  figure.mock { margin: 0; width: 390px; }
+  figcaption {
+    margin-top: 16px; padding: 0 4px;
+  }
+  figcaption .id {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--sage-dark);
+    background: var(--sage-soft); border-radius: 999px; padding: 3px 8px;
+    margin-right: 6px; vertical-align: 1px;
+  }
+  figcaption strong { font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
+  figcaption p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: #6d655b; }
+  figcaption ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: #6d655b; }
+  figcaption li { margin-bottom: 3px; }
+
+  /* ---------- phone frame ---------- */
+  .phone {
+    width: 390px;
+    padding: 8px;
+    border-radius: 46px;
+    background: #211d19;
+    box-shadow: 0 26px 60px rgba(38, 34, 29, .18), 0 4px 10px rgba(38, 34, 29, .1);
+  }
+  .phone-screen {
+    width: 100%; height: 790px;
+    background: var(--screen);
+    border-radius: 38px;
+    position: relative;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .statusbar {
+    height: 30px; flex: 0 0 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2px 22px 0;
+    font-size: 11px; font-weight: 650; letter-spacing: .01em;
+  }
+  .status-right { display: flex; align-items: center; gap: 5px; }
+  .battery {
+    width: 18px; height: 9px; border: 1.4px solid var(--ink); border-radius: 2.5px;
+    position: relative; opacity: .78;
+  }
+  .battery::before {
+    content: ""; position: absolute; inset: 1px; right: 4px;
+    background: var(--ink); border-radius: 1px;
+  }
+  .battery::after {
+    content: ""; position: absolute; right: -3px; top: 2px;
+    width: 1.6px; height: 4px; background: var(--ink); border-radius: 0 1px 1px 0;
+  }
+  .signal { font-size: 10px; opacity: .72; letter-spacing: -.06em; }
+
+  .top-bar {
+    flex: 0 0 auto;
+    padding: 2px 14px 8px;
+    display: flex; align-items: center; gap: 8px;
+    min-height: 48px;
+  }
+  .page-title {
+    margin: 0; font-family: var(--serif); font-weight: 500;
+    font-size: 20px; letter-spacing: -.015em; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .page-title.tag-title { font-size: 19px; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 3px; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 11px;
+    display: inline-grid; place-items: center;
+    color: #554f46; background: transparent; border: 0; padding: 0;
+  }
+  .icon-btn.subtle { color: var(--muted); }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-grid; place-items: center;
+    background: var(--sage-soft); color: var(--sage-dark);
+    font-size: 11.5px; font-weight: 700; border: 1px solid #d6e0d2;
+  }
+  .toggle-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 30px; padding: 0 9px; margin-right: 2px;
+    border-radius: 999px; border: 1px solid var(--line);
+    background: transparent; color: var(--muted);
+    font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  }
+  .toggle-pill.on {
+    background: var(--sage-soft); color: var(--sage-dark); border-color: #cfdbca;
+  }
+  .back-btn {
+    margin-left: -6px;
+  }
+
+  .app-body {
+    flex: 1 1 auto; min-height: 0;
+    padding: 4px 14px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    overflow: hidden;
+  }
+  .app-body.center { justify-content: center; align-items: center; text-align: center; padding: 24px 28px; gap: 14px; }
+
+  /* ---------- bottom nav ---------- */
+  .bottom-nav {
+    flex: 0 0 60px; height: 60px;
+    border-top: 1px solid var(--line);
+    background: rgba(250, 248, 244, .96);
+    display: flex; align-items: stretch;
+    padding: 4px 14px 6px;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .01em;
+    position: relative;
+  }
+  .nav-item .nav-icon {
+    width: 42px; height: 26px; border-radius: 999px;
+    display: grid; place-items: center;
+  }
+  .nav-item.active { color: var(--sage-dark); }
+  .nav-item.active .nav-icon { background: var(--sage-soft); }
+  .nav-item svg.icon { width: 18px; height: 18px; }
+
+  /* ---------- cards ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    padding: 12px 14px 13px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .card.compact { padding-bottom: 11px; }
+  .card-top {
+    display: flex; align-items: center; gap: 6px;
+    min-height: 26px;
+    color: var(--muted); font-size: 11px; line-height: 1.2;
+  }
+  .source {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-weight: 600; color: #6b6358;
+  }
+  .favicon {
+    width: 16px; height: 16px; border-radius: 5px;
+    display: inline-grid; place-items: center;
+    font-size: 8px; font-weight: 800; letter-spacing: -.02em;
+    flex: 0 0 auto;
+  }
+  .fav-sage { background: var(--sage-soft); color: var(--sage-dark); }
+  .fav-slate { background: #e9eef2; color: #506273; }
+  .fav-gold { background: var(--gold-soft); color: #8f6419; }
+  .fav-clay { background: var(--clay-soft); color: #84473a; }
+  .meta-dot { color: var(--faint); }
+  .meta-time { white-space: nowrap; color: var(--muted); }
+  .card-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 0; }
+  .card-actions .icon-btn { width: 28px; height: 28px; border-radius: 9px; color: var(--muted); }
+  .star-btn { color: var(--faint); }
+  .starred .star-btn { color: var(--gold); }
+  .more-glyph { font-size: 17px; line-height: 1; letter-spacing: 1px; transform: translateY(-1px); }
+
+  .card-title {
+    margin: 4px 0 4px;
+    font-family: var(--serif); font-weight: 500;
+    font-size: 16.5px; line-height: 1.28; letter-spacing: -.012em;
+    color: var(--ink);
+  }
+  .excerpt {
+    margin: 0 0 8px; color: #766e63;
+    font-size: 12px; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .tag {
+    display: inline-flex; align-items: center;
+    font-size: 10px; font-weight: 600; letter-spacing: .01em;
+    color: #665e53; background: #f2efe9;
+    border: 1px solid #eae5db; border-radius: 999px;
+    padding: 3px 8px; line-height: 1.1;
+  }
+  .tag::before { content: "#"; opacity: .45; margin-right: 2px; font-weight: 700; }
+  .card.is-read { background: #fbfaf7; border-color: #eeeae2; box-shadow: none; }
+  .card.is-read .card-title { color: #928a7f; }
+  .card.is-read .excerpt { color: #a1998d; }
+  .card.is-read .tag { opacity: .72; }
+  .read-marker {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: #8d8579; background: #f2efe9; border-radius: 999px; padding: 2px 6px;
+  }
+  .read-marker svg { width: 10px; height: 10px; stroke-width: 2.2; }
+  .dismissed-meta { color: var(--clay); font-weight: 600; }
+
+  .restore-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 27px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid #cfdbca; background: var(--sage-soft);
+    color: var(--sage-dark); font-size: 10.5px; font-weight: 700;
+  }
+  .restore-btn svg.icon { width: 12px; height: 12px; }
+
+  /* swipe demo */
+  .swipe-wrap { position: relative; border-radius: 17px; overflow: hidden; flex: 0 0 auto; }
+  .swipe-underlay {
+    position: absolute; inset: 0; border-radius: 17px;
+    display: flex; align-items: center; padding: 0 20px;
+    font-size: 12.5px; font-weight: 700; letter-spacing: .01em;
+  }
+  .swipe-underlay .underlay-inner { display: flex; align-items: center; gap: 7px; }
+  .swipe-underlay.dismiss { background: var(--clay-soft); color: var(--clay); justify-content: flex-end; }
+  .swipe-underlay.star { background: var(--gold-soft); color: #996d1e; justify-content: flex-start; }
+  .swipe-underlay.restore { background: var(--sage-soft); color: var(--sage-dark); justify-content: flex-end; }
+  .swipe-wrap .card { position: relative; z-index: 1; border-radius: 17px; }
+  .swipe-left .card { transform: translateX(-112px); box-shadow: 8px 10px 28px rgba(38,34,29,.12); }
+  .swipe-right .card { transform: translateX(108px); box-shadow: -8px 10px 28px rgba(38,34,29,.12); }
+
+  /* snackbar */
+  .snackbar {
+    position: absolute; left: 14px; right: 14px; bottom: 72px; z-index: 6;
+    background: #2c2722; color: #f7f4ef;
+    border-radius: 15px; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 12.5px; font-weight: 550;
+    box-shadow: 0 10px 30px rgba(20, 17, 14, .28);
+  }
+  .snackbar .undo {
+    color: #e6c07a; font-weight: 700; font-size: 12.5px; letter-spacing: .01em;
+    padding: 3px 2px;
+  }
+  .snackbar .snack-left { display: flex; align-items: center; gap: 8px; }
+
+  /* banners */
+  .banner {
+    margin: 0 14px 8px; padding: 7px 10px;
+    border-radius: 11px; font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .banner.offline { background: #f1ede4; color: #70675a; border: 1px solid #e5dfd3; }
+  .banner.refresh { background: #f7efe1; color: #85621f; border: 1px solid #efe2c6; }
+  .new-pill {
+    align-self: center; display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow); color: var(--sage-dark);
+    font-size: 11px; font-weight: 700;
+  }
+
+  /* empty states */
+  .empty-art {
+    width: 74px; height: 74px; border-radius: 50%;
+    background: var(--sage-soft); color: var(--sage-dark);
+    display: grid; place-items: center; margin-bottom: 4px;
+  }
+  .empty-art svg.icon { width: 32px; height: 32px; stroke-width: 1.5; }
+  .empty-title {
+    margin: 0; font-family: var(--serif); font-weight: 500; font-size: 25px; letter-spacing: -.02em;
+  }
+  .empty-copy { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 270px; }
+  .empty-actions { display: flex; flex-direction: column; gap: 8px; width: 220px; margin-top: 8px; }
+
+  /* buttons */
+  .btn {
+    height: 46px; border-radius: 14px; padding: 0 16px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    font-family: var(--sans); font-size: 13.5px; font-weight: 650; letter-spacing: .005em;
+    border: 1px solid transparent; cursor: default; text-decoration: none;
+  }
+  .btn.small { height: 36px; border-radius: 11px; font-size: 12.5px; padding: 0 12px; }
+  .btn-primary { background: var(--sage); color: #fff; box-shadow: 0 4px 12px rgba(70, 87, 67, .22); }
+  .btn-secondary { background: var(--surface); border-color: var(--line-strong); color: #50493f; }
+  .btn-ghost { background: transparent; color: var(--sage-dark); }
+  .btn-soft { background: var(--sage-soft); color: var(--sage-dark); border-color: #d3dfcf; }
+  .btn-full { width: 100%; }
+
+  /* sign in */
+  .brand-mark {
+    width: 62px; height: 62px; border-radius: 20px;
+    background: var(--sage-soft); color: var(--sage-dark);
+    display: grid; place-items: center; margin-bottom: 6px;
+  }
+  .brand-mark svg.icon { width: 30px; height: 30px; stroke-width: 1.6; }
+  .auth-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 27px; letter-spacing: -.02em; }
+  .auth-copy { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; max-width: 270px; }
+  .auth-dots { display: flex; gap: 4px; margin-top: 12px; }
+  .auth-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--sage); opacity: .25; }
+  .auth-dots span:nth-child(2) { opacity: .55; }
+  .auth-dots span:nth-child(3) { opacity: .9; }
+
+  /* reader */
+  .reader-body {
+    flex: 1 1 auto; min-height: 0; overflow: hidden;
+    padding: 2px 24px 22px;
+    display: flex; flex-direction: column;
+  }
+  .reader-meta {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 6px;
+  }
+  .reader-title {
+    margin: 10px 0 12px; font-family: var(--serif); font-weight: 500;
+    font-size: 28px; line-height: 1.15; letter-spacing: -.025em;
+  }
+  .reader-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+  .reader-tags .tag { font-size: 10.5px; padding: 4px 9px; }
+  .rule { height: 1px; background: var(--line); margin: 2px 0 16px; }
+  .reader-text p {
+    margin: 0 0 12px; font-family: var(--serif); font-size: 14.5px; line-height: 1.62; color: #352f28;
+  }
+  .reader-text p.lead::first-letter {
+    font-size: 34px; line-height: .9; float: left; padding: 3px 6px 0 0; color: var(--sage-dark);
+  }
+  .open-original {
+    margin-top: auto; padding-top: 14px;
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--sage-dark); font-size: 12px; font-weight: 700;
+  }
+
+  /* tags sheet */
+  .backdrop {
+    position: absolute; inset: 0; background: rgba(30, 26, 22, .32); z-index: 3;
+  }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+    height: 76%; background: var(--screen);
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -12px 40px rgba(25, 21, 17, .18);
+    display: flex; flex-direction: column;
+    padding: 8px 18px 18px;
+  }
+  .grabber { width: 36px; height: 4px; border-radius: 999px; background: #d4cdc1; margin: 0 auto 12px; }
+  .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .sheet-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 22px; letter-spacing: -.02em; }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    height: 42px; border-radius: 13px; border: 1px solid var(--line);
+    background: var(--surface); padding: 0 12px; color: var(--muted);
+    font-size: 12.5px; margin-bottom: 10px;
+  }
+  .search-box.focus { border-color: #b9c8b4; box-shadow: 0 0 0 3px rgba(93, 112, 89, .12); color: #5d564c; }
+  .search-box .placeholder { color: var(--faint); }
+  .tag-list { display: flex; flex-direction: column; }
+  .tag-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 2px; border-bottom: 1px solid var(--line);
+    font-size: 13px; font-weight: 550; color: #443e36;
+  }
+  .tag-row .hash { color: var(--faint); font-weight: 600; }
+  .tag-row .chev { margin-left: auto; color: var(--faint); }
+  .sheet-note { margin-top: auto; color: var(--faint); font-size: 10.5px; text-align: center; padding-top: 12px; }
+
+  /* feed screens */
+  .screen-heading {
+    margin: 8px 2px 0; font-family: var(--serif); font-weight: 500; font-size: 26px; letter-spacing: -.02em;
+  }
+  .screen-sub { margin: 0 2px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .pad-x { padding-left: 16px; padding-right: 16px; }
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #5c554b; }
+  .input {
+    min-height: 46px; border-radius: 13px; border: 1px solid var(--line-strong);
+    background: var(--surface); padding: 0 13px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--ink);
+  }
+  .input.focus { border-color: #aebfa9; box-shadow: 0 0 0 3px rgba(93, 112, 89, .12); }
+  .input .placeholder { color: var(--faint); }
+  .input .caret { width: 1px; height: 16px; background: var(--sage); margin-left: -4px; }
+  .helper { font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .select-row {
+    min-height: 44px; border-radius: 13px; border: 1px solid var(--line-strong);
+    background: var(--surface); padding: 0 12px;
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink);
+  }
+  .select-row .chev { margin-left: auto; color: var(--muted); }
+  .inline-link { color: var(--sage-dark); font-size: 11.5px; font-weight: 700; }
+  .preview-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 17px;
+    padding: 13px 14px; box-shadow: var(--shadow);
+  }
+  .preview-head { display: flex; align-items: center; gap: 9px; margin-bottom: 3px; }
+  .preview-head .favicon { width: 24px; height: 24px; border-radius: 8px; font-size: 10px; }
+  .preview-title { font-family: var(--serif); font-weight: 500; font-size: 17px; letter-spacing: -.01em; }
+  .preview-site { font-size: 11px; color: var(--muted); }
+  .preview-desc { margin: 7px 0 10px; font-size: 11.5px; color: #6b6358; line-height: 1.45; }
+  .preview-url {
+    font-size: 10.5px; color: var(--muted); background: var(--surface-soft);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .sample-label { margin: 11px 0 5px; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .sample-item { font-size: 11.5px; color: #4d463d; line-height: 1.4; padding: 4px 0; border-top: 1px solid var(--line); display: flex; gap: 7px; }
+  .sample-item:first-of-type { border-top: 0; }
+  .sample-item .bullet { color: var(--faint); }
+  .add-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .more-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 12px; border: 1px solid var(--line); border-radius: 13px;
+    background: var(--surface); font-size: 12px; font-weight: 650; color: #4d463d;
+  }
+  .more-row .summary { margin-left: auto; font-size: 10.5px; font-weight: 500; color: var(--faint); }
+  .more-row .chev { color: var(--muted); }
+  .section-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .section-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #494238; }
+  .section-head .summary { margin-left: auto; font-size: 10px; font-weight: 500; color: var(--faint); }
+  .section-head .chev { color: var(--muted); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mini-input {
+    min-height: 38px; border-radius: 10px; border: 1px solid var(--line-strong);
+    background: #fdfcf9; padding: 0 10px; display: flex; align-items: center;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .mini-input.filled { color: var(--ink); }
+  .mini-label { font-size: 10px; font-weight: 700; color: #665e53; margin-bottom: 3px; display: block; }
+  .test-row { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .test-result { font-size: 10.5px; color: var(--sage-dark); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+  .success-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px 28px; gap: 12px; }
+  .success-mark {
+    width: 76px; height: 76px; border-radius: 50%;
+    background: var(--sage-soft); color: var(--sage-dark);
+    display: grid; place-items: center;
+  }
+  .success-mark svg.icon { width: 34px; height: 34px; stroke-width: 1.8; }
+  .success-title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 28px; letter-spacing: -.02em; }
+  .success-detail { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .success-actions { display: flex; flex-direction: column; gap: 8px; width: 220px; margin-top: 10px; }
+
+  /* dialog */
+  .dialog-scrim {
+    position: absolute; inset: 0; z-index: 5;
+    background: rgba(28, 24, 20, .38);
+    display: grid; place-items: center; padding: 24px;
+  }
+  .dialog {
+    width: 100%; background: var(--screen); border-radius: 22px;
+    padding: 20px 20px 16px; box-shadow: 0 22px 60px rgba(22, 18, 15, .32);
+  }
+  .dialog h3 { margin: 0 0 6px; font-family: var(--serif); font-weight: 500; font-size: 21px; letter-spacing: -.015em; }
+  .dialog p { margin: 0 0 16px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .dialog-actions .btn { height: 40px; font-size: 12.5px; border-radius: 12px; }
+
+  .dim { opacity: .42; filter: saturate(.7); }
+
+  @media (max-width: 430px) {
+    .page-header { padding: 28px 18px 8px; }
+    main.gallery { padding: 14px 14px 60px; gap: 32px; }
+    figure.mock { width: 100%; max-width: 390px; }
+    .phone { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- reusable icons -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.2C9.7 3.7 6.9 3.5 4.5 4.4v13.3c2.4-.9 5.2-.7 7.5.8m0-13.3c2.3-1.5 5.1-1.7 7.5-.8v13.3c-2.4-.9-5.2-.7-7.5.8m0-13.3v13.3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62l-5.1 2.68.98-5.68L3.75 9.6l5.7-.83L12 3.6z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.2 13.1l-7.1 7.1a2 2 0 0 1-2.8 0L3.5 13.4V4.5h8.9l7.8 7.8a.6.6 0 0 1 0 .8z"/><circle cx="8" cy="9" r="1.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8"/><path d="M4 4v5h5"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-dismissed" viewBox="0 0 24 24"><path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-12z"/><path d="M3 4.5h18V7.5H3zM9.5 11.5h5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9M11 6H6.5A1.5 1.5 0 0 0 5 7.5v10A1.5 1.5 0 0 0 6.5 19h10a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4 4 0 0 0 .8-7.9A5.6 5.6 0 0 0 7 9.6a4.5 4.5 0 0 0 .5 8.9z"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/></symbol>
+</svg>
+
+<header class="page-header">
+  <p class="eyebrow">Design phase · visual review</p>
+  <h1>Calmfeed — UI mocks</h1>
+  <p class="lede">
+    Static mobile mockups for the first review. They illustrate the calm, count-free reading experience, swipe triage,
+    favourites and dismissed views, automatic tags, single sign-on, and the add-feed flow. No implementation choices are implied.
+  </p>
+  <ul class="legend">
+    <li><span class="dot sage"></span> Sage = calm primary / restore</li>
+    <li><span class="dot gold"></span> Gold = star / favourite</li>
+    <li><span class="dot clay"></span> Clay = dismiss</li>
+    <li><span class="dot slate"></span> No unread counts anywhere</li>
+  </ul>
+</header>
+
+<main class="gallery">
+
+  <!-- M-01 SIGN IN -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body center">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <h2 class="auth-title">Signing you in…</h2>
+        <p class="auth-copy">Taking you to your organisation's sign-in. You'll come straight back here.</p>
+        <div class="auth-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-01</span><strong>Sign in with SSO</strong>
+      <p>First launch with no session. A brief redirect state; no local login form, passwords, or sign-up. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-02 MAIN FEED -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions">
+              <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
+            </span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement? A walk through shelves, light, and the shape of a page.</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="card-actions">
+              <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
+            </span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions">
+              <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
+            </span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-02</span><strong>Feed — default (no unread counts)</strong>
+      <p>Newest-first cards from all sources. Show read is off by default, read cards are hidden. Star button is always present; there are no numbers anywhere. Cards keep a text-first layout with source, title, optional excerpt, and up to two tag chips.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-03 SWIPE LEFT DISMISS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <div class="swipe-wrap swipe-left">
+          <div class="swipe-underlay dismiss"><span class="underlay-inner"><svg class="icon"><use href="#i-x"/></svg>Dismiss</span></div>
+          <article class="card">
+            <div class="card-top">
+              <span class="source"><span class="favicon fav-clay">CR</span>Common Room</span>
+              <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+              <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+            </div>
+            <h2 class="card-title">Open Thread: What are you reading this week?</h2>
+            <p class="excerpt">A weekly gathering of links, half-thoughts, and the books on everyone's bedside tables.</p>
+            <div class="tags"><span class="tag">community</span><span class="tag">links</span></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-03</span><strong>Swipe left → Dismiss</strong>
+      <p>The card follows the finger; the underlay reveals icon + label in muted clay. Crossing the threshold commits Dismiss; releasing before it springs back. Vertical scrolling never triggers a swipe. The overflow menu offers Dismiss as a non-gesture alternative.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-04 SWIPE RIGHT STAR -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <div class="swipe-wrap swipe-right">
+          <div class="swipe-underlay star"><span class="underlay-inner"><svg class="icon"><use href="#i-star"/></svg>Star</span></div>
+          <article class="card">
+            <div class="card-top">
+              <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+              <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+              <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+            </div>
+            <h2 class="card-title">Small sites, long memories</h2>
+            <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+            <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-04</span><strong>Swipe right → Star / Unstar</strong>
+      <p>Gold underlay with star icon + label. On release the card springs back and the star fills; it stays in place in Feed. On Favourites, unstarring removes the card with an Undo toast. Both gesture slots are designed to become configurable later.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-05 AFTER DISMISS + UNDO -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <div class="snackbar">
+        <span class="snack-left"><svg class="icon small"><use href="#i-x"/></svg>Dismissed</span>
+        <span class="undo">Undo</span>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-05</span><strong>After dismiss — Undo toast</strong>
+      <p>The dismissed card is gone from Feed (and every active list, including Favourites and tag views). Undo is available for about six seconds and restores the card in its original place. Dismissing does not change read or star state; the article remains available on the Dismissed page.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-06 SHOW READ ON -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card is-read">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="read-marker"><svg class="icon"><use href="#i-check"/></svg>Read</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-06</span><strong>Feed — Show read on</strong>
+      <p>Read cards appear dimmed with a subtle check + "Read" label (never colour alone). The toggle keeps its state per page; Feed defaults off, Favourites and Dismissed default on. Toggling updates in place without reloading or showing counts.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-07 FAVOURITES -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Favourites</h1>
+        <div class="top-actions">
+          <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+
+        <article class="card starred is-read">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">Mon</span>
+            <span class="read-marker"><svg class="icon"><use href="#i-check"/></svg>Read</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">On rereading</h2>
+          <p class="excerpt">Notes on returning to books at different ages, and finding a different reader waiting.</p>
+          <div class="tags"><span class="tag">essays</span><span class="tag">reading</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-07</span><strong>Favourites</strong>
+      <p>Same card shell and actions as Feed, filtered to starred non-dismissed articles. Show read defaults on, so both unread and read favourites are visible. Swipe right unstars with Undo. Dismissing a starred card removes it here too; its star is preserved on the Dismissed page.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-08 DISMISSED -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Dismissed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-clay">CR</span>Common Room</span>
+            <span class="meta-dot">·</span><span class="dismissed-meta">Dismissed</span><span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Open Thread: What are you reading this week?</h2>
+          <p class="excerpt">A weekly gathering of links, half-thoughts, and the books on everyone's bedside tables.</p>
+          <div class="tags-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="tags"><span class="tag">community</span><span class="tag">links</span></div>
+            <span class="restore-btn" style="margin-left:auto;"><svg class="icon"><use href="#i-restore"/></svg>Restore</span>
+          </div>
+        </article>
+
+        <div class="swipe-wrap swipe-left">
+          <div class="swipe-underlay restore"><span class="underlay-inner"><svg class="icon"><use href="#i-restore"/></svg>Restore</span></div>
+          <article class="card">
+            <div class="card-top">
+              <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+              <span class="meta-dot">·</span><span class="dismissed-meta">Dismissed</span><span class="meta-dot">·</span><span class="meta-time">Mon</span>
+              <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+            </div>
+            <h2 class="card-title">A webring for the end of the web</h2>
+            <p class="excerpt">Small sites linking to small sites: a quiet map of the personal web.</p>
+            <div class="tags"><span class="tag">web</span></div>
+          </article>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-08</span><strong>Dismissed page</strong>
+      <p>The only place dismissed cards appear. Same card layout and star/read states. Restore is available as a visible button, in the overflow menu, and via the contextual left swipe (shown mid-swipe on the second card). Restoring returns the card to Feed/Favourites with read and star states preserved.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-09 READER -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <div class="top-actions">
+          <span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span>
+          <span class="icon-btn subtle more-glyph">⋯</span>
+        </div>
+      </div>
+      <div class="reader-body">
+        <div class="reader-meta">
+          <span class="favicon fav-sage" style="width:18px;height:18px;">FN</span>
+          <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span>
+        </div>
+        <h1 class="reader-title">The quiet architecture of a reading room</h1>
+        <div class="reader-tags">
+          <span class="tag">design</span><span class="tag">reading</span><span class="tag">typography</span>
+        </div>
+        <div class="rule"></div>
+        <div class="reader-text">
+          <p class="lead">What changes when we design a place for attention instead of engagement? A reading room does not ask you to stay longer or come back sooner. It simply makes room for the act of reading.</p>
+          <p>The shelves are low enough to see across. Light falls from the side, not from above. A chair is comfortable without being sleepy. None of this is neutral, but none of it is loud either.</p>
+          <p>Perhaps the same is true for the software we read in: fewer signals, a stable place for the page, and the trust that nothing will move unless we move it.</p>
+        </div>
+        <span class="open-original"><svg class="icon small"><use href="#i-external"/></svg>Open original</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-09</span><strong>Article reader</strong>
+      <p>Opening marks the article read. Back returns to the exact list position with the card dimmed in place until the next refresh. Top bar has Star and More (Mark as unread, Dismiss, Open original). All tags are shown here; tapping one opens that Tag view. No counts.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-10 TAGS SHEET -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar dim">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body dim">
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
+      </div>
+      <div class="backdrop"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">Tags</h2>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
+        </div>
+        <div class="search-box focus">
+          <svg class="icon small"><use href="#i-search"/></svg>
+          <span>Find a tag</span><span class="caret"></span>
+        </div>
+        <div class="tag-list">
+          <div class="tag-row"><span class="hash">#</span>design<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span class="hash">#</span>essays<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span class="hash">#</span>notebooks<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span class="hash">#</span>reading<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span class="hash">#</span>typography<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="tag-row"><span class="hash">#</span>web<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        </div>
+        <div class="sheet-note">Tags are added automatically. No counts, no filing.</div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-10</span><strong>Tags sheet</strong>
+      <p>Opened from the tag icon in the list top bar. Alphabetical, searchable, no article or unread counts. Selecting a tag opens its Tag view. Focus goes to search on open; Escape/close returns focus to the trigger.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-11 TAG VIEW -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title tag-title">#design</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">Sun</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Margin notes on a well-made page</h2>
+          <p class="excerpt">What the shape of a paragraph tells us before we have read a single word.</p>
+          <div class="tags"><span class="tag">typography</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-11</span><strong>Tag view — #design</strong>
+      <p>Cross-feed list of non-dismissed cards carrying the tag, using the same shell, Show read control (default off), and actions as Feed. Dismissed cards never appear here. Back returns to the origin (Feed, Tags sheet, or Reader).</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-12 ADD FEED URL -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">Add a feed</h1>
+      </div>
+      <div class="app-body" style="padding-left:18px;padding-right:18px;gap:14px;">
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <h2 class="screen-heading" style="margin-top:0;">Add a feed</h2>
+          <p class="screen-sub">Paste a website address and we'll look for its feed, or paste the feed address directly.</p>
+        </div>
+        <div class="form-field">
+          <label class="label">Website or feed address</label>
+          <div class="input focus">
+            <span>fieldnotes.example/</span><span class="caret"></span>
+          </div>
+          <p class="helper">No need to type https:// — a domain or full address both work.</p>
+        </div>
+        <div class="inline-link">Paste from clipboard</div>
+        <div class="add-actions">
+          <span class="btn btn-primary btn-full">Continue</span>
+          <span class="btn btn-ghost btn-full">Cancel</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-12</span><strong>Add feed — address entry</strong>
+      <p>Entry field is focused on open. Accepts a website address or direct feed address with or without scheme; validates inline; Enter/Continue shows "Looking for a feed…". Cancel with typed data asks before discarding. Clipboard paste is user-initiated.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-13 ADD FEED PREVIEW -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">Add a feed</h1>
+      </div>
+      <div class="app-body" style="padding-left:16px;padding-right:16px;gap:10px;overflow:hidden;">
+        <div class="preview-card" style="padding-top:11px;padding-bottom:11px;">
+          <div class="preview-head">
+            <span class="favicon fav-sage">FN</span>
+            <div>
+              <div class="preview-title">Field Notes</div>
+              <div class="preview-site">fieldnotes.example</div>
+            </div>
+          </div>
+          <p class="preview-desc" style="margin-top:5px;margin-bottom:7px;">Slow essays on reading, design, and attention.</p>
+          <div class="preview-url">fieldnotes.example/feed.xml</div>
+          <div class="sample-label">Recent articles</div>
+          <div class="sample-item"><span class="bullet">·</span>The quiet architecture of a reading room</div>
+          <div class="sample-item"><span class="bullet">·</span>On rereading</div>
+        </div>
+
+        <div class="form-field">
+          <label class="label">Feed name</label>
+          <div class="input" style="min-height:42px;">Field Notes</div>
+        </div>
+
+        <div class="form-field">
+          <label class="label">Category</label>
+          <div class="select-row">
+            <span>Uncategorised</span>
+            <span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span>
+          </div>
+          <span class="inline-link">+ New category…</span>
+        </div>
+
+        <div class="more-row">
+          <span>More options</span>
+          <span class="summary">Defaults</span>
+          <span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span>
+        </div>
+
+        <div class="add-actions">
+          <span class="btn btn-primary btn-full">Add feed</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-13</span><strong>Add feed — preview &amp; details</strong>
+      <p>Preview shows detected title, site, feed address, description, and 1–3 recent article titles so the reader can confirm it is the right feed. Name is editable, category can be chosen or created inline. "More options" stays collapsed for the common path and expands to full FreshRSS feed options.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-14 ADD FEED ADVANCED -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
+        <h1 class="page-title">More options</h1>
+      </div>
+      <div class="app-body" style="padding-left:16px;padding-right:16px;gap:8px;overflow:hidden;">
+        <p class="screen-sub" style="margin:0 2px 2px;">Leave anything unchanged to use the default. These cover FreshRSS's full add-feed settings.</p>
+
+        <div class="section-card" style="padding:9px 11px;">
+          <div class="section-head"><span>Feed details</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head"><span>Access &amp; fetching</span><span class="summary">Custom</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
+          <div class="field-row">
+            <div><span class="mini-label">HTTP username</span><div class="mini-input filled">jonas</div></div>
+            <div><span class="mini-label">HTTP password</span><div class="mini-input filled">••••••••</div></div>
+          </div>
+          <div class="test-row">
+            <span class="btn btn-soft small">Test access</span>
+            <span class="test-result"><svg class="icon xsmall"><use href="#i-check"/></svg>Access works</span>
+          </div>
+          <div class="field-row">
+            <div><span class="mini-label">Timeout</span><div class="mini-input">Default (20s)</div></div>
+            <div><span class="mini-label">Verify SSL</span><div class="mini-input filled">On</div></div>
+          </div>
+        </div>
+
+        <div class="section-card" style="padding:9px 11px;">
+          <div class="section-head"><span>Refresh &amp; archiving</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        </div>
+        <div class="section-card" style="padding:9px 11px;">
+          <div class="section-head"><span>Content &amp; cleanup</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        </div>
+        <div class="section-card" style="padding:9px 11px;">
+          <div class="section-head"><span>Rules &amp; tags</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        </div>
+
+        <div style="margin-top:auto;display:flex;gap:8px;">
+          <span class="btn btn-secondary" style="flex:0 0 auto;">Reset</span>
+          <span class="btn btn-primary" style="flex:1;">Add feed</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-14</span><strong>Add feed — More options (long-term parity)</strong>
+      <p>Progressive disclosure: every section is collapsed by default and summarises whether it has custom settings. Expanded example shows Access &amp; fetching with inline "Test access" result. Sections cover Details, Access &amp; fetching, Refresh &amp; archiving, Content &amp; cleanup, Rules &amp; tags — all FreshRSS add-feed/feed-settings capabilities.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-15 SUCCESS -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="success-wrap">
+        <div class="success-mark"><svg class="icon"><use href="#i-check"/></svg></div>
+        <h2 class="success-title">Feed added</h2>
+        <p class="success-detail"><strong>Field Notes</strong><br>Added to Reading</p>
+        <div class="success-actions">
+          <span class="btn btn-primary btn-full">Done</span>
+          <span class="btn btn-secondary btn-full">Add another</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-15</span><strong>Add feed — success</strong>
+      <p>Confirms the feed and category. Done returns to the invoking screen; Add another clears the address but remembers the category. No counts. Failures never reach this state — they stay on the form with values preserved and inline errors.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-16 EMPTY -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body center">
+        <div class="empty-art"><svg class="icon"><use href="#i-book"/></svg></div>
+        <h2 class="empty-title">You're all caught up</h2>
+        <p class="empty-copy">Nothing new right now. Take a break, or look back at what you've read.</p>
+        <div class="empty-actions">
+          <span class="btn btn-primary btn-full">Show read</span>
+          <span class="btn btn-ghost btn-full">Add a feed</span>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-16</span><strong>Empty Feed — nothing new</strong>
+      <p>Shown when Show read is off and there are no unread, non-dismissed cards. Calm copy with no guilt and no counts, offering Show read to see history or Add a feed. (OQ-10 checks whether "You're all caught up" is the right heading.)</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-17 OFFLINE -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="banner offline"><svg class="icon small"><use href="#i-offline"/></svg>Offline — showing saved articles</div>
+      <div class="app-body" style="padding-top:2px;">
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+
+        <article class="card starred">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+
+        <article class="card is-read">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="meta-dot">·</span><span class="meta-time">Mon</span>
+            <span class="read-marker"><svg class="icon"><use href="#i-check"/></svg>Read</span>
+            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-17</span><strong>Offline state</strong>
+      <p>Cached cards remain readable; a slim non-blocking banner explains. Read, star, dismiss, and restore apply immediately with a subtle pending state and sync when back online. If a queued action fails, the card reverts with an explanation and retry.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-18 SESSION EXPIRED -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar dim">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
+          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body dim">
+        <article class="card">
+          <div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
+          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
+        </article>
+        <article class="card starred">
+          <div class="card-top"><span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span><span class="meta-dot">·</span><span class="meta-time">Yesterday</span></div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
+        </article>
+      </div>
+      <nav class="bottom-nav dim">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+      <div class="dialog-scrim">
+        <div class="dialog">
+          <h3>Your session expired</h3>
+          <p>Sign in again to continue where you left off. Your current place is saved.</p>
+          <div class="dialog-actions">
+            <span class="btn btn-ghost small">Not now</span>
+            <span class="btn btn-primary small">Sign in</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-18</span><strong>Session expired dialog</strong>
+      <p>Shown over the preserved screen when a session expires. Sign in returns to the exact page, open article, scroll position, and add-feed input after SSO. Not now keeps cached content visible read-only; the next sync action prompts again.</p>
+    </figcaption>
+  </figure>
+
+</main>
+</body>
+</html>

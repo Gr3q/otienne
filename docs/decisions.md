@@ -192,13 +192,9 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 **Proposed:** Every backend has users from the start. FreshRSS-first uses SSO (AUTH-01). The sign-in, local user creation/switching, and session UX for the future fully local and fully self-hosted backends will be designed when those backends enter scope; current screens and state remain per-user ready.
 
-## OQ-35 — Accent roles, colours, and frequency
+## OQ-35 — Accent roles, colours, and frequency (resolved)
 
-**Context:** Chrome is monochrome. Up to two sparse functional accents are proposed in [Visual design system](foundations/visual/design-system.md): **Caution** (destructive operations, errors/warnings) and **Attention** (a rare nudge in a flow, or a transient emphasis such as "New articles").
-
-**Proposed:** Adopt both roles, applied only to small elements (icon, label, hairline border, soft tint), never large surfaces or body text; at most one accented element per screen; always paired with icon/text/shape. Mocks provisionally use a muted clay for Caution and a muted ochre for Attention (onboarding primary actions, Reset presentation settings, refresh-error banner). Exact hues should be validated for calmness and AA contrast before adoption.
-
-**Questions:** Are both accent roles wanted? Should Caution cover all destructive confirmations only, and Attention be used for onboarding nudges and "New articles" only? What colour research should support the chosen hues?
+**Decision:** Adopt both sparse functional accent roles from [Visual design system](foundations/visual/design-system.md): **Caution** for destructive operations and error/warning emphasis (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner) and **Attention** for rare flow nudges or transient emphasis (onboarding primary action, one-time hint, "New articles"). Apply only to small elements (icon, label, hairline border, soft tint), never large surfaces or body text; at most one accented element per screen; always pair with icon/text/shape. Muted clay (Caution) and muted ochre (Attention) remain provisional candidate hues; exact values must pass AA contrast (4.5:1 text / 3:1 UI) and calmness validation before locking. Do not expand accents to routine chrome, links, or large surfaces.
 
 ## OQ-36 — Article content typeface direction
 
@@ -299,7 +295,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-29 | Resolved: no immediate cap backfill on dismiss/defer/finish; recompute on refresh/limit change |
 | OQ-31 | Resolved: sliders opens Feed controls; top-bar + removed; Add a feed lives in Feed controls → Your sources + empty states |
 | OQ-33 | Resolved: Epoch 0 local-only preferences + quiet note; Epoch 1 optional FreshRSS extension with explicit local→server migration and conflict/fallback rules |
-| OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
+| OQ-35 | Resolved: both sparse accents (Caution, Attention); muted clay/ochre provisional pending contrast/calm validation |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
 | OQ-38 | Resolved: Refresh control on Feed/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Later/Favourites/Dismissed |

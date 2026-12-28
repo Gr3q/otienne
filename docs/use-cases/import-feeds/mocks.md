@@ -1,6 +1,6 @@
-# Mocks — Import feeds during onboarding (deferred to Epoch 1 if implemented)
+# Mocks — Import feeds during onboarding (deferred to Post-Version 0 if implemented)
 
-> **Epoch 1 — deferred** (OQ-09).
+> **Post-Version 0 — deferred** (OQ-09).
 
 Frames owned by this use case: [open mock page](mocks.html).
 - No dedicated frames are owned by this use case.

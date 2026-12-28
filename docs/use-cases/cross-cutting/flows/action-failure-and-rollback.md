@@ -1,6 +1,6 @@
 # F-15 — Action failure & rollback
 
-Applies to reading state/progress, read later, star, dismiss/restore, and Epoch 1 add-feed requests.
+Applies to reading state/progress, read later, star, dismiss/restore, and Post-Version 0 add-feed requests.
 
 1. Optimistic visual change immediately.
 2. Online save failure:

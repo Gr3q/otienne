@@ -1,8 +1,8 @@
-# F-11 — Add feed: quick path (Epoch 1 — deferred)
+# F-11 — Add feed: quick path (Post-Version 0 — deferred)
 
 ```mermaid
 flowchart TD
-    A[Epoch 1: Feed controls → Your sources → Add a feed / empty-state CTA] --> B[S-10 Enter website or feed address]
+    A[Post-Version 0: Feed controls → Your sources → Add a feed / empty-state CTA] --> B[S-10 Enter website or feed address]
     B --> C{URL valid?}
     C -- no --> D[Inline validation message; stay on S-10]
     C -- yes --> E[Loading: Looking for a feed…]

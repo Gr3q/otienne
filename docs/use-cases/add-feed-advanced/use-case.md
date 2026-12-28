@@ -1,8 +1,8 @@
 # UC-14 — Add a feed with advanced feed options (long-term path)
-> **Deferred to Epoch 1 (OQ-09 resolved).** Advanced Add feed/feed settings kept as Epoch 1 design.
+> **Deferred to Post-Version 0 (OQ-09 resolved).** Advanced Add feed/feed settings kept as Post-Version 0 design.
 - **Actor:** Reader (typically Jonas)
 - **Goal:** Add authenticated/custom-parsed/advanced feed with full option coverage.
-- **Preconditions:** Epoch 1 Add feed "More options" or edit feed later.
+- **Preconditions:** Post-Version 0 Add feed "More options" or edit feed later.
 - **Main scenario:**
   1. Start Add feed, URL → preview.
   2. Expand **More options**: Details, Access & fetching, Refresh & archiving, Content & cleanup, Rules.

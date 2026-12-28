@@ -12,7 +12,7 @@ Reach for each level in this order, and only fall back to the next one when the 
 2. **Static document checks** — link and anchor resolution, HTML tag balance, unique `M-xx` frames and index match, no external `src`/`href`, ID sequences, requirement traceability.
 3. **Content rules** — no unread counts in reader-facing copy/mocks, no notifications or automatic refresh, state independence, privacy by design, copy tone. Check these against `AGENTS.md` and the design docs; express them in a check where a reliable check exists.
 4. **Browser/render checks** — Chromium headless at phone width (~390–460px) to spot clipping, overflow, broken layout, light/dark parity, and missing states in mocks. A render proves layout, not correctness of every interaction.
-5. **Implementation tests (future)** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. No stack is chosen during the design phase.
+5. **Implementation tests** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. The implementation stack is not chosen yet; when it is, use its documented tools.
 
 Valid reasons to fall back a level:
 
@@ -20,7 +20,7 @@ Valid reasons to fall back a level:
 - **Tests the wrong thing** — asserting on structure instead of user-visible behaviour, or a string check that misses rendered state.
 - **Hard to maintain** — this is a judgement call, not a rule. Discuss it with the developer instead of deciding alone; record the agreed reason beside the check.
 
-Types first still applies when implementation starts: prefer making invalid states unrepresentable before settling for a weaker check.
+Types first applies from the start of implementation: prefer making invalid states unrepresentable before settling for a weaker check.
 
 ## Designing for earlier levels
 
@@ -36,15 +36,15 @@ Types first still applies when implementation starts: prefer making invalid stat
 | --- | --- | --- |
 | Static document checks | Broken links/anchors, HTML structure, duplicate or missing mock IDs, index/ownership drift, external assets | Layout, clipping, visual hierarchy |
 | Content rules | No unread counts, no notifications/auto-refresh, state independence, privacy, copy tone | Subjective visual taste |
-| Browser/render checks | Layout at phone width, overflow/clipping, light/dark parity, static mock states | Proving every interactive flow (mocks are static proposals) |
-| Implementation tests (future) | Pure decisions, types, components, real browser flows | Substitute for checking the real output |
+| Browser/render checks | Layout at phone width, overflow/clipping, light/dark parity, static mock states | Proving every interactive flow (mocks are static design references) |
+| Implementation tests | Pure decisions, types, components, real browser flows | Substitute for checking the real output |
 
 ## Where checks live
 
 - Prefer documented, existing checks and repository conventions over custom checks; use the design-corpus validation in [AGENTS.md](../../AGENTS.md#workflow-for-agents) as the checklist, and follow [maintenance.md](maintenance.md) before adding a new guard.
-- There is no build step or CI yet. Do not add build tooling during the design phase; if a check is definitely worth scripting later, keep it in the repo, use only tools already available, and make failures name the problem, why it matters, and how to fix it. Do not duplicate checks that a simpler level already covers.
+- There is no build step or CI yet. Do not add build tooling until the stack and developer setup are agreed; if a check is definitely worth scripting, keep it in the repo, use only tools already available, and make failures name the problem, why it matters, and how to fix it. Do not duplicate checks that a simpler level already covers.
 - Mock render checks use Chromium headless if available; if it isn't, say so rather than claiming a visual check.
-- When implementation starts, testing tools are installed on demand the first time a test actually needs them.
+- When implementation code exists, run its documented checks and tests; testing tools are installed on demand the first time a test actually needs them.
 
 ## UI matches its design reference
 

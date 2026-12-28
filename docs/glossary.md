@@ -20,6 +20,6 @@
 | **First X per feed** | Feed-only cap on newest eligible articles per source; older items stay unread/accessible Source view. |
 | **Include in Feed** | Per-source toggle removing source from Feed only; doesn't unsubscribe/mute. |
 | **Privacy by design** | No tracking/ads/engagement optimisation/behavioural profiling; feeds/state/progress stay with chosen backend. |
-| **Feed controls** | Sheet for Show read, First X, Include, source overrides; no Add a feed row Epoch 0. |
-| **Tags** | Deferred; removed Epoch 0 (OQ-08, OQ-44). |
-| **Onboarding** | Epoch 1 deferred Welcome → first feed → confirmation/Start reading; gesture hint appears on first populated list and is recallable in Help. |
+| **Feed controls** | Sheet for Show read, First X, Include, source overrides; no Add a feed row Version 0. |
+| **Tags** | Deferred; removed Version 0 (OQ-08, OQ-44). |
+| **Onboarding** | Post-Version 0 deferred Welcome → first feed → confirmation/Start reading; gesture hint appears on first populated list and is recallable in Help. |

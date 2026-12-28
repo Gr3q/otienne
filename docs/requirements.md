@@ -1,6 +1,6 @@
 # Requirements & acceptance criteria
 
-IDs referenced by flows/screen specs. Priorities: **P0** = Epoch 0; **P1** = deferred (Epoch 1 for now); **P2** = future idea. See [Roadmap](roadmap.md); Epoch 1 may move later. Screen/flow IDs: [screen-specs](experience/screen-specs.md), [use-cases](use-cases/README.md); VIS IDs: [design-system](foundations/visual/design-system.md).
+IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = deferred (Post-Version 0 for now); **P2** = future idea. See [Roadmap](roadmap.md); Post-Version 0 may move later. Screen/flow IDs: [screen-specs](experience/screen-specs.md), [use-cases](use-cases/README.md); VIS IDs: [design-system](foundations/visual/design-system.md).
 
 ---
 
@@ -149,9 +149,9 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Epoch 0; **P1** = def
 
 Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07` withheld/not first-release; no tag chips/Tag views/Tags sheet/tag search/tag editing initial screens/flows. Revisit only under OQ-44 research-backed direction.
 
-## Add feed (deferred to Epoch 1)
+## Add feed (deferred to Post-Version 0)
 
-> Entire Add feed quick+advanced, category picker, feed management moved **Epoch 1** (OQ-09 resolved). Epoch 0 no Add feed entry/top-bar `+`/empty-state CTA. Designs retained `docs/use-cases/add-feed/`, `add-feed-advanced/`, S-10–S-15/M-12–M-15.
+> Entire Add feed quick+advanced, category picker, feed management moved **Post-Version 0** (OQ-09 resolved). Version 0 no Add feed entry/top-bar `+`/empty-state CTA. Designs retained `docs/use-cases/add-feed/`, `add-feed-advanced/`, S-10–S-15/M-12–M-15.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
@@ -170,27 +170,27 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 
 ## Onboarding & first-list hint
 
-> First-run onboarding (Welcome → first feed → First-feed success) deferred **Epoch 1** with Add feed (OQ-09). Epoch 0 keeps one-time gesture hint + durable Help; accounts open directly Feed, no Welcome. Designs retained `docs/use-cases/onboarding/` + S-17/S-18/M-19/M-20.
+> First-run onboarding (Welcome → first feed → First-feed success) deferred **Post-Version 0** with Add feed (OQ-09). Version 0 keeps one-time gesture hint + durable Help; accounts open directly Feed, no Welcome. Designs retained `docs/use-cases/onboarding/` + S-17/S-18/M-19/M-20.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ONB-01 | P1 | **Epoch 1:** onboarding runs first authenticated session when no source feeds and not completed/skipped; existing sources skip to Feed; skipped/completed never auto-repeat. |
-| ONB-02 | P1 | **Epoch 1:** Welcome S-17 calm visual screen: short value headline/support, one primary **Add your first feed**, visible **Skip for now**; no principle strip/form fields/theme questionnaire/carousel/sign-up. |
-| ONB-03 | P1 | **Epoch 1:** Add your first feed reuses normal F-11; inline discovery/validation errors; back out/Skip always possible; successful first add shows S-18. |
-| ONB-04 | P1 | **Epoch 1:** S-18 confirms feed calmly + **Start reading** primary / **Add another feed** secondary; no gesture hint/tutorial/content-limit question; First X lives Feed controls. |
-| ONB-05 | P1 | **Epoch 1:** onboarding state (completion/skipped) account-level persistent/sync where server prefs; after skip land normal empty Feed; later first add normal success only (no full replay). |
-| ONB-06 | P0 | First-populated-list gesture hint readable text, dismissible, announced without focus trap, never modal. Deferred Epoch 1 onboarding screens meet same a11y bar (heading focus, labels, 44px, contrast, reduced motion). |
-| ONB-07 | P1 | OPML import deferred Epoch 1 if ever (OQ-23); no Import feeds action/OPML requirement. |
-| ONB-08 | P1 | **Epoch 1:** session expiry/connectivity drop during onboarding preserves step/entered input after re-auth/retry; Skip remains. |
+| ONB-01 | P1 | **Post-Version 0:** onboarding runs first authenticated session when no source feeds and not completed/skipped; existing sources skip to Feed; skipped/completed never auto-repeat. |
+| ONB-02 | P1 | **Post-Version 0:** Welcome S-17 calm visual screen: short value headline/support, one primary **Add your first feed**, visible **Skip for now**; no principle strip/form fields/theme questionnaire/carousel/sign-up. |
+| ONB-03 | P1 | **Post-Version 0:** Add your first feed reuses normal F-11; inline discovery/validation errors; back out/Skip always possible; successful first add shows S-18. |
+| ONB-04 | P1 | **Post-Version 0:** S-18 confirms feed calmly + **Start reading** primary / **Add another feed** secondary; no gesture hint/tutorial/content-limit question; First X lives Feed controls. |
+| ONB-05 | P1 | **Post-Version 0:** onboarding state (completion/skipped) account-level persistent/sync where server prefs; after skip land normal empty Feed; later first add normal success only (no full replay). |
+| ONB-06 | P0 | First-populated-list gesture hint readable text, dismissible, announced without focus trap, never modal. Deferred Post-Version 0 onboarding screens meet same a11y bar (heading focus, labels, 44px, contrast, reduced motion). |
+| ONB-07 | P1 | OPML import deferred Post-Version 0 if ever (OQ-23); no Import feeds action/OPML requirement. |
+| ONB-08 | P1 | **Post-Version 0:** session expiry/connectivity drop during onboarding preserves step/entered input after re-auth/retry; Skip remains. |
 | ONB-09 | P0 | Help durable in Account menu + `?` desktop with gesture guidance, refresh controls, shortcuts; one-time hint shown once first populated list, dismissible, recallable Help. |
-| ONB-10 | P0 | Gesture-hint shown/dismissed state account-level persistent per user (local Epoch 0; sync-capable OQ-33); once dismissed never reappears; appears only when cards first visible. |
+| ONB-10 | P0 | Gesture-hint shown/dismissed state account-level persistent per user (local Version 0; sync-capable OQ-33); once dismissed never reappears; appears only when cards first visible. |
 
 **Acceptance criteria (ONB-06, ONB-09, ONB-10):**
 
 - List cards visible/hint not dismissed → one dismissible inline hint top, announced, Help recalls.
 - Dismiss hint → does not reappear later/another device with synced prefs.
-- Epoch 0 no sources sign-in → empty Feed "No sources yet", no Welcome.
-- Epoch 1 onboarding later → first feed → Start reading confirmation; Skip for now never repeats automatically.
+- Version 0 no sources sign-in → empty Feed "No sources yet", no Welcome.
+- Post-Version 0 onboarding later → first feed → Start reading confirmation; Skip for now never repeats automatically.
 
 ---
 
@@ -204,13 +204,13 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 | CUR-04 | P0 | Per-source override: inherit global (`Use default (<value>)`) or All/specific 1–100; persists; Reset restores inheritance. |
 | CUR-05 | P0 | First X window recomputed initial Feed load + explicit refresh only, not app open/resume, not immediately on dismiss/defer/finish (no backfill same session). Opening/in-progress doesn't remove card. Changing limit updates Feed when controls close with brief feedback/no counts. |
 | CUR-06 | P0 | **Include in Feed** per source on default; off excludes source from main Feed only; doesn't unsubscribe/mute/mark read/hide from Favourites/Source/Feed controls. All sources off → empty Feed + **Open Feed controls**. |
-| CUR-07 | P0 | **Feed controls** S-19 from sliders icon Feed/Later/Favourites top bars (Dismissed none; Source view own controls): Reading (Show read sync top bar; off hides finished, keeps unread/in-progress), Each feed (global First X selector + helper), Your sources (searchable list summaries; tap Source controls; no Add a feed row Epoch 0), Reset presentation settings. No sources → plain "No sources yet." with no Add row. Apply immediate; no unread/hidden counts. |
+| CUR-07 | P0 | **Feed controls** S-19 from sliders icon Feed/Later/Favourites top bars (Dismissed none; Source view own controls): Reading (Show read sync top bar; off hides finished, keeps unread/in-progress), Each feed (global First X selector + helper), Your sources (searchable list summaries; tap Source controls; no Add a feed row Version 0), Reset presentation settings. No sources → plain "No sources yet." with no Add row. Apply immediate; no unread/hidden counts. |
 | CUR-08 | P0 | **Source controls** S-20 per source: Include in Feed toggle, Newest per feed selector (use default/All/presets/Custom), Open source view, plain helpers; no counts. |
 | CUR-09 | P0 | **Source view** S-21 opened tap source name/favicon on card or Feed controls → source; non-dismissed source cards newest-first, **no First X cap**, Show read default off (unread/in-progress stay); same layout/actions as Feed; quiet note if excluded/limited with Change/Include; Back returns origin. |
-| CUR-10 | P0 | Presentation controls (Show read, First X, Include, overrides) persist per reader/sync where server prefs available (Epoch 1 optional FreshRSS extension or future self-hosted) else local Epoch 0. **Reset presentation settings** (confirmed) resets Include to on + limits/overrides All/default; never changes dismissed/read-later/starred/reading state/progress/gesture-hint/onboarding (Epoch 1). |
+| CUR-10 | P0 | Presentation controls (Show read, First X, Include, overrides) persist per reader/sync where server prefs available (Post-Version 0 optional FreshRSS extension or future self-hosted) else local Version 0. **Reset presentation settings** (confirmed) resets Include to on + limits/overrides All/default; never changes dismissed/read-later/starred/reading state/progress/gesture-hint/onboarding (Post-Version 0). |
 | CUR-11 | P0 | No control shows unread/hidden/omitted counts or progress percentages; plain setting values ("First 5") allowed. Control-caused empty states plain-language + action; controls never delete content. Show read/First X/Include changes leave focus/scroll calm/accessible (sheets trap/return, radios/inputs keyboard, errors linked/announced). |
-| CUR-12 | P1 | Epoch 1 controls extend model: **feed-derived direct filtering** (extract feed item options — authors, feed categories/tags, recurring title phrases, link domains, length, cadence — into plain-language per-source rules with preview, no raw query syntax), faceted per-feed rule builder, transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, unsubscribe. Rules explicit reader action only, previewable, visible, editable, reversible, apply explicit refresh only; nothing auto-dismissed without explicit config; filtered-out items never silently mark read/populate Dismissed; progress never hides/ranks/nudges. |
-| CUR-13 | P1 | **Epoch 1 preference migration (OQ-33):** extension becomes active → migrate local atomically if server empty; adopt server if local uncustomized; both customized/differ → one-time choice Use settings from this device / Use account settings with short summary. Failures keep local prefs/device note + Try again. Extension removal keeps last-synced local copy, reverts note; idempotent/per-user; no notifications/badges/counts. |
+| CUR-12 | P1 | Post-Version 0 controls extend model: **feed-derived direct filtering** (extract feed item options — authors, feed categories/tags, recurring title phrases, link domains, length, cadence — into plain-language per-source rules with preview, no raw query syntax), faceted per-feed rule builder, transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, unsubscribe. Rules explicit reader action only, previewable, visible, editable, reversible, apply explicit refresh only; nothing auto-dismissed without explicit config; filtered-out items never silently mark read/populate Dismissed; progress never hides/ranks/nudges. |
+| CUR-13 | P1 | **Post-Version 0 preference migration (OQ-33):** extension becomes active → migrate local atomically if server empty; adopt server if local uncustomized; both customized/differ → one-time choice Use settings from this device / Use account settings with short summary. Failures keep local prefs/device note + Try again. Extension removal keeps last-synced local copy, reverts note; idempotent/per-user; no notifications/badges/counts. |
 
 **Acceptance criteria (CUR-02, CUR-06, CUR-09):**
 
@@ -246,7 +246,7 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 ### First release (MVP)
 
 - SSO sign-in, session renewal, sign-out.
-- Epoch 0 direct Feed for existing sources; no Add feed/onboarding (Epoch 1, OQ-09); calm "No sources yet" empty state (Refresh/Feed controls); one-time gesture hint first populated list; durable Help in Account.
+- Version 0 direct Feed for existing sources; no Add feed/onboarding (Post-Version 0, OQ-09); calm "No sources yet" empty state (Refresh/Feed controls); one-time gesture hint first populated list; durable Help in Account.
 - Feed card list newest-first, no unread counts, Show read, three reading states (unread/in progress/read).
 - Content controls: First X (global default + per-source overrides, default All), Include in Feed, Feed controls, Source controls, Source view.
 - Gestures: left swipe dismiss; right swipe read later; visible star/menu + keyboard/assistive alternatives.
@@ -268,12 +268,12 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 - Customisable swipe action mapping.
 - Faceted rule-based content controls, feed-derived direct filtering plain-language preview rules, suggested rules, subscription levels, feed management/categories.
 - Additional sources/content extraction options.
-- Curated starter feed list (Epoch 1 optional editorial — OQ-40).
+- Curated starter feed list (Post-Version 0 optional editorial — OQ-40).
 - Highlights/notes export; search within/across saved/Later/Favourites.
-- OPML import Epoch 1 if ever (OQ-23).
-- Link-only feeds Epoch 1 exploration only (OQ-43; no Epoch 0 special handling).
-- Tags/auto-tagging Epoch 1 research-first (OQ-44).
-- Feed health/broken-feed, search/full-text extraction Epoch 1 exploration (OQ-41).
+- OPML import Post-Version 0 if ever (OQ-23).
+- Link-only feeds Post-Version 0 exploration only (OQ-43; no Version 0 special handling).
+- Tags/auto-tagging Post-Version 0 research-first (OQ-44).
+- Feed health/broken-feed, search/full-text extraction Post-Version 0 exploration (OQ-41).
 - External Share article OS share/copy link (later scope).
 
 ### Out of scope
@@ -287,25 +287,25 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 
 ## Success criteria
 
-Design phase success = flows unambiguous enough to drive implementation without inventing behavior. Product success judged by:
+Version 0 implementation succeeds when the flows are unambiguous enough to implement without inventing behavior. Product success is judged by:
 - **Calmness:** no unread count anywhere; Feed feels menu not task list.
 - **No interruptions:** no notifications; reopen same view; new content only on refresh.
 - **Clarity of state:** users explain unread/in progress/read/read later/starred/dismissed after one use.
 - **Trust in dismissal:** dismissed never active list; find/restore from Dismissed.
 - **Calm read-later/progress:** long article saved/left mid-read resumes; Later/In progress no counts/pressure/notifications.
 - **Sense of control:** explain/use Show read, First X, Include, Source view; capped items findable; no unexpected state changes.
-- **Onboarding & Add feed (Epoch 1):** first-time adds feed/reaches Feed quickly; Welcome/first-feed calm/premium; skip effortless; returning sources see no onboarding.
+- **Onboarding & Add feed (Post-Version 0):** first-time adds feed/reaches Feed quickly; Welcome/first-feed calm/premium; skip effortless; returning sources see no onboarding.
 - **Gesture discoverability:** first-time users find dismiss/star without instruction; every gesture has visible control.
 - **Low-friction triage:** clear noise one gesture/glance, immediate undo.
-- **Add-feed confidence (Epoch 1):** typical blog under minute understood; advanced/filtering reachable without clutter.
+- **Add-feed confidence (Post-Version 0):** typical blog under minute understood; advanced/filtering reachable without clutter.
 - **Speed perception:** lists instant with skeletons/cached; actions instant; nothing jumps reading.
 
 ## Assumptions
 
 - Backend encapsulated/abstracted behind approved [Backend seam](foundations/technical/seams/backend.md); FreshRSS+SSO first; optional FreshRSS extension stores preferences server-side; future local/self-hosted implement same seam.
 - Every backend has users from start; FreshRSS-first identity/accounts external admin via SSO; app never creates accounts; future backend sign-in UX later.
-- Epoch 0 reads sources already on chosen backend; no Add feed/onboarding Epoch 0 (OQ-09; both Epoch 1). No sources → calm "No sources yet" empty Feed.
-- All state (reading state/progress, read later, starred, dismissed, content controls, gesture-hint state, Epoch 1 onboarding choices) durable per user. Epoch 0 preferences local per user device (no FreshRSS extension required); sync-capable; optional extension server-side sync Epoch 1 (OQ-33). Preferences sync where server-side prefs available. "Persisted/synced" describe user-visible behavior.
+- Version 0 reads sources already on chosen backend; no Add feed/onboarding Version 0 (OQ-09; both Post-Version 0). No sources → calm "No sources yet" empty Feed.
+- All state (reading state/progress, read later, starred, dismissed, content controls, gesture-hint state, Post-Version 0 onboarding choices) durable per user. Version 0 preferences local per user device (no FreshRSS extension required); sync-capable; optional extension server-side sync Post-Version 0 (OQ-33). Preferences sync where server-side prefs available. "Persisted/synced" describe user-visible behavior.
 - Backend choices don't drive UX; UX defines Backend seam capabilities.
 - Visual direction calm/nearly monochrome: warm low-chroma grays, content colour only images/favicons, at most sparse functional accents, light/dark/system themes, continuous motion respecting reduced motion ([design-system](foundations/visual/design-system.md)).
 - All screens mobile-first; desktop/tablet adaptations.
@@ -321,9 +321,9 @@ Design phase success = flows unambiguous enough to drive implementation without 
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |
 | READ-01–12 | F-05, F-06, F-22 | S-06, S-24 | M-09, M-25, M-29, M-31, M-32, M-33 |
 | LATER-01–08 | F-21, F-05 | S-23, S-03, S-04, S-05, S-21 | M-28, M-29, M-30 |
-| ADD-01–10 (Epoch 1) | F-11, F-12 | S-10–S-14 | M-12–M-15 |
-| ONB-01–05,07–08 (Epoch 1) | F-17 | S-17, S-18, S-10 | M-19, M-20 |
-| ONB-06, ONB-09–10 (Epoch 0 hint/Help) | Cross-cutting | S-03, S-09 | M-27 |
+| ADD-01–10 (Post-Version 0) | F-11, F-12 | S-10–S-14 | M-12–M-15 |
+| ONB-01–05,07–08 (Post-Version 0) | F-17 | S-17, S-18, S-10 | M-19, M-20 |
+| ONB-06, ONB-09–10 (Version 0 hint/Help) | Cross-cutting | S-03, S-09 | M-27 |
 | CUR-01–13 | F-18, F-19 | S-19, S-20, S-21 | M-21, M-22, M-23 |
 | A11Y / PLAT | Cross-cutting | All | Annotations in `mocks/README.md` |
 | VIS-01–23 | Cross-cutting | All | All mocks light/dark (M-24–M-26 dark) |

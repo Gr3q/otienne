@@ -10,17 +10,17 @@
 
 ## conventions
 
-- Read `AGENTS.md` first: design-phase rules, non-negotiable product rules, design-sync checklist, mock rules, language/tone, research requirement. Follow the read-gate: read `.agents/conventions/maintenance.md` always, `.agents/conventions/testing.md` for mock/check work, and `.agents/conventions/conventional-commits.md` for PR titles.
+- Read `AGENTS.md` first: implementation-phase rules, non-negotiable product rules, design-sync checklist, mock rules, language/tone, research requirement. Follow the read-gate: read `.agents/conventions/maintenance.md` always, `.agents/conventions/testing.md` for mock/check work, and `.agents/conventions/conventional-commits.md` for PR titles.
 - Start at `docs/README.md`; read the affected docs and mocks before judging a change.
 - Check `docs/decisions.md` (OQs/decisions), `docs/requirements.md` traceability, `docs/research.md` sources, and the relevant use-case/journey/screen docs before claiming something is missing or contradictory.
 - Mocks: index/checklist in `mocks/README.md`; shared styles in `mocks/mock.css`; canonical frames owned by use cases, journey step frames in storyboards.
-- Use `grep` and file reads; the repo is documents and static HTML, not indexed application code.
+- Use `grep` and file reads for docs and static HTML; once application code exists, use code exploration tools where available.
 - There is no CI or committed validation script yet; run the checks in `runtime` when relevant.
-- `docs/foundations/technical/ethos.md` is future-facing engineering direction; the repo still has no implementation.
+- `docs/foundations/technical/ethos.md` is the engineering direction. The repo is in the implementation phase for Version 0; the stack and developer setup are not chosen yet.
 
 ## constraints
 
-- Design phase only: no app code, stack, framework, API, build tooling, or new technical seams beyond `docs/foundations/technical/seams/backend.md`. Do not implement while the design is under review unless explicitly instructed.
+- Implementation phase, Version 0 in preparation: the stack and developer setup are not chosen yet. Do not introduce a stack, framework, API, build tooling, or technical seams beyond `docs/foundations/technical/seams/backend.md` without explicit direction in the change.
 - Product rules in `AGENTS.md`: no unread counts anywhere; Dismissed independent and only on Dismissed page; Read later explicit; three reading states; quiet progress; tags deferred; no notifications; no automatic refresh; privacy by design; every swipe has a non-gesture equivalent; state per-user durable/sync-aware.
 - No technical implementation language in design docs (except the approved Backend seam capability/ownership boundaries).
 - Each list has its own Show read default; First X per feed caps Feed only; Include in Feed excludes Feed only; Source view shows all eligible.
@@ -39,12 +39,12 @@
 ## ground
 
 - `docs/research.md` sources and implications; external claims must be verifiable, and backend capability claims checked against their docs/source.
-- `docs/foundations/technical/seams/backend.md` for capability/ownership; no live backend, staging, or production system exists in this phase.
-- Mock HTML/CSS is the only runtime artifact; render it locally.
+- `docs/foundations/technical/seams/backend.md` for capability/ownership; no live backend, staging, or production system exists yet.
+- Mock HTML/CSS and any application code are local artifacts; render mocks locally and run code checks locally when code exists.
 
 ## runtime
 
-- Static pages open directly from disk; no dev server or build.
+- Static mock pages open directly from disk; there is no build step or dev server for docs/mocks yet. When implementation code and its documented commands exist, run its checks and tests.
 - When a mock or mock CSS changes: check HTML parses (tag balance), internal links and anchors resolve, every `M-xx` frame is unique and indexed in `mocks/README.md`, no external `src`/`href`, and no unread-count copy. Use Python standard library or browser tools already available; do not add build tooling.
 - Render affected mock page(s) with Chromium headless at phone width (~390–460px) and check clipping/overflow. For shared CSS/token changes, check the mock directory, a dark-theme preview, and representative use-case/journey pages. Check light/dark parity.
 - No network calls or state writes.
@@ -52,7 +52,7 @@
 
 ## out-of-scope
 
-- App implementation, stack/architecture choices, performance/bundle claims — design phase.
-- Epoch 1 deferred Add feed/onboarding/OPML/tags work unless the review touches it.
+- Stack/architecture choices not explicitly part of the change, performance/bundle claims without measurements, and Version 0 scope expansions outside the design corpus.
+- Post-Version 0 deferred Add feed/onboarding/OPML/tags work unless the review touches it.
 - Broad rewrites or design-taste changes not backed by the design corpus/research.
 - MR size and sequencing.

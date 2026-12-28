@@ -1,10 +1,10 @@
-# J4 — Jonas adds a blog from his phone (Epoch 1 — deferred)
+# J4 — Jonas adds a blog from his phone (Post-Version 0 — deferred)
 
 **Primary use case:** [UC-13](../use-case.md)
 
 **Step mocks:** [M-51–M-57 storyboard](add-a-blog-mocks.html)
 
-**Persona:** Jonas · **Duration:** ~45 seconds · **Device:** phone · **Scope:** Epoch 1 deferred (OQ-09)
+**Persona:** Jonas · **Duration:** ~45 seconds · **Device:** phone · **Scope:** Post-Version 0 deferred (OQ-09)
 
 1. Copies site URL from browser, switches to Otienne.
 2. Feed controls → Your sources → Add a feed; URL field focused.

@@ -43,7 +43,7 @@ Reading has three states (unread → in progress → read); read later explicit,
 5. **State/controls:** Read check/label near metadata (not colour alone); always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, Mark as read/unread. Desktop hover/focus also reveals Dismiss/Read later/Star.
 6. **Progress:** in-progress cards show thin quiet line (bottom/under metadata) + accessible "In progress"; no percentages/numbers/time.
 
-No numeric unread count/badge. **Thumbnails:** none Epoch 0; future optional setting; don't require them. **Density:** comfortable; card tap opens Reader; interactive children stop propagation; keyboard focusable with visible ring.
+No numeric unread count/badge. **Thumbnails:** none Version 0; future optional setting; don't require them. **Density:** comfortable; card tap opens Reader; interactive children stop propagation; keyboard focusable with visible ring.
 
 ## Navigation & list shell
 
@@ -143,15 +143,15 @@ Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed control
 
 ### Content controls (summary)
 
-- **Feed controls (S-19)** from sliders in list top bars: Reading (Show read sync top bar; off hides finished, keeps unread/in-progress); Each feed (global Newest per feed: All default/First 1/3/5/10/Custom whole 1–100; helper); Your sources (searchable summary rows → Source controls S-20; tap source name/favicon on card → Source view S-21; no Add a feed row Epoch 0; no sources "No sources yet."); Reset presentation settings (confirmed; resets include/limits only; never reading/progress/later/star/dismiss/onboarding/gesture hint).
+- **Feed controls (S-19)** from sliders in list top bars: Reading (Show read sync top bar; off hides finished, keeps unread/in-progress); Each feed (global Newest per feed: All default/First 1/3/5/10/Custom whole 1–100; helper); Your sources (searchable summary rows → Source controls S-20; tap source name/favicon on card → Source view S-21; no Add a feed row Version 0; no sources "No sources yet."); Reset presentation settings (confirmed; resets include/limits only; never reading/progress/later/star/dismiss/onboarding/gesture hint).
 - **First X:** caps each source's Feed contribution after Dismissed/Read later/Show read; capped items never mutated, stay Source/Favourites/Later where eligible; recompute initial load + explicit refresh; no backfill on dismiss/defer/finish; change limit applies on sheet close with "Feed limit updated"; no counts.
 - **Include in Feed:** excludes source from Feed only; stays subscribed/visible Favourites/Source/controls. All off → Feed empty + Open Feed controls.
 - **Source view:** all non-dismissed eligible source cards newest-first, no First X cap, Show read off default; quiet limit/exclusion note + Change/Include; same card actions. Details: [content-controls.md](content-controls.md).
 
 ### First launch & onboarding (summary)
 
-- Epoch 0 no first-run onboarding/Add feed (OQ-09). Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
-- Epoch 1 deferred: Welcome S-17 → Add feed → S-18 first-feed success. Epoch 0 keeps one quiet dismissible inline hint on first populated list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Deferred details: [onboarding.md](onboarding.md).
+- Version 0 no first-run onboarding/Add feed (OQ-09). Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
+- Post-Version 0 deferred: Welcome S-17 → Add feed → S-18 first-feed success. Version 0 keeps one quiet dismissible inline hint on first populated list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Deferred details: [onboarding.md](onboarding.md).
 
 ---
 
@@ -195,10 +195,10 @@ Only explicit refresh Feed/Source. Busy control + live "Refreshing…", existing
 | Later empty | "Nothing in Later yet" | "Open an article to start it, or swipe right on a card to save it for later." | **Go to Feed** |
 | Dismissed empty | "Nothing dismissed" | "Swipe left on a card you don't want to see again. You can always find it here." | **Go to Feed** |
 | Source view empty | source name | "No articles from this source right now." (+ Show read if relevant) | **Show read** if applicable; Back |
-| Discovery no feeds (Epoch 1) | "No feed found" | guidance + bullets | **Edit address** · Try again |
+| Discovery no feeds (Post-Version 0) | "No feed found" | guidance + bullets | **Edit address** · Try again |
 
 ### Loading states
-Lists: 3–5 skeleton cards matching real card dimensions only when no saved view; no spinner takeover; saved view restored exactly. Reader: skeleton title/body lines; cached immediate. Epoch 1 add feed discovery: inline "Looking for a feed…" + activity, Cancel; submit button "Adding…" disabled/form visible. Never full-screen blocking spinner.
+Lists: 3–5 skeleton cards matching real card dimensions only when no saved view; no spinner takeover; saved view restored exactly. Reader: skeleton title/body lines; cached immediate. Post-Version 0 add feed discovery: inline "Looking for a feed…" + activity, Cancel; submit button "Adding…" disabled/form visible. Never full-screen blocking spinner.
 
 ### Error states
 Calm plain language, no raw codes (optional expandable details). Feed/refresh fail with cache: slim banner "Couldn't refresh. Showing saved articles." + Try again. No cache/load fail: "Couldn't load your feed." + "Check your connection and try again." + Try again. Article content fail: metadata + "This article couldn't be loaded." + Retry + Open original. Action fail: rollback + brief toast "Couldn't save that change. Try again." (specific dismiss/star). Offline: banner "Offline — showing saved articles"; no blocking modal.
@@ -208,11 +208,11 @@ Slim non-blocking banner below top bar; auto-clears reconnect. Queued actions up
 
 ---
 
-## Add feed interaction details (Epoch 1 — deferred)
+## Add feed interaction details (Post-Version 0 — deferred)
 
-> Epoch 1 deferred (OQ-09); no Add feed entry points Epoch 0.
+> Post-Version 0 deferred (OQ-09); no Add feed entry points Version 0.
 
-- Entry (Epoch 1): Feed controls → Your sources → Add a feed; empty-state CTA; Welcome/onboarding first-feed/Add another; long-term Settings/Feeds. No top-bar `+`.
+- Entry (Post-Version 0): Feed controls → Your sources → Add a feed; empty-state CTA; Welcome/onboarding first-feed/Add another; long-term Settings/Feeds. No top-bar `+`.
 - Full-screen sheet/page mobile, modal/page desktop.
 - Focus URL field on open; Enter/Go submits; Escape/close prompts discard if entered/changed advanced options.
 - Paste helper: native paste; if clipboard access and URL present, offer inline user-initiated "Paste" suggestion (never read clipboard silently).
@@ -267,7 +267,7 @@ Key microcopy table:
 | Feed controls | "Feed controls"; helper "Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source."; toast "Feed limit updated" |
 | Source notes | "Feed shows the newest 5 from this source. You're seeing everything here." / "Not included in Feed" |
 | Reset presentation | "Reset presentation settings" / "Reset Feed controls?" |
-| Epoch 1 deferred | Onboarding copy in [onboarding.md](onboarding.md); Add feed "Add a feed", helper "Paste a website address and we'll look for its feed, or paste the feed address directly.", "Looking for a feed…", "We found more than one feed", "Choose the one you want to follow.", "We couldn't find a feed on that page.", "You're already following this feed.", "Feed added", "More options" |
+| Post-Version 0 deferred | Onboarding copy in [onboarding.md](onboarding.md); Add feed "Add a feed", helper "Paste a website address and we'll look for its feed, or paste the feed address directly.", "Looking for a feed…", "We found more than one feed", "Choose the one you want to follow.", "We couldn't find a feed on that page.", "You're already following this feed.", "Feed added", "More options" |
 
 ---
 
@@ -294,9 +294,9 @@ Key microcopy table:
 
 - **Phone portrait (primary):** single column; three-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
 - **Phone landscape/small tablet:** same column; bottom nav may become side rail if wide; readable card width.
-- **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Epoch 1 Add feed centred dialog/page; no three-pane clutter.
+- **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
 - **Installable PWA:** home-screen icon, standalone window, theme-matched background; offline shell; deep links resolve signed-in or after SSO.
 - **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
-- **System back:** Reader → previous screen preserved; Epoch 1 Add feed/onboarding same; Android root Feed exits.
+- **System back:** Reader → previous screen preserved; Post-Version 0 Add feed/onboarding same; Android root Feed exits.
 - **Safe areas:** top/bottom insets; nav/snackbar above gesture bar.
 - **Global:** no notifications; no unread counts/progress percentages in tab title, icon, share previews, accessibility labels; word count/read time allowed metadata only; progress never triggers notifications/recommendations/ranking.

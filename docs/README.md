@@ -1,5 +1,7 @@
 # Documentation map
 
+**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Backend seam, and static mocks define Version 0 behavior; the stack and developer setup are not chosen yet.
+
 Documents ordered by dependency, not number; start high-level and drill down:
 
 ```text
@@ -38,7 +40,7 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [Use cases, personas, journeys, flows](use-cases/README.md) | Index; each use case folder has `use-case.md`, `mocks.md`, `mocks.html`, optional `journeys/` (including step mocks)/`flows/` |
 | [Interaction specification](experience/interaction-spec.md) | Gestures, card states, feedback, offline/error, accessibility |
 | [Screen specifications](experience/screen-specs.md) | IA and screen-by-screen specs |
-| [Onboarding](experience/onboarding.md) | Epoch 0 hint/Help; deferred Epoch 1 onboarding |
+| [Onboarding](experience/onboarding.md) | Version 0 hint/Help; deferred Post-Version 0 onboarding |
 | [Content controls](experience/content-controls.md) | Show read, First X, Include, Source view, Later, precedence |
 
 ## Cross-cutting
@@ -48,9 +50,9 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [Requirements](requirements.md) | IDs, acceptance, traceability, scope, assumptions |
 | [Research](research.md) | Sources, implications |
 | [Decisions](decisions.md) | Open questions/decisions |
-| [Roadmap](roadmap.md) | Epoch 0 / Epoch 1 |
+| [Roadmap](roadmap.md) | Version 0 / Post-Version 0 |
 | [Glossary](glossary.md) | Vocabulary |
 
 ## Visual mocks
 
-[`mocks/index.html`](../mocks/index.html) is the mock directory/legend. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34 and M-91; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/review checklist in [mocks/README.md](../mocks/README.md).
+[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34 and M-91; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).

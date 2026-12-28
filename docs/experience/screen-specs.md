@@ -34,7 +34,7 @@ flowchart LR
 
 **Primary navigation:** Feed · Later · Favourites (three-item bottom nav mobile; left/top nav desktop). **Dismissed** is a secondary page opened from Account → **Dismissed articles**.
 **Global actions in list top bar:** Show read · Feed controls · Refresh (Feed/Source only) · Account; Read later bookmark and Star in Reader.
-**Epoch 0 has no Add feed/onboarding screens.** S-10–S-15, S-17–S-18 retained below as **Epoch 1 deferred** (OQ-09; mocks M-12–M-15/M-19–M-20 deferred).
+**Version 0 has no Add feed/onboarding screens.** S-10–S-15, S-17–S-18 retained below as **Post-Version 0 deferred** (OQ-09; mocks M-12–M-15/M-19–M-20 deferred).
 **Reader and Source** are pushed screens; Back preserves origin state (deferred Add feed/onboarding too). **Dismissed** is a pushed secondary page with compact Back; bottom nav shows origin tab selected.
 
 ---
@@ -63,7 +63,7 @@ flowchart LR
 └──────────────────────────────────────────┘
 ```
 
-- **Top bar:** page title; Back+source in Source view; Show read; Refresh (Feed/Source only); Feed controls (sliders; Feed/Later/Favourites); Account avatar. No Add feed button/`+` Epoch 0.
+- **Top bar:** page title; Back+source in Source view; Show read; Refresh (Feed/Source only); Feed controls (sliders; Feed/Later/Favourites); Account avatar. No Add feed button/`+` Version 0.
 - **Card:** source line (favicon optional, source button opens Source view, relative time), title, optional excerpt, star, overflow, read marker/quiet progress line, bookmark glyph when deferred.
 - **Snackbar** above nav: message + Undo; live region.
 - **New articles pill** below top bar only after explicit refresh while scrolled; text only/no number.
@@ -120,7 +120,7 @@ States:
 - Offline: banner full copy; cached cards; offline/rollback announcements; no per-item pending marker.
 - Refresh loading/result: as interaction spec.
 
-Interactions: source name/favicon → Source view; swipes as specified; star toggle; overflow; Show read; sliders → Feed controls; avatar → Account; Refresh explicit/empty-state. No Add feed entry Epoch 0.
+Interactions: source name/favicon → Source view; swipes as specified; star toggle; overflow; Show read; sliders → Feed controls; avatar → Account; Refresh explicit/empty-state. No Add feed entry Version 0.
 Mocks: M-02 default; M-03/M-04 swipes; M-05 dismiss+toast; M-06 Show read on; M-16/M-17/M-18 empty/offline/expired; M-34 no sources; M-21 Feed controls; M-24 dark; M-27 first-list hint; M-30 in-progress; M-31 card metadata.
 
 ---
@@ -201,7 +201,7 @@ Mocks: M-09 light; M-25 dark; M-29 progress/resume; M-33 Contents.
 
 ## S-09 — Account menu & sign-out confirmation
 
-Purpose: minimal account/identity; no settings bloat Epoch 0.
+Purpose: minimal account/identity; no settings bloat Version 0.
 
 Trigger: avatar/initial. Menu:
 - Read-only identity (name/username/email as provided).
@@ -213,15 +213,15 @@ Trigger: avatar/initial. Menu:
 - Quiet privacy note: *"No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend."*
 - Optional "Install app" when available/not installed.
 - **Sign out** destructive.
-Sign-out dialog: "Sign out?"; "Cached articles and settings on this device will be removed. You'll need to sign in again to read." If pending changes (OQ-13): *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; loading/error if IdP sign-out fails (still clear local cache + explain). Settings stay in Account Epoch 0; future swipe/feeds later. Mock: M-91.
+Sign-out dialog: "Sign out?"; "Cached articles and settings on this device will be removed. You'll need to sign in again to read." If pending changes (OQ-13): *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; loading/error if IdP sign-out fails (still clear local cache + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.
 
 ---
 
-## S-10 — Add feed: address entry (Epoch 1 — deferred)
+## S-10 — Add feed: address entry (Post-Version 0 — deferred)
 
-> **Deferred Epoch 1 (OQ-09).** Epoch 0 no Add feed entry points.
+> **Deferred Post-Version 0 (OQ-09).** Version 0 no Add feed entry points.
 
-Purpose: lowest-friction subscription start. Entry (Epoch 1): Feed controls → Your sources → Add a feed; empty states; onboarding.
+Purpose: lowest-friction subscription start. Entry (Post-Version 0): Feed controls → Your sources → Add a feed; empty states; onboarding.
 Presentation: full-screen page/sheet mobile ("Add a feed", Close/Back); centred modal/page desktop.
 Content: heading "Add a feed"; helper "Paste a website address and we'll look for its feed, or paste the feed address directly."; field "Website or feed address" placeholder `example.com/feed`, URL input, no autocapitalise/autocorrect, autofocus, typed/pasted; optional user-initiated inline Paste suggestion; primary **Continue** disabled empty/loading "Looking for a feed…" + cancel; secondary Cancel/Close.
 Validation: empty disabled; malformed inline "That doesn't look like a web address."; missing scheme accepted/normalised. Discovery → S-11 multiple/S-12 one; errors here/inline (F-11). Dirty close → "Discard this feed?" [Keep editing] [Discard]. Accessibility heading/field/error/focus/Enter.
@@ -231,7 +231,7 @@ Mock: M-12.
 
 Header Back + "Choose a feed" (or title "We found more than one feed" in content). Intro "We found more than one feed on this site. Choose the one you want to follow." Single-select rows: feed title prominent; site/domain + short description/latest sample; tap → S-12; Back → S-10 address retained. Error loading candidates inline retry; empty impossible; progressive skeleton rows acceptable. Mock: none; M-12–15 cover flow.
 
-## S-12 — Add feed: preview & details (Epoch 1 — deferred)
+## S-12 — Add feed: preview & details (Post-Version 0 — deferred)
 
 Header Back + "Add a feed". Preview block: detected feed title; site address; feed address text (copy/open optional); description if provided; "Recent articles" 1–3 titles proving alive/correct.
 Details: Feed name text input prefilled detected title, editable, empty falls back/detected/blocks empty. **No category picker in quick path** (dropped OQ-09; categories/feed management OQ-20 later).
@@ -239,7 +239,7 @@ More options disclosure collapsed (chevron + "Defaults"/"Custom settings") → S
 Primary Add feed full-width bottom/right desktop; loading "Adding…" disabled/no double submit; secondary Back/Cancel; errors inline + banner near Add preserved; already subscribed replaces form with message/actions; dirty Back/Close confirm Discard [Keep editing] [Discard]; no edits Back returns S-10 URL/candidates. Accessibility labels/fields/disclosure aria-expanded/preview headings/errors announced.
 Mock: M-13 (preview, no category).
 
-## S-13 — Add feed: More options (advanced, long-term — Epoch 1 deferred)
+## S-13 — Add feed: More options (advanced, long-term — Post-Version 0 deferred)
 
 Purpose: full FreshRSS add-feed parity behind progressive disclosure, plain language, safe defaults.
 Presentation: expanded under S-12 or pushed screen with sticky Add feed + section nav; mobile single column; desktop centred accordions. Header Back + "More options"; note "Leave anything unchanged to use the default."
@@ -248,29 +248,29 @@ Sections collapsed by default with custom one-line summary:
 2. **Access & fetching:** sign-in username/password (show-hide; "Some private feeds require sign-in"); Test access + inline result; timeout; verify SSL (on default; warning if off); user agent, cookies, custom headers/request data (Advanced request options helper/placeholders); feed type auto-detect default/standard/page/plain.
 3. **Refresh & archiving:** mute/active (manual refresh still possible); interval default/custom; archive/purge policy default/custom retention with plain explanation.
 4. **Content & cleanup:** fetch full article when truncated; article content CSS selector (monospace + helper + Preview sample); elements to remove selector (e.g. comments/ads); combine replace/before/after; retrieval conditions (only matching articles helper/search hint); per-feed fetch cookies/UA if different.
-5. **Rules:** incoming article rules basics (keyword/title/author/condition builder) + action (mark read/star; more later; tag actions deferred OQ-44) + "Preview matches" + "Apply to existing articles" (explicit confirmation); fuller faceted/feed-derived rule builder separate Epoch 1 surface (CUR-12).
+5. **Rules:** incoming article rules basics (keyword/title/author/condition builder) + action (mark read/star; more later; tag actions deferred OQ-44) + "Preview matches" + "Apply to existing articles" (explicit confirmation); fuller faceted/feed-derived rule builder separate Post-Version 0 surface (CUR-12).
 Footer sticky Add feed (Save changes editing); Reset all/section; Cancel/Back. Validation inline + compact summary, focus first error, values survive errors/session expiry; conditional fields; Test/Preview inline results never block saving valid settings; springboard/accessible accordions/error links/keyboard order/sticky footer safe-area.
 Mock: M-14.
 
-## S-14 — Add feed: success (Epoch 1 — deferred)
+## S-14 — Add feed: success (Post-Version 0 — deferred)
 
 First feed during onboarding → S-18 instead. Otherwise: success check; "Feed added"; feed title (no category detail); subtle "Your custom options were saved." if advanced set; primary **Done** (returns invoked screen usually Feed, scroll preserved); secondary **Add another** (S-10 URL cleared); no counts; failures stay S-12/S-13 with errors. Mock: M-15.
 
-## S-15 — Feed management (Epoch 1 — deferred)
+## S-15 — Feed management (Post-Version 0 — deferred)
 
 Later placeholder: source list grouped by category with name/site/feed/status active(muted)/actions Edit, Unsubscribe; Edit opens S-12/S-13 prefilled/save confirm; Unsubscribe dialog "Unsubscribe from <feed>?" explains feed/articles removed active lists/cached copies, no undo except re-add, Cancel/Unsubscribe; add uses S-10–S-14; search/filter.
 
 ## S-16 — Settings (later)
 
-Placeholder: future settings page with Account, Appearance, Reading settings S-24, Reading default Show read per page, Feed controls, Swipe actions F-16, Feeds S-15, Help; Epoch 0 keeps Account menu + sheets.
+Placeholder: future settings page with Account, Appearance, Reading settings S-24, Reading default Show read per page, Feed controls, Swipe actions F-16, Feeds S-15, Help; Version 0 keeps Account menu + sheets.
 
-## S-17 — Onboarding: Welcome (Epoch 1 — deferred)
+## S-17 — Onboarding: Welcome (Post-Version 0 — deferred)
 
-Deferred with Add feed (OQ-09); Epoch 0 no Welcome. Purpose calm visual first screen → first feed, not carousel.
+Deferred with Add feed (OQ-09); Version 0 no Welcome. Purpose calm visual first screen → first feed, not carousel.
 Layout: mark; heading **"A quieter way to read"**; support **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit **Skip for now** (OQ-24).
 Content: no form/theme/notification/account/signup/principle strip/Import (OPML deferred); gesture help waits cards. Motion gentle fade/reduced snap; mark aria-hidden. Accessibility heading focus/primary focus/44px/AA/exit reachable. States default/out to Add feed/Import/Skip; offline/auth errors handled S-01/S-02/Add feed no dead end. Mock: M-19.
 
-## S-18 — Onboarding: first-feed success (Epoch 1 — deferred)
+## S-18 — Onboarding: first-feed success (Post-Version 0 — deferred)
 
 Purpose confirm first feed, no tutorial/hint/settings question.
 Layout: check; **"Your first feed is in."**; feed title (fallback domain); **"New articles will appear in your Feed when you refresh."** (optional "It's already got something for you." if items exist); primary **Start reading** → Feed; secondary **Add another feed** → S-10 → S-18 new feed.
@@ -280,7 +280,7 @@ No gesture hint/tour/content-limit question; hint once first populated list; Fir
 
 ## S-19 — Feed controls sheet
 
-Purpose: control Feed read visibility, per-source newest count, included sources, source controls, Reset; "How much from each feed?" lives here (not onboarding Epoch 1).
+Purpose: control Feed read visibility, per-source newest count, included sources, source controls, Reset; "How much from each feed?" lives here (not onboarding Post-Version 0).
 Presentation: bottom sheet mobile (drag handle ~85% height scrollable), centred dialog/side panel desktop; traps focus/Escape returns to sliders.
 Layout sections:
 ```
@@ -304,7 +304,7 @@ Reset presentation settings
 ```
 - **Reading:** Show read row mirrors top bar switch + helper.
 - **Each feed:** Newest per feed value; opens single-choice All/First 1/3/5/10/Custom with descriptions; Custom numeric input "Articles per source" whole 1–100 error "Enter a whole number from 1 to 100, or choose All."; save valid; no counts.
-- **Your sources:** search "Find a source" when long; rows source name + summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), tap S-20 Source controls (option open Source view); **no Add a feed row Epoch 0**; if no sources "No sources yet."
+- **Your sources:** search "Find a source" when long; rows source name + summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), tap S-20 Source controls (option open Source view); **no Add a feed row Version 0**; if no sources "No sources yet."
 - **Reset presentation settings:** text action; confirm dialog per content-controls; resets Include + limits/overrides only; never reading/progress/later/star/dismiss/onboarding/gesture hint.
 Behavior: immediate apply/persist; close updates Feed + optional "Feed limit updated"; save failure reverts + clear message; accessibility headings/roles/numeric validation/source buttons/no counts. Mocks: M-21 light, M-26 dark.
 

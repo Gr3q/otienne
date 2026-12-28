@@ -1,8 +1,8 @@
-# UC-18 — First-run onboarding (Epoch 1 — deferred)
-> **Deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding moves with Add feed to Epoch 1; Epoch 0 opens directly to Feed. One-time first-list gesture hint/Help remain Epoch 0 (M-27).
+# UC-18 — First-run onboarding (Post-Version 0 — deferred)
+> **Deferred to Post-Version 0 (OQ-09 resolved).** First-run onboarding moves with Add feed to Post-Version 0; Version 0 opens directly to Feed. One-time first-list gesture hint/Help remain Version 0 (M-27).
 - **Actor:** Reader
 - **Goal:** Start using app calmly and add first feed.
-- **Preconditions:** SSO signed in; no sources; onboarding not completed/skipped (Epoch 1).
+- **Preconditions:** SSO signed in; no sources; onboarding not completed/skipped (Post-Version 0).
 - **Trigger:** First launch after sign-in.
 - **Main scenario:**
   1. Welcome S-17 calm value statement + primary **Add your first feed** + **Skip for now**; no Import unless OPML later.

@@ -1,4 +1,4 @@
-# F-17 — Onboarding: Welcome → first feed → success (Epoch 1 — deferred)
+# F-17 — Onboarding: Welcome → first feed → success (Post-Version 0 — deferred)
 
 ```mermaid
 flowchart TD

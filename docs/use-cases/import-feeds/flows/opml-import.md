@@ -1,4 +1,4 @@
-# F-20 — OPML import (deferred to Epoch 1 if implemented)
+# F-20 — OPML import (deferred to Post-Version 0 if implemented)
 
 ```mermaid
 flowchart TD
@@ -18,7 +18,7 @@ flowchart TD
     H -- Add a feed manually --> K[S-10 Add feed]
 ```
 
-1. Welcome S-17 or empty Feed → **Import feeds** (Epoch 1 deferred if implemented).
+1. Welcome S-17 or empty Feed → **Import feeds** (Post-Version 0 deferred if implemented).
 2. File picker `.opml`/`.xml`; Cancel returns previous screen.
 3. "Importing your feeds…" activity; cancel if safe.
 4. Success: confirmation listing/summarizing imported feeds (avoid counts; "Your feeds were imported" + **Start reading**); partial errors plain language list + Continue/Retry, valid remain.

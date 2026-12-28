@@ -2,9 +2,9 @@
 
 A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated backend seam.
 
-> **Status: design phase.** This repository contains product/UX design, the approved Backend seam, and static UI mocks. Implementation choices wait until design approval.
+> **Status: implementation phase — Version 0 in preparation.** This repository contains the Version 0 product/UX design corpus, the approved Backend seam, static UI mocks, and the implementation as work starts. The implementation stack and developer setup are not chosen yet.
 
-Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, SSO) is per-user and durable; onboarding and add-feed state join in Epoch 1. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
+Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, SSO) is per-user and durable; onboarding and add-feed state join in Post-Version 0. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
 
 ## Purpose
 
@@ -29,7 +29,7 @@ Deliberate value choices, not universal findings — especially no unread counts
 - **Dismiss is a real state**, separate from reading, read later, and star. It never marks read, changes progress, un-defers, un-stars, or brings a card back.
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards; restoring is explicit.
 - **Read later is an explicit Later queue.** Save via Reader bookmark, card menu, or right swipe; leaves Feed only and waits in Later. Reading has three calm states: unread, in progress, read. Long pieces resume where left off with a quiet indicator — no percentages, streaks, or pressure.
-- **Calm from first launch.** Epoch 0 opens directly to Feed for existing sources; no sources shows quiet "No sources yet". One gesture hint appears when cards first show and stays in Help. Epoch 1 adds calm, visual, skippable onboarding/Add feed.
+- **Calm from first launch.** Version 0 opens directly to Feed for existing sources; no sources shows quiet "No sources yet". One gesture hint appears when cards first show and stays in Help. Post-Version 0 adds calm, visual, skippable onboarding/Add feed.
 - **Feels instant and predictable.** Immediate feedback, clear undo where needed, no surprise movement while reading.
 - **Accessible by default.** Every gesture has a visible button/keyboard equivalent; Refresh works without a gesture.
 - **No notifications, ever.** No push, pings, badges, or email.
@@ -43,15 +43,15 @@ Deliberate value choices, not universal findings — especially no unread counts
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
-- [Roadmap](docs/roadmap.md) — Epoch 0 and Epoch 1 deferred work
+- [Roadmap](docs/roadmap.md) — Version 0 and Post-Version 0 deferred work
 - [Decisions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
 
 ## User-facing feature set in scope
 
-**Epoch 0 — initial app**
+**Version 0 — initial app**
 
 - SSO sign-in/sign-out.
-- Sources already present on the chosen backend; no Add feed/onboarding in Epoch 0 (both Epoch 1). One-time gesture hint on first populated list; durable Help in Account.
+- Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account.
 - Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state.
 - Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls.
 - Swipe left dismiss; swipe right read later; visible star button/menu (future-customisable slots).
@@ -61,21 +61,21 @@ Deliberate value choices, not universal findings — especially no unread counts
 - Reader: resume, quiet progress, word count/reading time, outline, footnote handling, configurable immersive mode.
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode.
 
-**Epoch 1 — deferred for now** (see [Roadmap](docs/roadmap.md); may move later)
+**Post-Version 0 — deferred for now** (see [Roadmap](docs/roadmap.md); may move later)
 
 - Add feed quick path + first-run onboarding (Welcome → first feed → success); URL discovery → preview → editable name → add; category picker dropped from quick path.
 - Full add-feed/feed-settings behind More options, feed editing/management/categories/unsubscribe.
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping.
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Curated starter feed list (Epoch 1 optional editorial list — OQ-40 resolved).
-- Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (Epoch 1 exploration — OQ-41 resolved).
+- Curated starter feed list (Post-Version 0 optional editorial list — OQ-40 resolved).
+- Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (Post-Version 0 exploration — OQ-41 resolved).
 - External Share article action (OS share sheet/copy link; later scope).
 - Highlights/notes with export; search within/across saved articles.
-- Optional card thumbnails (Epoch 0 cards stay text-first).
-- OPML import (Epoch 1 if ever — OQ-23 resolved).
-- Link-only feed exploration (Epoch 1 only; no Epoch 0 special handling — OQ-43).
-- Tags/auto-tagging direction (Epoch 1 research-first — OQ-44 resolved).
+- Optional card thumbnails (Version 0 cards stay text-first).
+- OPML import (Post-Version 0 if ever — OQ-23 resolved).
+- Link-only feed exploration (Post-Version 0 only; no Version 0 special handling — OQ-43).
+- Tags/auto-tagging direction (Post-Version 0 research-first — OQ-44 resolved).
 
 **Explicit non-goals**
 
@@ -92,9 +92,9 @@ Deliberate value choices, not universal findings — especially no unread counts
 1. Open [`mocks/index.html`](mocks/index.html) — the mock directory — then open a use-case page or a journey step storyboard. Use **Preview dark theme** to review any page in dark mode (or compare M-24–M-26).
 2. Read [`docs/ethos/app-purpose.md`](docs/ethos/app-purpose.md) and [`ux-philosophy.md`](docs/ethos/ux-philosophy.md), then behaviour docs: [`interaction spec`](docs/experience/interaction-spec.md), [`onboarding`](docs/experience/onboarding.md), [`content controls`](docs/experience/content-controls.md). Visual requirements: [`visual design system`](docs/foundations/visual/design-system.md).
 3. Walk through use cases in [`docs/use-cases/README.md`](docs/use-cases/README.md) and their journeys/flows.
-4. Review [`docs/decisions.md`](docs/decisions.md), [`seams`](docs/foundations/technical/seams/README.md), and leave decisions there.
+4. Review [`docs/decisions.md`](docs/decisions.md), [`seams`](docs/foundations/technical/seams/README.md), and record decisions there.
 
-All names, copy, and visual styling are proposals for review.
+Names, copy, and visual styling in the design corpus and mocks define Version 0.
 
 ## Contributing
 

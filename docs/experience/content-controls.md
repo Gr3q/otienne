@@ -2,7 +2,7 @@
 
 > **Direction:** reader choice over shown content; nothing hidden silently; nothing deleted except deliberate dismissal; every state change recoverable/reversible.
 
-State/preferences per-user durable; sync where server-side prefs available, else local per user Epoch 0 ([Backend seam](../foundations/technical/seams/backend.md)).
+State/preferences per-user durable; sync where server-side prefs available, else local per user Version 0 ([Backend seam](../foundations/technical/seams/backend.md)).
 
 ---
 
@@ -39,9 +39,9 @@ Six layers determine each list: **Dismissed** (permanent hiding every active lis
 | **First X per feed** | Global + per source | **All** default; First 1/3/5/10/Custom 1–100; per-source Use default/All/number | Feed only | P0 |
 | **Include in Feed** | Per source | On default; off excludes Feed only | Feed only | P0 |
 | **Feed controls** | Central sheet | Reading, Each feed, Your sources, Reset presentation | All | P0 |
-| **Source controls** | Per source | Include, First X override, Open source view; Epoch 1 Mute/Unsubscribe | Per source | P0 |
+| **Source controls** | Per source | Include, First X override, Open source view; Post-Version 0 Mute/Unsubscribe | Per source | P0 |
 | **Source view** | Per source | One source, all non-dismissed eligible, no cap | Access capped/excluded | P0 |
-| **Direct feed filtering/rules** | Source/cross-source | Feed-derived options, plain-language rules, preview, suggestions | Epoch 1 | P1 |
+| **Direct feed filtering/rules** | Source/cross-source | Feed-derived options, plain-language rules, preview, suggestions | Post-Version 0 | P1 |
 | **Subscription levels/batching** | Per source | Show all/latest N/digest/important-only/quiet/bookmark-only | Future | P2 |
 
 ---
@@ -53,7 +53,7 @@ Single top-bar filter; off hides finished/read, keeps **unread/in-progress** (pr
 
 ### First X per feed
 At most **X** eligible non-dismissed non-deferred articles per source in Feed; eligibility after Dismissed/Read later/Show read: Show read off → newest X unread/in-progress eligible; on → newest X eligible regardless reading state; Feed merges included sources newest-first. Per-source cap; e.g. A First 5, B All, C First 3 → 5+all+3 merged.
-**No state change:** beyond-cap items stay unread/in-progress; available Source view (all eligible no cap), Favourites if starred, controls. **No omitted counts.** **Recompute:** initial Feed load + explicit refresh only; dismiss/defer/finish does not pull next capped item in same session; opening/in-progress doesn't remove card; next explicit refresh recomputes; changing limit updates Feed on sheet close with brief "Feed limit updated". Default **All**; Epoch 1 onboarding doesn't ask (Epoch 0 none); change in Feed controls. Presets All/First 1/3/5/10/Custom whole 1–100 (no 0; All above 100); invalid/empty inline help/no save. Per-source override inherits (`Use default (<value>)`) or All/number; Reset restores inheritance. Never applies Later/Favourites/Dismissed/Source view.
+**No state change:** beyond-cap items stay unread/in-progress; available Source view (all eligible no cap), Favourites if starred, controls. **No omitted counts.** **Recompute:** initial Feed load + explicit refresh only; dismiss/defer/finish does not pull next capped item in same session; opening/in-progress doesn't remove card; next explicit refresh recomputes; changing limit updates Feed on sheet close with brief "Feed limit updated". Default **All**; Post-Version 0 onboarding doesn't ask (Version 0 none); change in Feed controls. Presets All/First 1/3/5/10/Custom whole 1–100 (no 0; All above 100); invalid/empty inline help/no save. Per-source override inherits (`Use default (<value>)`) or All/number; Reset restores inheritance. Never applies Later/Favourites/Dismissed/Source view.
 
 Examples: All default → all eligible filtered; First 5 on A (12 unread/in-progress)+B(2) → 5 A +2 B; Show read on First 5 → 5 newest non-dismissed/non-deferred regardless reading; C override All while global First 5 → C all; D Include off → none Feed, still controls/Source/Favourites if starred/Later if deferred; dismiss/read one of 5 → 4 shown, 6th arrives only next explicit refresh.
 
@@ -63,14 +63,14 @@ On default. Off excludes main Feed only; source stays subscribed/updates and acc
 ### Source view & Source controls
 **Source view (S-21):** pushed list, opened by source name/favicon on card (name/favicon region; elsewhere opens Reader) or Feed controls → Your sources row. Header Back, source name, Refresh, Show read, Source controls sliders. Content non-dismissed newest-first, no First X cap, Show read default off; same cards/actions. Excluded note *"Not included in Feed"* + Include/Source controls. Active limit note *"Feed shows the newest 5 from this source. You're seeing everything here."* + Change (setting value, no hidden count). Back returns previous screen/scroll.
 
-**Source controls (S-20):** bottom sheet mobile/dialog desktop; source name + close; **Include in Feed** switch default on + helper *"When off, this source's articles won't appear in Feed. They stay available in Favourites, Later, and Source view."*; **Newest per feed** selector `Use global default (<value>)`/All/First 1/3/5/10/Custom + helper *"Applies to Feed only. Older articles stay unread and are always available here."* + validation as First X; **Open source view** row; Epoch 1 Mute/Unsubscribe (confirm); no counts.
+**Source controls (S-20):** bottom sheet mobile/dialog desktop; source name + close; **Include in Feed** switch default on + helper *"When off, this source's articles won't appear in Feed. They stay available in Favourites, Later, and Source view."*; **Newest per feed** selector `Use global default (<value>)`/All/First 1/3/5/10/Custom + helper *"Applies to Feed only. Older articles stay unread and are always available here."* + validation as First X; **Open source view** row; Post-Version 0 Mute/Unsubscribe (confirm); no counts.
 
 ### Feed controls (S-19)
 Entry: sliders icon in top bar of Feed/Later/Favourites (Source view own controls). Sheet/dialog:
 - Header **Feed controls** + close.
 - **Reading:** **Show read** row mirroring top bar + helper *"Off hides finished articles. Unread and in-progress articles stay visible."*
 - **Each feed:** **Newest per feed** current value (`All`/`First 5`…) + chevron; single-choice list All/First 1/3/5/10/Custom descriptions; apply immediate; Custom numeric inline + error. Helper *"Limits how many of the newest eligible articles each source adds to Feed. Older articles stay unread and are always available from the source."*
-- **Your sources:** search *"Find a source"* when long (~>8); rows source name + summary (`First 5 · Included`/`All · Included`/`Not in Feed`/`Default (All)`); tap opens S-20 with option open Source view; no sources shows **"No sources yet."** (no Add a feed row Epoch 0).
+- **Your sources:** search *"Find a source"* when long (~>8); rows source name + summary (`First 5 · Included`/`All · Included`/`Not in Feed`/`Default (All)`); tap opens S-20 with option open Source view; no sources shows **"No sources yet."** (no Add a feed row Version 0).
 - **Reset presentation settings** text action: confirm *"Reset Feed controls?"* / *"Sources will be included again, and per-source and newest-per-feed limits return to All. Dismissed articles, read later, stars, reading state, and progress won't change."* [Cancel] [Reset].
 - No counts. Limit selection closes selector; on sheet close Feed updates + optional toast "Feed limit updated" (no Undo needed).
 
@@ -111,11 +111,11 @@ Controls reachable via top-bar sheet accessible label "Feed controls"; traps/ret
 
 ---
 
-## Future content-control directions (Epoch 1 — not first release)
+## Future content-control directions (Post-Version 0 — not first release)
 
 ### Tier 2 — Feed-derived direct filtering and faceted rules
-- **Direct feed filtering (Epoch 1, OQ-09/CUR-12):** inspect each source's own items for concrete options (authors, feed categories/tags, recurring title phrases, link domains, length/read time, media types, cadence); present plain-language per-source rules, not raw FreshRSS query syntax (`author:`/`intitle:`/`intext:`). Preview matches on sample/current items; transparent rules shown on cards/Source view, easy edit/delete.
-- **Guardrails:** explicit reader creation only, never auto-created/learned silently; apply only on explicit refresh (no background fetch); reading progress never used to hide/rank/nudge; filtered-out items never silently marked read or populated into Dismissed; filtered semantics/actions designed Epoch 1 (e.g. hide from Feed only while Source view access remains); transparent suggestions from repeated actions only on explicit acceptance.
+- **Direct feed filtering (Post-Version 0, OQ-09/CUR-12):** inspect each source's own items for concrete options (authors, feed categories/tags, recurring title phrases, link domains, length/read time, media types, cadence); present plain-language per-source rules, not raw FreshRSS query syntax (`author:`/`intitle:`/`intext:`). Preview matches on sample/current items; transparent rules shown on cards/Source view, easy edit/delete.
+- **Guardrails:** explicit reader creation only, never auto-created/learned silently; apply only on explicit refresh (no background fetch); reading progress never used to hide/rank/nudge; filtered-out items never silently marked read or populated into Dismissed; filtered semantics/actions designed Post-Version 0 (e.g. hide from Feed only while Source view access remains); transparent suggestions from repeated actions only on explicit acceptance.
 - Cross-feed rules/community packs can build on same model; tags deferred OQ-44.
 
 ### Tier 3 — Subscription levels (from the reference article)

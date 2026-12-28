@@ -1,8 +1,8 @@
 # Onboarding
 
-> **Status: deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding (Welcome → first feed → First-feed success) and Add feed moved to **Epoch 1**. Design kept below as Epoch 1 proposal.
+> **Status: deferred to Post-Version 0 (OQ-09 resolved).** First-run onboarding (Welcome → first feed → First-feed success) and Add feed moved to **Post-Version 0**. Design kept below as Post-Version 0 proposal.
 >
-> **Epoch 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed. No sources → Feed **"No sources yet"** empty state: *"Feeds available to your account will appear here after you refresh."* · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Epoch 0.
+> **Version 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed. No sources → Feed **"No sources yet"** empty state: *"Feeds available to your account will appear here after you refresh."* · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Version 0.
 
 > **Priority:** first-run/first-feed is a first-class calm, visual, effortless, respectful surface; reach value quickly; never force tutorial/personalisation gauntlet.
 
@@ -30,10 +30,10 @@ Grounded in [Research](../research.md):
 | --- | --- |
 | First authenticated session, no sources, not completed/skipped | Show Welcome S-17 after SSO |
 | First session, sources exist | Skip onboarding; open Feed directly |
-| Previously skipped/completed | Never auto-repeat; empty Feed shows normal state (Add a feed Epoch 1/Feed controls) |
+| Previously skipped/completed | Never auto-repeat; empty Feed shows normal state (Add a feed Post-Version 0/Feed controls) |
 | Offline no sources | Non-blocking brief offline state + Try again/Skip for now → empty Feed + offline banner |
 | Session expiry during onboarding | Preserve step/input; S-02; resume after SSO (F-13) |
-| "Skip for now" | Onboarding marked skipped; land empty Feed with persistent Add first feed CTA (Epoch 1); no nagging |
+| "Skip for now" | Onboarding marked skipped; land empty Feed with persistent Add first feed CTA (Post-Version 0); no nagging |
 | Add feed later | Normal add-feed flow; no onboarding screens; skipped onboarding success = normal confirmation; hint once first populated list |
 
 **Persistent onboarding state:** per account `not_started`/`completed`/`skipped`; plus first feed added (success step) and gesture-hint shown/dismissed. Sources exist → treat completed. No counts.
@@ -94,15 +94,15 @@ States: missing/slow title → fallback domain never block; articles ready → s
 
 ---
 
-## OPML import (deferred to Epoch 1 if implemented — OQ-23 resolved)
+## OPML import (deferred to Post-Version 0 if implemented — OQ-23 resolved)
 
-Deferred design, not Epoch 0; if ever in Epoch 1, **Import feeds** on Welcome/empty Feed:
+Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on Welcome/empty Feed:
 1. Reader taps Import feeds → file picker `.opml`/`.xml`; Cancel returns Welcome.
 2. "Importing your feeds…" with cancel if safe.
 3. Success: confirmation/summary **"Your feeds were imported"** + Start reading (avoid counts; partial errors plain language list + retry/continue).
 4. Land Feed with imported sources; no valid feeds → explain + Try another file/Add manually.
 5. Session expiry/error preserves selected file (AUTH-04/ADD-09 analogous); duplicates skipped/explained.
-6. Epoch 0 omits Import feeds entirely.
+6. Version 0 omits Import feeds entirely.
 
 ---
 
@@ -111,7 +111,7 @@ Deferred design, not Epoch 0; if ever in Epoch 1, **Import feeds** on Welcome/em
 | Scenario | Experience |
 | --- | --- |
 | Existing reader first sign-in with feeds | No Welcome/tutorial; Feed with cards; quiet hint on first populated list if not shown; recallable Help |
-| Reader skips onboarding, no feeds | Empty Feed shows "No sources yet" / "Feeds available to your account will appear here after you refresh." (Epoch 0 copy; Add a feed/Feed controls if Epoch 1). No repeat Welcome |
+| Reader skips onboarding, no feeds | Empty Feed shows "No sources yet" / "Feeds available to your account will appear here after you refresh." (Version 0 copy; Add a feed/Feed controls if Post-Version 0). No repeat Welcome |
 | Adds first feed later after skip | Normal add feed; if skipped no full S-18; quiet success; hint on first populated list if not shown |
 | No sources included in Feed | Empty "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." · **Open Feed controls**; no counts |
 | First feed has no articles | "Waiting for new articles" empty state above |
@@ -168,7 +168,7 @@ Deferred design, not Epoch 0; if ever in Epoch 1, **Import feeds** on Welcome/em
 ## Open questions for onboarding
 
 Tracked in [Decisions](../decisions.md):
-- **OQ-23** resolved: OPML deferred Epoch 1 if ever; no Epoch 0 Import feeds.
+- **OQ-23** resolved: OPML deferred Post-Version 0 if ever; no Version 0 Import feeds.
 - **OQ-24** resolved: Welcome exit **"Skip for now"**.
-- **OQ-40** resolved: Epoch 1 optional editorial curated starter feed list (no counts/ads/tracking).
+- **OQ-40** resolved: Post-Version 0 optional editorial curated starter feed list (no counts/ads/tracking).
 - Resolved: **OQ-21** (no First X question in onboarding; lives Feed controls), **OQ-22** (one dismissible hint first populated list, recallable Help).

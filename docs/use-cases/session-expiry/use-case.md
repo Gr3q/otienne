@@ -3,7 +3,7 @@
 - **Goal:** Continue current task after session expiry without losing context.
 - **Trigger:** Session expires mid-use.
 - **Main scenario:**
-  1. App preserves current screen/open article/scroll/any unsaved form input (Epoch 1 Add feed form).
+  1. App preserves current screen/open article/scroll/any unsaved form input (Post-Version 0 Add feed form).
   2. Dialog "Your session expired. Sign in again to continue." with Sign in (SSO returns exact context) and Not now.
   3. Pending action continues/retries or clearly shows not yet applied; no silent loss.
 - **Extensions:** Action-triggered copy "Sign in again to save this change."; Not now leaves cached content visible read-only, next sync action prompts again; focus trapped/Escape Not now/return focus.

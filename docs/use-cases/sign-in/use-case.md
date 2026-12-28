@@ -12,4 +12,4 @@
   - *3a. Cancelled/denied:* explain sign-in not completed + Try again.
   - *4a. Account not set up/disabled:* explain access unavailable + who to contact.
   - *4b. Network failure:* retry state; never show private content.
-- **Postconditions:** Authenticated; no account created inside app. Epoch 0 lands Feed directly (no onboarding).
+- **Postconditions:** Authenticated; no account created inside app. Version 0 lands Feed directly (no onboarding).

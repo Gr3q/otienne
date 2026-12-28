@@ -1,14 +1,14 @@
-# AGENTS.md — Otienne design repository
+# AGENTS.md — Otienne repository
 
 ## What this repository is
 
-Otienne is a design-first project for a calm, mobile-first feed reader experience.
-The current context is **FreshRSS with SSO** and a backend abstraction seam; during the design phase we focus on the **app UX and the user-facing features we need**. Backend variants and encapsulation are handled through the approved Backend seam doc (`docs/foundations/technical/seams/backend.md`); broader architecture decisions are discussed only after the design is approved.
+Otienne is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
+The current context is **FreshRSS with SSO** and a backend abstraction seam; the design corpus defines the Version 0 user experience and the approved Backend seam (`docs/foundations/technical/seams/backend.md`) covers capability and ownership boundaries.
 
-- **Phase:** Design. This repository contains product and UX design documents, the approved Backend seam contract, and static UI mocks only.
-- **There is no implementation yet.** Do not scaffold app code, choose a stack, design APIs, or add build tooling unless the user explicitly opens the architecture/implementation phase.
-- **Do not add new technical seams or architecture documents** beyond the approved Backend seam (`docs/foundations/technical/seams/backend.md`). Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos.
-- **The design must be reviewed and approved before any implementation.**
+- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Backend seam contract, static UI mocks, and implementation as it begins.
+- **Stack and developer setup are not chosen yet.** Do not add app code, choose a framework, design APIs, or add build tooling without confirming the direction with the user. Design docs stay stack-agnostic.
+- **Only the approved Backend seam exists.** Do not add new technical seams or architecture documents beyond `docs/foundations/technical/seams/backend.md`. Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos.
+- **Keep design and implementation in sync.** Version 0 behavior is defined by the design corpus; when behavior changes, update the affected docs, mocks, and open questions together.
 
 ## Conventions — MANDATORY READ-GATE
 
@@ -104,7 +104,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 - Write what **is currently designed**, not how it evolved.
 - Use calm, plain language. Prefer "new", "saved", "not read yet" over guilt-laden "unread backlog" wording in reader-facing copy. (The word "unread" is fine in internal spec text and state names.)
-- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; how to support it is decided after design approval. The approved Backend seam doc (`docs/foundations/technical/seams/backend.md`) is the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
+- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Backend seam doc (`docs/foundations/technical/seams/backend.md`) is the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
 - Keep copy proposals in quotes; add screen copy tables where relevant.
 - Include accessibility implications for every interaction or state.
 
@@ -116,7 +116,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 - Add the mock to the index in `mocks/README.md` and reference it from `docs/experience/screen-specs.md` and, where relevant, the owning use case's `mocks.md`.
 - If you change a visual pattern used by multiple mocks, update `mocks/mock.css` and all relevant mocks for consistency.
 - Verify the HTML parses cleanly (no mismatched tags), internal links resolve, and, if chromium is available, render a screenshot to check clipping/overflow.
-- Static mocks are proposals. If a behavior differs from the mock, update the mock or call it out in the caption/open questions.
+- Static mocks are Version 0 design references. If behavior differs from the mock, update the mock or call it out in the caption/open questions.
 
 ### Research
 
@@ -133,11 +133,11 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 ## Workflow for agents
 
 1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
-2. Understand the requested change and its impact across the design corpus.
-3. Update docs, mocks, and open questions consistently (see checklist above).
-4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, `git diff` review.
+2. Understand the requested change and its impact across the design corpus and implementation.
+3. Update docs, mocks, implementation, tests, and open questions consistently (see checklist above).
+4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, implementation checks when code exists, `git diff` review.
 5. Commit with a clear message and report what changed plus any unresolved OQs.
 
 ## Review state
 
-The user reviews designs asynchronously. When something needs a decision, add an OQ with a recommended proposal and alternatives rather than blocking small progress. Do not implement while the design is still being reviewed unless explicitly instructed.
+The user reviews designs asynchronously. When something needs a decision, add an OQ with a recommended proposal and alternatives rather than blocking small progress. Version 0 implementation proceeds against the current design corpus; when implementation changes behavior, update the affected design docs and mocks.

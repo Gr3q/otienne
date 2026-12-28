@@ -23,7 +23,7 @@ flowchart TD
 2. **Access & fetching:** HTTP username/password (show/hide; helper "Some private feeds require a sign-in"); Test access inline result; timeout; SSL verify on default + warning if off; user agent/cookies/custom headers/request data collapsible helper/placeholders; feed type auto-detect or standard/page/plain text.
 3. **Refresh & archiving:** mute/active (manual refresh still possible); refresh interval default/custom; archive/purge policy default/custom retention with plain explanation.
 4. **Content & cleanup:** retrieve full article when truncated (on/off); CSS selector for article body (monospace/helper/Preview sample); elements to remove selector; combine replace/before/after; retention?; retrieval conditions only matching articles helper/search hint; per-feed fetch cookies/UA separate.
-5. **Rules:** incoming rule basics condition (keyword/title/author/condition builder) → action (mark read/star; more later; tag actions deferred OQ-44); Preview matches; Apply to existing with explicit confirmation; note fuller faceted/feed-derived filtering separate Epoch 1 surface (CUR-12).
+5. **Rules:** incoming rule basics condition (keyword/title/author/condition builder) → action (mark read/star; more later; tag actions deferred OQ-44); Preview matches; Apply to existing with explicit confirmation; note fuller faceted/feed-derived filtering separate Post-Version 0 surface (CUR-12).
 
 **Validation & behavior rules:**
 - Inline errors beside field + compact summary near Add; focus first error; add never partial-subscribes on invalid; network failure preserves values/retry.

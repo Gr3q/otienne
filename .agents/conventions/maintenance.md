@@ -45,7 +45,7 @@ When we move from an old way of doing something to a new one (a navigation model
 - **Don't build for needs nobody has yet.** No options, abstractions, configuration, or generality for needs that aren't in current requirements or an open OQ/approved direction. "We might need it later" is not a reason — the roadmap in [roadmap.md](../../docs/roadmap.md) and OQs in [decisions.md](../../docs/decisions.md) exist.
 - **Every new dependency or pattern needs a reason.** Before adding a convention, helper, tool, or pattern, say what it does that the existing repo can't. If you can't explain what it does, don't add it.
 - **Prefer documented, supported approaches over custom ones.** When the platform, tools, or our docs/research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when documented approaches don't fit, and record why in the convention or decision.
-- **No new seams or architecture documents in the design phase.** Only the approved Backend seam exists; see [seams/README.md](../../docs/foundations/technical/seams/README.md).
+- **Only the approved Backend seam exists as a cross-cutting technical seam.** Do not add new seams or architecture documents without explicit direction; see [seams/README.md](../../docs/foundations/technical/seams/README.md).
 
 ## Organisation and seams
 

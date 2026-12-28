@@ -22,6 +22,6 @@ flowchart TD
 1. **Entry:** sliders icon top bar Feed/Later/Favourites (Dismissed none; Source view has own sliders).
 2. **Reading:** Show read mirrors top-bar toggle; off hides finished, keeps unread/in-progress with progress lines.
 3. **Each feed:** Newest per feed current value; selection list All/First 1/3/5/10/Custom with plain descriptions; Custom whole 1–100 validation; applies Feed only; no counts.
-4. **Your sources:** search when long; rows summary (`First 5 · Included`, `Not in Feed`, `Default (All)`, no counts); tap → Source controls/Source view; no Add a feed row Epoch 0; empty "No sources yet."
+4. **Your sources:** search when long; rows summary (`First 5 · Included`, `Not in Feed`, `Default (All)`, no counts); tap → Source controls/Source view; no Add a feed row Version 0; empty "No sources yet."
 5. **Reset presentation settings:** confirmed; resets Include + limits/overrides only; no reading/progress/later/star/dismiss/onboarding/gesture-hint changes.
 6. Changes immediate; closing applies Feed with optional "Feed limit updated"; first window on load/refresh, no backfill on dismiss/defer/finish; save failure reverts/message; focus/scroll/reduced motion preserved.

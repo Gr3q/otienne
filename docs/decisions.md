@@ -11,7 +11,7 @@
 | Warm low-chroma visuals | Low chroma/complexity calm; warm backgrounds help reading; warm hues can be arousing; monochrome preference varies | Warm low-chroma direction; validate contrast/dark mode |
 | Word count/read time | Utility metadata; estimates can pressure; no direct test | Quiet metadata on cards/Reader; no countdowns/time-left/stats |
 | Reading settings | E-reader demand for presets + accessible spacing/fonts + progress visibility | Account Reading settings live preview + accessible options |
-| Tags | Tags confuse; algorithmic tags subjective/biased; cross-feed coherence unsupported | Removed initial design (OQ-08); Epoch 1 research-first (OQ-44) |
+| Tags | Tags confuse; algorithmic tags subjective/biased; cross-feed coherence unsupported | Removed initial design (OQ-08); Post-Version 0 research-first (OQ-44) |
 
 ## OQ-01 — Product and repo name (resolved)
 
@@ -45,15 +45,15 @@
 
 **Decision:** Tags removed from initial design/first release. No automatic-tag UI, tag chips on cards, Reader tags, Tag views, Tags sheet, tag search, or tag editing in initial screens/flows/requirements/mocks. Follow-up under OQ-44 until research-backed direction for presentation/editing.
 
-## OQ-09 — Add feed: what is MVP vs long-term? (resolved: Add feed moved to Epoch 1)
+## OQ-09 — Add feed: what is MVP vs long-term? (resolved: Add feed moved to Post-Version 0)
 
-**Decision:** **Entire Add feed flow moves to Epoch 1** — quick + advanced + onboarding first-feed steps (S-10–S-15, S-17–S-18, F-11, F-12, F-17, ADD-01–10, ONB onboarding). Epoch 0 no Add feed entry points; sources assumed existing on backend; no-source accounts land empty Feed:
+**Decision:** **Entire Add feed flow moves to Post-Version 0** — quick + advanced + onboarding first-feed steps (S-10–S-15, S-17–S-18, F-11, F-12, F-17, ADD-01–10, ONB onboarding). Version 0 no Add feed entry points; sources assumed existing on backend; no-source accounts land empty Feed:
 - **"No sources yet"** / *"Feeds available to your account will appear here after you refresh."* / **Refresh** (primary) · **Feed controls** (text).
-- No Add CTA/top-bar `+`/Welcome/S-18 Epoch 0.
+- No Add CTA/top-bar `+`/Welcome/S-18 Version 0.
 
-**Deferred designs retained:** `docs/use-cases/add-feed/`, `add-feed-advanced/`, `onboarding/`, S-10–S-15/S-17–S-18, M-12–M-15/M-19–M-20. Deferred quick path: URL → discovery → preview (title/site/feed address/description/1–3 sample titles) → editable name → Add → success. **Category picker removed from quick path** (categories/feed management OQ-20 later). Sample titles stay. Advanced More options/S-13 Epoch 1 parity.
+**Deferred designs retained:** `docs/use-cases/add-feed/`, `add-feed-advanced/`, `onboarding/`, S-10–S-15/S-17–S-18, M-12–M-15/M-19–M-20. Deferred quick path: URL → discovery → preview (title/site/feed address/description/1–3 sample titles) → editable name → Add → success. **Category picker removed from quick path** (categories/feed management OQ-20 later). Sample titles stay. Advanced More options/S-13 Post-Version 0 parity.
 
-**Direct feed filtering (Epoch 1 direction):** inspect feed's own items, surface concrete selectable options (authors, feed categories/tags, recurring title phrases, link domains, etc.) with plain-language rules/preview instead of raw query syntax — "like FreshRSS filter actions, but better". Rules explicit reader action, visible/editable/reversible, apply explicit refresh only; filtered-out semantics/action model designed with CUR-12 (avoid silent auto-dismiss).
+**Direct feed filtering (Post-Version 0 direction):** inspect feed's own items, surface concrete selectable options (authors, feed categories/tags, recurring title phrases, link domains, etc.) with plain-language rules/preview instead of raw query syntax — "like FreshRSS filter actions, but better". Rules explicit reader action, visible/editable/reversible, apply explicit refresh only; filtered-out semantics/action model designed with CUR-12 (avoid silent auto-dismiss).
 
 ## OQ-10 — Empty state wording (resolved)
 
@@ -62,7 +62,7 @@
 > Nothing new right now. Take a break, or look back at what you've read.
 > [Show read]
 
-No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
+No Add a feed Version 0. Separate no-sources state defined by OQ-09.
 
 ## OQ-11 — Dismissing from the Reader (resolved)
 
@@ -82,7 +82,7 @@ No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
 
 ## OQ-15 — Card visuals: thumbnails, excerpts, density (resolved)
 
-**Decision:** Epoch 0 text-first cards, no thumbnails: source line, publication time, compact reading time/word count, title (up to 3 lines), optional 2-line excerpt when provided, star button, overflow menu, quiet progress line for in-progress. Excerpts stay 2 lines. Tag chips removed (OQ-08). **Optional thumbnails** Epoch 1 exploration (setting, not default); card layouts don't depend on them.
+**Decision:** Version 0 text-first cards, no thumbnails: source line, publication time, compact reading time/word count, title (up to 3 lines), optional 2-line excerpt when provided, star button, overflow menu, quiet progress line for in-progress. Excerpts stay 2 lines. Tag chips removed (OQ-08). **Optional thumbnails** Post-Version 0 exploration (setting, not default); card layouts don't depend on them.
 
 ## OQ-16 — Refresh behavior and auto-refresh (resolved)
 
@@ -94,7 +94,7 @@ No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
 
 ## OQ-18 — PWA share target for Add feed
 
-**Proposed for later:** Register installed PWA as share target so sharing URL from browser opens Add feed with address prefilled. Add feed Epoch 1 (OQ-09); stays later Epoch 1 decision, not Epoch 0.
+**Proposed for later:** Register installed PWA as share target so sharing URL from browser opens Add feed with address prefilled. Add feed Post-Version 0 (OQ-09); stays later Post-Version 0 decision, not Version 0.
 
 ## OQ-19 — Automatic tagging controls (deferred with tags)
 
@@ -102,31 +102,31 @@ No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
 
 ## OQ-20 — Feed management and categories
 
-**Proposed:** Add feed/feed management incl. categories deferred Epoch 1 (OQ-09). Category picker removed from deferred quick path. Epoch 0 no category navigation/feed browser/editing/unsubscribing. Confirm Epoch 1 category/feed-management scope later.
+**Proposed:** Add feed/feed management incl. categories deferred Post-Version 0 (OQ-09). Category picker removed from deferred quick path. Version 0 no category navigation/feed browser/editing/unsubscribing. Confirm Post-Version 0 category/feed-management scope later.
 
 ## OQ-21 — Onboarding: optional First X per feed choice (resolved)
 
-**Decision (deferred with onboarding Epoch 1):** No content-limit question in onboarding. When onboarding/Add feed ship Epoch 1, S-18 stays confirmation + Start reading; **How much from each feed?** lives Feed controls (S-19), global default All (OQ-26).
+**Decision (deferred with onboarding Post-Version 0):** No content-limit question in onboarding. When onboarding/Add feed ship Post-Version 0, S-18 stays confirmation + Start reading; **How much from each feed?** lives Feed controls (S-19), global default All (OQ-26).
 
 ## OQ-22 — Gesture hint placement (resolved)
 
-**Decision:** No gesture hint on S-18 (deferred Epoch 1), no Welcome principle strip. Single quiet dismissible inline hint on first populated card list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Existing readers with feeds see it only first populated list if not shown. Remains Epoch 0 behavior.
+**Decision:** No gesture hint on S-18 (deferred Post-Version 0), no Welcome principle strip. Single quiet dismissible inline hint on first populated card list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Existing readers with feeds see it only first populated list if not shown. Remains Version 0 behavior.
 
-## OQ-23 — OPML import in onboarding (resolved: deferred to Epoch 1)
+## OQ-23 — OPML import in onboarding (resolved: deferred to Post-Version 0)
 
-**Decision:** OPML import deferred **Epoch 1, if ever**. Epoch 0 no **Import feeds** on Welcome/empty Feed; no OPML backend requirement. Import-flow specs remain deferred design notes only.
+**Decision:** OPML import deferred **Post-Version 0, if ever**. Version 0 no **Import feeds** on Welcome/empty Feed; no OPML backend requirement. Import-flow specs remain deferred design notes only.
 
 ## OQ-24 — Welcome exit wording (resolved)
 
-**Decision (deferred with onboarding Epoch 1):** Welcome exit link **"Skip for now"**; marks onboarding skipped, lands empty Feed; never auto-shows again; no nagging. Epoch 0 no Welcome; goes straight Feed/no-sources empty state.
+**Decision (deferred with onboarding Post-Version 0):** Welcome exit link **"Skip for now"**; marks onboarding skipped, lands empty Feed; never auto-shows again; no nagging. Version 0 no Welcome; goes straight Feed/no-sources empty state.
 
 ## OQ-25 — Label: "Show read" vs "Only unread" (resolved)
 
 **Decision:** Keep single control labelled **Show read**. Off hides finished/read and keeps unread/in-progress; on shows read dimmed + Read marker. Retire "Only unread" (in-progress remains visible when off). Helper: *"Off hides finished articles. Unread and in-progress articles stay visible."*
 
-## OQ-26 — Default for First X per feed (resolved for Epoch 0)
+## OQ-26 — Default for First X per feed (resolved for Version 0)
 
-**Decision:** Epoch 0 global default **All (no limit)**; nothing hidden without explicit choice. First X set in Feed controls (OQ-21). **Epoch 1 investigation:** whether Feed controls/Source view visible/discoverable enough for high-volume readers; revisit default only if evidence shows control not found and firehose persists.
+**Decision:** Version 0 global default **All (no limit)**; nothing hidden without explicit choice. First X set in Feed controls (OQ-21). **Post-Version 0 investigation:** whether Feed controls/Source view visible/discoverable enough for high-volume readers; revisit default only if evidence shows control not found and firehose persists.
 
 ## OQ-27 — First X presets and scope (resolved)
 
@@ -151,19 +151,19 @@ No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
 - **Later/Favourites:** title · Show read · Feed controls · Account. No Refresh/Add feed.
 - **Dismissed:** Back · title Dismissed · Show read · Account. No Refresh/Feed controls/Add feed. Entry: Account menu → Dismissed articles.
 - **Source view:** Back · source name · Refresh · Show read · Source controls.
-Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Reset presentation settings. No **Add a feed** row Epoch 0 (Add feed Epoch 1, OQ-09). Sliders accessible labels/tooltips; no FAB/top-bar overflow.
+Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Reset presentation settings. No **Add a feed** row Version 0 (Add feed Post-Version 0, OQ-09). Sliders accessible labels/tooltips; no FAB/top-bar overflow.
 
 ## OQ-32 — Future content-control priorities
 
-**Directions proposed [Content controls](experience/content-controls.md):** Tier 2 feed-derived direct filtering/faceted per-feed rules from feed data (authors, feed categories/tags, recurring title phrases, link domains, length, cadence) with plain-language rules/previews/suggestions — no raw query syntax; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. OQ-09 adds feed-derived direct filtering to Epoch 1 feed-add/content-control work. Choose next after first release review.
+**Directions proposed [Content controls](experience/content-controls.md):** Tier 2 feed-derived direct filtering/faceted per-feed rules from feed data (authors, feed categories/tags, recurring title phrases, link domains, length, cadence) with plain-language rules/previews/suggestions — no raw query syntax; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. OQ-09 adds feed-derived direct filtering to Post-Version 0 feed-add/content-control work. Choose next after first release review.
 
 ## OQ-33 — Preferences storage and FreshRSS extension (resolved)
 
-**Decision:** **Epoch 0** no required FreshRSS extension; preferences local per user device, durable; Account shows quiet *"Preferences are saved on this device."* when device-local; no badge/banner/onboarding warning; normal error feedback on save failure.
+**Decision:** **Version 0** no required FreshRSS extension; preferences local per user device, durable; Account shows quiet *"Preferences are saved on this device."* when device-local; no badge/banner/onboarding warning; normal error feedback on save failure.
 
-**Epoch 1** optional FreshRSS extension for server-side sync. Design preferences sync-capable now: when extension active (or server-side backend), preferences sync server-side per user, no noisy badge, omit device-local note.
+**Post-Version 0** optional FreshRSS extension for server-side sync. Design preferences sync-capable now: when extension active (or server-side backend), preferences sync server-side per user, no noisy badge, omit device-local note.
 
-**Migration path (Epoch 0 local → Epoch 1 server):**
+**Migration path (Version 0 local → Post-Version 0 server):**
 - Server has no preferences for user → migrate local prefs atomically to server; keep local cache; remove device-local note (no "synced" badge).
 - Server has prefs and local has no customizations → adopt server prefs (new device doesn't overwrite account settings).
 - Both server/local customized and differ → do not silently overwrite; one-time calm Account/Settings choice **Use settings from this device** or **Use account settings** with short difference summary.
@@ -179,7 +179,7 @@ Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Res
 
 ## OQ-35 — Accent roles, colours, and frequency (resolved)
 
-**Decision:** Adopt both sparse functional accents: **Caution** destructive/errors/warnings (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner) and **Attention** rare flow nudge/transient emphasis (Epoch 1 onboarding primary action, one-time hint, "New articles"). Small elements only (icon/label/hairline/soft tint), never large surfaces/body text; max one accented element/screen; always paired with text/icon/shape. Muted clay (Caution)/ochre (Attention) provisional; exact values must pass AA contrast (4.5:1 text/3:1 UI) + calmness validation before locking. No routine chrome/links/large surfaces.
+**Decision:** Adopt both sparse functional accents: **Caution** destructive/errors/warnings (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner) and **Attention** rare flow nudge/transient emphasis (Post-Version 0 onboarding primary action, one-time hint, "New articles"). Small elements only (icon/label/hairline/soft tint), never large surfaces/body text; max one accented element/screen; always paired with text/icon/shape. Muted clay (Caution)/ochre (Attention) provisional; exact values must pass AA contrast (4.5:1 text/3:1 UI) + calmness validation before locking. No routine chrome/links/large surfaces.
 
 ## OQ-36 — Article content typeface direction (resolved)
 
@@ -187,7 +187,7 @@ Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Res
 
 ## OQ-37 — Appearance setting placement and behaviour (resolved)
 
-**Decision:** **Appearance: System / Light / Dark** in Account/Settings. **System** default follows OS live; Light/Dark override per user (local Epoch 0; sync-capable/Epoch 1 extension). No onboarding theme question. Calm theme changes (short crossfade/instant reduced motion), apply before first paint, update status bar/PWA theme colour.
+**Decision:** **Appearance: System / Light / Dark** in Account/Settings. **System** default follows OS live; Light/Dark override per user (local Version 0; sync-capable/Post-Version 0 extension). No onboarding theme question. Calm theme changes (short crossfade/instant reduced motion), apply before first paint, update status bar/PWA theme colour.
 
 ## OQ-38 — Refresh control accessibility and status feedback (resolved)
 
@@ -200,19 +200,19 @@ Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Res
 
 **Decision:** Explicit Later queue (bottom-nav tab; **Read later** + **In progress** sections; no duplicates/counts/Refresh) + three-state reading unread/in progress/read with quiet progress/resume. Track reading position only once article in progress; no percentages/numbers; later settings/visual progress/word-count metadata options toggled as defined (READ-06/OQ-36 etc). Reading progress deterministic personal state only; never recommendations/ranking/notifications/engagement. Full details requirements READ/LATER and interaction/content docs.
 
-## OQ-40 — Curated starter feed list (resolved: Epoch 1 direction)
+## OQ-40 — Curated starter feed list (resolved: Post-Version 0 direction)
 
-**Decision:** Epoch 1 exploration (not Epoch 0): optional editorial (not algorithmic), non-personalised, no counts/popularity numbers, no ads/paid placement/tracking, broad neutral categories, periodic review of broken feeds. Entry inside Add feed/Your sources; URL entry always available; onboarding stays minimal. Exact curation/sourcing/frequency/ship-with-app-vs-backend Epoch 1 research.
+**Decision:** Post-Version 0 exploration (not Version 0): optional editorial (not algorithmic), non-personalised, no counts/popularity numbers, no ads/paid placement/tracking, broad neutral categories, periodic review of broken feeds. Entry inside Add feed/Your sources; URL entry always available; onboarding stays minimal. Exact curation/sourcing/frequency/ship-with-app-vs-backend Post-Version 0 research.
 
-## OQ-41 — Feed health and reading-quality features (resolved: Epoch 1 exploration bucket)
+## OQ-41 — Feed health and reading-quality features (resolved: Post-Version 0 exploration bucket)
 
-**Decision:** Epoch 1 exploration bucket; nothing committed Epoch 0/no order:
+**Decision:** Post-Version 0 exploration bucket; nothing committed Version 0/no order:
 - Feed health/broken-feed quiet status in Your sources/Source controls; manual retry via Refresh; no notifications/alerts.
 - Highlights/notes with export (no social/popular-highlight layer).
 - Search within articles/across saved/Later/Favourites; user-initiated; no search analytics.
 - Full-text extraction (advanced feed/content option).
 - Tables/faster-reading/other reading-quality candidates exploratory.
-**Guardrails:** all user-initiated/calm; no alerts/ranking/progress-based recommendations. Epoch 0 already includes reading typography/layout settings, word count/read time, immersive mode, outline/Contents, footnote handling, reading-position memory.
+**Guardrails:** all user-initiated/calm; no alerts/ranking/progress-based recommendations. Version 0 already includes reading typography/layout settings, word count/read time, immersive mode, outline/Contents, footnote handling, reading-position memory.
 
 ## OQ-42 — Reading-start and finish detection calibration (important validation)
 
@@ -224,13 +224,13 @@ Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Res
 
 **Data basis (open; store signals separately):** store reading signals separate from detection heuristic so heuristic amended without losing state: e.g. last opened/read timestamp, first opened timestamp, progress position/tracker + update time, current state, completion/manual-override source; add signals after validation. Per-user reading-state data used only for resume, ordering (In progress most recently read first), detection; never engagement analytics/recommendations/notifications/behavioural profiling. OQ-42 stays open until validated.
 
-## OQ-43 — Link-only feeds (resolved: Epoch 1 exploration only)
+## OQ-43 — Link-only feeds (resolved: Post-Version 0 exploration only)
 
-**Decision:** Link-only feeds Epoch 1 exploration only. Epoch 0 does not handle differently — no special card/Reader treatment/extraction/link-only fallback. Keep word count/read time rule (show only when content available; never guess). Epoch 1 can revisit presentation, external-link reading state, optional extraction, aggregator/multi-link posts.
+**Decision:** Link-only feeds Post-Version 0 exploration only. Version 0 does not handle differently — no special card/Reader treatment/extraction/link-only fallback. Keep word count/read time rule (show only when content available; never guess). Post-Version 0 can revisit presentation, external-link reading state, optional extraction, aggregator/multi-link posts.
 
-## OQ-44 — Tags direction (resolved: Epoch 1 research-first exploration)
+## OQ-44 — Tags direction (resolved: Post-Version 0 research-first exploration)
 
-**Decision:** Tags/auto-tagging remain removed Epoch 0 (OQ-08) and sit Epoch 1 research-first exploration. No tag UI/partial auto-tagging until research-backed presentation/editing model approved; keep research on tag confusion/bias/provenance/cross-feed semantics as starting point.
+**Decision:** Tags/auto-tagging remain removed Version 0 (OQ-08) and sit Post-Version 0 research-first exploration. No tag UI/partial auto-tagging until research-backed presentation/editing model approved; keep research on tag confusion/bias/provenance/cross-feed semantics as starting point.
 
 **Future research questions:** Is auto-tagging valuable enough? How present on cards/Reader? Automatic/manual/both; can readers add/remove/correct? Provenance/accuracy/bias/cross-feed semantics? Evidence for presentation/editing model?
 

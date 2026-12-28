@@ -18,7 +18,7 @@ flowchart TD
 ```
 
 1. Open app: active session → Feed/requested screen; else S-01 "Signing you in…" → SSO redirect.
-2. Return success authorised → Feed (Epoch 0 lands directly, no onboarding check; no sources shows empty "No sources yet" state). If already signed in skip redirect.
+2. Return success authorised → Feed (Version 0 lands directly, no onboarding check; no sources shows empty "No sources yet" state). If already signed in skip redirect.
 3. Failure: cancelled/denied → "Sign-in wasn't completed" + Try again/help; unauthorised → access-not-enabled/contact admin + Try again/Sign out; network → retry, no private content.
 
 **Edge cases:** cancelled sign-in, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to page after sign-in; destination resolves or falls back to Feed with explanation. Session expiry/destination preservation handled via S-02.

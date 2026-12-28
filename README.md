@@ -22,34 +22,13 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 - **Feels instant and predictable.** One swipe or one click, clear feedback, undo where it matters, no surprise movement while reading.
 - **Accessible by default.** Every gesture has a visible button and keyboard equivalent.
 
-## Repository map
+## Where to look
 
-See [`docs/README.md`](docs/README.md) for the dependency map and reading order.
-
-| Document | What it covers |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Working rules and conventions for agents in this repo |
-| [docs/README.md](docs/README.md) | Documentation dependency map and reading order |
-| [docs/ethos/app-purpose.md](docs/ethos/app-purpose.md) | App purpose and target users |
-| [docs/ethos/ux-philosophy.md](docs/ethos/ux-philosophy.md) | UX principles and philosophy |
-| [docs/foundations/visual/ethos.md](docs/foundations/visual/ethos.md) | Visual ethos and character |
-| [docs/foundations/visual/design-system.md](docs/foundations/visual/design-system.md) | Platform-agnostic visual requirements |
-| [docs/foundations/visual/themes/README.md](docs/foundations/visual/themes/README.md) | Theme token files (to be defined) |
-| [docs/foundations/visual/tokens/README.md](docs/foundations/visual/tokens/README.md) | Token structure and roles (to be defined) |
-| [docs/foundations/visual/components/README.md](docs/foundations/visual/components/README.md) | Component catalog and states (to be defined) |
-| [docs/foundations/technical/ethos.md](docs/foundations/technical/ethos.md) | Technical ethos (reserved for discussion) |
-| [docs/foundations/technical/seams/README.md](docs/foundations/technical/seams/README.md) | Seams for future-facing codebase direction |
-| [docs/foundations/technical/seams/backend.md](docs/foundations/technical/seams/backend.md) | Approved Backend seam |
-| [docs/use-cases/README.md](docs/use-cases/README.md) | Personas, use cases, journeys, and flows index; each use case has its own folder |
-| [docs/experience/interaction-spec.md](docs/experience/interaction-spec.md) | Gestures, card states, feedback, offline/error behavior, accessibility |
-| [docs/experience/screen-specs.md](docs/experience/screen-specs.md) | Information architecture and screen-by-screen specifications |
-| [docs/experience/onboarding.md](docs/experience/onboarding.md) | First-run, first-feed, gesture hints, optional first-feed limit choice |
-| [docs/experience/content-controls.md](docs/experience/content-controls.md) | Show read, First X per feed, source inclusion, Source view, precedence |
-| [docs/requirements.md](docs/requirements.md) | Requirement IDs, acceptance criteria, traceability, scope, assumptions |
-| [docs/research.md](docs/research.md) | Research sources and design implications |
-| [docs/decisions.md](docs/decisions.md) | Open questions and decisions for review |
-| [docs/glossary.md](docs/glossary.md) | Vocabulary and terminology |
-| [mocks/index.html](mocks/index.html) | Visual UI mocks in light and dark (open in a browser) |
+- [Documentation map](docs/README.md) — dependency order and full reading path
+- [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
+- [Visual foundations](docs/foundations/visual/ethos.md) and [Technical foundations](docs/foundations/technical/seams/README.md)
+- [Use cases, journeys, and flows](docs/use-cases/README.md)
+- [Decisions](docs/decisions.md) and [mocks](mocks/README.md)
 
 ## User-facing feature set in scope
 

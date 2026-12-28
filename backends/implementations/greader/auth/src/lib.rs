@@ -1,15 +1,13 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use async_trait::async_trait;
+use otienne_greader_runtime::{GReaderRuntime, RuntimeError};
 use otienne_reader_core::{
     AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider, AuthStep,
     Connection, ConnectionDraft, ConnectionId, CredentialField, CredentialValues, OptionId,
     RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome, UserIdentity,
 };
-use reqwest::StatusCode;
-use reqwest::blocking::Client;
-use serde::Deserialize;
 
 const BACKEND_KIND: &str = "greader";
 const USERNAME_FIELD: &str = "username";
@@ -25,8 +23,6 @@ struct ConnectionState {
 struct StoredSession {
     connection_id: ConnectionId,
     identity: UserIdentity,
-    api_base: String,
-    token: String,
     created: u64,
 }
 
@@ -38,116 +34,39 @@ enum AttemptState {
 }
 
 pub struct GreaderAuthProvider {
-    client: Client,
+    runtime: GReaderRuntime,
     connections: HashMap<ConnectionId, ConnectionState>,
     attempts: HashMap<AttemptId, AttemptState>,
-    sessions: Arc<Mutex<HashMap<SessionRef, StoredSession>>>,
+    sessions: HashMap<SessionRef, StoredSession>,
     sequence: u64,
     created: u64,
 }
 
 impl GreaderAuthProvider {
-    /// Creates a provider with in-memory session storage.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the HTTP client cannot be initialised.
-    pub fn new() -> Result<Self, AuthError> {
-        let client = Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(15))
-            .user_agent(format!("Otienne/{}", env!("CARGO_PKG_VERSION")))
-            .build()
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
-        Ok(Self {
-            client,
+    #[must_use]
+    pub fn new(runtime: GReaderRuntime) -> Self {
+        Self {
+            runtime,
             connections: HashMap::new(),
             attempts: HashMap::new(),
-            sessions: Arc::new(Mutex::new(HashMap::new())),
+            sessions: HashMap::new(),
             sequence: 0,
             created: now_nanos(),
-        })
+        }
     }
 
     fn next_id(&mut self, prefix: &str) -> String {
         self.sequence = self.sequence.wrapping_add(1);
         format!("{prefix}-{}-{}", self.created, self.sequence)
     }
-
-    fn fetch_identity(&self, api_base: &str, auth_token: &str) -> Result<UserIdentity, AuthError> {
-        let url = format!("{api_base}/reader/api/0/user-info");
-        let response = self
-            .client
-            .get(url)
-            .header("Authorization", format!("GoogleLogin auth={auth_token}"))
-            .send()
-            .map_err(|_| AuthError::new(AuthErrorCategory::NetworkFailure))?;
-        match response.status() {
-            status if status.is_success() => {
-                let info: UserInfo = response
-                    .json()
-                    .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
-                Ok(UserIdentity {
-                    user_id: info.user_id.clone(),
-                    display_name: Some(info.user_name.unwrap_or_else(|| info.user_id.clone())),
-                    username: Some(info.user_id),
-                    avatar: None,
-                })
-            }
-            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
-                Err(AuthError::new(AuthErrorCategory::InvalidCredentials))
-            }
-            StatusCode::SERVICE_UNAVAILABLE => {
-                Err(AuthError::new(AuthErrorCategory::AccountUnavailable))
-            }
-            _ => Err(AuthError::new(AuthErrorCategory::Unsupported)),
-        }
-    }
-
-    fn store_session(
-        &mut self,
-        connection_id: ConnectionId,
-        api_base: String,
-        identity: UserIdentity,
-        token: String,
-    ) -> Result<Session, AuthError> {
-        let session_ref = SessionRef(self.next_id("session"));
-        let stored = StoredSession {
-            connection_id: connection_id.clone(),
-            identity: identity.clone(),
-            api_base,
-            token,
-            created: now_nanos(),
-        };
-        self.sessions
-            .lock()
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?
-            .insert(session_ref.clone(), stored);
-        Ok(Session {
-            session_ref,
-            connection_id,
-            identity,
-        })
-    }
-
-    fn lookup_session(&self, session_ref: &SessionRef) -> Result<Option<StoredSession>, AuthError> {
-        Ok(self
-            .sessions
-            .lock()
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?
-            .get(session_ref)
-            .cloned())
-    }
-
-    fn remove_session(&self, session_ref: &SessionRef) {
-        if let Ok(mut sessions) = self.sessions.lock() {
-            sessions.remove(session_ref);
-        }
-    }
 }
 
+#[async_trait]
 impl AuthProvider for GreaderAuthProvider {
-    fn describe_connection(&mut self, draft: ConnectionDraft) -> Result<Connection, AuthError> {
+    async fn describe_connection(
+        &mut self,
+        draft: ConnectionDraft,
+    ) -> Result<Connection, AuthError> {
         if draft.backend_kind != BACKEND_KIND {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
         }
@@ -157,24 +76,10 @@ impl AuthProvider for GreaderAuthProvider {
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Unreachable))?;
         let (display_address, api_base) = normalize_address(raw_address)?;
 
-        let response = self
-            .client
-            .get(&api_base)
-            .send()
-            .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
-        match response.status() {
-            status if status.is_success() => {}
-            StatusCode::SERVICE_UNAVAILABLE => {
-                return Err(AuthError::new(AuthErrorCategory::AccountUnavailable));
-            }
-            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
-                return Err(AuthError::new(AuthErrorCategory::Unauthorized));
-            }
-            StatusCode::NOT_FOUND => {
-                return Err(AuthError::new(AuthErrorCategory::Unreachable));
-            }
-            _ => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
-        }
+        self.runtime
+            .probe(&api_base)
+            .await
+            .map_err(map_runtime_error)?;
 
         let id = ConnectionId(format!("{BACKEND_KIND}:{api_base}"));
         self.connections
@@ -186,7 +91,7 @@ impl AuthProvider for GreaderAuthProvider {
         })
     }
 
-    fn begin_auth(
+    async fn begin_auth(
         &mut self,
         connection_id: &ConnectionId,
         option_id: &OptionId,
@@ -206,7 +111,7 @@ impl AuthProvider for GreaderAuthProvider {
         Ok(AuthStep::CredentialsRequired { attempt_id, fields })
     }
 
-    fn submit_credentials(
+    async fn submit_credentials(
         &mut self,
         attempt_id: &AttemptId,
         values: &CredentialValues,
@@ -236,35 +141,36 @@ impl AuthProvider for GreaderAuthProvider {
             .map(String::as_str)
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
 
-        let login_url = format!("{}/accounts/ClientLogin", connection.api_base);
-        let response = self
-            .client
-            .post(login_url)
-            .form(&[("Email", username), ("Passwd", api_password)])
-            .send()
-            .map_err(|_| AuthError::new(AuthErrorCategory::NetworkFailure))?;
-        match response.status() {
-            status if status.is_success() => {}
-            StatusCode::UNAUTHORIZED | StatusCode::BAD_REQUEST | StatusCode::FORBIDDEN => {
-                return Err(AuthError::new(AuthErrorCategory::InvalidCredentials));
-            }
-            StatusCode::SERVICE_UNAVAILABLE => {
-                return Err(AuthError::new(AuthErrorCategory::AccountUnavailable));
-            }
-            _ => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
-        }
-        let body = response
-            .text()
-            .map_err(|_| AuthError::new(AuthErrorCategory::NetworkFailure))?;
-        let auth_token =
-            parse_auth_token(&body).ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
-        let identity = self.fetch_identity(&connection.api_base, &auth_token)?;
-        let session =
-            self.store_session(connection_id, connection.api_base, identity, auth_token)?;
-        Ok(AuthStep::Completed { session })
+        let auth_session = self
+            .runtime
+            .login(&connection.api_base, username, api_password)
+            .await
+            .map_err(map_runtime_error)?;
+        let session_ref = SessionRef(auth_session.session_ref);
+        let identity = UserIdentity {
+            user_id: auth_session.user.user_id.clone(),
+            display_name: Some(auth_session.user.user_name),
+            username: Some(auth_session.user.user_id),
+            avatar: None,
+        };
+        self.sessions.insert(
+            session_ref.clone(),
+            StoredSession {
+                connection_id: connection_id.clone(),
+                identity: identity.clone(),
+                created: now_nanos(),
+            },
+        );
+        Ok(AuthStep::Completed {
+            session: Session {
+                session_ref,
+                connection_id,
+                identity,
+            },
+        })
     }
 
-    fn submit_redirect_result(
+    async fn submit_redirect_result(
         &mut self,
         _attempt_id: &AttemptId,
         _result: RedirectResult,
@@ -272,22 +178,19 @@ impl AuthProvider for GreaderAuthProvider {
         Err(AuthError::new(AuthErrorCategory::Unsupported))
     }
 
-    fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
+    async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
         self.attempts.remove(attempt_id);
         Ok(AuthStep::Cancelled {
             attempt_id: attempt_id.clone(),
         })
     }
 
-    fn restore_session(
+    async fn restore_session(
         &mut self,
         connection_id: &ConnectionId,
     ) -> Result<Option<Session>, AuthError> {
-        let sessions = self
+        let Some((session_ref, stored)) = self
             .sessions
-            .lock()
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
-        let Some((session_ref, stored)) = sessions
             .iter()
             .filter(|(_, stored)| stored.connection_id == *connection_id)
             .max_by_key(|(_, stored)| stored.created)
@@ -301,55 +204,45 @@ impl AuthProvider for GreaderAuthProvider {
         }))
     }
 
-    fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
-        let Some(stored) = self.lookup_session(&session.session_ref)? else {
+    async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
+        if !self.sessions.contains_key(&session.session_ref) {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
-        };
-        let result = self
-            .fetch_identity(&stored.api_base, &stored.token)
-            .map_err(|error| match error.category {
-                AuthErrorCategory::InvalidCredentials => {
-                    AuthError::new(AuthErrorCategory::SessionExpired)
-                }
-                _ => error,
-            });
+        }
+        let result = self.runtime.validate_session(&session.session_ref.0).await;
         match result {
-            Ok(identity) => {
-                let session_out = Session {
-                    session_ref: session.session_ref.clone(),
-                    connection_id: stored.connection_id,
-                    identity: identity.clone(),
+            Ok(user) => {
+                let identity = UserIdentity {
+                    user_id: user.user_id.clone(),
+                    display_name: Some(user.user_name),
+                    username: Some(user.user_id),
+                    avatar: None,
                 };
-                if let Ok(mut sessions) = self.sessions.lock()
-                    && let Some(entry) = sessions.get_mut(&session.session_ref)
-                {
-                    entry.identity = identity;
+                if let Some(stored) = self.sessions.get_mut(&session.session_ref) {
+                    stored.identity = identity.clone();
                 }
-                Ok(session_out)
+                Ok(Session {
+                    session_ref: session.session_ref.clone(),
+                    connection_id: session.connection_id.clone(),
+                    identity,
+                })
             }
             Err(error) => {
-                if error.category == AuthErrorCategory::SessionExpired {
-                    self.remove_session(&session.session_ref);
+                if error == RuntimeError::SessionExpired {
+                    self.sessions.remove(&session.session_ref);
+                    self.runtime.clear_session(&session.session_ref.0).await;
                 }
-                Err(error)
+                Err(map_runtime_error(error))
             }
         }
     }
 
-    fn sign_out(&mut self, session: &Session) -> SignOutOutcome {
-        self.remove_session(&session.session_ref);
+    async fn sign_out(&mut self, session: &Session) -> SignOutOutcome {
+        self.sessions.remove(&session.session_ref);
+        self.runtime.clear_session(&session.session_ref.0).await;
         SignOutOutcome {
             remote: RemoteSignOut::NotSupported,
         }
     }
-}
-
-#[derive(Debug, Deserialize)]
-struct UserInfo {
-    #[serde(rename = "userId")]
-    user_id: String,
-    #[serde(rename = "userName")]
-    user_name: Option<String>,
 }
 
 fn now_nanos() -> u64 {
@@ -389,14 +282,18 @@ fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {
     Ok((normalized, api_base))
 }
 
-fn parse_auth_token(body: &str) -> Option<String> {
-    body.lines().find_map(|line| {
-        line.strip_prefix("Auth=")
-            .or_else(|| line.strip_prefix("SID="))
-            .map(str::trim)
-            .filter(|value| !value.is_empty() && *value != "null")
-            .map(str::to_owned)
-    })
+fn map_runtime_error(error: RuntimeError) -> AuthError {
+    let category = match error {
+        RuntimeError::Unreachable => AuthErrorCategory::Unreachable,
+        RuntimeError::NetworkFailure => AuthErrorCategory::NetworkFailure,
+        RuntimeError::InvalidCredentials => AuthErrorCategory::InvalidCredentials,
+        RuntimeError::AccountUnavailable => AuthErrorCategory::AccountUnavailable,
+        RuntimeError::Unauthorized => AuthErrorCategory::Unauthorized,
+        RuntimeError::SessionExpired => AuthErrorCategory::SessionExpired,
+        RuntimeError::Unsupported => AuthErrorCategory::Unsupported,
+        RuntimeError::Internal => AuthErrorCategory::Internal,
+    };
+    AuthError::new(category)
 }
 
 fn api_password_fields() -> Vec<CredentialField> {
@@ -410,7 +307,10 @@ fn api_password_fields() -> Vec<CredentialField> {
         CredentialField {
             id: API_PASSWORD_FIELD.to_string(),
             label: "API password".to_string(),
-            help: Some("Enable API access in your reader and use its GReader API password from your profile.".to_string()),
+            help: Some(
+                "Enable API access in your reader and use its GReader API password from your profile."
+                    .to_string(),
+            ),
             secret: true,
         },
     ]
@@ -432,6 +332,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::io::{Read, Write};
     use std::net::TcpListener;
+    use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread;
 
@@ -472,7 +373,8 @@ mod tests {
         let request_line = lines.next().unwrap_or_default();
         let mut parts = request_line.split_whitespace();
         let method = parts.next().unwrap_or_default();
-        let path = parts.next().unwrap_or_default();
+        let raw_path = parts.next().unwrap_or_default();
+        let path = raw_path.split('?').next().unwrap_or(raw_path);
         let mut headers = HashMap::new();
         for line in lines {
             if let Some((name, value)) = line.split_once(':') {
@@ -497,6 +399,20 @@ mod tests {
                         "text/plain",
                         "SID=alice/token\nLSID=null\nAuth=alice/token\n".to_string(),
                     )
+                } else {
+                    (
+                        "401 Unauthorized",
+                        "text/plain",
+                        "Unauthorized!".to_string(),
+                    )
+                }
+            }
+            ("GET", "/api/greader.php/reader/api/0/token") => {
+                if !expired.load(Ordering::SeqCst)
+                    && headers.get("authorization").map(String::as_str)
+                        == Some("GoogleLogin auth=alice/token")
+                {
+                    ("200 OK", "text/plain", "post-token\n".to_string())
                 } else {
                     (
                         "401 Unauthorized",
@@ -554,6 +470,10 @@ mod tests {
         }
     }
 
+    fn provider() -> GreaderAuthProvider {
+        GreaderAuthProvider::new(GReaderRuntime::new().expect("runtime"))
+    }
+
     fn credential_values(username: &str, password: &str) -> CredentialValues {
         BTreeMap::from([
             (USERNAME_FIELD.to_string(), username.to_string()),
@@ -561,24 +481,27 @@ mod tests {
         ])
     }
 
-    #[test]
-    fn credentials_sign_in_restore_validate_and_sign_out() {
+    #[tokio::test]
+    async fn credentials_sign_in_restore_validate_and_sign_out() {
         let model = FakeGreader::start();
-        let mut provider = GreaderAuthProvider::new().expect("provider");
+        let mut provider = provider();
         let connection = provider
             .describe_connection(draft(&model))
+            .await
             .expect("describe");
         assert_eq!(connection.auth_options.len(), 1);
         assert_eq!(connection.auth_options[0].kind, AuthOptionKind::Credentials);
         let option_id = connection.auth_options[0].id.clone();
         let attempt = provider
             .begin_auth(&connection.id, &option_id)
+            .await
             .expect("begin");
         let AuthStep::CredentialsRequired { attempt_id, .. } = attempt else {
             panic!("expected credentials required");
         };
         let AuthStep::Completed { session } = provider
             .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+            .await
             .expect("submit")
         else {
             panic!("expected completed");
@@ -586,116 +509,140 @@ mod tests {
         assert_eq!(session.identity.user_id, "alice");
         let restored = provider
             .restore_session(&connection.id)
+            .await
             .expect("restore")
             .expect("stored session");
         assert_eq!(restored.session_ref, session.session_ref);
-        let validated = provider.validate_session(&restored).expect("validate");
+        let validated = provider
+            .validate_session(&restored)
+            .await
+            .expect("validate");
         assert_eq!(validated.identity.display_name.as_deref(), Some("Alice"));
-        let outcome = provider.sign_out(&validated);
+        let outcome = provider.sign_out(&validated).await;
         assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
         assert!(
             provider
                 .restore_session(&connection.id)
+                .await
                 .expect("restore")
                 .is_none()
         );
-        let error = provider.validate_session(&validated).expect_err("expired");
+        let error = provider
+            .validate_session(&validated)
+            .await
+            .expect_err("expired");
         assert_eq!(error.category, AuthErrorCategory::SessionExpired);
     }
 
-    #[test]
-    fn invalid_credentials_are_rejected_without_session() {
+    #[tokio::test]
+    async fn invalid_credentials_are_rejected_without_session() {
         let model = FakeGreader::start();
-        let mut provider = GreaderAuthProvider::new().expect("provider");
+        let mut provider = provider();
         let connection = provider
             .describe_connection(draft(&model))
+            .await
             .expect("describe");
         let option_id = connection.auth_options[0].id.clone();
         let AuthStep::CredentialsRequired { attempt_id, .. } = provider
             .begin_auth(&connection.id, &option_id)
+            .await
             .expect("begin")
         else {
             panic!("expected credentials required");
         };
         let error = provider
             .submit_credentials(&attempt_id, &credential_values("alice", "wrong"))
+            .await
             .expect_err("invalid");
         assert_eq!(error.category, AuthErrorCategory::InvalidCredentials);
         assert!(
             provider
                 .restore_session(&connection.id)
+                .await
                 .expect("restore")
                 .is_none()
         );
     }
 
-    #[test]
-    fn session_expiry_maps_to_session_expired_and_clears_stored_session() {
+    #[tokio::test]
+    async fn session_expiry_maps_to_session_expired_and_clears_stored_session() {
         let model = FakeGreader::start();
-        let mut provider = GreaderAuthProvider::new().expect("provider");
+        let mut provider = provider();
         let connection = provider
             .describe_connection(draft(&model))
+            .await
             .expect("describe");
         let option_id = connection.auth_options[0].id.clone();
         let AuthStep::CredentialsRequired { attempt_id, .. } = provider
             .begin_auth(&connection.id, &option_id)
+            .await
             .expect("begin")
         else {
             panic!("expected credentials required");
         };
         let AuthStep::Completed { session } = provider
             .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+            .await
             .expect("submit")
         else {
             panic!("expected completed");
         };
         model.expire();
-        let error = provider.validate_session(&session).expect_err("expired");
+        let error = provider
+            .validate_session(&session)
+            .await
+            .expect_err("expired");
         assert_eq!(error.category, AuthErrorCategory::SessionExpired);
         assert!(
             provider
                 .restore_session(&connection.id)
+                .await
                 .expect("restore")
                 .is_none()
         );
     }
 
-    #[test]
-    fn cancel_is_idempotent_and_ends_attempt() {
+    #[tokio::test]
+    async fn cancel_is_idempotent_and_ends_attempt() {
         let model = FakeGreader::start();
-        let mut provider = GreaderAuthProvider::new().expect("provider");
+        let mut provider = provider();
         let connection = provider
             .describe_connection(draft(&model))
+            .await
             .expect("describe");
         let option_id = connection.auth_options[0].id.clone();
         let AuthStep::CredentialsRequired { attempt_id, .. } = provider
             .begin_auth(&connection.id, &option_id)
+            .await
             .expect("begin")
         else {
             panic!("expected credentials required");
         };
         assert_eq!(
-            provider.cancel_auth(&attempt_id).expect("cancel"),
+            provider.cancel_auth(&attempt_id).await.expect("cancel"),
             AuthStep::Cancelled {
                 attempt_id: attempt_id.clone()
             }
         );
         let error = provider
             .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+            .await
             .expect_err("cancelled attempt");
         assert_eq!(error.category, AuthErrorCategory::AuthOptionsChanged);
     }
 
-    #[test]
-    fn stale_option_is_reported() {
+    #[tokio::test]
+    async fn stale_option_is_reported() {
         let model = FakeGreader::start();
-        let mut provider = GreaderAuthProvider::new().expect("provider");
+        let mut provider = provider();
         let connection = provider
             .describe_connection(draft(&model))
+            .await
             .expect("describe");
         let stale = OptionId("missing".to_string());
         let error = provider
             .begin_auth(&connection.id, &stale)
+            .await
             .expect_err("stale");
         assert_eq!(error.category, AuthErrorCategory::AuthOptionsChanged);
     }

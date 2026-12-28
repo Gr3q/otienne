@@ -3,6 +3,7 @@ name = "otienne-reader"
 version = "0.0.0"
 edition = "2024"
 publish = false
+license.workspace = true
 
 [lib]
 name = "otienne_reader_lib"
@@ -13,8 +14,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 otienne-greader-auth = { path = "../../../backends/implementations/greader/auth" }
+otienne-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
 otienne-reader-core = { path = "../core" }
 tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["sync"] }
 
 [lints]
 workspace = true

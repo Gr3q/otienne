@@ -1,0 +1,16 @@
+[package]
+name = "otienne-greader-runtime"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license.workspace = true
+
+[dependencies]
+greader_api = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "query"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

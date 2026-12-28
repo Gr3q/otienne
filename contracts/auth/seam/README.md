@@ -10,7 +10,7 @@ Language- and stack-neutral contract for the approved [Auth seam](../../../docs/
 The Auth seam is a boundary of its own. It is **not part of a Backend adapter**.
 
 - **Auth provider** — the implementation of this contract for one backend, separate from the Backend adapter. It owns that backend's auth mechanics, secrets, session material, and backend-specific auth details.
-- **Backend adapter** — implements the [Backend seam](../../../docs/foundations/technical/seams/backend.md) and consumes the established session reference. It never handles credentials, sign-in, redirects, session cookies, or sign-out.
+- **Backend adapter** — implements the [Backend seam](../../../docs/foundations/technical/seams/backend.md) and consumes the established session reference or a provider-owned opaque data-only capability. It never handles credentials, sign-in, redirects, session cookies, auth operations, or sign-out.
 - **App/core** — chooses the backend kind and server address, orchestrates provider operations, stores non-secret connection/session lifecycle state, partitions per-user data by scope, renders generic auth UI from backend-supplied labels/help, maps error categories to plain-language copy, preserves context across re-authentication, and clears per-user data on sign-out.
 - **Platform layer** — only performs the generic handoff/callback plumbing requested by a provider. It contains no backend-specific auth logic.
 - **Backend/identity side** — owns accounts, access-control configuration, credential validation, redirect/exchange, sessions, and ending backend sessions where supported.

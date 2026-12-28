@@ -1,97 +1,116 @@
-use std::sync::{Mutex, MutexGuard};
-
 use otienne_greader_auth::GreaderAuthProvider;
+use otienne_greader_runtime::GReaderRuntime;
 use otienne_reader_core::{
-    AttemptId, AuthError, AuthErrorCategory, AuthProvider, AuthStep, Connection, ConnectionDraft,
-    ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
+    AttemptId, AuthError, AuthProvider, AuthStep, Connection, ConnectionDraft, ConnectionId,
+    CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
 };
 use tauri::{Manager, State};
+use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 
-fn lock_provider(
+async fn lock_provider(
     state: &Mutex<GreaderAuthProvider>,
-) -> Result<MutexGuard<'_, GreaderAuthProvider>, AuthError> {
-    state
-        .lock()
-        .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+) -> AsyncMutexGuard<'_, GreaderAuthProvider> {
+    state.lock().await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_describe_connection(
+async fn auth_describe_connection(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     backend_kind: String,
     server_address: Option<String>,
 ) -> Result<Connection, AuthError> {
-    lock_provider(state.inner())?.describe_connection(ConnectionDraft {
-        backend_kind,
-        server_address,
-    })
+    lock_provider(state.inner())
+        .await
+        .describe_connection(ConnectionDraft {
+            backend_kind,
+            server_address,
+        })
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_begin(
+async fn auth_begin(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     connection_id: String,
     option_id: String,
 ) -> Result<AuthStep, AuthError> {
-    lock_provider(state.inner())?.begin_auth(&ConnectionId(connection_id), &OptionId(option_id))
+    lock_provider(state.inner())
+        .await
+        .begin_auth(&ConnectionId(connection_id), &OptionId(option_id))
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_submit_credentials(
+async fn auth_submit_credentials(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     attempt_id: String,
     values: CredentialValues,
 ) -> Result<AuthStep, AuthError> {
-    lock_provider(state.inner())?.submit_credentials(&AttemptId(attempt_id), &values)
+    lock_provider(state.inner())
+        .await
+        .submit_credentials(&AttemptId(attempt_id), &values)
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_submit_redirect_result(
+async fn auth_submit_redirect_result(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     attempt_id: String,
     result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
-    lock_provider(state.inner())?.submit_redirect_result(&AttemptId(attempt_id), result)
+    lock_provider(state.inner())
+        .await
+        .submit_redirect_result(&AttemptId(attempt_id), result)
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_cancel(
+async fn auth_cancel(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     attempt_id: String,
 ) -> Result<AuthStep, AuthError> {
-    lock_provider(state.inner())?.cancel_auth(&AttemptId(attempt_id))
+    lock_provider(state.inner())
+        .await
+        .cancel_auth(&AttemptId(attempt_id))
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_restore_session(
+async fn auth_restore_session(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     connection_id: String,
 ) -> Result<Option<Session>, AuthError> {
-    lock_provider(state.inner())?.restore_session(&ConnectionId(connection_id))
+    lock_provider(state.inner())
+        .await
+        .restore_session(&ConnectionId(connection_id))
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_validate_session(
+async fn auth_validate_session(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     session: Session,
 ) -> Result<Session, AuthError> {
-    lock_provider(state.inner())?.validate_session(&session)
+    lock_provider(state.inner())
+        .await
+        .validate_session(&session)
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-fn auth_sign_out(
+async fn auth_sign_out(
     state: State<'_, Mutex<GreaderAuthProvider>>,
     session: Session,
 ) -> Result<SignOutOutcome, AuthError> {
-    Ok(lock_provider(state.inner())?.sign_out(&session))
+    Ok(lock_provider(state.inner()).await.sign_out(&session).await)
 }
 
 /// Starts the Otienne application.
@@ -103,7 +122,8 @@ fn auth_sign_out(
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .setup(|app| {
-            let provider = GreaderAuthProvider::new().map_err(std::io::Error::other)?;
+            let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
+            let provider = GreaderAuthProvider::new(runtime);
             app.manage(Mutex::new(provider));
             Ok(())
         })

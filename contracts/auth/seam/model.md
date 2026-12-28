@@ -168,7 +168,8 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
    - No account creation, password reset, or password change operation exists at this seam; provider metadata may direct the reader to the backend/administrator.
 
 6. **Auth is not the Backend adapter.**
-   - The Backend adapter receives the established `sessionRef` only; it MUST NOT perform sign-in, read credentials, store cookies, or know backend auth modes.
+   - The Backend adapter receives the established `sessionRef` or an opaque data-only session capability; it MUST NOT perform sign-in, read credentials, store cookies, invoke auth operations, or know backend auth modes.
+   - Where a client library bundles auth and data, a private runtime may own that library instance and expose auth control only to the provider and a data-only capability to the Backend adapter; secrets stay inside the runtime and cannot be read through the capability.
    - Provider-specific identifiers and auth concepts never reach UI or other backends; only provider-supplied generic labels/help and opaque ids cross the seam.
 
 ## 4. Variant mappings

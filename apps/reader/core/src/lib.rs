@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -161,20 +162,24 @@ pub struct SignOutOutcome {
     pub remote: RemoteSignOut,
 }
 
+#[async_trait]
 pub trait AuthProvider {
     /// Describes a connection and its available sign-in options.
     ///
     /// # Errors
     ///
     /// Returns a structured category when the target is invalid, unreachable, or unsupported.
-    fn describe_connection(&mut self, draft: ConnectionDraft) -> Result<Connection, AuthError>;
+    async fn describe_connection(
+        &mut self,
+        draft: ConnectionDraft,
+    ) -> Result<Connection, AuthError>;
 
     /// Starts the selected sign-in option.
     ///
     /// # Errors
     ///
     /// Returns a structured category when the option is no longer available or unavailable.
-    fn begin_auth(
+    async fn begin_auth(
         &mut self,
         connection_id: &ConnectionId,
         option_id: &OptionId,
@@ -185,7 +190,7 @@ pub trait AuthProvider {
     /// # Errors
     ///
     /// Returns a structured category when credentials are rejected or the attempt is invalid.
-    fn submit_credentials(
+    async fn submit_credentials(
         &mut self,
         attempt_id: &AttemptId,
         values: &CredentialValues,
@@ -196,7 +201,7 @@ pub trait AuthProvider {
     /// # Errors
     ///
     /// Returns a structured category when the handoff fails or the attempt is invalid.
-    fn submit_redirect_result(
+    async fn submit_redirect_result(
         &mut self,
         attempt_id: &AttemptId,
         result: RedirectResult,
@@ -207,14 +212,14 @@ pub trait AuthProvider {
     /// # Errors
     ///
     /// Returns a structured category when the attempt is unknown or already finished.
-    fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError>;
+    async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError>;
 
     /// Restores a locally stored session without network access.
     ///
     /// # Errors
     ///
     /// Returns a structured category when local session state cannot be read.
-    fn restore_session(
+    async fn restore_session(
         &mut self,
         connection_id: &ConnectionId,
     ) -> Result<Option<Session>, AuthError>;
@@ -224,8 +229,8 @@ pub trait AuthProvider {
     /// # Errors
     ///
     /// Returns `SessionExpired` when the backend rejects the session, or another category on failure.
-    fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError>;
+    async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError>;
 
     /// Clears local session material and ends the remote session where supported.
-    fn sign_out(&mut self, session: &Session) -> SignOutOutcome;
+    async fn sign_out(&mut self, session: &Session) -> SignOutOutcome;
 }

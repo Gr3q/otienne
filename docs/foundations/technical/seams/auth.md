@@ -29,7 +29,7 @@ If one option is available, the app proceeds with it. If a deployment offers sev
 The auth provider is the seam's own adapter for one backend. It is separate from the Backend adapter, which consumes the established session and handles no credentials or sign-in flow.
 
 - Translating a backend's auth mechanism(s) into seam operations: start/cancel, redirect handoff, credential submission, session establish/restore/renew, expiry detection, and sign-out.
-- Keeping backend-specific auth details inside the provider; server-specific auth/access-control modes never reach other backends or UI.
+- Keeping backend-specific auth details inside the provider; server-specific auth/access-control modes never reach other backends or UI. Where a backend client library bundles auth and data (for example GReader), a private runtime may own the library instance and expose only auth control to the provider and a data-only capability to the Backend adapter.
 - Exposing every auth option a backend deployment supports through the same seam; where a current backend version/scope deliberately uses one mechanism (GReader Version 0 API-password credentials), the provider exposes that mechanism only.
 
 ### App owns

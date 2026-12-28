@@ -1,6 +1,6 @@
 # Backends
 
-Backend implementations and the shared app-side adapter, separate from the [contracts](../contracts/README.md) and the [frontend app](../apps/reader/README.md). The Version 0 GReader backend crates (auth provider and Backend adapter placeholder) are Rust crates in the root Cargo workspace; other backend implementations carry their own language/tooling once chosen. Nothing here assumes one language or package manager.
+Backend implementations and the shared app-side adapter, separate from the [contracts](../contracts/README.md) and the [frontend app](../apps/reader/README.md). The Version 0 GReader backend crates (auth provider, private session runtime, and Backend adapter placeholder) are Rust crates in the root Cargo workspace; other backend implementations carry their own language/tooling once chosen. Nothing here assumes one language or package manager.
 
 | Path | Role |
 | --- | --- |

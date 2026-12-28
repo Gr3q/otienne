@@ -84,6 +84,14 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 **Implications:** the Auth contract must treat credentials as ordered backend-defined fields (including token-only API keys/app passwords), keep session material opaque (cookie jars, session IDs, static credentials, or tokens), allow multiple or changeable auth options, support backend/IdP browser handoffs and redirect exchanges, distinguish session expiry from authorization/API-disabled failures, and report remote sign-out as ended/not supported/failed while always clearing local material. Existing servers are research input to check contract flexibility; they are not additional approved backend variants or planned adapters.
 
+## GReader client library adoption
+
+**Sources:** `greader_api` 0.8.0 crate metadata/README/source; NewsFlash repository; crate license and package dependencies.
+
+**Observed:** `greader_api` 0.8.0 is a GPL-3.0-or-later Rust Google Reader API implementation used by NewsFlash, listing FreshRSS, FeedHQ, Inoreader, and The Old Reader as supported servers. It provides login/auth helpers, subscriptions, stream/items, tags, preferences, and OPML; uses async `reqwest` 0.13 with caller-supplied TLS-enabled client; does not enable a TLS backend itself; MSRV 1.88. Its `GReaderApi` embeds `AuthData::Google` with username/password/auth token/post token and automatically retries rejected requests through a stored-credential relogin. Its API surface also exposes unread-count helpers/models.
+
+**Implications:** adopt `greader_api` for the GReader backend, switch the repository license to GPL-3.0-or-later, keep Auth as a mandatory app seam, and wrap the library in a private GReader session runtime: auth provider is the only component that logs in/validates/clears sessions; Backend adapter gets a data-only capability; runtime stores a token-only client after login so expiry maps to session expiry instead of silent re-authentication. Adapt the Auth/Backend traits and Tauri commands to async, and never call or surface unread-count helpers.
+
 ## Auth seam and HTTP wire contract
 
 **Sources:** FreshRSS Developer manual *Writing extensions* (extension controllers, hooks, and API endpoint support); FreshRSS source `p/api/misc.php` (extension API endpoint); OpenAPI Specification 3.2.1 (latest).
@@ -315,6 +323,8 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/.htaccess
 - https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf
+- https://crates.io/crates/greader_api
+- https://gitlab.com/news-flash/greader_api/
 - https://miniflux.app/docs/api.html
 - https://github.com/miniflux/v2/blob/main/docs/configuration.md
 - https://miniflux.app/docs/howto.html

@@ -2,4 +2,4 @@
 
 Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
 
-- **M-18** — S-02 Session expired — In-place sign-in prompt preserving context
+- **M-18** — S-02 session expired dialog preserving context.

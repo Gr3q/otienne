@@ -19,18 +19,9 @@ flowchart TD
 ```
 
 ### Step details
-
-| Step | Reader sees / does | Behavior |
-| --- | --- | --- |
-| 1 | Taps sliders icon in top bar of Feed, Later, or Favourites | Opens **S-19 Feed controls** bottom sheet (desktop: dialog). Focus moves into sheet; title "Feed controls". |
-| 2 | **Reading** section | **Show read** row mirrors the top-bar Show read toggle; toggling either updates both. Helper: "Off hides finished articles. Unread and in-progress articles stay visible." |
-| 3 | **Each feed** section | **Newest per feed** row shows current global value (e.g., "All" or "First 5") + chevron. Tapping opens single-choice list with descriptions. Helper explains limits and that older articles stay unread and available from the source. |
-| 4 | Chooses **First 5** | List closes; row shows "First 5"; setting applies globally at next list update. No count shown. |
-| 5 | Chooses **Custom…** | Numeric input appears/opens (inputmode numeric) with label "Articles per source", validation: whole number 1–100. Empty/zero/decimal/out-of-range shows inline error; saved only when valid. "Update" applies. |
-| 6 | **Your sources** | Search field "Find a source" (when many) and list rows showing source name + summary (e.g., "First 5 · Included" or "Not in Feed"). No counts. Tapping a row opens Source controls (S-20) / Source view (F-19). Empty if no sources: "No sources yet." No Add a feed row in Epoch 0 (Add feed is Epoch 1). |
-| 7 | **Reset presentation settings** | Confirmation: "Reset Feed controls? Sources will be included again, and per-source and newest-per-feed limits return to All. Dismissed articles, read later, stars, reading state, and progress won't change." Cancel/Reset. |
-| 8 | Closes sheet | Changes apply to Feed; brief toast "Feed limit updated" when a limit changed; focus returns to sliders icon; scroll anchored; no counts. If saving fails, setting reverts with explanation. |
-
-**Behavior notes:** changes are per-reader and persist across sessions; they sync across devices when server-side user preferences are available (otherwise local per user on the device — see [Backend seam](../../../foundations/technical/seams/backend.md)). Dismissing, deferring, or finishing cards does not backfill capped cards during the session — recalculation happens on initial Feed load and explicit refresh, not on app open/resume (CUR-05). Opening/in progress does not remove a card from Feed. Feed-only limit does not change Later, Favourites, Dismissed, , or Source views. Empty Feed state when no sources included: *"No sources are included in Feed"* + **Open Feed controls**.
-
----
+1. **Entry:** sliders icon top bar Feed/Later/Favourites (Dismissed none; Source view has own sliders).
+2. **Reading:** Show read mirrors top-bar toggle; off hides finished, keeps unread/in-progress with progress lines.
+3. **Each feed:** Newest per feed current value; selection list All/First 1/3/5/10/Custom with plain descriptions; Custom whole 1–100 validation; applies Feed only; no counts.
+4. **Your sources:** search when long; rows summary (`First 5 · Included`, `Not in Feed`, `Default (All)`, no counts); tap → Source controls/Source view; no Add a feed row Epoch 0; empty "No sources yet."
+5. **Reset presentation settings:** confirmed; resets Include + limits/overrides only; no reading/progress/later/star/dismiss/onboarding/gesture-hint changes.
+6. Changes immediate; closing applies Feed with optional "Feed limit updated"; first window on load/refresh, no backfill on dismiss/defer/finish; save failure reverts/message; focus/scroll/reduced motion preserved.

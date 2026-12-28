@@ -1,12 +1,10 @@
 # UC-04 — Show or hide read articles
-
 - **Actor:** Reader
-- **Goal:** Control whether finished/read articles are included in a list.
-- **Preconditions:** On any card list page.
-- **Trigger:** Taps the Show read toggle in the top bar.
+- **Goal:** Control whether finished/read articles appear in a list.
+- **Preconditions:** List visible; each list has own remembered Show read state (Feed/Source default off; Later/Favourites/Dismissed on).
+- **Trigger:** Top-bar Show read toggle (mirrored in Feed controls).
 - **Main scenario:**
-  1. Toggle changes between off (hide finished/read) and on (show read).
-  2. The list updates immediately in place: read cards disappear when off, while unread and in-progress cards stay visible; read cards appear dimmed with a Read marker when on.
-  3. The setting is remembered for that page.
-- **Extensions:** Toggling while scrolled preserves position on the nearest visible card; if the list becomes empty, show the appropriate empty state.
-- **Postconditions:** Dismissed cards remain hidden regardless of this toggle (outside the Dismissed page); in-progress cards remain visible either way.
+  1. Off hides finished/read cards immediately; unread + in-progress stay (progress line stays).
+  2. On shows read cards dimmed with Read marker in chronological order.
+- **Extensions:** Toggling anchors scroll nearest remaining card; dismissed never shown outside Dismissed; empty result shows calm empty state + Show read action. State never changes reading state; persisted per page/synced where available.
+- **Postconditions:** Chosen visibility state stored per page; no counts.

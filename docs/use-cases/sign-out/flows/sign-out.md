@@ -13,10 +13,7 @@ flowchart TD
     F --> G[Signed-out screen / SSO start]
 ```
 
-1. Entry: avatar/profile in top bar → Account menu.
-2. Confirmation copy: *"Sign out? Cached articles and settings on this device will be removed. You'll need to sign in again to read."* Buttons: Cancel / Sign out.
-3. If unsynced changes exist: confirmation lists exactly what hasn't synced yet, grouped by change type with affected article or preference names, no counts. Reader chooses **Keep me signed in** (stay; sync later) or **Sign out anyway** (discard those changes and continue).
-4. On confirm/sign-out-anyway: locally cached cards/images and queued changes are removed; then sign out of SSO.
-5. Postcondition: no previous user content visible without signing in.
-
----
+1. Account → Sign out.
+2. Pending offline changes (OQ-13)? Dialog "Sign out?" / cached content removed; explicit scrollable list grouped by type + affected article/preference (no counts/badges); **Keep me signed in** default (cancels, keeps queue) / **Sign out anyway** (discards queued changes, clears local cache, signs out). No silent loss/forced block.
+3. No pending: normal "Sign out?" confirmation; Cancel / Sign out.
+4. Loading; clear per-user cached content/prefs/queue; IdP/session sign-out; return S-01 signed-out. If IdP sign-out fails, still clear local cache + explain.

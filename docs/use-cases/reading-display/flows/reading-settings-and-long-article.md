@@ -18,17 +18,8 @@ flowchart TD
     J --> N
 ```
 
-| Step | Reader sees / does | Behavior |
-| --- | --- | --- |
-| 1 | Account menu → **Reading settings** | Opens S-24 with a live preview paragraph; focus moves to heading; no separate Aa button in Reader. |
-| 2 | Chooses **Compact / Open / Relaxed** or adjusts text size, line spacing, page width, reading font | Preview updates immediately; fine controls stay editable; persisted per reader; sync where preferences sync. |
-| 3 | Toggles **Show reading progress** off | Hide visual progress lines on cards and Reader; In progress state, Later → In progress, and resume position remain; hidden only visually. |
-| 4 | Chooses **Immersive reading** | Options: Tap page to show/hide controls (default) or Off. In Reader, tapping a non-link area toggles top bar/chrome; scrolling never auto-hides; Escape/keyboard focus/screen reader can reveal controls. |
-| 5 | Opens a long article | Reader meta shows estimated read time and word count when content is available; omitted for missing/link-only content. No countdown/time-left estimate. |
-| 6 | More → **Contents** | Appears only when multiple headings exist; sheet lists headings; selecting scrolls and marks current section; no counts; focus returns. |
-| 7 | Taps a footnote/endnote | Opens readable note view or jumps to note with a clear return-to-position control; Back restores position. |
-| 8 | `Esc` / Back / close | Returns to previous screen or article position; no settings or reading state are lost. |
-
-**Notes:** Reading settings never alter article content, feed layout, reading state, or progress. Immersive mode is tap-only, never automatic scroll hiding. Word count and read time are metadata, not goals or countdowns. Link-only feeds are recorded in OQ-43 for future handling.
-
----
+1. Account → **Reading settings** S-24 with live preview; presets Compact/Open/Relaxed; text size, line spacing, page width, reading font serif/sans/accessibility (default serif direction; final tested later); Show reading progress; Immersive reading Tap page to show/hide (default)/Off; Reset reading settings.
+2. Changes update preview immediately/save per user/sync; Reader respects; progress toggle hides visual lines only (In progress state/Later In progress/resume remain); no stats/counts.
+3. Reader Contents: when multiple headings, sheet lists headings; select scrolls/marks current section; no counts; focus returns.
+4. Footnotes/endnotes: links open readable note view/popover or jump with clear return/Back to article position.
+5. Immersive: tap non-link body toggles Reader chrome; scrolling never auto-hides; links/controls work; Escape/keyboard focus reveals; screen-reader access kept; reduced motion instant; no trap/lost controls.

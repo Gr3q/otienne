@@ -18,16 +18,8 @@ flowchart TD
     H --> N[Stays in Feed as unread]
 ```
 
-| Step | Behavior |
-| --- | --- |
-| 1 | Tap/click card or press Enter/o on focused card. |
-| 2 | Reader opens immediately; content shows title, source feed, published time, read time/word count when available, body, Read later bookmark, Star, More, and Open original. Reading settings apply typography/spacing/width, progress visibility, and immersive mode; More includes Contents when headings exist; footnote links work with return-to-position. |
-| 3 | Opening alone keeps the article unread at the top. If the whole article fits without scrolling, it marks read immediately; otherwise the first meaningful scroll (about one viewport) moves it to in progress and starts position tracking. If saving fails, the affected state reverts (see F-15). |
-| 4 | While reading, progress is remembered and a quiet indicator appears. Reaching the end marks read; manual Mark as read/unread is available. |
-| 5 | Back (button, swipe-back where the platform supports it, Escape on desktop) returns to the same list page, Show read state, and scroll position. An in-progress card stays in place with its progress line. |
-| 6 | A card that became read stays in place dimmed with a Read marker until the next explicit refresh; it must not disappear under the returning reader's eyes. |
-| 7 | Opening from Later, a , Favourites, Dismissed, or Source view returns to that page. |
-
-**Reader actions:** Read later bookmark (toggle); Star/Unstar; More → Mark as read/unread, Dismiss, Open original. External Share article is later scope; no social features.
-
----
+1. Tap card/focused Enter → Reader (skeleton if uncached; cached immediate); calm transition.
+2. Reading state: unread stays unread at top; meaningful scroll (~viewport) → in progress + progress line; in-progress resumes saved position; end/fits marks read; manual Mark read/unread; no counts/percentages/timers/stats.
+3. Reading settings apply (typeface/size/spacing/width/progress visibility/immersive); Contents opens headings sheet/jumps; footnotes open note/jump with return; Open original opens outside app.
+4. Back restores previous list/scroll/toggle/position; read card stays in place until explicit refresh; in-progress line stays; opening from Later/Favourites/Dismissed/Source returns there.
+5. Bookmark/star toggle states independent; dismiss closes to list + Undo without reopening; offline cached/unavailable/error states per interaction spec.

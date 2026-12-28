@@ -1,20 +1,13 @@
 # UC-18 — First-run onboarding (Epoch 1 — deferred)
-
-> **Deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding moves with Add feed to Epoch 1; Epoch 0 opens directly to Feed (no Welcome). The one-time first-list gesture hint and Help remain Epoch 0 (M-27). Design retained for Epoch 1.
-
-
+> **Deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding moves with Add feed to Epoch 1; Epoch 0 opens directly to Feed. One-time first-list gesture hint/Help remain Epoch 0 (M-27).
 - **Actor:** Reader
-- **Goal:** Start using the app calmly and add a first feed.
-- **Preconditions:** Signed in via SSO; no source feeds; onboarding not completed/skipped.
+- **Goal:** Start using app calmly and add first feed.
+- **Preconditions:** SSO signed in; no sources; onboarding not completed/skipped (Epoch 1).
 - **Trigger:** First launch after sign-in.
 - **Main scenario:**
-  1. Welcome (S-17) presents a calm value statement and **Add your first feed** as the primary action, with **Skip for now**. OPML Import feeds is deferred if ever implemented.
-  2. Reader taps **Add your first feed** and completes the normal Add feed flow.
-  3. First-feed success (S-18) confirms the feed and offers **Start reading** and **Add another feed**.
-  4. Reader taps **Start reading** and lands in Feed. If cards are visible, a single quiet, dismissible gesture hint appears at the top of the first populated list; no onboarding overlays remain.
-- **Extensions:**
-  - *Skip for now:* onboarding marked skipped; lands on empty Feed with Add a feed CTA; Welcome not shown again automatically.
-  - *Add feed fails/cancels:* inline errors in Add feed; back returns to Welcome; Skip for now always available.
-  - *Add another feed:* returns to Add feed; success returns to S-18 for the newly added feed.
-  - *Existing feeds:* onboarding is skipped; reader goes straight to Feed.
-- **Postconditions:** Reader has a feed (or chose to skip), onboarding state is saved, and the one-time gesture hint is shown on the first populated list if not yet dismissed.
+  1. Welcome S-17 calm value statement + primary **Add your first feed** + **Skip for now**; no Import unless OPML later.
+  2. **Add your first feed** → normal Add feed flow (no category picker).
+  3. First-feed success S-18 confirms feed + **Start reading** / **Add another feed**.
+  4. Start reading → Feed; if cards visible one quiet dismissible gesture hint at top of first populated list; no onboarding overlays remain.
+- **Extensions:** Skip for now marks skipped/empty Feed, Welcome never auto-repeats; add feed fails/cancels → inline errors/back to Welcome/Skip available; add another returns to Add feed/success; existing feeds skip onboarding.
+- **Postconditions:** Feed added or skipped; onboarding state saved; hint shown once first populated list if not dismissed.

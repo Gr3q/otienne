@@ -1,3 +1,5 @@
 # Mocks — Sign out on a shared device
 
-No mocks are specific to this use case yet. Cross-cutting mocks live in the shared gallery: [UI mocks](../../../mocks/index.html).
+Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
+
+No dedicated mock; S-09 sign-out confirmation spec covers.

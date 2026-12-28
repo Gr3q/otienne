@@ -11,14 +11,7 @@ flowchart TD
     F --> G
 ```
 
-| Step | Behavior |
-| --- | --- |
-| 1 | Toggle is in the top bar of Feed, Later, Favourites, Dismissed, , and Source view. It shows an eye icon + "Show read" label on wide screens; icon with accessible label on narrow screens. |
-| 2 | The control clearly shows on/off state visually (not just colour): e.g. filled/pressed for on, outline for off, with text/tooltip "Show read". |
-| 3 | Toggling updates the list instantly using loaded/cached data where possible; no full-page reload, no unread count. |
-| 4 | Defaults: Feed, , and Source view = off (hide read/finished); Later, Favourites, and Dismissed = on (show all). Each page remembers its last toggle state. Off always keeps unread and in-progress cards visible. |
-| 5 | Dismissed cards never appear because of this toggle; only the Dismissed page shows them. There is no second unread/in-progress toggle. |
-
-**Edge cases:** toggling on when no read cards exist (no change, maybe empty state unchanged); toggling off scroll anchor; toggling while a card was just marked read (card may stay visible while its reader is open; see F-05).
-
----
+1. Top-bar Show read toggle (mirrored in Feed controls) applies immediately without reload.
+2. Off hides finished/read, keeps unread/in-progress (progress line stays); on shows read dimmed + Read marker in chronological order; scroll anchors nearest remaining card.
+3. State remembered per page/synced where available; reading state never changed; dismissed never shown outside Dismissed.
+4. Empty result shows calm empty state with Show read action; First X eligibility evaluated after Show read; no counts.

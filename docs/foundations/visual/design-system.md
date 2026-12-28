@@ -1,10 +1,6 @@
 # Visual design system
 
-This document defines the visual design requirements for Otienne. It is **platform- and framework-agnostic**: it describes tone, colour, themes, typography, spacing, motion, and visual states without specifying design tokens, typefaces, CSS, component libraries, or implementation choices.
-
-Interaction behaviour is in [UX interaction specification](../../experience/interaction-spec.md); screen layouts are in [Screen specifications](../../experience/screen-specs.md); the research supporting typography and readability is in [Research and references](../../research.md).
-
----
+Platform/framework-agnostic visual requirements for Otienne: tone, colour, themes, typography, spacing, motion, visual states. Interaction: [interaction-spec](../../experience/interaction-spec.md); screens: [screen-specs](../../experience/screen-specs.md); evidence: [research](../../research.md).
 
 ## Colour and tone
 
@@ -12,95 +8,77 @@ Interaction behaviour is in [UX interaction specification](../../experience/inte
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-01 | P0 | All app chrome — surfaces, backgrounds, navigation, controls, icons, text, borders, focus indicators, and state indicators — uses only black, white, and shades of gray. No hue is used for chrome, navigation selection, primary buttons, starred/read/dismissed states, or feature areas. |
-| VIS-02 | P0 | The grayscale is **warm and low-chroma** (paper-like in light mode; warm charcoal in dark mode), never blue-tinted or clinical. Large fields use warm near-black and near-white rather than stark pure black/white. Tone roles distinguish page background, elevated surface, secondary/soft surface, hairline border, primary/secondary/tertiary text, and inverse text. |
-| VIS-03 | P0 | The only regular colour in the app comes from **user content**: article images in the Reader and source favicons on cards/controls. Content colour is not tinted or forced monochrome, and images are not inverted in dark mode. No decorative colour, gradients, or colour blocks are added by the app. |
+| VIS-01 | P0 | All chrome — surfaces, backgrounds, nav, controls, icons, text, borders, focus, states — uses only black/white/gray shades. No hue for chrome, nav selection, primary buttons, starred/read/dismissed states, or feature areas. |
+| VIS-02 | P0 | Grayscale warm and low-chroma (paper-like light; warm charcoal dark), never blue-tinted/clinical. Large fields use warm near-black/near-white, not stark pure. Tone roles distinguish page, elevated surface, soft surface, hairline, primary/secondary/tertiary text, inverse text. |
+| VIS-03 | P0 | Only user content adds colour: article images in Reader and favicons on cards/controls. Never tint or force content monochrome; never invert images in dark mode. No decorative colour/gradients/colour blocks. |
 
 ### Sparse functional accents
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-04 | P0 | Up to two low-chroma functional accent roles are reserved for rare moments, never decoration or routine chrome:<br>**Caution** — destructive operations and error/warning emphasis (for example Reset presentation settings, sign-out confirmation, destructive confirmations in later releases, refresh-failure banner).<br>**Attention** — a rare nudge in a flow or a transient emphasis (for example the Epoch 1 onboarding primary action, a one-time hint, the "New articles" indicator).<br>Accents apply only to small elements (icon, label, hairline border, soft tint, compact marker), never large surfaces or body text. At most one accented element appears on a screen. Every accent use is paired with text, icon, or shape so meaning never depends on hue. Primary buttons outside rare nudges stay monochrome. Both accent roles are adopted (OQ-35 resolved); exact hues remain provisional and must pass AA contrast (4.5:1 text / 3:1 UI) and calmness validation before locking. |
+| VIS-04 | P0 | Up to two low-chroma functional accents for rare moments, never decoration/routine chrome: **Caution** — destructive operations/errors/warnings (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner); **Attention** — rare flow nudge/transient emphasis (Epoch 1 onboarding primary action, one-time hint, "New articles"). Small elements only (icon/label/hairline/soft tint/compact marker), never large surfaces/body text; max one accented element per screen; always paired with text/icon/shape so meaning doesn't rely on hue; ordinary primary buttons monochrome. Both roles adopted (OQ-35); exact hues provisional and must pass AA contrast (4.5:1 text/3:1 UI) and calm validation. |
 
 ### Non-colour state cues
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-05 | P0 | Unread/in-progress/read, starred/unstarred, read-later, selected/unselected, play/paused, on/off, pending, and disabled states remain distinguishable without colour: through fill vs outline, icon shape, weight, tone contrast, position, progress line/label, and visible labels/text equivalents. No state is signalled by colour alone in either theme. |
-
----
+| VIS-05 | P0 | All states (unread/in-progress/read, starred, read-later, selected, play/paused, on/off, pending, disabled) distinguishable without colour via fill/outline, icon shape, weight, tone contrast, position, progress line/label, visible text. No colour-only signalling in either theme. |
 
 ## Light mode, dark mode, and override
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-06 | P0 | The reader can choose **System (default)**, **Light**, or **Dark** in Account/Settings under Appearance. While System is active, the app follows the OS/appearance setting live without restart. The choice is never asked during onboarding, is remembered per reader, and follows the same preference persistence and sync rules as other preferences ([Backend seam](../technical/seams/backend.md)). |
-| VIS-07 | P0 | The selected theme is applied before first paint so there is no flash of the wrong theme on launch, reload, or navigation. System status bar styling, PWA theme colour, splash screen, home-screen appearance, and the offline shell all match the active theme. |
-| VIS-08 | P0 | Dark mode preserves the same hierarchy, tone roles, and state clarity as light mode. Depth uses surface tone and hairline borders rather than heavy shadows. Text/background contrast meets WCAG AA in both themes; read-state text stays legible; images are not inverted or washed out; focus rings and pending indicators remain clearly visible. Theme changes switch calmly (short crossfade or instant with reduced motion), never with a flash. |
-
----
+| VIS-06 | P0 | **Appearance: System (default) / Light / Dark** in Account/Settings. System follows OS live without restart. Never asked during onboarding; remembered per reader; same preference persistence/sync rules ([Backend seam](../technical/seams/backend.md)). |
+| VIS-07 | P0 | Selected theme applied before first paint (no wrong-theme flash on launch/reload/navigation). Status bar, PWA theme colour, splash, home-screen appearance, offline shell match active theme. |
+| VIS-08 | P0 | Dark mode preserves hierarchy/tone roles/state clarity. Depth via surface tone/hairlines, not heavy shadows. WCAG AA both themes; read text legible; images not inverted/washed out; focus/pending visible. Theme changes calm (short crossfade or instant with reduced motion), never flash. |
 
 ## Typography
 
-Typography supports two jobs: **controls and scanning** (UI) and **sustained reading** (article titles and body).
-
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-09 | P0 | Interface text — navigation, labels, buttons, metadata, forms, and system messages — uses a clear, highly legible **sans-serif** with a restrained hierarchy of sizes and weights. Titles are sentence case; uppercase is limited to small labels/eyebrows. Text is never set in a decorative or low-legibility face. |
-| VIS-10 | P0 | Article titles in lists and the Reader, and article body text, use a distinct **readable text face** separate from the UI sans (the mocks use a serif direction). The default reading face uses the serif direction (OQ-36 resolved); specific faces are chosen for sustained reading and tested at real mobile sizes, weights, and in both themes. No serif-vs-sans category advantage is assumed ([Research and references](../../research.md)); Reading settings offer serif/sans/accessibility options. |
-| VIS-11 | P0 | Reading text is comfortable and accessible: left-aligned (never justified), body line length controlled to roughly 50–75 characters on wide layouts and never above 80 (40 for CJK), generous line spacing (at least 1.5 for body blocks), clear paragraph spacing, and responsive reflow. System/browser text scaling up to 200% works without horizontal scrolling and without clipping controls. Muted and read-state text still meets AA contrast. |
-
----
+| VIS-09 | P0 | UI text — nav/labels/buttons/metadata/forms/system messages — clear, highly legible **sans-serif**, restrained hierarchy; sentence case titles; uppercase only small labels/eyebrows; never decorative/low-legibility. |
+| VIS-10 | P0 | Article titles/body use distinct readable text face separate from UI sans; default **serif direction** (OQ-36); final faces tested for sustained reading on real mobile sizes/weights/both themes. No assumed serif-vs-sans advantage; Reading settings offer serif/sans/accessibility options. |
+| VIS-11 | P0 | Reading text left-aligned (never justified); measure ~50–75 chars wide, max 80 (40 CJK); body leading ≥1.5; clear paragraph spacing; responsive reflow; 200% scaling without horizontal scroll/clipped controls; muted/read text still AA. |
 
 ## Layout, spacing, shape, and depth
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-12 | P0 | Layout is single-column on phones with generous whitespace, comfortable side margins, consistent vertical rhythm, and clear grouping through spacing before borders. Cards and controls never feel dense or cramped; touch targets are at least 44×44 px. Desktop/tablet uses a centred reading-width column with whitespace, not extra panels. |
-| VIS-13 | P0 | Surfaces use a small, consistent family of rounded shapes: rounded cards and inputs, pill-shaped metadata pills and segmented controls, top-rounded sheets, and larger radii for dialogs. Depth is conveyed first by surface tone and hairline borders; shadows are soft and minimal. Nested radii stay concentric. No glassmorphism, heavy blur, bevels, or decorative texture. |
-| VIS-14 | P0 | Icons come from one monochrome line family with consistent stroke weight and optical size. Active/selected/starred states use a filled or heavier variant; inactive states use outline. Icons are paired with labels or accessible names where meaning is not universal. No emoji as UI icons. |
-| VIS-15 | P0 | Onboarding and empty-state illustrations use the same monochrome line language as icons (simple geometric/line diagrams). No stock photography, coloured spot illustrations, or decorative gradient blobs. Article images and favicons are the only content imagery. |
-
----
+| VIS-12 | P0 | Single-column phone layout with generous whitespace/margins/vertical rhythm; grouping via spacing before borders; touch targets ≥44×44px. Desktop/tablet centred reading-width column, no extra panels. |
+| VIS-13 | P0 | Small consistent rounded shape family (cards/inputs, pill metadata/segmented controls, top-rounded sheets, larger dialogs); depth via surface tone/hairlines + soft minimal shadows; concentric radii. No glassmorphism, heavy blur, bevels, or texture. |
+| VIS-14 | P0 | One monochrome line-icon family, consistent stroke/optical size; filled/heavier for active/selected/starred, outline inactive; paired with labels/accessible names where meaning non-universal; no emoji UI icons. |
+| VIS-15 | P0 | Onboarding/empty illustrations use same monochrome line language (simple geometric/line diagrams); no stock photos/coloured spot illustrations/gradient blobs. Only content imagery: article images/favicons. |
 
 ## Motion and transitions
 
-Motion exists to show **continuity and cause-and-effect**, not to decorate or delay.
-
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-16 | P0 | Nothing pops in or vanishes abruptly. Every appearance, removal, movement, or state change is transitioned — including cold start to first composed screen, skeleton to content, cached content appearing, new cards arriving, cards leaving/returning after Dismiss/Restore/Undo, Show read toggling, sheets/dialogs/snackbars, Reader open/close, pushed screen navigation, tab changes, star fill, read-state dimming, in-progress progress-line changes, and theme switches. |
-| VIS-17 | P0 | Transitions stay **calm but not slow**. Input feedback is immediate and never waits for an animation; animation never blocks taps, typing, scrolling, or navigation and is always interruptible. As provisional guidance (not tokens): micro-feedback around 100–150 ms, standard transitions around 180–240 ms, and large surfaces up to about 300 ms. Easing is smooth and decelerating on entry, slightly faster on exit; no bounce, overshoot, spring wobble, or elastic loops. |
-| VIS-18 | P0 | Choreography is consistent: sheets slide from their edge with the scrim fading; dialogs fade with minimal lift/scale; pushed screens slide horizontally and reverse on Back; tab/list changes crossfade or settle without large travel; removals collapse/fade and undo reinserts calmly; the scrim fades concurrently. Nothing moves the reader's scroll position unless they explicitly request it ("New articles"). |
-| VIS-19 | P0 | Forbidden motion: ambient/looping animation, autoplay, parallax, confetti, flashing, shimmering or pulsing skeletons, smooth-scrolling that hijacks the reader, and animated backgrounds. Loading skeletons are static or very subtle and crossfade to content. |
-| VIS-20 | P0 | **Reduced motion:** when the system requests reduced motion, movement is replaced by instant state changes or short fades. Direct manipulation still tracks the finger during a swipe, but commit/removal does not slide or collapse; theme changes and dialogs switch instantly/fade. No information or task completion depends on seeing an animation. |
-
----
+| VIS-16 | P0 | Nothing appears/vanishes abruptly. Transition startup, skeleton→content, cached content, new cards, removal/return (Dismiss/Restore/Undo), Show read, sheets/dialogs/snackbars, Reader open/close, pushed screens, tabs, star fill, read dimming, progress line, theme. |
+| VIS-17 | P0 | Calm but not slow: input feedback immediate; animation never blocks taps/typing/scrolling/navigation; interruptible. Provisional guidance: micro 100–150ms, standard 180–240ms, large surfaces ≤300ms; smooth decelerating entry, slightly faster exit; no bounce/overshoot/spring wobble/elastic. |
+| VIS-18 | P0 | Consistent choreography: sheets slide from edge + scrim fades; dialogs fade/minimal lift; pushed screens slide/reverse on Back; tab/list changes crossfade/settle; removals collapse/fade; undo reinserts calmly; scrim fades concurrently. Never move scroll unless explicitly requested ("New articles"). |
+| VIS-19 | P0 | Forbidden: ambient/looping animation, autoplay, parallax, confetti, flashing, shimmering/pulsing skeletons, scroll hijacking, animated backgrounds. Skeletons static/subtle → crossfade. |
+| VIS-20 | P0 | Reduced motion: movement → instant or short fades; swipe drag still tracks finger, but commit/removal no slide/collapse; theme/dialog instant/fade. No information/task depends on animation. |
 
 ## Interactive states and overlays
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-21 | P0 | Every interactive element defines rest, hover (pointer-capable devices only), pressed, focus, selected, disabled, pending, and error states. Pressed feedback is immediate and subtle (tone shift or slight scale). Focus is always visible with a high-contrast focus ring (at least 2 px, offset or halo) in both themes, including inputs, cards, chips, switches, and sheet controls. Disabled controls remain legible and are not suggested to be interactive. |
-| VIS-22 | P0 | Overlays use a plain translucent neutral scrim with no heavy blur. Sheets are anchored to their edge with a visible drag/close affordance; dialogs are centred with clear title and action labels; snackbars are inset above the bottom navigation and never cover the primary action. Overlays trap focus, close on Escape/back or scrim tap where safe, and return focus to their opener. No blocking modal spinner exists. |
-| VIS-23 | P0 | System surfaces match the design system: status bar, safe areas, keyboard-avoiding sheets, PWA title/theme colour, offline banner, and empty/error states all use the active theme's tones. Article images scale responsively, respect max width, keep layout stable while loading, and show a calm fallback if unavailable. Favicons fall back to a monochrome initial when missing. |
-
----
+| VIS-21 | P0 | Every interactive element defines rest/hover (pointer devices)/pressed/focus/selected/disabled/pending/error. Immediate subtle pressed feedback; visible high-contrast focus ring ≥2px offset/halo in both themes incl. inputs/cards/chips/switches/sheets. Disabled legible, not misleading. |
+| VIS-22 | P0 | Overlays use plain translucent neutral scrim, no heavy blur. Sheets anchored with drag/close; dialogs centred with clear title/actions; snackbars inset above bottom nav and never cover primary action. Overlays trap focus, close on Escape/Back/scrim where safe, return focus to opener. No blocking modal spinner. |
+| VIS-23 | P0 | System surfaces match theme: status bar, safe areas, keyboard-avoiding sheets, PWA title/theme colour, offline banner, empty/error states. Article images responsive max-width, stable layout while loading, calm fallback; missing favicon → monochrome initial. |
 
 ## Accessibility summary
 
-- WCAG AA contrast for text and UI in both themes; states never rely on colour alone (VIS-02, VIS-05, VIS-08, VIS-21).
-- Focus ring visible on every interactive element; logical order; overlays trap and return focus (VIS-21, VIS-22).
-- Text scaling to 200% without horizontal scroll or clipped controls; readable measure and spacing (VIS-11).
-- Reduced motion respected for all transitions; direct manipulation preserved (VIS-20).
-- Minimum 44×44 px targets; icons have labels or accessible names (VIS-12, VIS-14).
-- Content images retain alt text/fallbacks; missing favicons do not break layout (VIS-03, VIS-23).
-
----
+- WCAG AA contrast both themes; states never colour-only (VIS-02/05/08/21).
+- Visible focus ring every interactive element; logical order; overlays trap/return focus (VIS-21/22).
+- 200% text scaling no horizontal scroll/clipped controls; readable measure/spacing (VIS-11).
+- Reduced motion respected; direct manipulation preserved (VIS-20).
+- Targets ≥44×44px; icons labelled/accessible names (VIS-12/14).
+- Images retain alt/fallback; missing favicon doesn't break layout (VIS-03/23).
 
 ## Review notes and mock coverage
 
-- Accent roles are adopted (OQ-35 resolved); candidate hues remain provisional pending contrast/calm validation. The mocks show a muted ochre Attention accent (Epoch 1 deferred onboarding primary actions only) and a muted clay Caution accent (Reset presentation settings and refresh-error banner only); everything else is warm monochrome.
-- Content typeface direction is pending confirmation (OQ-36); mocks illustrate the serif reading direction.
-- Visual mocks are in [mocks/index.html](../../../mocks/index.html). A **Preview dark theme** switch at the top of the gallery switches every mock between light and dark. Representative dark frames are M-24 (Feed), M-25 (Reader), and M-26 (Feed controls).
-- Theme toggle placement and the exact wording in Account/Settings are proposed as **Appearance: System / Light / Dark**.
+- Accent roles adopted (OQ-35); hues provisional pending contrast/calm validation. Mocks use muted ochre Attention on deferred Epoch 1 onboarding primary actions; muted clay Caution on Reset presentation settings/refresh-error banner only; everything else warm monochrome.
+- Reading face uses serif direction by default (OQ-36 resolved); final parent faces tested later in light/dark/mobile.
+- Mocks in [mocks/index.html](../../../mocks/index.html); top-right **Preview dark theme** switch toggles all light/dark. Representative dark: M-24 Feed, M-25 Reader, M-26 Feed controls.
+- Theme setting wording: **Appearance: System / Light / Dark** in Account/Settings.

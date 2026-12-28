@@ -1,12 +1,10 @@
 # UC-02 — Sign out on a shared device
-
 - **Actor:** Reader
-- **Goal:** Leave the app safely on a shared device.
-- **Preconditions:** Reader is signed in.
-- **Trigger:** Opens the account menu and chooses Sign out.
+- **Goal:** Sign out safely, especially on a shared device.
+- **Trigger:** Account → Sign out.
 - **Main scenario:**
-  1. Confirmation explains sign-out also removes cached content from this device.
-  2. Reader confirms. If any changes are still unsynced, the confirmation explicitly lists what hasn't synced and offers **Keep me signed in** or **Sign out anyway**.
-  3. On confirmation, app clears cached articles, settings, and queued actions, signs out of the identity provider, and shows the signed-out screen.
-- **Extensions:** Reader cancels or chooses Keep me signed in → remains signed in, nothing changes; queued changes stay so they can sync later.
-- **Postconditions:** No previous user's article content is visible without signing in again.
+  1. Confirmation explains cached content/settings on device will be removed.
+  2. If unsynced changes exist, explicit scrollable list grouped by type naming affected article/preference (no counts/badges); **Keep me signed in** (safe default) / **Sign out anyway** (discards queued changes, clears cache, signs out).
+  3. Confirm → clear local cached articles/settings/state + IdP/session sign-out; return signed-out state. If no pending, normal Cancel/Sign out.
+- **Extensions:** IdP sign-out fails → still clear local cache + explain. Sign out anyway discards queued changes, no silent loss/forced block.
+- **Postconditions:** Next person on device cannot see previous user's content.

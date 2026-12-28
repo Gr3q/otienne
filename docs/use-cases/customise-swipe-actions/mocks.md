@@ -1,3 +1,5 @@
 # Mocks — Customise swipe actions (future)
 
-No mocks are specific to this use case yet. Cross-cutting mocks live in the shared gallery: [UI mocks](../../../mocks/index.html).
+Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
+
+No mock (future).

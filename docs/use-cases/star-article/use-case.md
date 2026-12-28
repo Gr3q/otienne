@@ -1,12 +1,9 @@
 # UC-10 — Star / unstar (Favourites)
-
 - **Actor:** Reader
-- **Goal:** Save interesting articles or remove them from favourites.
-- **Preconditions:** A non-dismissed card is visible; or a dismissed card on Dismissed page can be starred too.
-- **Trigger:** Tap the visible star button, or use card overflow/Reader star/menu. Swipe right is for Read later.
+- **Goal:** Mark/unmark favourites independently of reading/later/dismiss.
+- **Trigger:** Visible star button, Reader star, overflow menu, desktop `s`.
 - **Main scenario:**
-  1. Star toggles immediately; icon fills/unfills.
-  2. On Feed/Later/Source/Dismissed, the card stays in place.
-  3. On Favourites, unstarring removes the card with Undo.
-- **Extensions:** Failure rolls back icon and shows a brief message; offline taps queue.
-- **Postconditions:** Starred state is durable, independent of reading state/progress/read later/dismiss, and reflected on Favourites.
+  1. Tap star toggles state immediately (filled/outline), optimistic save; label includes article title.
+  2. On Favourites, unstar removes card with **"Removed from favourites · Undo"**; elsewhere card stays and icon updates.
+- **Extensions:** Failure rolls back icon + brief message; dismissed starred card hidden from Favourites but star preserved on Dismissed; restore returns to Favourites if starred; swipe right still Read later not Star.
+- **Postconditions:** Starred durable/synced per user; other states unchanged.

@@ -1,352 +1,233 @@
 # UX interaction specification
 
-This document defines behavior, gestures, state, feedback, and language. Visual design requirements (colour, themes, typography, motion) are in [Visual design system](../foundations/visual/design-system.md); screen layouts are in [Screen specifications](screen-specs.md) and [mocks/index.html](../../mocks/index.html).
-
----
+Behavior, gestures, state, feedback, language. Visual requirements: [design-system.md](../foundations/visual/design-system.md); screen layouts: [screen-specs.md](screen-specs.md); controls detail: [content-controls.md](content-controls.md); mocks: [mocks/index.html](../../mocks/index.html).
 
 ## Article state model (user-visible)
 
-Every article has independent user-visible attributes:
-
-| Attribute | Values | Default | How it changes | Where it affects visibility |
+| Attribute | Values | Default | Changes | Visibility effect |
 | --- | --- | --- | --- | --- |
-| **Reading state** | unread / in progress / read (finished) | unread | A first meaningful scroll (about one viewport) moves unread to in progress; opening and leaving at the top stays unread. Reaching the end (or content fitting without scrolling) marks it read; card/Reader menus can mark read or unread. Mark unread clears saved progress. | Show read off hides read/finished cards; unread and in-progress stay visible. |
-| **Reading progress** | unstarted / remembered position (0–100%) | unstarted | Recorded once the reader scrolls past the opening screen (about one viewport); updated as they read. In-progress cards show a quiet progress line; Reader resumes at the saved position. No percentages or numbers are shown. | Does not hide anything. Never drives recommendations, ranking, streaks, or notifications. |
-| **Read later (deferred)** | no / yes | no | Reader bookmark, right swipe, card overflow, Reader More. | Deferred articles leave **Feed only** and appear in **Later → Read later**. They remain in Source and Favourites where eligible. |
-| **Starred** | no / yes | no | Visible star button, Reader star, card/Reader menus. | Favourites list membership. Preserved regardless of reading state, progress, read later, or dismissed. |
-| **Dismissed** | no / yes | no | Swipe left on active lists, card/Reader menu, Dismissed page Restore. | **When dismissed: excluded from Feed, Later, Favourites, Source views, and every active list. Shown only on the Dismissed page.** |
+| **Reading state** | unread / in progress / read | unread | Meaningful scroll (~one viewport) → in progress; opening/leaving top stays unread; end or content fitting on open → read; manual Mark read/unread | Show read off hides read; unread/in-progress stay |
+| **Reading progress** | unstarted / remembered position | unstarted | Recorded once scrolled past ~one viewport; updated while reading | Quiet line on in-progress cards; Reader resumes; never hides/ranks/advises |
+| **Read later (deferred)** | no / yes | no | Reader bookmark, right swipe, card overflow, Reader More | Leaves Feed only; Later → Read later; stays Source/Favourites where eligible |
+| **Starred** | no / yes | no | Visible star, Reader star, menus | Favourites membership; preserved across state changes |
+| **Dismissed** | no / yes | no | Left swipe active lists, card/Reader menu, Dismissed Restore | Excluded from Feed/Later/Favourites/Source and all active lists; only Dismissed page |
 
 ### Visibility precedence
 
-1. **Dismissed** is the strongest hiding state: a dismissed article never appears in Feed, Later, Favourites, or Source views, regardless of reading state, progress, defer state, star, or Show read.
-2. Dismissed articles appear **only** on the Dismissed page (subject to its Show read toggle).
-3. **Include in Feed = off** removes a source only from the main Feed; the source and its articles remain in Later (if deferred), Favourites (if starred), Source view, and Feed controls.
-4. **Read later = yes** removes an article from the main Feed only. It appears in Later → Read later, and remains in Source view and Favourites where eligible. Un-deferring returns it to Feed on the next explicit refresh if eligible.
-5. **Show read** affects visibility on non-dismissed lists. Off hides finished/read articles; unread and in-progress articles remain visible. Defaults: Feed and Source view = off; Later, Favourites, and Dismissed = on.
-6. **First X per feed** caps each source's contribution to the main Feed only, applied after Dismissed, Read later, and Show read filtering. It never marks read, deferred, or dismissed, and never hides items from other lists. Source view always shows everything eligible from that source.
-7. **Starred** affects visibility only through Favourites membership (plus the star icon everywhere).
-8. Dismissing **does not** mark read, change progress, un-defer, or unstar. Deferring **does not** change reading state, progress, star, or dismiss. Restoring/re-enabling returns previous states unchanged.
-9. Full content-control precedence is specified in [Content controls](content-controls.md).
+1. **Dismissed** strongest: never in Feed/Later/Favourites/Source regardless of reading/progress/defer/star/Show read; appears only on Dismissed (subject to its Show read).
+2. **Include in Feed = off** removes source from main Feed only; source/articles remain in Later (if deferred), Favourites (if starred), Source view, Feed controls.
+3. **Read later = yes** removes from main Feed only; in Later → Read later; remains Source/Favourites where eligible; undefer returns Feed next explicit refresh if eligible.
+4. **Show read** on non-dismissed lists: off hides finished/read, keeps unread/in-progress; defaults Feed/Source off, Later/Favourites/Dismissed on.
+5. **First X per feed** caps each source's contribution to main Feed only, after Dismissed/Read later/Show read; never mutates state; Source view shows all eligible.
+6. **Starred** affects only Favourites membership/icon.
+7. Dismissing/deferring/starring never change each other's state or reading/progress; restore/re-enable returns prior states unchanged. Full precedence: [content-controls.md](content-controls.md).
 
 ### State combinations (quick reference)
 
-| Reading state | Read later | Starred | Dismissed | Feed (Show read off) | Later → Read later | Later → In progress | Favourites | Dismissed page |
+| Reading state | Later | Starred | Dismissed | Feed (Show read off) | Later → Read later | Later → In progress | Favourites | Dismissed page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | unread | no | no | no | yes | no | no | no | no |
-| in progress | no | no | no | yes (progress line) | no | yes | no | no |
+| in progress | no | no | no | yes (line) | no | yes | no | no |
 | read | no | no | no | no | no | no | no | no |
 | any | yes | no | no | no | yes | no | no | no |
-| in progress | no | yes | no | yes (progress line) | no | yes | yes | no |
+| in progress | no | yes | no | yes (line) | no | yes | yes | no |
 | any | any | any | yes | no | no | no | no | yes |
 
-**Reading and read-later rules:** Reading has three states (unread → in progress → read). Read later is an explicit deferred state and is never inferred from unread. In-progress articles stay in Feed and in Later → In progress until finished; an explicitly deferred article appears only in Later → Read later, not in In progress.
-
----
+Reading has three states (unread → in progress → read); read later explicit, never inferred from unread. In-progress non-deferred stays Feed + Later → In progress until finished; explicitly deferred only Later → Read later, never In progress.
 
 ## Card anatomy
 
-Mobile card, top to bottom:
+1. **Source line:** optional favicon + source name button (opens Source view) + relative publication time (e.g. "2h ago"; exact localised time in Reader meta, exposed on card via accessible label/optional desktop hover-focus tooltip; no long-press requirement) + compact reading metadata when content available/space fits (e.g. "6 min · 1.2k words"). Source truncates first; if still tight, keep reading time on card and both in Reader. Source button separate accessible target/label, no nested clash with star/overflow.
+2. **Title:** max 3 lines; serif/high-legibility; unread full contrast; read muted.
+3. **Optional excerpt:** max 2 lines, muted; may be omitted by feed.
+5. **State/controls:** Read check/label near metadata (not colour alone); always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, Mark as read/unread. Desktop hover/focus also reveals Dismiss/Read later/Star.
+6. **Progress:** in-progress cards show thin quiet line (bottom/under metadata) + accessible "In progress"; no percentages/numbers/time.
 
-1. **Source line:** small favicon (optional if unavailable) + source feed name + publication time (relative on cards, e.g. "2h ago"; exact localised date/time in Reader meta, exposed on cards via accessible label and optional desktop hover/focus tooltip; no long-press requirement) + quiet reading metadata when content is available (compact estimated reading time and word count, e.g. "6 min · 1.2k words"). Source name truncates first if space is tight; if both still cannot fit, show reading time on the card and keep both in Reader. The source name/favicon is a button that opens the Source view for that source; tapping the rest of the card opens the Reader. The source button has its own accessible label and target (no nested interactive clash with the star/overflow buttons).
-2. **Title:** up to 3 lines on mobile, serif or high-legibility font; unread = full contrast; read = muted.
-3. **Optional excerpt:** up to 2 lines, muted; may be omitted by the feed.
-5. **State/controls:** 
-   - Read articles show a subtle **Read** check/label near the title metadata (not colour alone).
-   - Starred cards show a filled star button in the top-right; unstarred show an outline star on hover/focus or always visible in muted style on touch (always visible is best for accessibility).
-   - Deferred cards show a small bookmark glyph in metadata/state area.
-   - Overflow button (`⋯`) opens the card action sheet/menu with: Read later / Remove from Later, Star/Unstar, Dismiss (or Restore on Dismissed), Mark as read/unread (contextual). On desktop, hover/focus also reveals Dismiss, Read later, and Star buttons directly.
-6. **Progress indicator:** in-progress cards show a thin, quiet progress line (at the card's bottom edge or under metadata) and an accessible "In progress" state. No percentages, numbers, or time estimates appear.
-
-**No numeric unread count or badge exists on any card.**
-
-**Thumbnails:** none in the first release (keeps cards fast, calm, consistent, and avoids broken images). A future optional setting may enable small thumbnails; do not design layouts that require them.
-
-**Card density:** comfortable spacing; cards are not interactive containers that block text selection? Card tap opens Reader. Interactive children (star, overflow) stop propagation. Cards are keyboard focusable with visible focus ring.
-
----
+No numeric unread count/badge. **Thumbnails:** none Epoch 0; future optional setting; don't require them. **Density:** comfortable; card tap opens Reader; interactive children stop propagation; keyboard focusable with visible ring.
 
 ## Navigation & list shell
 
 ### Mobile
-
-- **Bottom navigation:** four destinations — **Feed**, **Later**, **Favourites**, **Dismissed**. Each has an icon and text label. No count badges ever.
-  - The selected destination is indicated by filled icon + label emphasis, not colour alone (also position/weight).
-- **Top bar (list pages):**
-  - Feed: page title, Refresh, Show read, Feed controls (sliders), Account.
-  - Later: page title, Show read, Feed controls (sliders), Account. No Refresh.
-  - Favourites: page title, Show read, Feed controls (sliders), Account. No Refresh.
-  - Dismissed: page title, Show read, Account. No Refresh.
-  - Source view: compact top bar with Back, source name, Refresh, Show read, and sliders (Source controls) only; other navigation lives in the bottom nav/Feed.
-  - Actions:
-    - **Refresh** (circular-arrow icon; accessible label "Refresh articles"; on Feed and Source view only).
-    - **Show read** toggle (eye icon; accessible label "Show read"; visually pressed when on; off hides read/finished, keeps unread and in-progress).
-    - **Read later** (bookmark toggle in Reader; right swipe/menu on cards).
-    - **Feed controls** (sliders icon; accessible label "Feed controls"; opens S-19).
-    - **Account** button (avatar/initial; opens Account menu with Help, privacy note, and Sign out).
-  - On narrow screens, keep Show read, Feed controls, and Refresh directly accessible where offered; Account may collapse into a top-right overflow if truly needed. Desktop shows the same actions with labels/tooltips.
-- **Snackbar:** appears above bottom navigation, full-width inset, with message + optional Undo action; auto-dismiss ~6s; does not block scrolling; accessible live region.
-- **Restore:** opening or resuming restores the list exactly as left — same cards, order, filters, scroll position, and states; no automatic refresh.
-- **Refresh:** explicit refresh is available on Feed and Source view via the top-bar Refresh control, pull-to-refresh at the top (optional touch shortcut), keyboard shortcut `r` (desktop), and Refresh in contextual empty states. Later, Favourites, and Dismissed have no refresh action. There is no refresh on launch, resume, reconnect, or in the background.
-- **Refresh feedback:** while refreshing, existing cards stay and the Refresh control shows a busy state; announce *"Refreshing…"*. New cards at the top insert calmly; if scrolled away, keep position and show the text-only *"New articles"* pill (no number) which scrolls to top when tapped. If no new cards arrive, show a transient *"Up to date"* status. Failures show *"Couldn't refresh. Showing saved articles."* with Try again. Action-result feedback is allowed; ambient freshness cues (last-updated timestamps, "new since last visit", app-icon dots) are not.
-- **Scroll behaviour:** scroll anchored to card; new articles pill at top only after an explicit refresh while scrolled away.
+- Four bottom-nav destinations: **Feed, Later, Favourites, Dismissed** (icon + label; selected by filled icon + label emphasis, not colour). No count badges.
+- Top bars: Feed = title, Refresh, Show read, Feed controls, Account; Later = title, Show read, Feed controls, Account (no Refresh); Favourites same as Later; Dismissed = title, Show read, Account (no Refresh/Feed controls); Source view = compact Back, source name, Refresh, Show read, Source controls (sliders).
+- Actions: Refresh ("Refresh articles"; Feed/Source only); Show read toggle (eye; pressed when on; off hides read, keeps unread/in-progress); Read later bookmark in Reader/right swipe/menu; Feed controls (sliders, opens S-19); Account (avatar/initial → menu with Help/privacy/Sign out). Narrow screens keep Show read/Feed controls/Refresh accessible; Account may collapse to overflow if needed. Desktop shows labels/tooltips.
+- Snackbar above bottom nav, inset, message + optional Undo; ~6s; doesn't block scroll; live region.
+- Restore exact list/cards/order/filters/scroll/states; no automatic refresh.
+- Refresh explicit only (Feed/Source via top bar, pull optional, `r` desktop, contextual empty-state). No refresh Later/Favourites/Dismissed or launch/resume/reconnect/background.
+- Refresh feedback: existing cards stay, busy control, announce "Refreshing…"; new cards insert calmly or while scrolled away keep position + text-only "New articles" pill (no number) scrolling top; zero new → transient "Up to date"; failure "Couldn't refresh. Showing saved articles." + Try again. Action-result status allowed; ambient freshness cues (timestamps/"new since last visit"/app-icon dots) forbidden.
+- Scroll anchored to card; pill only after explicit refresh while scrolled.
 
 ### Desktop / tablet
-
-- Single centred column (max reading width ~680–760 px) for lists; wider viewport uses whitespace, not extra panels. This avoids doing too much.
-- Persistent top bar with left navigation (Feed / Later / Favourites / Dismissed), title, Refresh (on Feed/Source only), Show read toggle, Feed controls, Account. Hover/focus reveals card action buttons; keyboard shortcuts active.
-- Reader opens as a centred page/overlay; Back returns with scroll preserved.
+Single centred column (~680–760px); whitespace not extra panels. Persistent top bar with left nav (Feed/Later/Favourites/Dismissed), title, Refresh (Feed/Source only), Show read, Feed controls, Account; hover/focus reveals card actions; keyboard shortcuts. Reader centred page/overlay; Back returns preserving scroll.
 
 ### Touch safe areas
-
-- Bottom navigation respects device safe-area inset; top bar respects status bar; sheets account for keyboard.
-
----
+Bottom nav respects safe-area inset; top bar respects status bar; sheets account for keyboard.
 
 ## Swipe gestures
 
 ### Default mapping (MVP)
 
-| Direction (LTR) | On Feed / Later / Favourites / Source view | On Dismissed page |
+| Direction (LTR) | Feed/Later/Favourites/Source | Dismissed page |
 | --- | --- | --- |
-| Swipe **left** | **Dismiss** | **Restore** (contextual) |
-| Swipe **right** | **Read later / Remove from Later** | **Read later / Remove from Later** (card stays on Dismissed; Undo) |
+| **Left** | Dismiss | Restore (contextual) |
+| **Right** | Read later / Remove from Later | Read later / Remove from Later (card stays; Undo) |
 
-- In RTL layouts, physical direction mirrors (start/end slots remain logical). The default logical model is: **trailing/destructive-ish slot = Dismiss (Restore on Dismissed); leading slot = Read later**.
-- Star/Unstar is **not** a default swipe action; it stays on the visible star button, card overflow, and Reader star.
-- Future customization (P1/P2) lets the reader change actions assigned to each slot. Card behavior stays the same. Long-press is not a required or primary path.
+RTL mirrors physical direction; logical slots: trailing = Dismiss/Restore, leading = Read later. Star not default swipe (visible star/overflow/Reader star). Future customization changes slot actions only; long-press not primary/required.
 
 ### Gesture mechanics
-
-1. **Intent detection:** Only when horizontal movement dominates vertical (e.g., horizontal delta > vertical delta before a small movement threshold). Vertical intent scrolls the list and never triggers a swipe. Diagonal gestures resolve to the dominant axis.
-2. **Follow:** Card translates horizontally with the finger (damped slightly near extremes); no simultaneous vertical drag.
-3. **Underlay:** Revealed area is a monochrome neutral tone with both an icon and a text label (e.g., ✕ icon + "Dismiss", bookmark icon + "Read later"/"Remove from Later", restore icon + "Restore"). Icon, label, and swipe direction distinguish the action; no action relies on hue.
-4. **Threshold:** Commit when dragged past ~40% of card width (or a fast flick past a smaller threshold). While below threshold, releasing snaps the card back with no state change.
-5. **Haptic:** optional light haptic tick when crossing the commit threshold. Respect system settings.
-6. **One card at a time:** starting a swipe cancels any other card's in-progress gesture. Scroll locks during an active horizontal swipe.
-7. **Commit:**
-   - Dismiss/Restore: card lifts/collapses; list closes the gap; snackbar with Undo appears (*"Dismissed · Undo"* / *"Restored · Undo"*).
-   - Read later / Remove from Later: on Feed, the card leaves with Undo (*"Saved to Later · Undo"*); on Later → Read later, removing leaves with Undo (*"Removed from Later · Undo"*); on other lists the card stays and shows a brief status (*"Saved to Later"* / *"Removed from Later"*), with Undo where useful.
-   - No state change to reading state, progress, star, or dismiss from deferring.
-8. **Reduced motion:** replace sliding/collapse with a short fade or instant update while still showing the underlay/feedback clearly during drag; card removal still shows snackbar.
-9. **Scroll vs swipe:** vertical scroll works starting from any card area including text.
-10. **Mouse/trackpad:** no drag-to-swipe requirement on desktop; hover/focus buttons and keyboard shortcuts are the primary mechanism. Swipe may work with touch on touchscreen laptops but is not required.
+1. **Intent:** horizontal only when horizontal dominates vertical before small threshold; vertical scroll never triggers; diagonal resolves dominant axis.
+2. **Follow:** card translates horizontally with finger (slight damping extremes), no simultaneous vertical drag.
+3. **Underlay:** monochrome neutral tone with icon + text label (Dismiss; Read later/Remove from Later; Restore); direction/icon/label distinguish, never hue.
+4. **Threshold:** commit past ~40% card width or fast flick past smaller threshold; below snaps back no change.
+5. **Haptic:** optional light tick at commit threshold; respect system settings.
+6. **One card at a time:** new swipe cancels other; scroll locks during horizontal swipe.
+7. **Commit:** Dismiss/Restore collapses with snackbar "Dismissed · Undo"/"Restored · Undo"; Read later/Remove from Later on Feed leaves with "Saved to Later · Undo"; on Later removes from Read later with "Removed from Later · Undo"; other lists card stays + brief status/Undo where useful; no reading/progress/star/dismiss change.
+8. **Reduced motion:** short fade/instant instead of slide/collapse while showing underlay/feedback; snackbar still appears.
+9. **Scroll vs swipe:** vertical scroll works from any card area incl. text.
+10. **Mouse/trackpad:** no drag-to-swipe requirement; hover/focus buttons + shortcuts primary; touch laptops optional.
 
 ### Threshold feedback copy
-
-- Underlay left: **Dismiss** (label appears progressively; at commit, snackbar reads *"Dismissed · Undo"*).
-- Underlay right: **Read later** / **Remove from Later** (label reflects action; snackbar as above).
-- Dismissed page left: **Restore** (snackbar *"Restored · Undo"*).
-
----
+- Underlay left: **Dismiss**; commit snackbar *"Dismissed · Undo"*.
+- Underlay right: **Read later** / **Remove from Later**; snackbar accordingly.
+- Dismissed left: **Restore**; snackbar *"Restored · Undo"*.
 
 ## Card action menu & non-gesture controls
 
-For accessibility, keyboard, and users who dislike gestures, every card has:
-
-- **Star button:** visible star icon top-right; toggles star/unstar; accessible label includes article title ("Star article: …" / "Unstar article: …").
-- **Overflow menu (`⋯`):** opens a bottom sheet on mobile / dropdown or popover on desktop. Items:
-  - **Read later / Remove from Later**
-  - Star / Unstar (duplicate entry for discoverability)
-  - Dismiss (or **Restore** on Dismissed)
-  - **Mark as read** / **Mark as unread** as applicable
-  - Cancel/close by tapping outside, Escape, or Close.
-- **Reader bookmark:** visible bookmark toggle in Reader header for Read later / Remove from Later; accessible label includes state ("Save to Later" / "Remove from Later").
-- **Reader More menu:** Mark as read/unread, Dismiss, Open original.
-- **Desktop hover/focus actions:** reveal Dismiss, Read later, and Star buttons on the card; `Tab` reaches buttons in a logical order.
+- **Star button:** visible top-right; toggles star/unstar; accessible label includes article title ("Star article: …"/"Unstar article: …").
+- **Overflow menu `⋯`:** bottom sheet mobile/dropdown/popover desktop: Read later/Remove from Later; Star/Unstar; Dismiss (or Restore on Dismissed); Mark as read/unread as applicable; close via outside/Escape/Close.
+- **Reader bookmark:** toggles Read later/Remove from Later; accessible label includes state.
+- **Reader More:** Mark read/unread, Dismiss, Open original.
+- **Desktop hover/focus:** reveals Dismiss, Read later, Star; `Tab` logical order.
 
 ### Keyboard shortcuts (desktop)
 
 | Key | Context | Action |
 | --- | --- | --- |
-| `j` / `k` or `↓` / `↑` | Card list | Move focus between cards |
-| `Enter` / `o` | Focused card | Open Reader |
-| `s` | Focused card / Reader | Toggle star |
-| `l` | Focused card / Reader | Read later / Remove from Later |
+| `j`/`k` or ↓/↑ | Card list | Move card focus |
+| `Enter`/`o` | Focused card | Open Reader |
+| `s` | Card/Reader | Toggle star |
+| `l` | Card/Reader | Read later/Remove from Later |
 | `d` | Focused card | Dismiss (Restore on Dismissed) |
-| `r` | Feed, Source view | Refresh articles |
-| `u` | Focused card / Reader | Toggle read/unread |
-| `Esc` | Reader / sheet / dialog | Close and return focus |
-| `Tab` / `Shift+Tab` | Everywhere | Standard focus order |
-| `?` | Global (desktop) | Open Help (gestures, refresh, keyboard shortcuts) |
+| `r` | Feed/Source | Refresh |
+| `u` | Card/Reader | Toggle read/unread |
+| `Esc` | Reader/sheet/dialog | Close, return focus |
+| `Tab`/`Shift+Tab` | Everywhere | Standard focus order |
+| `?` | Global desktop | Open Help |
 
-Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard support is optional.
-
----
+No browser/system shortcut conflicts; mobile keyboard support optional.
 
 ## Read state and progress behavior
 
-- **Three states:** Unread → In progress → Read (finished). An unread article stays unread at the top when opened; a first meaningful scroll (about one viewport into the article) moves it to **in progress**. Opening and leaving at the top leaves it unread (so seeing an 83-minute article and closing it requires no cleanup). This keeps the card in Feed (Show read off still shows unread and in progress) and means an accidental open does not remove it.
-- **Progress recording:** Once in progress, remember scroll position as reading progress. In-progress cards show a quiet thin progress line only; Reader restores the saved position and shows a slim progress indicator. No progress bar appears for unread articles that were never scrolled. No percentages, numbers, timers, time-left estimates, streaks, or reminders are shown.
-- **Finishing:** Reaching the end of the article marks it read. If the entire article fits on screen when opened, it marks read immediately. Manual **Mark as read** / **Mark as unread** is always available in card/Reader menus. Mark as unread resets to unread and clears saved progress.
-- **Visual difference:** Unread cards use full-contrast titles; in-progress cards keep full contrast, show the quiet progress line, and expose an accessible "In progress" state; read cards use a muted tone (still AA contrast) and a subtle **Read** marker (small check + label in metadata). Never rely on colour alone.
-- **Returning to list:** An in-progress card stays in place with its progress line. A card that becomes read stays in place (now read-styled) until the next explicit refresh, even if Show read is off. It must not disappear under the reader's eyes.
-- **Toggling read manually:** Card menu allows Mark as read/unread; Reader More allows Mark as read/unread as applicable. Changes update immediately; on the next explicit refresh Show read decides membership.
-- **Read later:** Separate explicit state; see the Later section below. Starring is for favourites, not a queue.
+- **Three states:** unread → in progress → read. Opening unread stays unread at top; first meaningful scroll (~one viewport) → in progress; opening/leaving at top stays unread (no cleanup for accidental open; remains in Feed with Show read off).
+- **Progress recording:** once in progress remember scroll position; only in-progress shows quiet line; Reader restores position + slim indicator; no bar for never-scrolled unread; no percentages/numbers/timers/time-left/streaks/reminders.
+- **Finishing:** reaching end marks read; content fitting on open marks read immediately; manual Mark read/unread always available; Mark unread resets unread/clears saved progress.
+- **Visual:** unread full contrast; in-progress full contrast + quiet line + accessible "In progress"; read muted (AA) + Read marker (check+label); never colour alone.
+- **Return:** in-progress stays in place with line; read card stays in place read-styled until next explicit refresh even Show read off; never vanishes under reader.
+- **Manual read toggle:** card menu/Reader; immediate; next explicit refresh applies Show read membership.
+- **Read later:** separate explicit state; see Later; star is favourites not queue.
 
 ## Later and read later
 
-- **Action:** Reader bookmark, card overflow, right swipe. Deferring removes the article from Feed only. It is preserved in Source view and Favourites where eligible.
-- **Later page:** fourth bottom-nav destination. Two sections:
-  - **Read later** — explicitly deferred, non-dismissed articles (unread, in progress, or read); newest saved first. Read later items stay here until explicitly removed, even after reading/finishing.
-  - **In progress** — started, unfinished, non-dismissed articles not explicitly deferred; most recently read first. These items also remain in Feed and other eligible lists in their normal position.
-  - No item appears in both sections. Empty sections are hidden; if both are empty, show the Later empty state. Show read defaults on (off hides finished/read items); no Refresh; no counts.
-- **Removing from Later:** returns the article to Feed on the next explicit refresh if eligible (included source, Show read/open, within First X); otherwise it remains in Source/Favourites. Show an Undo snackbar. Reading state, progress, star, and dismiss are unchanged.
-- **Independence:** deferring does not mark read, change progress, star, or dismiss. Dismissing preserves defer/reading/progress/star states; dismissed articles are excluded from Later. Restoring returns to Later if still deferred, Feed if eligible and not deferred, and Favourites if starred.
-- **Persistence:** read-later state, reading state, and progress are durable per user; sync with backend state support and queue offline like other actions.
+- **Action:** Reader bookmark, card overflow, right swipe. Deferring removes Feed only; preserved Source/Favourites where eligible.
+- **Later:** fourth bottom-nav destination; two sections. **Read later** = explicitly deferred non-dismissed (unread/in-progress/read), newest saved first; stays until removed even after reading/finishing. **In progress** = started-unfinished non-dismissed not deferred; most recently read first; still in Feed/eligible lists. No item in both; empty sections hidden; both empty → Later empty. Show read on; no Refresh/counts.
+- **Removing from Later:** returns Feed next explicit refresh if eligible (included/Show read/within First X); else Source/Favourites; Undo snackbar; other states unchanged.
+- **Independence:** defer doesn't mark read/change progress/star/dismiss; dismiss preserves defer/reading/progress/star; dismissed excluded from Later; restore returns Later if deferred, Feed if eligible/not deferred, Favourites if starred.
+- **Persistence:** durable per user, sync where available, offline queue.
 
 ---
 
 ## Show read control
 
-- Always present in the top bar of Feed, Later, Favourites, Dismissed, and Source view (and mirrored in Feed controls).
-- Visual: eye icon; pressed/filled style + optional text/tooltip **Show read**; off state = outline eye with slash or plain eye not pressed. State must be distinguishable without colour.
-- Behavior:
-  - Toggling on reveals read cards immediately in timestamp order, dimmed with Read marker.
-  - Toggling off removes read cards immediately; scroll anchors to nearest remaining card so the view does not jump abruptly to top.
-  - Remembered per page across sessions; synced across devices when server-side user preferences are available, otherwise local per user on the device ([Backend seam](../foundations/technical/seams/backend.md)).
-  - Defaults: Feed and Source view = off (hide finished/read); Later, Favourites, and Dismissed = on (show all).
-- Dismissed cards are never brought back by Show read outside Dismissed page.
-- If toggling yields no cards, show the relevant empty state (e.g., Feed off with no unread: "You're all caught up. Nothing new right now." with action "Show read" to flip it on).
+Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page/synced; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows relevant empty state ("You're all caught up..."/Show read).
 
 ### Content controls (summary)
 
-- **Feed controls** (S-19) is opened from the sliders icon in list top bars. It contains:
-  - Reading: Show read (synchronized with the top-bar toggle; off hides finished articles and keeps unread and in-progress).
-  - Each feed: global **Newest per feed** selector — All (default), First 1, First 3, First 5, First 10, Custom whole number 1–100.
-  - Your sources: searchable list showing each source's summary (included/excluded, limit) → Source controls (S-20). Tapping a source name/favicon on any card opens **Source view** (S-21).
-  - Reset presentation settings (confirmation; resets include/limits only, never reading state, progress, read later, star, or dismissed).
-- **First X per feed** caps each source's contribution to Feed only, applied after Dismissed, Read later, and Show read filtering. Capped items are never marked read, deferred, or dismissed and remain available in Source view, Favourites if starred, and controls. Recalculated on initial Feed load and explicit refresh, never on app open/resume — no immediate backfill while dismissing, deferring, or finishing in the same session. No counts of hidden/omitted items are shown.
-- **Include in Feed** excludes a source from Feed only; it stays subscribed and visible in Favourites, Source view, and Feed controls.
-- **Source view** shows all non-dismissed eligible cards from one source, newest first, no First X cap, Show read default off (unread and in-progress stay), with the same card shell/actions; explains an active limit or exclusion in a quiet note with Change/Include.
-- **No unread counts or hidden-item counts** appear in any control, helper, summary, or toast. Plain setting values ("First 5") are allowed.
-- Full rules, precedence, copy, and acceptance criteria: [Content controls](content-controls.md).
+- **Feed controls (S-19)** from sliders in list top bars: Reading (Show read sync top bar; off hides finished, keeps unread/in-progress); Each feed (global Newest per feed: All default/First 1/3/5/10/Custom whole 1–100; helper); Your sources (searchable summary rows → Source controls S-20; tap source name/favicon on card → Source view S-21; no Add a feed row Epoch 0; no sources "No sources yet."); Reset presentation settings (confirmed; resets include/limits only; never reading/progress/later/star/dismiss/onboarding/gesture hint).
+- **First X:** caps each source's Feed contribution after Dismissed/Read later/Show read; capped items never mutated, stay Source/Favourites/Later where eligible; recompute initial load + explicit refresh; no backfill on dismiss/defer/finish; change limit applies on sheet close with "Feed limit updated"; no counts.
+- **Include in Feed:** excludes source from Feed only; stays subscribed/visible Favourites/Source/controls. All off → Feed empty + Open Feed controls.
+- **Source view:** all non-dismissed eligible source cards newest-first, no First X cap, Show read off default; quiet limit/exclusion note + Change/Include; same card actions. Details: [content-controls.md](content-controls.md).
 
 ### First launch & onboarding (summary)
 
-- **Epoch 0 has no first-run onboarding and no Add feed flow** (OQ-09 resolved; both moved to Epoch 1). Accounts open directly to Feed; an account with no sources sees the **"No sources yet"** empty Feed state (Refresh / Feed controls) and no Welcome screen.
-- **Deferred to Epoch 1:** Welcome (S-17) → Add feed → First-feed success (S-18), and their copy, states, and accessibility (kept in [Onboarding](onboarding.md)).
-- **Still in Epoch 0:** a single quiet, dismissible inline gesture hint appears on the first populated list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account, never as a modal, and can be re-found in Help.
+- Epoch 0 no first-run onboarding/Add feed (OQ-09). Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
+- Epoch 1 deferred: Welcome S-17 → Add feed → S-18 first-feed success. Epoch 0 keeps one quiet dismissible inline hint on first populated list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Deferred details: [onboarding.md](onboarding.md).
 
 ---
 
 ## Reading settings and immersive mode
 
-- **Entry:** Account menu → **Reading settings** (S-24). No separate Aa button in Reader; the Reader respects the saved preferences.
-- **Live preview:** settings show a sample reading block that updates immediately with text size, line spacing, width, and typeface.
-- **Controls:**
-  - Reading presets: **Compact / Open / Relaxed** (quick combinations of size, spacing, and width; fine controls remain editable).
-  - Text size, line spacing, page width/measure (keeps readable measure; respect system scaling).
-  - Reading typeface (including an accessibility-oriented option; default serif-direction face; final specific faces tested later — OQ-36 resolved).
-  - **Show reading progress**: on/off. Off hides visual progress lines on cards and in Reader; the In progress state, Later → In progress, and resume position remain.
-  - **Immersive reading**: **Tap page to show/hide controls** (default) or **Off**.
-  - Reset reading settings.
-- **Immersive behavior:** tapping a non-link area of the article toggles Reader chrome; it does not auto-hide on scroll. Links and controls still work; Escape or keyboard focus can reveal controls; screen-reader users never lose access to controls. Reduced motion makes the toggle instant. No reading stats, streaks, countdowns, or time-left estimates are added.
+- **Entry:** Account → **Reading settings** (S-24); no Aa button in Reader.
+- **Live preview:** sample block updates with text size/spacing/width/typeface.
+- **Controls:** presets **Compact/Open/Relaxed** (fine controls still editable); Text size; Line spacing; Page width (keeps readable measure; respects system scaling); Reading typeface incl. accessibility option (default serif direction; final faces tested later); **Show reading progress** on/off (off hides visual lines only; In progress/Later In progress/resume remain); **Immersive reading** Tap page to show/hide controls (default) or Off; Reset reading settings.
+- **Immersive:** tap non-link article area toggles Reader chrome; no auto-hide on scroll; links/controls work; Escape/keyboard focus reveals; screen-reader access kept; reduced motion instant; no reading stats/streaks/countdowns/time-left.
 
 ## Reader behavior
 
-- Opens from a card with a quick, calm transition (slide/fade; reduced-motion: fade/instant). Respects Reading settings (typeface, size, spacing, width, progress visibility, immersive mode).
-- Structure:
-  - Top bar: Back, **Read later bookmark** (toggle), Star button, More (`⋯`).
-  - Calm reading-progress indicator (e.g., thin line at the top edge or near the bottom) shown for in-progress articles; no percentage or number.
-  - Content: Title, meta line (source feed · publication time; exact date; estimated reading time and word count when content is available), optional hero/excerpt, article body (sanitised, readable typography respecting Reading settings, images responsive max-width), Open original link near top or bottom.
-  - More menu: Contents (when the article has multiple headings), Mark as read/unread, Dismiss, Open original.
-  - Outline/contents: a quiet sheet listing article headings; selecting one scrolls there and marks the current section. No counts.
-  - Footnotes/endnotes: footnote links open a readable note view/popover or jump with a clear return-to-position control; Back returns to the article position. External links open outside the app.
-- Opening unread stays unread at the top; a first meaningful scroll (about one viewport) moves it to **in progress**. Opening an in-progress article restores the saved reading position and shows the progress indicator. Reaching the end (or content fitting without scrolling) marks **read**. Manual Mark as read/unread is available.
-- Back returns to previous list with scroll/toggle preserved; in-progress card shows its progress line; a read card dims in place.
-- Tapping the bookmark toggles Read later/Remove from Later without changing reading state, progress, star, or dismiss. From Feed, the card leaves Feed on return with *"Saved to Later · Undo"*; from other lists the card stays with a brief status.
-- If article is dismissed from Reader: Reader closes to previous list; card removed there; Undo snackbar shown; Undo restores card without reopening Reader.
-- External links in article content open outside app/browser; support safe external opening. No social sharing, comments, or shared feeds in first release; a simple external Share article action is later scope.
-- If content unavailable offline: show title/meta and a calm notice *"This article isn't available offline. Open original when you're back online."* with Retry when online; cached content shows normally with offline banner. Offline reading still records state/progress.
+- Opens from card with calm slide/fade (reduced motion fade/instant); respects Reading settings.
+- Structure: top bar Back, Read later bookmark, Star, More `⋯`; quiet progress indicator for in-progress (thin line top/bottom; no percentage); title, meta (source · exact publication date/time; reading time + word count when available), optional hero/excerpt, body (sanitised, respects typography, responsive images, scrollable code/tables), Open original link. More: Contents (multi-heading), Mark read/unread, Dismiss, Open original. Contents quiet sheet lists headings; jumping marks current section; no counts. Footnotes open readable note view/popover or jump with return-to-position/Back. External links open outside app.
+- Reading state: open unread stays unread at top; meaningful scroll → in progress; in-progress restores position + indicator; end/fits → read; manual mark available.
+- Back restores list/scroll/toggle; in-progress line; read stays in place; returns origin list (Later/Favourites/Dismissed/Source).
+- Bookmark toggles later without changing other states; from Feed return removes Feed card *"Saved to Later · Undo"*; other lists stay/status.
+- Dismiss from Reader closes to previous list, removes card, Undo restores without reopening Reader.
+- Unavailable/offline: title/meta + notice *"This article isn't available offline. Open original when you're back online."* with Retry when online; cached shows normally; offline reading still records state/progress. External links safe; no social sharing/social features first release.
 
 ---
 
 ## Feedback, loading, empty, and error states
 
 ### Global feedback rules
-
-- Optimistic UI: star/dismiss/read/restore show immediately; failures roll back (F-15).
-- Snackbars for removals with Undo: *"Dismissed · Undo"*, *"Restored · Undo"*, *"Removed from favourites · Undo"*; visible ~6s. Announce via screen-reader live region. Tap Undo before timeout; snackbar disappears on navigation (except if action still applies? Keep simple: Undo visible only on the screen where action happened; Dismissed page always has Restore).
-- Snackbars never stack more than one; a new removal replaces the older snackbar (older undo can no longer be used via snackbar; recovery still possible via Dismissed for dismissal/restore— note for unstar, user can re-star). 
-- Inline errors persist near the failed control; toasts explain failures briefly.
+Optimistic/instant UI; failures roll back with plain message; snackbar removals with Undo (~6s, live region, one at a time; recovery Dismissed/re-star). Copy: "Dismissed · Undo", "Restored · Undo", "Removed from favourites · Undo", "Saved to Later · Undo", "Removed from Later · Undo". Inline errors near failed control; toasts brief failure.
 
 ### Refresh feedback
-
-- Applies only to explicit refresh on Feed and Source view.
-- **While refreshing:** existing content stays; the Refresh control shows a busy state and ignores repeat triggers; a polite live region announces *"Refreshing…"*.
-- **New cards at top:** insert calmly without moving the reader away from their place; announce *"New articles"*.
-- **New cards while scrolled away:** keep position and show the text-only *"New articles"* pill (no number); tapping it scrolls to top and reveals them; announce *"New articles"*.
-- **No new cards:** show a transient quiet status *"Up to date"* for about 2–3 seconds and announce it through the same polite live region. It is not stored as a timestamp or freshness marker.
-- **Failure:** with cached cards, show the persistent inline banner *"Couldn't refresh. Showing saved articles."* + **Try again**; without cache, show the normal error state. Announce the outcome.
-- **Offline:** keep the offline banner and cached cards; an attempted refresh does not clear content and explains that it couldn't refresh.
-- **Action-result feedback vs freshness cue:** status shown only as the result of an explicit refresh is feedback and is allowed. Ambient or persistent freshness information — "last updated" timestamps, "new since your last visit" markers, app-icon dots/badges, automatic freshness text — is a freshness cue and is not allowed.
+Only explicit refresh Feed/Source. Busy control + live "Refreshing…", existing cards stay. New at top insert calmly/announce "New articles"; scrolled away → text pill "New articles" (no number) scrolls top. Zero new → transient "Up to date" (~2–3s, live region; no timestamp/freshness marker). Failure with cache → persistent banner "Couldn't refresh. Showing saved articles." + Try again; no cache normal error. Offline keeps banner/cached cards and explains failure. Action-result feedback allowed; ambient/persistent freshness (last-updated, new-since-visit, icon dots) forbidden.
 
 ### Empty states
 
 | Context | Heading | Copy | Actions |
 | --- | --- | --- | --- |
-| Feed, Show read off, no unread or in-progress | "You're all caught up" | "Nothing new right now. Take a break, or look back at what you've read." | **Show read** |
-| Feed, Show read on, truly empty | "No articles yet" | "When your feeds publish something, it will show up here." | **Refresh** |
-| Feed, no sources at all | "No sources yet" | "Feeds available to your account will appear here after you refresh." | **Refresh** · Feed controls |
-| Feed, no sources included | "No sources are included in Feed" | "Turn a source back on in Feed controls to see its articles here." | **Open Feed controls** |
-| Feed, waiting for first articles | "Your feed is ready" | "Nothing has arrived yet. New articles will show up here after you refresh." | **Refresh** · View Feed controls |
+| Feed Show read off, no unread/in-progress | "You're all caught up" | "Nothing new right now. Take a break, or look back at what you've read." | **Show read** |
+| Feed Show read on, truly empty | "No articles yet" | "When your feeds publish something, it will show up here." | **Refresh** |
+| Feed no sources | "No sources yet" | "Feeds available to your account will appear here after you refresh." | **Refresh** · Feed controls |
+| Feed no sources included | "No sources are included in Feed" | "Turn a source back on in Feed controls to see its articles here." | **Open Feed controls** |
+| Feed waiting first articles | "Your feed is ready" | "Nothing has arrived yet. New articles will show up here after you refresh." | **Refresh** · View Feed controls |
 | Favourites empty | "No favourites yet" | "Tap the star on any card to keep something here." | **Go to Feed** |
 | Later empty | "Nothing in Later yet" | "Open an article to start it, or swipe right on a card to save it for later." | **Go to Feed** |
 | Dismissed empty | "Nothing dismissed" | "Swipe left on a card you don't want to see again. You can always find it here." | **Go to Feed** |
-| Source view empty | source name | "No articles from this source right now." (If Show read off and read items exist: Show read action) | **Show read** if applicable; Back |
-| Discovery no feeds (Epoch 1 deferred) | "No feed found" | guidance + bullets | **Edit address** · Try again |
+| Source view empty | source name | "No articles from this source right now." (+ Show read if relevant) | **Show read** if applicable; Back |
+| Discovery no feeds (Epoch 1) | "No feed found" | guidance + bullets | **Edit address** · Try again |
 
 ### Loading states
-
-- Lists: 3–5 skeleton cards matching real card dimensions only when no saved view exists; no spinner takeover; a saved view is restored exactly as left.
-- Reader: skeleton title/body lines; cached content immediate if available.
-- Add feed discovery (Epoch 1 deferred): inline loading text "Looking for a feed…" with subtle activity indicator; allows Cancel.
-- Add feed submit (Epoch 1 deferred): button becomes loading ("Adding…"), disabled to prevent duplicate; form stays visible.
-- Never show a full-screen spinner blocking navigation.
+Lists: 3–5 skeleton cards matching real card dimensions only when no saved view; no spinner takeover; saved view restored exactly. Reader: skeleton title/body lines; cached immediate. Epoch 1 add feed discovery: inline "Looking for a feed…" + activity, Cancel; submit button "Adding…" disabled/form visible. Never full-screen blocking spinner.
 
 ### Error states
-
-- Keep calm language, no error codes in primary message. Developer details optional expandable.
-- **Feed/refresh fails with cache:** slim inline banner *"Couldn't refresh. Showing saved articles."* + Try again.
-- **No cache & load fails:** centered state *"Couldn't load your feed."* + "Check your connection and try again." + Try again.
-- **Article fails to open content:** Reader shows metadata + *"This article couldn't be loaded."* + Retry + Open original.
-- **Action fails:** rollback + brief toast *"Couldn't save that change. Try again."* (specific: dismiss/star).
-- **Offline:** banner *"Offline — showing saved articles. Changes will sync when you're back online."*; no blocking modal.
+Calm plain language, no raw codes (optional expandable details). Feed/refresh fail with cache: slim banner "Couldn't refresh. Showing saved articles." + Try again. No cache/load fail: "Couldn't load your feed." + "Check your connection and try again." + Try again. Article content fail: metadata + "This article couldn't be loaded." + Retry + Open original. Action fail: rollback + brief toast "Couldn't save that change. Try again." (specific dismiss/star). Offline: banner "Offline — showing saved articles"; no blocking modal.
 
 ### Offline & pending
-
-- Banner is slim, non-blocking, at top below top bar; clears automatically on reconnect.
-- Actions queued offline update UI immediately with **no per-item pending marker**; the offline banner explains that changes will sync when back online. No pending counts, badges, or reduced-opacity cues (opacity is ambiguous with read dimming). On failure, the affected state rolls back with a plain message + Try again; both offline and rollback states are announced via polite live region.
-- On reconnect, queued actions sync in order; failures roll back with notice (F-15). Reconnect does not fetch new articles or refresh any list.
-- Opening uncached article offline: metadata + notice; no blank screen.
+Slim non-blocking banner below top bar; auto-clears reconnect. Queued actions update UI immediately with **no per-item pending marker**; banner copy **"Offline — showing saved articles. Changes will sync when you're back online."** No pending counts/badges/opacity (opacity ambiguous with read dimming). On reconnect sync queued actions in order; failures roll back with notice (F-15); reconnect never fetches new articles/refreshes. Uncached article offline: metadata + notice; no blank screen. Offline/rollback announced politely; Undo local.
 
 ---
 
 ## Add feed interaction details (Epoch 1 — deferred)
 
-> Add feed and onboarding moved to Epoch 1 (OQ-09 resolved). The details below are retained as deferred design; Epoch 0 has no Add feed entry points.
+> Epoch 1 deferred (OQ-09); no Add feed entry points Epoch 0.
 
-- Entry (Epoch 1): **Feed controls → Your sources → Add a feed**; empty-state Add a feed CTA; Welcome/onboarding first-feed and Add another paths; long-term Settings/Feeds. No top-bar `+`.
-- Full-screen sheet/page on mobile (slide up), modal/page on desktop.
-- Focus moves to URL field on open; keyboard "Go/Enter" submits; Escape/close prompts discard if user entered data or changed advanced options.
-- Paste helper: field supports native paste; if clipboard access is available and contains a URL, offer a small inline "Paste" suggestion button (never read clipboard without user action).
-- Address handling: trim spaces; accept URL with or without scheme; normalize display; reject empty/malformed inline.
-- Multiple candidates: single-select list; preserve scroll and selection; back returns to address with text retained.
-- Preview details: editable feed name only; the quick path has no category picker (dropped, OQ-09).
-- "More options" disclosure uses chevron and a small text summary ("Defaults" vs "Custom settings"); no counts. Epoch 1 advanced options include feed-derived filtering options (CUR-12).
-- Advanced sections are accordions; collapsed by default except do not auto-expand all; field groups with helper text; inline validation on blur/submit; error summary near primary button when invalid.
-- Form preservation: values persist through errors and session re-auth; Cancel/back with dirty data asks *"Discard this feed?"* [Keep editing] [Discard].
-- Success: clear confirmation; "Add another" resets the URL field; "Done" returns to previous page (Feed or list).
-- Duplicate: clearly state it; actions Done / Go to Feed; no changes made.
+- Entry (Epoch 1): Feed controls → Your sources → Add a feed; empty-state CTA; Welcome/onboarding first-feed/Add another; long-term Settings/Feeds. No top-bar `+`.
+- Full-screen sheet/page mobile, modal/page desktop.
+- Focus URL field on open; Enter/Go submits; Escape/close prompts discard if entered/changed advanced options.
+- Paste helper: native paste; if clipboard access and URL present, offer inline user-initiated "Paste" suggestion (never read clipboard silently).
+- Address handling: trim; scheme optional; normalize; reject empty/malformed inline.
+- Multiple candidates: single-select list; preserve scroll/selection; back retains address.
+- Preview: editable feed name; **no category picker in quick path** (dropped); helper errors inline.
+- More options disclosure: chevron + small text summary ("Defaults"/"Custom settings"); no counts.
+- Advanced accordions collapsed; helper/inline validation/error summary; Reset defaults; Test/Preview where useful.
+- Form/values persist through errors/session re-auth; dirty back asks *"Discard this feed?"* [Keep editing] [Discard].
+- Success: clear confirmation; Add another resets URL (no category); Done returns previous page. Duplicate: clear message; Done/Go to Feed; no changes.
 
 ---
 
 ## Copy & tone
 
-- Warm, plain, concise. No jargon ("feed", "URL" are fine; "HTTP authentication", "CSS selector" only inside advanced sections with explanation).
-- Avoid guilt language ("unread", "catch up", "behind"). "Unread" is internal/state vocabulary; reader-facing copy prefers "new" or "not read yet" only when necessary. No counts.
-- No exclamation marks in system errors; reassurance without cheerfulness.
-- Capitalisation: sentence case for headings/buttons; page titles "Feed", "Later", "Favourites", "Dismissed".
+Warm, plain, concise. "feed"/"URL" fine; technical terms only advanced sections with explanation. Avoid guilt ("unread", "catch up", "behind"); reader copy prefers "new"/"not read yet". No exclamation marks in errors; reassurance without cheerfulness. Sentence case headings/buttons; page titles Feed/Later/Favourites/Dismissed.
 
 Key microcopy table:
 
@@ -355,8 +236,7 @@ Key microcopy table:
 | Sign-in redirect | "Signing you in…" |
 | SSO cancelled | "Sign-in wasn't completed. Try again when you're ready." |
 | SSO unauthorised | "This account isn't set up for Otienne yet. Contact your administrator." |
-| Session expired | "Your session expired. Sign in again to continue." |
-| Session expired action | "Sign in" |
+| Session expired | "Your session expired. Sign in again to continue." / action "Sign in" |
 | Dismiss undo | "Dismissed · Undo" |
 | Restore undo | "Restored · Undo" |
 | Unstar undo | "Removed from favourites · Undo" |
@@ -367,72 +247,55 @@ Key microcopy table:
 | Read later failure | "Couldn't save that to Later. Try again." |
 | Progress save failure | "Couldn't save your place. Try again." |
 | Offline banner | "Offline — showing saved articles. Changes will sync when you're back online." |
-| Refresh loading | "Refreshing…" (polite status, no count) |
+| Refresh loading | "Refreshing…" (polite, no count) |
 | Later sections | "Read later" / "In progress" |
 | Later bookmark | "Read later" / "Remove from Later" |
-| Reader progress label | "In progress" (no percentage or time estimate) |
-| Card reading metadata | "6 min · 1.2k words" (compact; exact values in Reader) |
-| Reader metadata | "6 min read · 1,240 words" |
-| Reading settings title | "Reading" / "Reading settings" |
-| Reading presets | "Compact" / "Open" / "Relaxed" |
-| Reading settings controls | "Text size" / "Line spacing" / "Page width" / "Reading font" / "Show reading progress" / "Immersive reading" |
-| Immersive options | "Tap page to show/hide controls" / "Off" |
-| Outline entry | "Contents" |
-| Reading settings reset | "Reset reading settings" |
-| Refresh zero-result | "Up to date" (transient status, no timestamp) |
-| Refresh error with cache | "Couldn't refresh. Showing saved articles." |
+| Reader progress label | "In progress" (no percentage/time) |
+| Card metadata | "6 min · 1.2k words"; Reader: "6 min read · 1,240 words" |
+| Reading settings | "Reading"/"Reading settings"; presets Compact/Open/Relaxed; Text size/Line spacing/Page width/Reading font/Show reading progress/Immersive reading; "Tap page to show/hide controls"/"Off"; Reset reading settings |
+| Outline | "Contents" |
+| Refresh zero | "Up to date" (transient, no timestamp) |
+| Refresh error cache | "Couldn't refresh. Showing saved articles." |
 | Uncached offline reader | "This article isn't available offline. Try again when you're connected." |
 | New articles pill | "New articles" (no number) |
-| First populated-list gesture hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." (dismissible; recallable in Help) |
+| First-populated hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." · Dismiss (once, recall Help) |
 | Feed empty (unread) | "You're all caught up" / "Nothing new right now. Take a break, or look back at what you've read." |
-| Feed no sources | "No sources yet" / "Feeds available to your account will appear here after you refresh." (Refresh · Feed controls) |
+| Feed no sources | "No sources yet" / "Feeds available to your account will appear here after you refresh." · Refresh · Feed controls |
 | Feed no sources included | "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." |
-| Feed waiting for first articles | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after you refresh." |
-| Feed controls entry / sheet title | "Feed controls" |
-| Newest per feed helper | "Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source." |
-| Limit updated toast | "Feed limit updated" |
-| Source view cap note | "Feed shows the newest 5 from this source. You're seeing everything here." |
-| Source view excluded note | "Not included in Feed" |
-| Reset presentation settings | "Reset presentation settings" / "Reset Feed controls?" |
-| Onboarding copy (Epoch 1 deferred) | See [Onboarding](onboarding.md) and [Content controls](content-controls.md) for full deferred control/onboarding strings |
-| Add feed title (Epoch 1 deferred) | "Add a feed" |
-| Add feed helper (Epoch 1 deferred) | "Paste a website address and we'll look for its feed, or paste the feed address directly." |
-| Discovery loading | "Looking for a feed…" |
-| Multiple candidates heading | "We found more than one feed" |
-| Candidate subtext | "Choose the one you want to follow." |
-| No feed found | "We couldn't find a feed on that page." |
-| Already following | "You're already following this feed." |
-| Add success | "Feed added" |
-| Add advanced disclosure | "More options" |
+| Feed waiting | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after you refresh." |
+| Feed controls | "Feed controls"; helper "Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source."; toast "Feed limit updated" |
+| Source notes | "Feed shows the newest 5 from this source. You're seeing everything here." / "Not included in Feed" |
+| Reset presentation | "Reset presentation settings" / "Reset Feed controls?" |
+| Epoch 1 deferred | Onboarding copy in [onboarding.md](onboarding.md); Add feed "Add a feed", helper "Paste a website address and we'll look for its feed, or paste the feed address directly.", "Looking for a feed…", "We found more than one feed", "Choose the one you want to follow.", "We couldn't find a feed on that page.", "You're already following this feed.", "Feed added", "More options" |
 
 ---
 
 ## Accessibility requirements
 
-- **Focus:** visible focus ring (≥2 px, high contrast); logical tab order: skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (including Feed controls and Source controls) trap focus; Escape closes; focus returns to opener. Source name buttons within cards have their own accessible labels ("Open source view: <source>") and do not trigger the Reader.
-- **Controls:** Show read, Read later bookmark, Feed controls, First X per feed selectors, Include in Feed switches, and custom numeric input are keyboard-operable with accessible roles, labels, and error associations; errors are announced; lists have single-choice semantics; no unread, hidden-item, or progress-percentage counts in accessible names. Reduced motion honored when list membership changes after controls close.
-- **Reading settings:** controls are keyboard/screen-reader operable with labelled values and announced changes; the preview has an accessible label; presets and spacing support WCAG text-spacing/resize; reading typeface options include an accessibility-oriented choice; progress visibility and immersive mode are clear toggles.
-- **Outline & footnotes:** Contents sheet traps focus and returns it; headings are buttons; selecting scrolls the article; footnote note views return focus and position; no counts.
-- **Immersive mode:** tap/keyboard/Escape can reveal controls; focus is never lost; screen readers retain access; hidden chrome never traps or removes the only copy of a control.
-- **Screen readers:** cards expose article title, source, time, reading state (unread / in progress / read), read-later state, starred state, and progress as a state without numeric percentage; actions have unique labels including article title. Dismiss/restore/star/unstar/defer/undo announce via polite live region. Where platform supports custom accessibility actions on a card, expose Dismiss/Restore, Read later/Remove from Later, and Star/Unstar so swipe is not required.
-- **Gestures:** no functionality requires a swipe; overflow menu, visible buttons, and Reader bookmark provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls. Star is a visible button; Read later has bookmark/menu/right-swipe; Refresh has a visible control, `r` shortcut, and status announcements; pull-to-refresh is optional.
-- **Touch targets:** minimum 44×44 px with spacing; star button, overflow, chips, bottom nav items.
-- **Colour/contrast:** WCAG AA minimum for text and UI in both light and dark themes; unread/in-progress/read and on/off states use weight/icon/label/progress line plus tone; chrome is monochrome with at most sparse functional accents (see [Visual design system](../foundations/visual/design-system.md)).
-- **Motion:** respect prefers-reduced-motion; no autoplay/animated GIFs; list animations short and subtle.
-- **Text scaling:** layouts tolerate 200% text scaling without clipping critical controls; titles wrap; no fixed-height text containers that truncate actions.
-- **Help:** a durable **Help** item in the Account menu (and `?` on desktop) explains gestures (including Read later), reading progress, refresh (Refresh control, pull-to-refresh, `r`), and keyboard shortcuts; no keyboard trap.
-- **Media:** article images have alt text from source when available; missing images don't break layout.
-- **Forms:** labels always visible (not placeholder-only); errors linked with aria-describedby; required vs optional clear; helper text associated.
+- **Focus:** visible focus ring ≥2px high contrast; logical tab order skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (Feed/Source controls) trap focus, Escape closes, return to opener. Source-name buttons in cards labelled "Open source view: <source>" and don't trigger Reader.
+- **Controls:** Show read, bookmark, Feed controls, First X selectors, Include switches, custom numeric input keyboard operable with roles/labels/errors announced; single-choice semantics; no unread/hidden/progress-percentage counts in accessible names; reduced motion honored on list change.
+- **Reading settings:** keyboard/screen-reader operable, labelled values/announced changes, accessible preview label; supports WCAG text-spacing/resize; typeface includes accessibility option; progress/immersive clear toggles.
+- **Outline/footnotes:** Contents sheet traps/returns focus; headings buttons; selection scrolls; note views return focus/position; no counts.
+- **Immersive:** tap/keyboard/Escape reveal controls; focus never lost; screen readers keep access; hidden chrome never removes only control copy.
+- **Card/Reader:** cards expose title/source/time/reading state (unread/in progress/read)/read-later/star/progress without percentage; action labels include title; dismiss/restore/star/defer/undo via polite live region; custom accessibility actions where supported so swipe not required.
+- **Gestures:** no function requires swipe; overflow/visible buttons/bookmark parity; simple straight-line swipes, no path gestures; star visible; read later bookmark/menu/right swipe; Refresh visible + `r` + announcements; pull optional.
+- **Targets:** ≥44×44px incl. star/overflow/chips/nav.
+- **Colour/contrast:** WCAG AA both themes; states by weight/icon/label/progress + tone; chrome monochrome with sparse functional accents.
+- **Motion:** prefers-reduced-motion, no autoplay/animated GIFs, short subtle transitions.
+- **Text scaling:** 200% no clipping critical controls; titles wrap; no fixed-height truncating actions.
+- **Help:** durable Account item + `?` desktop explains gestures/read later/progress/refresh/shortcuts; no trap.
+- **Media:** alt text from source; missing images don't break layout.
+- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated.
 
 ---
 
 ## Responsive & platform behavior
 
-- **Phone portrait (primary):** single column; four-item bottom nav; top bar actions; full-width cards with 16 px side margins; sheets full-height/full-width.
-- **Phone landscape / small tablet:** same single column; bottom nav may become side rail if wide enough; max card width keeps lines readable.
-- **Desktop/tablet landscape:** centred max-width column; top navigation; hover/focus card buttons; keyboard shortcuts; Epoch 1 Add feed opens a centred dialog or page. No three-pane clutter.
-- **Installable PWA:** home-screen icon, standalone window, theme colour matching app background; offline shell; deep links open correct screen when signed in (or after SSO).
-- **RTL:** mirror swipe directions and layout; keep logical action slots (leading = Star, trailing = Dismiss/Restore); icons/text mirror as appropriate.
-- **System back:** from Reader returns to previous screen with preserved state (Epoch 1 Add feed/onboarding follow the same rule); Android back on root Feed exits app.
-- **Safe areas:** top/bottom insets; bottom nav and snackbar above gesture bar.
-- **No notifications exist. No unread counts or progress percentages appear in browser tab title, app icon, share previews, or accessibility labels. Word count and estimated reading time are allowed reading metadata, never countdowns or pressure. Reading progress never triggers notifications, recommendations, or ranking.**
+- **Phone portrait (primary):** single column; four-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
+- **Phone landscape/small tablet:** same column; bottom nav may become side rail if wide; readable card width.
+- **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Epoch 1 Add feed centred dialog/page; no three-pane clutter.
+- **Installable PWA:** home-screen icon, standalone window, theme-matched background; offline shell; deep links resolve signed-in or after SSO.
+- **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
+- **System back:** Reader → previous screen preserved; Epoch 1 Add feed/onboarding same; Android root Feed exits.
+- **Safe areas:** top/bottom insets; nav/snackbar above gesture bar.
+- **Global:** no notifications; no unread counts/progress percentages in tab title, icon, share previews, accessibility labels; word count/read time allowed metadata only; progress never triggers notifications/recommendations/ranking.

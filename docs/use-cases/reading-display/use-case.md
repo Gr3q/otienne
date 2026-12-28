@@ -1,18 +1,11 @@
 # UC-23 — Adjust reading display and navigate a long article
-
 - **Actor:** Reader
-- **Goal:** Make long-form reading comfortable and accessible, and move through a long article without losing place.
-- **Preconditions:** A reader is signed in; an article can be opened in Reader.
-- **Trigger:** Opens Account → **Reading settings**, or opens a long article and chooses **Contents** / uses immersive mode / follows a footnote.
+- **Goal:** Make long-form reading comfortable/accessible and navigate long articles.
+- **Trigger:** Account → Reading settings (S-24); Reader More/Contents/footnote links; immersive tap.
 - **Main scenario:**
-  1. Reader opens Account → Reading settings (S-24), sees a live preview, and adjusts a preset or controls for text size, line spacing, page width, reading typeface (including an accessibility-oriented option), or visibility of reading progress.
-  2. Reader chooses whether immersive mode is off or tap-to-toggle; in Reader, tapping a non-link area hides or reveals Reader chrome without auto-hiding on scroll.
-  3. Reader opens a long article; Reader shows word count and estimated reading time in metadata when content is available, and an outline (Contents) action appears in More when the article has multiple headings.
-  4. Reader opens Contents, selects a heading, and jumps there; footnote links open a readable note view or jump with a clear return-to-position control.
-  5. Reader returns to the article position; all settings persist per reader and sync where preferences sync.
-- **Extensions:**
-  - *Content unavailable or link-only feed:* word count/read time are omitted rather than guessed; outline is omitted if no headings.
-  - *Progress hidden:* visual progress lines are hidden on cards and Reader; In progress state, Later → In progress, and resume position remain.
-  - *Keyboard/screen reader:* all settings, outline, immersive reveal, and footnote return controls are operable and announced; no focus lost.
-  - *Reduced motion:* immersive toggle and preview updates are instant.
-- **Postconditions:** Reading settings apply to Reader; article position/progress remain accurate; no reading statistics, streaks, countdowns, or time-left pressure are created.
+  1. Reading settings live preview; presets Compact/Open/Relaxed; adjust text size, line spacing, page width, reading font serif/sans/accessibility (default serif direction; final faces tested later), Show reading progress (visual lines only), Immersive reading tap-to-show/hide (default)/Off, Reset reading settings.
+  2. Settings apply immediately/persist/sync per user; Reader respects them.
+  3. Contents sheet (multi-heading) lists headings/jumps/marks current; footnote/endnote opens readable note view or jumps with clear return/Back.
+  4. Immersive tap non-link body toggles chrome; no scroll auto-hide; Escape/keyboard/assistive reveal.
+- **Extensions:** Reset reading settings; no counts/stats/streaks/countdowns; preview accessible; reduced motion; focus management.
+- **Postconditions:** Reader preferences persisted/synced; long article navigable; calm reading.

@@ -17,14 +17,8 @@ flowchart TD
     K -- has sources --> M[Feed cards or empty state]
 ```
 
-| Step | Reader sees | Action / system behavior |
-| --- | --- | --- |
-| 1 | App opens to a calm loading/redirecting page with app name and "Signing you in…" | If a valid session exists, skip steps 2–3 and continue to Feed. |
-| 2 | Brief "Signing you in…" | Redirect to identity provider. Preserve originally requested destination (e.g., shared article URL) if present. |
-| 3 | Identity provider sign-in / MFA | Managed outside app. No app password field. |
-| 4 | Return to app: loading skeleton → Feed | If authorisation fails, show explanation and contact guidance; never show private content. |
-| 5 | Feed state check | Epoch 0 has no Welcome/onboarding: readers land on Feed; if the account has no sources, Feed shows the **"No sources yet"** empty state (Refresh / Feed controls). Epoch 1 onboarding (S-17/F-17) is deferred with Add feed. |
+1. Open app: active session → Feed/requested screen; else S-01 "Signing you in…" → SSO redirect.
+2. Return success authorised → Feed (Epoch 0 lands directly, no onboarding check; no sources shows empty "No sources yet" state). If already signed in skip redirect.
+3. Failure: cancelled/denied → "Sign-in wasn't completed" + Try again/help; unauthorised → access-not-enabled/contact admin + Try again/Sign out; network → retry, no private content.
 
-**Edge cases:** sign-in cancelled, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to a dismissed/favourites page after sign-in. Destination must still resolve or cleanly fall back to Feed with explanation.
-
----
+**Edge cases:** cancelled sign-in, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to page after sign-in; destination resolves or falls back to Feed with explanation. Session expiry/destination preservation handled via S-02.

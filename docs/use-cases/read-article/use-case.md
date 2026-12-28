@@ -1,16 +1,11 @@
 # UC-05 — Read an article
-
 - **Actor:** Reader
-- **Goal:** Read an article, pause or resume, and have it finish quietly when done.
-- **Preconditions:** A card is visible.
-- **Trigger:** Taps the card.
+- **Goal:** Read comfortably with quiet state controls.
+- **Trigger:** Tap card or focused card Enter.
 - **Main scenario:**
-  1. Reader opens; title, source, time, estimated reading time/word count (when available), content, Read later bookmark, Star, More, and Open original are shown. The article stays unread at the top until a meaningful scroll (or finishes immediately if the whole article fits). Reading settings control typography/spacing/width, progress visibility, and immersive mode; More offers Contents when headings exist and footnote links work with return-to-position.
-  2. A first meaningful scroll (about one viewport) moves the article to in progress; reading position is remembered and a quiet progress indicator appears.
-  3. Reaching the end marks it read; Reader can tap the bookmark to save it to Later at any time.
-  4. Reader taps Back. Previous list is shown at the same position; an in-progress card shows its progress line, and a completed card stays dimmed with a Read marker until the next explicit refresh.
-- **Extensions:**
-  - *1a. Content unavailable offline:* reader opens with cached content or a clear explanation; reading state/progress still update; Open original may require connectivity.
-  - *3a. Article is marked unread from the reader menu:* state resets to unread and saved progress is cleared; card style updates.
-  - *3b. Reader opens and closes at the top without scrolling:* article stays unread with no progress bar; it remains in Feed.
-- **Postconditions:** Article is unread, in progress, or read as appropriate; progress is saved; list state/scroll preserved.
+  1. Reader shows title, source, exact date/time, word count/reading time when available, body, Open original.
+  2. Unread stays unread at top; meaningful scroll (~one viewport) moves to in progress; in-progress resumes saved position with quiet progress; end/content fitting marks read.
+  3. More has Contents (multi-heading), Mark read/unread, Dismiss, Open original; bookmark toggles Read later; star toggles favourite; contents/footnotes accessible.
+  4. Back returns exact list/scroll/toggle; read card stays in place until next explicit refresh; in-progress stays with line.
+- **Extensions:** Offline cached available; uncached shows metadata + notice + Open original/Retry; load error message + Retry/Open original; immersive tap-to-toggle; dismiss from Reader closes to list + Undo without reopening.
+- **Postconditions:** State/progress updated quietly; no counts/percentages/timers/stats.

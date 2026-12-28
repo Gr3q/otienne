@@ -8,16 +8,14 @@
 
 | Stage | What Maya does | What she sees / feels | Design response |
 | --- | --- | --- | --- |
-| Open | Taps the app icon. | Feed appears quickly, showing the same cards exactly as left. There is no number anywhere — no badge on the icon, no count in the header. | Restore saved view as left; no automatic refresh; no counts in title/icon/header. |
-| Scan | Scrolls down the newest-first list. | Titles are readable; source, time, and reading metadata are small. Read cards are not cluttering the list (Show read is off); in-progress cards show a quiet progress line. | Clean card hierarchy; no thumbnails fighting for attention; no metrics or percentages. |
-| Decide | Opens one article about typography and reads the first screen, then backs out. | Reader opens calmly; after a meaningful scroll it becomes in progress, with its place remembered. Back returns to the exact spot; the card shows a quiet progress line and stays in place. | No mark-read-on-open; meaningful scroll starts progress; hold card in place; preserve scroll. |
-| Dismiss | Swipes left on a "weekly roundup" card from a high-volume feed. | A soft "Dismiss" label is revealed as the card moves, then it slides away. A small toast says "Dismissed · Undo". | Left swipe dismiss; threshold + underlay; undo; dismissal doesn't mark it read. |
-| Save | Swipes right on a thoughtful essay. | Card is saved to Later and leaves Feed with a quiet Undo; the star button remains visible if she wants to favourite it too. | Right swipe Read later; separate star button; no jolt; no counts. |
-| Wrap up | Scrolls to the end; the list simply ends. | "That's everything for now." No count of what remains; no guilt. | No infinite list that loops or demands; natural end; no unread counts. |
-| Return later | Opens Later when she has time. | The essay is under Read later; opening it resumes where she stopped with a quiet progress indicator. | Later sections; reading progress/resume; no pressure. |
+| Open | Taps app icon. | Feed appears fast, same cards as left; no badge/count. | Restore saved view; no auto-refresh; no counts. |
+| Scan | Scrolls newest-first. | Readable titles; source/time/metadata small; Show read off; in-progress quiet line. | Clear hierarchy; no thumbnails/metrics/percentages. |
+| Decide | Opens article, reads first screen, backs out. | Reader calm; meaningful scroll → in progress with saved place; Back exact spot; card shows quiet line. | No mark-read-on-open; meaningful scroll starts progress; preserve scroll/place. |
+| Dismiss | Swipes left on noisy "weekly roundup". | "Dismiss" underlay; card slides away; "Dismissed · Undo". | Threshold/underlay/undo; dismissal doesn't mark read. |
+| Save | Swipes right on essay. | Saves to Later; leaves Feed with Undo; star still visible. | Right swipe Read later; separate star; no jolt/counts. |
+| Wrap up | Scrolls to end. | List just ends; no count/guilt. | Natural end; no infinite loop/unread counts. |
+| Return later | Opens Later. | Essay under Read later; resumes where stopped with quiet indicator. | Later sections; progress/resume; no pressure. |
 
 **Emotional arc:** mild curiosity → relaxed scanning → satisfaction at easy dismissal → calm closure.
 
 **Success:** Maya closes the app without thinking "I'm behind". The noise she dismissed is gone; the thing she loved is saved.
-
----

@@ -14,7 +14,7 @@ flowchart TD
     F -- Not now --> K[Close dialog; stay on screen read-only for synced actions]
 ```
 
-- Cached content remains visible while the dialog is dismissed; any new sync action re-opens the prompt.
-- In Epoch 1, Add-feed form input is also preserved and restored after re-authentication (ADD-09); Epoch 0 preserves any unsaved form input.
-
----
+1. Any screen/session expiry → S-02 dialog over preserved dimmed screen with Sign in / Not now.
+2. Not now closes dialog; cached content remains visible read-only; next sync action prompts again; focus trapped/Escape Not now/return focus.
+3. Sign in → SSO → return exact page/article/scroll/form input (Epoch 1 Add feed form preserved, ADD-09); current action retried or clearly shown not applied; no silent loss/duplicates.
+4. Action-triggered: "Sign in again to save this change." accessibility announced.

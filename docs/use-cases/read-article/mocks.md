@@ -2,6 +2,7 @@
 
 Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
 
-- **M-09** — S-06 Reader — Article reading view; Read later bookmark, Star, More; Open original
-- **M-25** — S-06 Reader — Dark theme: reading typography, bookmark/progress states, controls on charcoal
-- **M-29** — S-06 Reader — In-progress resume with quiet reading-progress line and saved bookmark
+- **M-09** — S-06 Reader light; bookmark/Star/More; opening unread until scroll.
+- **M-25** — S-06 Reader dark.
+- **M-29** — S-06 in-progress resume/progress line/bookmark/star.
+- **M-33** — S-06 Contents/outline sheet.

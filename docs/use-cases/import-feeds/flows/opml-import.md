@@ -18,8 +18,9 @@ flowchart TD
     H -- Add a feed manually --> K[S-10 Add feed]
 ```
 
-- **Scope:** Deferred to Epoch 1 if ever implemented (OQ-23 resolved). Epoch 0 omits **Import feeds** from Welcome and empty Feed.
-- **Presentation:** Same calm style as onboarding: one heading, plain explanation, file picker; no counts in confirmation/errors (avoid "N feeds imported"; use "Your feeds were imported" and a list/link if helpful).
-- **Errors:** Invalid file/no feeds found/partial failures are explained in plain language; successful feeds stay imported; retry or manual add offered; no dead end.
-- **Accessibility:** file picker button labelled; processing status announced politely; errors focusable and linked to Try again; reduced motion.
-- **Onboarding interplay:** Importing feeds counts as having sources → skip first-feed success (S-18); land in Feed. If imported feeds are empty of articles, normal waiting state handles it.
+1. Welcome S-17 or empty Feed → **Import feeds** (Epoch 1 deferred if implemented).
+2. File picker `.opml`/`.xml`; Cancel returns previous screen.
+3. "Importing your feeds…" activity; cancel if safe.
+4. Success: confirmation listing/summarizing imported feeds (avoid counts; "Your feeds were imported" + **Start reading**); partial errors plain language list + Continue/Retry, valid remain.
+5. Land Feed with imported sources; first populated list shows one quiet gesture hint if not shown; no duplicate feeds/explained.
+6. No valid feeds → explain + Try another file/Add a feed manually. Session expiry/error preserves selected file/retry; no counts in messages.

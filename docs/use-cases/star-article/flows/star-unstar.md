@@ -19,10 +19,9 @@ flowchart TD
     J -- failure --> M[Rollback icon/state + brief error]
 ```
 
-- Star is not a default swipe action; swipe right toggles Read later instead.
-- On Feed/Later/Source views, starring does not change list membership; on Later it stays in its section.
-- On Favourites, unstarring removes the card with a ~6s Undo snackbar.
-- On Dismissed, starring/unstarring changes the star icon only; card stays on Dismissed. If restored, it appears in Favourites if starred.
-- Dismissing hides a starred card from Favourites too (DIS-03/FAV-04); star, progress, reading state, and defer state remain preserved.
-
----
+- Star is not a default swipe; right swipe toggles Read later.
+- On Feed/Later/Source, starring doesn't change list membership; on Later stays in its section; on Reader icon updates header.
+- On Favourites, unstar removes card with ~6s Undo snackbar (reading/progress/defer/dismiss unchanged).
+- On Dismissed, star toggles icon only/card stays; restoring appears in Favourites if starred.
+- Dismissing hides starred card from Favourites too (DIS-03/FAV-04); star/progress/reading/defer preserved.
+- Optimistic toggle/failure rolls back icon/state + brief message; durable/synced per user.

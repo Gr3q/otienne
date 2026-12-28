@@ -1,8 +1,6 @@
 # F-06 — Mark article read / unread
 
-1. Trigger: Reader More or card overflow → **Mark as unread** or **Mark as read**, as applicable.
-2. Immediate feedback: Mark as unread clears saved progress and returns unread full-contrast style; Mark as read removes the progress line and marks finished (Read marker).
-3. Result: an unread card stays visible and is included on the next explicit refresh even when Show read is off. A read card is hidden on the next explicit refresh when Show read is off. Defer, star, and dismiss states are unchanged.
-4. Failure: revert the affected state/progress and show a brief message.
-
----
+1. Trigger: Reader More or card overflow → **Mark as unread** / **Mark as read**, as applicable (desktop `u`).
+2. Immediate feedback: Mark as unread clears saved progress, restores unread full-contrast style; Mark as read removes progress line + Read marker/read style; optimistic save.
+3. Result: unread card stays visible/included next explicit refresh even Show read off; read card hidden next explicit refresh when Show read off; defer/star/dismiss unchanged.
+4. Failure: revert affected state/progress + brief message; no count/ordering change.

@@ -1,8 +1,5 @@
 # F-11 — Add feed: quick path (Epoch 1 — deferred)
 
-> **Deferred to Epoch 1 (OQ-09 resolved).** The entire Add feed flow moved to Epoch 1; Epoch 0 has no Add feed entry points. Design retained for Epoch 1.
-
-
 ```mermaid
 flowchart TD
     A[Epoch 1: Feed controls → Your sources → Add a feed / empty-state CTA] --> B[S-10 Enter website or feed address]
@@ -29,35 +26,16 @@ flowchart TD
 
 ### Step details
 
-**S-10 Enter address**
-- Title: "Add a feed". Field: "Website or feed address" placeholder `example.com/feed`.
-- Helper: "Paste a website address and we'll look for its feed, or paste the feed address directly."
-- Actions: Cancel; Continue (disabled with empty; submits on Enter).
-- No scheme required: `example.com` is accepted. Malformed input → inline "That doesn't look like a web address." and keep text.
+**S-10 Enter address** — title "Add a feed"; field "Website or feed address" placeholder `example.com/feed`; helper "Paste a website address and we'll look for its feed, or paste the feed address directly."; Cancel; Continue disabled empty/Enter; no scheme required; malformed inline "That doesn't look like a web address." keeping text.
 
-**Discovery loading**
-- Screen/overlay shows "Looking for a feed…" with a calm progress hint; Cancel returns to S-10 with typed address preserved.
+**Discovery loading** — "Looking for a feed…" calm activity; Cancel returns S-10 with address preserved.
 
-**S-11 Choose a feed (multiple)**
-- Heading: "We found more than one feed". Subtext: "Choose the one you want to follow."
-- List rows: feed title, site domain, one-line description or latest item sample; tap selects → Preview. Back returns to S-10 with address retained.
+**S-11 Choose feed (multiple)** — heading "We found more than one feed", subtext "Choose the one you want to follow."; rows title, site/domain, description/latest sample; tap → Preview; Back retains address.
 
-**S-12 Preview & details**
-- Preview card: feed title, website, feed address, description (if provided), and a "Recent articles" mini-list (1–3 titles) to build confidence.
-- Editable name field (prefilled with detected title). No category picker in the quick path (dropped, OQ-09).
-- "More options" disclosure (collapsed by default) → S-13/F-12.
-- Primary: Add feed. Secondary/back: Back (returns to S-10 with address if no edits, or confirms discard if edited? See below).
-- Notice: submitting does not navigate away until result; loading state "Adding…" disables Add button and prevents double-submit.
+**S-12 Preview & details** — title/site/feed address/description if provided; Recent articles 1–3 titles; editable name prefilled detected title; **no category picker**; **More options** collapsed → S-13/F-12; primary Add feed loading "Adding…" disabled/double-submit blocked; back/close confirms discard if edited, else retains URL/candidates; errors inline/preserved.
 
-**Already subscribed state**
-- "You're already following this feed." Shows feed name if known; actions Done / View in Feed; does not create duplicate. Back returns to edit address.
+**Already subscribed** — "You're already following this feed." + feed name if known; Done / View in Feed; no duplicate; Back edits address.
 
-**None found / blocked**
-- "We couldn't find a feed on that page." Helpful bullets: try the direct feed address; some sites hide their feed; if credentials are needed, More options (long-term) or contact admin. Actions: Edit address / Try again.
-- Network failure: "We couldn't reach that site." + Try again / Edit address; keep input.
+**None found / blocked** — "We couldn't find a feed on that page."; try direct feed address/hidden feed/More options long-term/admin; Edit address / Try again. Network: "We couldn't reach that site." + Try again/Edit address keeping input.
 
-**S-14 Success**
-- "Feed added" with feed title; actions: Done (returns to previous page/Feed) and Add another (returns to S-10 fresh).
-- No modal blocking; no unread count added.
-
----
+**S-14 Success** — "Feed added" + feed title (no category); Done returns previous page/Feed; Add another returns S-10 fresh (URL cleared); no counts.

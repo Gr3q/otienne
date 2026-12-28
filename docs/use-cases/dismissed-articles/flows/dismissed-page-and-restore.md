@@ -14,9 +14,8 @@ flowchart TD
     D --> J[Open card -> Reader; back returns to Dismissed]
 ```
 
-- Dismissed cards can be starred/unstarred, toggled Read later, and opened in Reader (opening keeps unread until meaningful scroll; in-progress resumes; finishing marks read, affecting Show read on Dismissed).
-- Restore returns previous reading state, progress, read-later state, and star state unchanged; deferred dismissed cards return to Later, not Feed.
-- Undo after restore re-dismisses immediately.
-- Dismissed page shows Show read and Account in its top bar (no Feed controls, Refresh, or Add feed) and the four-item bottom navigation.
-
----
+1. Dismissed page: top bar title Dismissed, Show read(default on), Account; no Refresh/Feed controls/Add feed; bottom nav Dismissed selected.
+2. Content: dismissed cards newest dismissed first; same card layout; reading state/progress/defer/star visible; quiet optional Dismissed context label; Show read off hides read.
+3. Actions: left swipe contextual Restore (underlay "Restore", snackbar "Restored · Undo"); right swipe Read later/Remove from Later (card stays); overflow Read later/Star/Restore/Mark read/unread; explicit Restore button/menu always; card tap Reader; star toggles.
+4. Restore returns per eligibility: Feed next explicit refresh if included/not deferred/Show read/within First X, Later if deferred, Favourites if starred, always Source; states unchanged; Undo after restore re-dismisses.
+5. Empty "Nothing dismissed" / "Swipe left on a card you don't want to see again. You can always find it here." / Go to Feed. Loading/error/offline as Feed; no bulk clear.

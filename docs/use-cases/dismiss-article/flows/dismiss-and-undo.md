@@ -21,18 +21,8 @@ flowchart TD
     P --> Q[Card returns with state restored]
 ```
 
-**Dismiss source specifics:**
-
-| Source | Behavior after commit |
-| --- | --- |
-| Feed / Later / Source swipe left | Card collapses out; list below shifts up smoothly; Undo restores at original spot/section. |
-| Favourites swipe left | Card leaves Favourites; Undo brings it back. |
-| Card overflow menu → Dismiss | Same as swipe; no gesture needed. |
-| Reader More → Dismiss | Reader closes to previous list, card removed there; Undo restores card without reopening reader. |
-| Dismissed page swipe left | Contextual **Restore** instead of Dismiss (F-09). |
-
-**Undo rules:** Undo available ~6s in snackbar. If the user navigated away within that window, Undo is no longer shown unless the restore action can still apply cleanly; Dismissed page always provides Restore. If Undo is pressed while offline, it reverts locally and cancels pending dismissal.
-
-**Failure:** If dismissal cannot be saved while online, restore the card with a brief error toast: *"Couldn't dismiss that. Try again."* Reading state, progress, read later, and star remain as before. If offline, show as pending/saved locally and sync when possible; if it later fails, restore with explanation (F-15).
-
----
+1. Trigger: left swipe (underlay icon + "Dismiss"), overflow menu, Reader More; on Dismissed left swipe = Restore.
+2. Commit past threshold: card collapses from current list; snackbar "Dismissed · Undo" ~6s (live region); reading state/progress/later/star preserved; excluded from every active list.
+3. Undo restores original position/states; later recovery via Dismissed page Restore.
+4. **Dismiss source specifics:** from Reader closes to previous list, removes card, Undo restores without reopening Reader; from Later removes from Later too (dismissed wins); from Favourites hides shelf; from Source view removes everywhere active; from Dismissed Restore returns per eligibility.
+5. Offline/failure: apply locally/queue no per-item marker; failed queued action rolls back + message/Try again; failure online returns card + clear message.

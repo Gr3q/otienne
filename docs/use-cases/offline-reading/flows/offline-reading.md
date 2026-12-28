@@ -17,9 +17,8 @@ flowchart TD
     K -- some fail --> M[Rollback affected items + explain<br/>Try again / dismiss message]
 ```
 
-- Cached content shows; uncached article opens metadata with "This article isn't available offline. Try again when connected." + Open original (when online). Reading state, reading progress, read-later, star, and dismiss changes queue optimistically; progress starts only after meaningful scroll.
-- No per-item pending marker appears; the offline banner explains that changes will sync when back online. Never a blocking spinner.
-- Sign-out with pending changes is covered by F-02 and OQ-13 (resolved): the confirmation explicitly lists what has not synced before offering Keep me signed in / Sign out anyway.
-- Reconnect syncs queued reader actions (reading state, progress, read later, star, dismiss) only; it never fetches new articles or refreshes a list automatically.
-
----
+1. Device goes offline → slim banner **"Offline — showing saved articles. Changes will sync when you're back online."**
+2. Cached cards/Reader available; uncached article shows metadata + "This article isn't available offline. Try again when you're connected." + Open original when online.
+3. Actions queued locally: reading state/progress/read later/star/dismiss apply optimistically; **no per-item pending marker**; Undo local cancels pending; never blocking spinner.
+4. Reconnect: banner clears; queued actions sync in order; never fetches new articles/refreshes; failures roll back affected item + brief explanation/Try again; repeated taps never duplicate; offline/rollback announced politely.
+5. Sign-out with pending covered by F-02/OQ-13 explicit list.

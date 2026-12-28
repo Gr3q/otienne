@@ -1,17 +1,15 @@
 # UC-01 — Sign in with SSO
-
 - **Actor:** Reader
-- **Goal:** Enter the app using the organisation's existing identity.
-- **Preconditions:** The reader has an active FreshRSS account linked to the organisation's identity provider.
-- **Trigger:** Opens the app without an active session.
+- **Goal:** Enter using the organisation's existing identity.
+- **Preconditions:** Active FreshRSS account linked to organisation IdP.
+- **Trigger:** Open app without active session.
 - **Main scenario:**
-  1. App shows a brief "Signing you in…" page.
-  2. App redirects to the identity provider.
-  3. Reader authenticates (and completes MFA if required by the IdP).
-  4. App returns to the Feed (or the originally requested page) and shows the reader's articles.
+  1. Brief "Signing you in…" page.
+  2. Redirect to IdP; reader authenticates/MFA as required.
+  3. Return to Feed (or originally requested page) with articles.
 - **Extensions:**
-  - *2a. Already signed in:* skips the redirect and opens the Feed.
-  - *3a. Reader cancels or is denied:* app explains sign-in was not completed with a Try again action.
-  - *4a. Account not set up / disabled:* app explains access is not available and tells them who to contact.
-  - *4b. Network fails during redirect/callback:* app shows a retry state without showing private content.
-- **Postconditions:** Reader is authenticated; no account is created inside the app.
+  - *2a. Already signed in:* skip redirect, open Feed.
+  - *3a. Cancelled/denied:* explain sign-in not completed + Try again.
+  - *4a. Account not set up/disabled:* explain access unavailable + who to contact.
+  - *4b. Network failure:* retry state; never show private content.
+- **Postconditions:** Authenticated; no account created inside app. Epoch 0 lands Feed directly (no onboarding).

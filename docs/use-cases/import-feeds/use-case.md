@@ -3,18 +3,15 @@
 # UC-21 — Import feeds during onboarding (optional/later)
 
 - **Actor:** Reader
-- **Goal:** Bring existing subscriptions in quickly during onboarding or from an empty Feed.
-- **Preconditions:** Only if implemented in Epoch 1 (not Epoch 0); reader has no feeds or opens Import feeds.
-- **Trigger:** Taps **Import feeds** on Welcome or empty Feed.
+- **Goal:** Bring existing subscriptions in quickly during onboarding/empty Feed.
+- **Preconditions:** Only if implemented Epoch 1 (not Epoch 0); no feeds or opens Import feeds.
+- **Trigger:** Taps Import feeds on Welcome/empty Feed.
 - **Main scenario:**
-  1. File picker opens for an OPML file; cancel returns to previous screen.
-  2. "Importing your feeds…" processing state; on success, confirmation "Your feeds were imported" with **Start reading**.
-  3. Landing in Feed shows imported sources; if this is the first populated list and the one-time gesture hint has not been shown, the quiet inline hint appears at the top (no counts).
-- **Extensions:**
-  - *Empty/invalid file:* "We couldn't find any feeds in that file." with Try another file / Add a feed manually.
-  - *Partial errors:* plain-language list of sources that could not be imported with Continue/Retry; successful feeds remain imported.
-  - *Session expiry/network error:* input/step preserved; retry available.
-- **Postconditions:** Valid feeds are imported; reader reaches Feed; no counts in import messages.
+  1. File picker for OPML; cancel returns previous screen.
+  2. "Importing your feeds…" → success "Your feeds were imported" + Start reading.
+  3. Feed shows imported sources; first populated list shows one-time gesture hint if not shown (no counts).
+- **Extensions:** Empty/invalid file → "We couldn't find any feeds in that file." + Try another/Add manually; partial errors plain list + Continue/Retry, valid remain; session/network error preserves input/retry available.
+- **Postconditions:** Valid feeds imported; Feed reached; no counts in messages.
 
 ---
 
@@ -33,13 +30,14 @@
 | UC-09 Dismissed page | F-09 | S-05 |
 | UC-10 Star/unstar | F-08 | S-03, S-04, S-06 |
 | UC-11 Favourites | F-08, F-09 | S-04 |
-| UC-13 Add feed (quick) | F-11 | S-10–S-12, S-14 |
-| UC-14 Add feed (advanced) | F-12 | S-10–S-14 |
+| UC-13 Add feed (Epoch 1) | F-11 | S-10–S-12, S-14 |
+| UC-14 Add feed advanced (Epoch 1) | F-12 | S-10–S-14 |
 | UC-15 Offline | F-14, F-15 | Cross-cutting |
 | UC-16 Session expiry | F-13 | S-02 |
 | UC-17 Custom swipe (future) | F-16 | Future settings screen |
-| UC-18 First-run onboarding | F-17 | S-17, S-18, S-10–S-14 |
+| UC-18 First-run onboarding (Epoch 1) | F-17 | S-17, S-18, S-10–S-14 |
 | UC-19 Shape Feed content | F-18 | S-19, S-20 |
 | UC-20 Source view access | F-19 | S-20, S-21 |
-| UC-21 OPML import (deferred to Epoch 1 if implemented) | F-20 | S-17, S-03 |
+| UC-21 OPML import (Epoch 1 if ever) | F-20 | S-17, S-03 |
 | UC-22 Read later & progress | F-21 | S-23, S-06, S-03 |
+| UC-23 Reading display & long articles | F-22 | S-24, S-06, S-03 |

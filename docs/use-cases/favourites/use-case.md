@@ -1,11 +1,10 @@
 # UC-11 — Use Favourites
-
 - **Actor:** Reader
-- **Goal:** Find saved articles.
-- **Preconditions:** Starred, non-dismissed articles exist.
-- **Trigger:** Selects Favourites from navigation.
+- **Goal:** Browse starred, non-dismissed articles as a shelf.
+- **Trigger:** Favourites bottom-nav tab.
 - **Main scenario:**
-  1. Favourites shows starred, non-dismissed cards newest first; Show read defaults to on, and unread/in-progress/read states plus progress lines stay visible.
-  2. Reader can open articles, toggle reading state, use Read later, unstar via the star button/menu, or dismiss with the same controls as Feed; deferred items stay here while starred, and dismissed cards disappear from Favourites too.
-- **Extensions:** Empty state explains starring.
-- **Postconditions:** List reflects starred, non-dismissed state.
+  1. Starred non-dismissed cards newest-first, same shell; Show read default on; Feed controls; no Refresh/Add feed.
+  2. Unread/in-progress/read states/progress visible; deferred remain visible.
+  3. Open article; mark/later/dismiss; unstar via star button/menu; dismiss removes with Undo; deferred toggles via right swipe/menu.
+- **Extensions:** Dismissed cards absent; restoring starred dismissed returns to Favourites; empty state "No favourites yet" + Go to Feed; loading/error/offline as Feed.
+- **Postconditions:** Favourites reflects starred non-dismissed articles; no counts.

@@ -1,0 +1,44 @@
+# Roadmap epochs
+
+Epochs are ordering buckets, not dates or commitments. **Epoch 0** is the initial app with the approved features. **Epoch 1** holds all deferred work for now; items may move to later epochs as priorities become clearer. There is no fixed roadmap beyond Epoch 1, and only Epoch 0 is in current implementation scope once the design is approved.
+
+---
+
+## Epoch 0 — initial app (approved features)
+
+- **Sign-in and session:** backend/SSO sign-in, session expiry, sign-out, offline launch with cached session, per-user state (AUTH).
+- **Calm onboarding:** Welcome (no principle strip) → normal Add feed → first-feed confirmation and Start reading; one dismissible first-populated-list hint; Help re-findable from Account; no forced tutorial, no limit question (ONB).
+- **Feed and reading states:** newest-first card list, no unread counts, explicit manual refresh (Feed and Source view), exact restore, three reading states (unread → in progress → read), quiet progress line and resume, Show read per list with each list's own default (FEED, READ, OQ-02, OQ-39).
+- **Card and list actions:** visible star/Favourites, right swipe Read later / Remove from Later, left swipe Dismiss / Restore on Dismissed, Undo, Dismissed page restore, independent states, word count and estimated reading time (FEED, GEST, DIS, FAV, READ).
+- **Later:** fourth bottom-nav tab with **Read later** and **In progress** sections; no counts; no Refresh (LATER).
+- **Reader:** three-state reading, resume position, Read later bookmark, Star, More; outline/Contents when headings exist; footnote/endnote handling; immersive tap-to-toggle controls; reading settings from Account with live preview (presets, text size, line spacing, page width, accessible typeface option, progress visibility); word count/read time; offline cached reading (READ, OQ-39, OQ-42 validation).
+- **Content controls:** First X per feed (global + per-source overrides, default All), Include in Feed, Feed controls, Source controls/view, Reset presentation settings (CUR).
+- **Add feed (quick path):** URL → discovery → preview → category → add; quick success; error states (ADD-01–06). Advanced More options is deferred to Epoch 1.
+- **Accessibility, platform, privacy:** WCAG AA contrast, keyboard/screen-reader coverage, 44px targets, reduced motion, installable PWA shell, offline cache and queued actions; privacy by design (no tracking, no ads, no engagement optimisation); no notifications; no automatic refresh (A11Y, PLAT, FEED-10/11).
+
+### Pending scope before Epoch 0 is final
+
+- **OPML import** — scope still tracked in OQ-23; if not in Epoch 0 it moves to Epoch 1.
+- **Swipe mapping and refresh placement** — current choices carry validation notes (OQ-03, OQ-38, OQ-42).
+
+Not in Epoch 0: **tags** and auto-tagging (removed from initial design; OQ-44).
+
+---
+
+## Epoch 1 — deferred work for now
+
+All items below are deferred; they may move to later epochs and are not ordered by priority yet.
+
+- **Tags and auto-tagging direction** — OQ-44, formerly TAG-01–07; no tag chips, Tag views, Tags sheet, or tag editing until a research-backed presentation/editing direction is approved.
+- **Highlights and notes with export** — deferred reading knowledge feature; no social or popular-highlight layer.
+- **Search** — within articles and across saved/Later/Favourites items.
+- **Read aloud / TTS, dictionary/translation, and other ebook-reader candidates** — exploratory only; not committed.
+- **Curated starter feed list** — OQ-40; later source discovery.
+- **Feed health and reading-quality features** — OQ-41: broken-feed status, full-text extraction, tables, search-related retention work; reading-position memory itself is already in Epoch 0.
+- **Link-only feeds** — OQ-43: title/commentary + external link, optional extraction, no guessed read time.
+- **External Share article action** — OS share sheet / copy link; social feeds, comments, and shared discovery remain non-goals.
+- **Full add-feed/feed-settings coverage** behind More options, editing existing feeds, feed management/unsubscribe (S-13–S-15, ADD-07–10).
+- **Customisable swipe action mapping** (F-16 / UC-17).
+- **Richer content controls** — faceted per-feed rules, transparent suggestions, subscription levels/batching, mute updates (CUR-12; tier 2/3 in [Content controls](experience/content-controls.md)).
+
+If OPML import is not in Epoch 0 (OQ-23), it lands in Epoch 1 as well.

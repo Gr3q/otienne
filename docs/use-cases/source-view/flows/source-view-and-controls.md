@@ -7,7 +7,7 @@ flowchart TD
     B --> D[S-21 Source view]
     C --> D
     D --> E[Show non-dismissed cards from source,<br/>newest first, no First X cap, Show read default off]
-    E --> F[Same card actions: reading/progress/read later/star/dismiss/overflow/tags]
+    E --> F[Same card actions: reading/progress/read later/star/dismiss/overflow/]
     D --> G[Sliders icon → S-20 Source controls]
     G --> H[Toggle Include in Feed]
     G --> I[Newest per feed: Use default / All / First 1/3/5/10 / Custom]
@@ -25,7 +25,7 @@ flowchart TD
 | 3 | If source has a Feed limit | Quiet inline note at top: *"Feed shows the newest 5 from this source. You're seeing everything here."* with **Change** action → Source controls. |
 | 4 | If source is excluded from Feed | Quiet inline note: *"Not included in Feed"* with **Include** action → sets Include in Feed on (from Source controls). |
 | 5 | Taps sliders icon | Opens **S-20 Source controls** bottom sheet/dialog: source name; Use/Include controls; Open source view. |
-| 6 | Toggles **Include in Feed** off | Saved immediately; source removed from Feed when controls close (an explicit change); helper explains it stays available in Tag views, Favourites, Later, Source view. |
+| 6 | Toggles **Include in Feed** off | Saved immediately; source removed from Feed when controls close (an explicit change); helper explains it stays available in Favourites, Later, Source view. |
 | 7 | Chooses **Newest per feed** | Options: `Use default (<global value>)`, `All`, `First 1`, `First 3`, `First 5`, `First 10`, `Custom…`; validation as F-18. Override applies to Feed only for this source; persisted. |
 | 8 | Closes controls/back | Feeds/source view reflect changes; no counts; toast optional "Source settings updated". |
 | 9 | Source view empty state | If no visible cards: "No articles from this source right now." with Show read action if hiding read and finished items exist; no counts. |

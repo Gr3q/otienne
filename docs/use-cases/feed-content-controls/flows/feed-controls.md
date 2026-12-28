@@ -14,7 +14,7 @@ flowchart TD
     C -- Your sources row --> J[Open Source view F-19 or Source controls S-20]
     C -- Reset presentation settings --> K[Confirmation dialog]
     K -- Cancel --> B
-    K -- Reset --> L[Include in Feed on; limits/overrides back to All/default;<br/>reading/progress/read later/star/dismiss/tags unchanged]
+    K -- Reset --> L[Include in Feed on; limits/overrides back to All/default;<br/>reading/progress/read later/star/dismiss/ unchanged]
     G --> M[Close sheet: Feed updates calmly;<br/>toast Feed limit updated; no counts]
 ```
 
@@ -31,6 +31,6 @@ flowchart TD
 | 7 | **Reset presentation settings** | Confirmation: "Reset Feed controls? Sources will be included again, and per-source and newest-per-feed limits return to All. Dismissed articles, read later, stars, reading state, and progress won't change." Cancel/Reset. |
 | 8 | Closes sheet | Changes apply to Feed; brief toast "Feed limit updated" when a limit changed; focus returns to sliders icon; scroll anchored; no counts. If saving fails, setting reverts with explanation. |
 
-**Behavior notes:** changes are per-reader and persist across sessions; they sync across devices when server-side user preferences are available (otherwise local per user on the device — see [Backend seam](../../../foundations/technical/seams/backend.md)). Dismissing, deferring, or finishing cards does not backfill capped cards during the session — recalculation happens on initial Feed load and explicit refresh, not on app open/resume (CUR-05). Opening/in progress does not remove a card from Feed. Feed-only limit does not change Later, Favourites, Dismissed, Tag views, or Source views. Empty Feed state when no sources included: *"No sources are included in Feed"* + **Open Feed controls**.
+**Behavior notes:** changes are per-reader and persist across sessions; they sync across devices when server-side user preferences are available (otherwise local per user on the device — see [Backend seam](../../../foundations/technical/seams/backend.md)). Dismissing, deferring, or finishing cards does not backfill capped cards during the session — recalculation happens on initial Feed load and explicit refresh, not on app open/resume (CUR-05). Opening/in progress does not remove a card from Feed. Feed-only limit does not change Later, Favourites, Dismissed, , or Source views. Empty Feed state when no sources included: *"No sources are included in Feed"* + **Open Feed controls**.
 
 ---

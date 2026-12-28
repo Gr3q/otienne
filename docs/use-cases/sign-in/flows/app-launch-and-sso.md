@@ -22,11 +22,11 @@ flowchart TD
 | Step | Reader sees | Action / system behavior |
 | --- | --- | --- |
 | 1 | App opens to a calm loading/redirecting page with app name and "Signing you in…" | If a valid session exists, skip steps 2–3 and continue to onboarding check / Feed. |
-| 2 | Brief "Signing you in…" | Redirect to identity provider. Preserve originally requested destination (e.g., shared article/tag URL) if present. |
+| 2 | Brief "Signing you in…" | Redirect to identity provider. Preserve originally requested destination (e.g., shared article URL) if present. |
 | 3 | Identity provider sign-in / MFA | Managed outside app. No app password field. |
 | 4 | Return to app: loading skeleton → onboarding Welcome or Feed | If authorisation fails, show explanation and contact guidance; never show private content. |
 | 5 | Onboarding check | First visit with no sources and onboarding not skipped/completed → S-17 Welcome (F-17). Existing readers with sources, or returning after skip/completion, skip onboarding and land on Feed. |
 
-**Edge cases:** sign-in cancelled, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to a dismissed/favourites/tag page after sign-in. Destination must still resolve or cleanly fall back to Feed with explanation.
+**Edge cases:** sign-in cancelled, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to a dismissed/favourites page after sign-in. Destination must still resolve or cleanly fall back to Feed with explanation.
 
 ---

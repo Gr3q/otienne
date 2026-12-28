@@ -5,7 +5,7 @@
 - **Preconditions:** Triggered from Add feed premium path ("More options") or Edit feed later.
 - **Main scenario:**
   1. Reader starts from Add feed, enters URL, gets to Preview.
-  2. Expands **More options** and sees grouped sections: Details, Access & fetching, Refresh & archiving, Content & cleanup, Rules & tags.
+  2. Expands **More options** and sees grouped sections: Details, Access & fetching, Refresh & archiving, Content & cleanup, Rules.
   3. Reader expands only what they need; helper text explains each setting and sensible defaults remain visible.
   4. Uses Test/Preview where offered (e.g., credentials, content selector) to validate.
   5. Reader adds the feed; success; advanced settings applied.

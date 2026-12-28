@@ -235,8 +235,7 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     color: var(--ink);
   }
-  .page-title.tag-title { font-size: 19px; }
-  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 3px; }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 3px; }
   .icon-btn {
     width: 32px; height: 32px; border-radius: 11px;
     display: inline-grid; place-items: center;
@@ -343,19 +342,10 @@
     font-size: 12px; line-height: 1.45;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-  .tag {
-    display: inline-flex; align-items: center;
-    font-size: 10px; font-weight: 600; letter-spacing: .01em;
-    color: var(--ink-control); background: var(--surface-soft);
-    border: 1px solid var(--line); border-radius: 999px;
-    padding: 3px 8px; line-height: 1.1;
-  }
-  .tag::before { content: "#"; opacity: .45; margin-right: 2px; font-weight: 700; }
+  . { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .card.is-read { background: var(--surface-sunken); border-color: var(--line); box-shadow: none; }
   .card.is-read .card-title { color: var(--muted); }
   .card.is-read .excerpt { color: var(--muted); }
-  .card.is-read .tag { opacity: .78; }
   .read-marker {
     display: inline-flex; align-items: center; gap: 3px;
     font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
@@ -496,8 +486,6 @@
     margin: 10px 0 12px; font-family: var(--serif); font-weight: 500;
     font-size: 28px; line-height: 1.15; letter-spacing: -.025em; color: var(--ink);
   }
-  .reader-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
-  .reader-tags .tag { font-size: 10.5px; padding: 4px 9px; }
   .rule { height: 1px; background: var(--line); margin: 2px 0 16px; }
   .reader-text p {
     margin: 0 0 12px; font-family: var(--serif); font-size: 14.5px; line-height: 1.62; color: var(--ink-soft);
@@ -512,7 +500,7 @@
     text-decoration: underline; text-underline-offset: 2px;
   }
 
-  /* tags sheet */
+  /*  sheet */
   .backdrop {
     position: absolute; inset: 0; background: var(--dialog-scrim); z-index: 3;
   }
@@ -535,14 +523,13 @@
   }
   .search-box.focus { border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--focus-halo); color: var(--ink); }
   .search-box .placeholder { color: var(--faint); }
-  .tag-list { display: flex; flex-direction: column; }
-  .tag-row {
+  .outline-list { display: flex; flex-direction: column; }
+  .outline-row {
     display: flex; align-items: center; gap: 8px;
     padding: 11px 2px; border-bottom: 1px solid var(--line);
     font-size: 13px; font-weight: 550; color: var(--ink-control);
   }
-  .tag-row .hash { color: var(--faint); font-weight: 600; }
-  .tag-row .chev { margin-left: auto; color: var(--faint); }
+  .outline-row .chev { margin-left: auto; color: var(--faint); }
   .sheet-note { margin-top: auto; color: var(--faint); font-size: 10.5px; text-align: center; padding-top: 12px; }
 
   /* feed screens */
@@ -771,7 +758,6 @@
   <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.2C9.7 3.7 6.9 3.5 4.5 4.4v13.3c2.4-.9 5.2-.7 7.5.8m0-13.3c2.3-1.5 5.1-1.7 7.5-.8v13.3c-2.4-.9-5.2-.7-7.5.8m0-13.3v13.3"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62l-5.1 2.68.98-5.68L3.75 9.6l5.7-.83L12 3.6z"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.2 13.1l-7.1 7.1a2 2 0 0 1-2.8 0L3.5 13.4V4.5h8.9l7.8 7.8a.6.6 0 0 1 0 .8z"/><circle cx="8" cy="9" r="1.2"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6"/></symbol>
@@ -795,7 +781,7 @@
   <h1>Calmfeed — UI mocks</h1>
   <p class="lede">
     Static mobile mockups for the first review. They illustrate the calm, count-free reading experience, swipe triage,
-    favourites and dismissed views, automatic tags, single sign-on, the add-feed flow, onboarding (Welcome → first feed),
+    favourites and dismissed views, automatic , single sign-on, the add-feed flow, onboarding (Welcome → first feed),
     and content controls such as First X per feed, Include in Feed, and Source view. Visual direction is warm monochrome
     chrome with content colour and two sparse provisional accent roles; use the top-right switch to preview every screen
     in dark mode, or compare M-24–M-26. No implementation choices are implied.
@@ -838,7 +824,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -854,7 +839,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement? A walk through shelves, light, and the shape of a page.</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
 
         <article class="card">
@@ -867,7 +851,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
 
         <article class="card starred">
@@ -880,7 +863,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -892,7 +874,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-02</span><strong>Feed — default (no unread counts)</strong>
-      <p>Newest-first cards from all sources. Show read is off by default, read cards are hidden. Star button is always present; there are no numbers anywhere. Cards keep a text-first layout with source, title, optional excerpt, and up to two tag chips.</p>
+      <p>Newest-first cards from all sources. Show read is off by default, read cards are hidden. Star button is always present; there are no numbers anywhere. Cards keep a text-first layout with source, title, optional excerpt, and up to two .</p>
     </figcaption>
   </figure>
 
@@ -906,7 +888,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -922,7 +903,6 @@
             </div>
             <h2 class="card-title">Open Thread: What are you reading this week?</h2>
             <p class="excerpt">A weekly gathering of links, half-thoughts, and the books on everyone's bedside tables.</p>
-            <div class="tags"><span class="tag">community</span><span class="tag">links</span></div>
           </article>
         </div>
 
@@ -933,7 +913,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
 
         <article class="card">
@@ -943,7 +922,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -969,7 +947,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -985,7 +962,6 @@
             </div>
             <h2 class="card-title">Small sites, long memories</h2>
             <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-            <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
           </article>
         </div>
 
@@ -996,7 +972,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
 
         <article class="card">
@@ -1006,7 +981,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -1032,7 +1006,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1046,7 +1019,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
         <article class="card">
           <div class="card-top">
@@ -1056,7 +1028,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
         <article class="card starred">
           <div class="card-top">
@@ -1066,7 +1037,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <div class="snackbar">
@@ -1082,7 +1052,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-05</span><strong>After dismiss — Undo toast</strong>
-      <p>The dismissed card is gone from Feed (and every active list, including Favourites and tag views). Undo is available for about six seconds and restores the card in its original place. Dismissing does not change read or star state; the article remains available on the Dismissed page.</p>
+      <p>The dismissed card is gone from Feed (and every active list, including Favourites and  views). Undo is available for about six seconds and restores the card in its original place. Dismissing does not change read or star state; the article remains available on the Dismissed page.</p>
     </figcaption>
   </figure>
 
@@ -1096,7 +1066,6 @@
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1111,7 +1080,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
           <div class="progress-line"><span style="width:62%"></span></div>
         </article>
 
@@ -1124,7 +1092,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
 
         <article class="card starred">
@@ -1135,7 +1102,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -1160,7 +1126,6 @@
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1174,7 +1139,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
 
         <article class="card starred">
@@ -1185,7 +1149,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
           <div class="progress-line"><span style="width:38%"></span></div>
         </article>
 
@@ -1198,7 +1161,6 @@
           </div>
           <h2 class="card-title">On rereading</h2>
           <p class="excerpt">Notes on returning to books at different ages, and finding a different reader waiting.</p>
-          <div class="tags"><span class="tag">essays</span><span class="tag">reading</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -1222,7 +1184,6 @@
         <h1 class="page-title">Dismissed</h1>
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1236,8 +1197,7 @@
           </div>
           <h2 class="card-title">Open Thread: What are you reading this week?</h2>
           <p class="excerpt">A weekly gathering of links, half-thoughts, and the books on everyone's bedside tables.</p>
-          <div class="tags-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div class="tags"><span class="tag">community</span><span class="tag">links</span></div>
+          <div class="-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="restore-btn" style="margin-left:auto;"><svg class="icon"><use href="#i-restore"/></svg>Restore</span>
           </div>
         </article>
@@ -1252,7 +1212,6 @@
             </div>
             <h2 class="card-title">A webring for the end of the web</h2>
             <p class="excerpt">Small sites linking to small sites: a quiet map of the personal web.</p>
-            <div class="tags"><span class="tag">web</span></div>
           </article>
         </div>
       </div>
@@ -1287,9 +1246,6 @@
           <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span>
         </div>
         <h1 class="reader-title">The quiet architecture of a reading room</h1>
-        <div class="reader-tags">
-          <span class="tag">design</span><span class="tag">reading</span><span class="tag">typography</span>
-        </div>
         <div class="rule"></div>
         <div class="reader-text">
           <p class="lead">What changes when we design a place for attention instead of engagement? A reading room does not ask you to stay longer or come back sooner. It simply makes room for the act of reading.</p>
@@ -1305,113 +1261,7 @@
     </figcaption>
   </figure>
 
-  <!-- M-10 TAGS SHEET -->
-  <figure class="mock">
-    <div class="phone"><div class="phone-screen">
-      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
-      <div class="top-bar dim">
-        <h1 class="page-title">Feed</h1>
-        <div class="top-actions">
-          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
-          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
-          <span class="avatar">M</span>
-        </div>
-      </div>
-      <div class="app-body dim">
-        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
-      </div>
-      <div class="backdrop"></div>
-      <div class="sheet">
-        <div class="grabber"></div>
-        <div class="sheet-header">
-          <h2 class="sheet-title">Tags</h2>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
-        </div>
-        <div class="search-box focus">
-          <svg class="icon small"><use href="#i-search"/></svg>
-          <span>Find a tag</span><span class="caret"></span>
-        </div>
-        <div class="tag-list">
-          <div class="tag-row"><span class="hash">#</span>design<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span class="hash">#</span>essays<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span class="hash">#</span>notebooks<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span class="hash">#</span>reading<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span class="hash">#</span>typography<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span class="hash">#</span>web<span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-        </div>
-        <div class="sheet-note">Tags are added automatically. No counts, no filing.</div>
-      </div>
-    </div></div>
-    <figcaption>
-      <span class="id">M-10</span><strong>Tags sheet</strong>
-      <p>Opened from the tag icon in the list top bar. Alphabetical, searchable, no article or unread counts. Selecting a tag opens its Tag view. Focus goes to search on open; Escape/close returns focus to the trigger.</p>
-    </figcaption>
-  </figure>
 
-  <!-- M-11 TAG VIEW -->
-  <figure class="mock">
-    <div class="phone"><div class="phone-screen">
-      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
-      <div class="top-bar">
-        <span class="icon-btn back-btn"><svg class="icon"><use href="#i-back"/></svg></span>
-        <h1 class="page-title tag-title">#design</h1>
-        <div class="top-actions">
-          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
-          <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
-          <span class="avatar">M</span>
-        </div>
-      </div>
-      <div class="app-body">
-        <article class="card">
-          <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
-            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
-            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
-          </div>
-          <h2 class="card-title">The quiet architecture of a reading room</h2>
-          <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
-        </article>
-
-        <article class="card starred">
-          <div class="card-top">
-            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
-            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
-            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
-          </div>
-          <h2 class="card-title">An index card method for keeping ideas alive</h2>
-          <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
-        </article>
-
-        <article class="card">
-          <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
-            <span class="meta-dot">·</span><span class="meta-time">Sun</span>
-            <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
-          </div>
-          <h2 class="card-title">Margin notes on a well-made page</h2>
-          <p class="excerpt">What the shape of a paragraph tells us before we have read a single word.</p>
-          <div class="tags"><span class="tag">typography</span><span class="tag">design</span></div>
-        </article>
-      </div>
-      <nav class="bottom-nav">
-        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
-        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
-        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
-        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
-      </nav>
-    </div></div>
-    <figcaption>
-      <span class="id">M-11</span><strong>Tag view — #design</strong>
-      <p>Cross-feed list of non-dismissed cards carrying the tag, using the same shell, Show read control (default off; unread and in-progress stay), and actions as Feed. Deferred cards remain visible here; dismissed cards never appear. Right swipe toggles Read later. Back returns to the origin (Feed, Tags sheet, or Reader).</p>
-    </figcaption>
-  </figure>
 
   <!-- M-12 ADD FEED URL -->
   <figure class="mock">
@@ -1539,7 +1389,7 @@
           <div class="section-head"><span>Content &amp; cleanup</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
         </div>
         <div class="section-card" style="padding:9px 11px;">
-          <div class="section-head"><span>Rules &amp; tags</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="section-head"><span>Rules &amp; </span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
         </div>
 
         <div style="margin-top:auto;display:flex;gap:8px;">
@@ -1550,7 +1400,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-14</span><strong>Add feed — More options (long-term parity)</strong>
-      <p>Progressive disclosure: every section is collapsed by default and summarises whether it has custom settings. Expanded example shows Access &amp; fetching with inline "Test access" result. Sections cover Details, Access &amp; fetching, Refresh &amp; archiving, Content &amp; cleanup, Rules &amp; tags — all FreshRSS add-feed/feed-settings capabilities.</p>
+      <p>Progressive disclosure: every section is collapsed by default and summarises whether it has custom settings. Expanded example shows Access &amp; fetching with inline "Test access" result. Sections cover Details, Access &amp; fetching, Refresh &amp; archiving, Content &amp; cleanup, Rules &amp;  — all FreshRSS add-feed/feed-settings capabilities.</p>
     </figcaption>
   </figure>
 
@@ -1584,7 +1434,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1621,7 +1470,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1636,7 +1484,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
 
         <article class="card starred">
@@ -1647,7 +1494,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
 
         <article class="card is-read">
@@ -1658,7 +1504,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -1684,7 +1529,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1694,12 +1538,10 @@
           <div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
         <article class="card starred">
           <div class="card-top"><span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span><span class="meta-dot">·</span><span class="meta-time">Yesterday</span></div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav dim">
@@ -1772,13 +1614,12 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
       </div>
       <div class="app-body dim">
-        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
       </div>
       <div class="backdrop"></div>
       <div class="controls-sheet">
@@ -1824,7 +1665,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-21</span><strong>Feed controls sheet</strong>
-      <p>Opened from the sliders icon. Show read off hides finished articles and keeps unread + in-progress; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never reading state, progress, read later, star, dismiss, or tags.</p>
+      <p>Opened from the sliders icon. Show read off hides finished articles and keeps unread + in-progress; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never reading state, progress, read later, star, dismiss, or .</p>
     </figcaption>
   </figure>
 
@@ -1843,7 +1684,7 @@
       </div>
       <div class="info-note dim"><span>Feed shows the newest 5 from this source. You're seeing everything here.</span></div>
       <div class="app-body dim">
-        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
       </div>
       <div class="backdrop"></div>
       <div class="controls-sheet" style="height:66%;">
@@ -1858,7 +1699,7 @@
               <span>Include in Feed</span>
               <span class="switch on" aria-label="Include in Feed on"></span>
             </div>
-            <p class="section-note">When off, this source's articles won't appear in Feed. They stay available in Tag views, Favourites, Later, and Source view.</p>
+            <p class="section-note">When off, this source's articles won't appear in Feed. They stay available in s, Favourites, Later, and Source view.</p>
           </div>
 
           <div class="control-section">
@@ -1879,7 +1720,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-22</span><strong>Source controls</strong>
-      <p>Per-source sheet opened from Feed controls or the sliders icon in Source view. Include in Feed defaults on and leaves items available in Tag views, Favourites, Later, and Source view. Newest per feed can use the global default or override with All / presets / Custom. No counts.</p>
+      <p>Per-source sheet opened from Feed controls or the sliders icon in Source view. Include in Feed defaults on and leaves items available in s, Favourites, Later, and Source view. Newest per feed can use the global default or override with All / presets / Custom. No counts.</p>
     </figcaption>
   </figure>
 
@@ -1909,7 +1750,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
 
         <article class="card starred">
@@ -1920,7 +1760,6 @@
           </div>
           <h2 class="card-title">Margin notes on a well-made page</h2>
           <p class="excerpt">What the shape of a paragraph tells us before we have read a single word.</p>
-          <div class="tags"><span class="tag">typography</span><span class="tag">design</span></div>
         </article>
 
         <article class="card">
@@ -1931,7 +1770,6 @@
           </div>
           <h2 class="card-title">On rereading</h2>
           <p class="excerpt">Notes on returning to books at different ages, and finding a different reader waiting.</p>
-          <div class="tags"><span class="tag">essays</span><span class="tag">reading</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -1957,7 +1795,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -1973,7 +1810,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement? A walk through shelves, light, and the shape of a page.</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
 
         <article class="card">
@@ -1986,7 +1822,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
 
         <article class="card starred">
@@ -1999,7 +1834,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -2033,9 +1867,6 @@
           <span>Field Notes</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span>
         </div>
         <h1 class="reader-title">The quiet architecture of a reading room</h1>
-        <div class="reader-tags">
-          <span class="tag">design</span><span class="tag">reading</span><span class="tag">typography</span>
-        </div>
         <div class="rule"></div>
         <div class="reader-text">
           <p class="lead">What changes when we design a place for attention instead of engagement? A reading room does not ask you to stay longer or come back sooner. It simply makes room for the act of reading.</p>
@@ -2047,7 +1878,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-25</span><strong>Dark theme — Reader</strong>
-      <p>Reading typography in dark mode: warm near-white text on charcoal, calm rule and tag tones, no inverted images, same title/body hierarchy. Bookmark shows Read later saved state; progress and resume follow the same quiet monochrome treatment. Content typeface direction is pending OQ-36.</p>
+      <p>Reading typography in dark mode: warm near-white text on charcoal, calm rule and  tones, no inverted images, same title/body hierarchy. Bookmark shows Read later saved state; progress and resume follow the same quiet monochrome treatment. Content typeface direction is pending OQ-36.</p>
     </figcaption>
   </figure>
 
@@ -2061,13 +1892,12 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
       </div>
       <div class="app-body dim">
-        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2><div class="tags"><span class="tag">design</span><span class="tag">reading</span></div></article>
+        <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
       </div>
       <div class="backdrop"></div>
       <div class="controls-sheet">
@@ -2128,7 +1958,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -2143,7 +1972,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -2169,7 +1997,6 @@
         <div class="top-actions">
           <span class="toggle-pill on"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -2185,7 +2012,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
           <div class="progress-line"><span style="width:34%"></span></div>
         </article>
         <article class="card">
@@ -2196,7 +2022,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
         <div class="later-heading">In progress</div>
         <article class="card">
@@ -2207,7 +2032,6 @@
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
           <div class="progress-line"><span style="width:62%"></span></div>
         </article>
       </div>
@@ -2243,9 +2067,6 @@
           <span>The Quiet Web</span><span class="meta-dot">·</span><span>12 March 2026</span><span class="meta-dot">·</span><span>6 min · 1,240 words</span>
         </div>
         <h1 class="reader-title">Small sites, long memories</h1>
-        <div class="reader-tags">
-          <span class="tag">web</span><span class="tag">essays</span>
-        </div>
         <div class="rule"></div>
         <p class="resume-note"><svg class="icon xsmall"><use href="#i-bookmark"/></svg>Resumed where you left off</p>
         <div class="reader-text">
@@ -2273,7 +2094,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -2288,7 +2108,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
           <div class="progress-line"><span style="width:62%"></span></div>
         </article>
         <article class="card">
@@ -2299,7 +2118,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
         <article class="card starred">
           <div class="card-top">
@@ -2309,7 +2127,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -2336,7 +2153,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -2351,7 +2167,6 @@
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
           <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
-          <div class="tags"><span class="tag">design</span><span class="tag">reading</span></div>
         </article>
         <article class="card">
           <div class="card-top">
@@ -2362,7 +2177,6 @@
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="tags"><span class="tag">web</span><span class="tag">essays</span></div>
         </article>
         <article class="card">
           <div class="card-top">
@@ -2373,7 +2187,6 @@
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="tags"><span class="tag">notebooks</span><span class="tag">design</span></div>
         </article>
       </div>
       <nav class="bottom-nav">
@@ -2399,7 +2212,6 @@
           <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
-          <span class="icon-btn subtle"><svg class="icon"><use href="#i-tag"/></svg></span>
           <span class="icon-btn"><svg class="icon"><use href="#i-plus"/></svg></span>
           <span class="avatar">M</span>
         </div>
@@ -2473,10 +2285,10 @@
           <h2 class="sheet-title">Contents</h2>
           <span class="icon-btn subtle"><svg class="icon"><use href="#i-x"/></svg></span>
         </div>
-        <div class="tag-list">
-          <div class="tag-row"><span>What changes when we design for attention</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span>Light from the side, not above</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-          <div class="tag-row"><span>The trust that nothing will move</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+        <div class="outline-list">
+          <div class="outline-row"><span>What changes when we design for attention</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="outline-row"><span>Light from the side, not above</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="outline-row"><span>The trust that nothing will move</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
         </div>
         <div class="sheet-note">Jump to a section. No counts. Back returns to your place.</div>
       </div>

@@ -26,7 +26,7 @@ flowchart TD
 - Newest first, no grouping by source, no ranking; deferred (Read later) articles are excluded from Feed.
 - Opening or resuming restores the saved Feed view exactly; no automatic refresh, freshness cue, or card movement.
 - Infinite scroll loads more in pages; no "load more" button unless loading fails (then a retry row).
-- Explicit refresh is available on Feed, Tag view, and Source view through the top-bar Refresh control, pull-to-refresh at the top (optional touch shortcut), keyboard `r` (desktop), and contextual empty-state Refresh actions. Later, Favourites, and Dismissed offer no refresh.
+- Explicit refresh is available on Feed, , and Source view through the top-bar Refresh control, pull-to-refresh at the top (optional touch shortcut), keyboard `r` (desktop), and contextual empty-state Refresh actions. Later, Favourites, and Dismissed offer no refresh.
 - While refreshing, existing cards stay and the control shows a busy state; announce "Refreshing…". On success, new cards at the top insert calmly; if the reader is scrolled away from the top, do not insert above the viewport — keep position and show a text-only pill **"New articles"** (no number). Tapping it scrolls to top and reveals them.
 - If the refresh returns no new cards, show a transient **"Up to date"** status; it is action-result feedback, not a freshness cue or timestamp.
 - End of list ends quietly with no "you're all caught up" count; optional subtle end marker.

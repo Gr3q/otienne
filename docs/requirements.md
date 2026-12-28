@@ -1,6 +1,6 @@
 # Requirements & acceptance criteria
 
-Requirement IDs are referenced by flows and screen specs. Priorities: **P0** = required for first release; **P1** = designed now, later release; **P2** = future idea.
+Requirement IDs are referenced by flows and screen specs. Priorities: **P0** = Epoch 0 initial app; **P1** = deferred (Epoch 1 for now); **P2** = future idea. See [Roadmap](roadmap.md); Epoch 1 items may move to later epochs.
 
 Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications](experience/screen-specs.md) and [User flows](use-cases/README.md). Visual-system requirements (`VIS-xx`) are defined in [Visual design system](foundations/visual/design-system.md).
 
@@ -30,17 +30,17 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| FEED-01 | P0 | No unread counts appear anywhere in the app: not on navigation, page headers, tag lists, cards, reader, browser/app icon, or messages. No unread-count API value is displayed. |
+| FEED-01 | P0 | No unread counts appear anywhere in the app: not on navigation, page headers, cards, reader, browser/app icon, or messages. No unread-count API value is displayed. |
 | FEED-02 | P0 | The Feed shows non-dismissed articles from all subscribed sources, newest first, in a single calm list. No algorithmic ranking, personalised score, or re-ordering by source. |
-| FEED-03 | P0 | Each list page provides a **Show read** toggle. When off, finished/read cards are hidden while **unread and in-progress** cards stay visible; when on, read cards are included, dimmed, with the Read marker. The toggle takes effect immediately without a full-page reload and its state is remembered for that page. Dismissed cards are never affected by this toggle and never appear outside the Dismissed page. Defaults: Feed, Tag view, and Source view = off; Later, Favourites, and Dismissed = on. |
-| FEED-04 | P0 | A card shows: source feed name (and optional icon), publication time, title, optional short excerpt, zero or more auto-tag chips, reading/read-later state, the star button, and an overflow action menu. It never shows unread counts or any numeric badge. In-progress cards show a quiet progress indicator; menus include Read later/Remove from Later, Star/Unstar, Dismiss/Restore, and Mark read/unread as applicable. |
+| FEED-03 | P0 | Each list page provides a **Show read** toggle. When off, finished/read cards are hidden while **unread and in-progress** cards stay visible; when on, read cards are included, dimmed, with the Read marker. The toggle takes effect immediately without a full-page reload and its state is remembered for that page. Dismissed cards are never affected by this toggle and never appear outside the Dismissed page. Defaults: Feed and Source view = off; Later, Favourites, and Dismissed = on. |
+| FEED-04 | P0 | A card shows: source feed name (and optional icon), publication time, title, optional short excerpt, reading/read-later state, the star button, and an overflow action menu. It never shows unread counts or any numeric badge. In-progress cards show a quiet progress indicator; menus include Read later/Remove from Later, Star/Unstar, Dismiss/Restore, and Mark read/unread as applicable. |
 | FEED-05 | P0 | Unread, in-progress, and read cards are distinguishable without colour alone: unread titles use full contrast and normal weight; in-progress cards keep full contrast, show a quiet progress line and an accessible "In progress" state; read cards are visibly muted and carry a subtle "Read" indicator/check. The read style must remain legible. No percentages, timers, or numeric progress appear. |
 | FEED-06 | P0 | Initial load with no saved Feed view uses skeleton cards, not a blocking spinner. If a saved Feed view exists, it is restored immediately with no refresh. |
 | FEED-07 | P0 | Lists load progressively while scrolling. A visible retry/error state replaces a silently failed list. Empty states explain what is empty and offer a relevant next action. |
-| FEED-08 | P0 | Refreshing is explicit and manual, available only on Feed, Tag view, and Source view (lists where new items can arrive): a visible Refresh control in the list top bar (accessible label "Refresh articles"), pull-to-refresh as an optional touch shortcut, keyboard shortcut `r` on desktop, and contextual Refresh actions in empty states. Later, Favourites, and Dismissed offer no refresh. There is no automatic content refresh on launch, resume, reconnect, or in the background. While refreshing, existing cards stay, the control shows a busy state, and a polite live region announces "Refreshing…". An explicit refresh fetches new articles and applies current content controls; if new cards arrive while scrolled down, keep position and show a text-only "New articles" indicator (no number) that scrolls to the top when tapped; at the top, new cards settle in calmly. Zero-result completion shows a transient "Up to date" status; errors show "Couldn't refresh. Showing saved articles." with Try again. Transient action-result status is allowed; ambient freshness cues and timestamps are not. |
+| FEED-08 | P0 | Refreshing is explicit and manual, available only on Feed and Source view (lists where new items can arrive): a visible Refresh control in the list top bar (accessible label "Refresh articles"), pull-to-refresh as an optional touch shortcut, keyboard shortcut `r` on desktop, and contextual Refresh actions in empty states. Later, Favourites, and Dismissed offer no refresh. There is no automatic content refresh on launch, resume, reconnect, or in the background. While refreshing, existing cards stay, the control shows a busy state, and a polite live region announces "Refreshing…". An explicit refresh fetches new articles and applies current content controls; if new cards arrive while scrolled down, keep position and show a text-only "New articles" indicator (no number) that scrolls to the top when tapped; at the top, new cards settle in calmly. Zero-result completion shows a transient "Up to date" status; errors show "Couldn't refresh. Showing saved articles." with Try again. Transient action-result status is allowed; ambient freshness cues and timestamps are not. |
 | FEED-09 | P0 | Scroll position is preserved when opening an article and returning, switching tabs, or toggling Show read where possible (the card being read stays anchored). |
 | FEED-10 | P0 | Opening or resuming the app restores the last Feed view exactly as left — same cards, order, filters, scroll position, and card states — with no automatic refresh, insertion, removal, or reordering. State changes from another device may reconcile quietly but never fetch or insert new content. No freshness cue is shown. |
-| FEED-11 | P0 | No automation over the reader's feed or attention: the app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. Automatic tags, state and preference sync, offline queued-action replay, OS-following System theme, and scroll-based loading are infrastructure and never make autonomous feed/attention decisions. |
+| FEED-11 | P0 | No automation over the reader's feed or attention: the app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. State and preference sync, offline queued-action replay, OS-following System theme, and scroll-based loading are infrastructure and never make autonomous feed/attention decisions. |
 
 **Acceptance criteria (FEED-01, FEED-03, FEED-07):**
 
@@ -52,7 +52,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 **Default Show read behavior (OQ-02 resolved):**
 
-- Feed, Tag views, and Source view: **off** (hide finished/read by default; unread and in-progress stay).
+- Feed and Source view: **off** (hide finished/read by default; unread and in-progress stay).
 - Later, Favourites, and Dismissed: **on** (show all by default).
 - The toggle is visible in the top bar of every list page and its state is remembered per page.
 
@@ -81,14 +81,14 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| DIS-01 | P0 | Dismissing marks the article as dismissed without changing its reading state, reading progress, read-later state, or starred state. It can be triggered by swipe left on Feed, Later, Favourites, Tag views, or Source views, by the card's overflow menu, or from the Reader menu. |
+| DIS-01 | P0 | Dismissing marks the article as dismissed without changing its reading state, reading progress, read-later state, or starred state. It can be triggered by swipe left on Feed, Later, Favourites, or Source views, by the card's overflow menu, or from the Reader menu. |
 | DIS-02 | P0 | On dismissal, the card is removed from the current active list with a short animation and an **Undo** snackbar appears for about 6 seconds. Undo restores the card in its previous position and with its previous state. |
-| DIS-03 | P0 | Dismissed articles never appear in Feed, Later, Favourites, Tag views, Source views, or any other active list. The Dismissed page is the only place dismissed cards are shown. |
+| DIS-03 | P0 | Dismissed articles never appear in Feed, Later, Favourites, Source views, or any other active list. The Dismissed page is the only place dismissed cards are shown. |
 | DIS-04 | P0 | Dismissal is durable: it survives refresh, app restart, reinstall/sign-in on another device, and updates or re-publication of the article. Dismissed cards never resurface later in active lists. |
 | DIS-05 | P0 | If dismissal fails (for example, offline or a server error), the card returns with a clear message and the action can be retried. If offline, the action appears as pending and commits when connectivity returns. |
 | DIS-06 | P0 | When the user dismisses from inside the Reader, the Reader closes back to the previous list, the card is removed there, and the same Undo toast is shown. Undo restores the card without reopening the Reader. |
 | DIS-07 | P0 | The Dismissed page shows all dismissed cards (subject to Show read), newest dismissed first, using the same card layout and actions, including progress/read state. Dismissed cards can be starred/unstarred and read-later/un-deferred there. |
-| DIS-08 | P0 | Restoring a dismissed card removes its dismissed state. The card returns to Feed on the next explicit refresh if it is eligible under the current controls (included source, Show read, not deferred, within First X), to Later if it is deferred, to Favourites if it is starred, and is always available in Source view and Tag views. Its previous reading state, progress, defer state, and star state are unchanged. |
+| DIS-08 | P0 | Restoring a dismissed card removes its dismissed state. The card returns to Feed on the next explicit refresh if it is eligible under the current controls (included source, Show read, not deferred, within First X), to Later if it is deferred, to Favourites if it is starred, and is always available in Source view. Its previous reading state, progress, defer state, and star state are unchanged. |
 | DIS-09 | P0 | Restoring is available from the Dismissed page via a Restore button/menu and via the contextual swipe action. After restoring, a short **Undo** snackbar (or equivalent) lets the user re-dismiss immediately. |
 | DIS-10 | P1 | On the Dismissed page, the left swipe slot changes contextually from Dismiss to Restore. |
 
@@ -106,7 +106,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | --- | --- | --- |
 | FAV-01 | P0 | A visible star button (and card overflow/Reader star) toggles the starred state. Swipe right is reserved for Read later/Remove from Later. Starring gives immediate visual feedback; failures roll back the icon and show a brief message. |
 | FAV-02 | P0 | Favourites is a card list page showing all starred, non-dismissed articles, newest first, using the same card shell and controls as Feed. Show read defaults to on there; in-progress/read/deferred items preserve their states and progress indicators. |
-| FAV-03 | P0 | Unstarring from Favourites removes the card with an Undo snackbar. Unstarring from Feed or a Tag view leaves the card in place and updates its star icon. |
+| FAV-03 | P0 | Unstarring from Favourites removes the card with an Undo snackbar. Unstarring from Feed or Other lists leaves the card in place and updates its star icon. |
 | FAV-04 | P0 | Dismissing a starred card hides it from Favourites as well; its starred, reading, progress, and defer states are kept and shown on the Dismissed page. Restoring returns it to Favourites (and Later if deferred). |
 | FAV-05 | P0 | Starred state is durable and shared across sessions and devices. |
 
@@ -116,12 +116,12 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| READ-01 | P0 | Tapping a card opens the Article Reader. Opening an unread article stays unread at the top until the reader makes a first meaningful scroll (about one viewport into the article), which moves it to **in progress**; if the entire article fits without scrolling, it marks read. Opening an in-progress article resumes at the saved reading position with a quiet progress indicator. The reader shows title, source feed, publication time, all auto-tags, article content, and an Open original action. |
+| READ-01 | P0 | Tapping a card opens the Article Reader. Opening an unread article stays unread at the top until the reader makes a first meaningful scroll (about one viewport into the article), which moves it to **in progress**; if the entire article fits without scrolling, it marks read. Opening an in-progress article resumes at the saved reading position with a quiet progress indicator. The reader shows title, source feed, publication time, word count/reading time when available, article content, and an Open original action. |
 | READ-02 | P0 | Reader header actions: Back, Read later/Remove from Later bookmark, Star/Unstar, and a More menu containing Mark as read/unread, Dismiss, and Open original. Opening the original happens outside the app. |
 | READ-03 | P0 | Going back returns to the same list, page state, and scroll position. An in-progress card stays visibly in place with its quiet progress line; a card that became read stays visibly in place (dimmed) until the next explicit refresh, even if Show read is off. It must not vanish from under the reader's eye. |
 | READ-04 | P0 | Mark as read and Mark as unread are available from Reader More and card overflow as applicable. Mark as unread resets the article to unread, clears saved progress, restores the unread style, and includes it on the next explicit refresh even when Show read is off. |
 | READ-05 | P0 | If content is unavailable (offline/not cached), the reader still opens with whatever metadata/content is cached, explains what is missing, and offers Open original or Retry. Reading state still updates. |
-| READ-06 | P0 | Opening and closing an article from Later, Favourites, Dismissed, a Tag view, or Source view returns to that page, preserving its toggle and scroll state. |
+| READ-06 | P0 | Opening and closing an article from Later, Favourites, Dismissed, or Source view returns to that page, preserving its toggle and scroll state. |
 | READ-07 | P0 | Reading position is remembered per article once it becomes in progress and is durable per user (synced when backend state sync is available). A first meaningful scroll (about one viewport) starts in-progress tracking; reaching the end of the article, or content fitting on screen without scrolling, marks it read; manual Mark as read/unread is always available. In-progress cards show a quiet thin progress line; Reader shows a calm progress indicator and restores the saved position. No percentages, timers, reminders, streaks, rankings, or engagement uses of progress. |
 | READ-08 | P0 | Reading state and progress update optimistically and queue offline with other actions. Opening an article offline stays unread until a meaningful scroll moves it to in progress; finishing marks read when the end is reached. Failures roll back the affected state and show a brief message. |
 | READ-09 | P0 | Word count and estimated reading time appear as quiet reading metadata on cards (compact, when content is available and space permits; source name truncates first) and in Reader metadata. Formats may be compact on cards (e.g., "6 min · 1.2k words") and exact in Reader. They are informational only: no countdowns, time-left claims, streaks, goals, or reading statistics, and no values when content is missing/unavailable (e.g., link-only feeds). |
@@ -136,9 +136,9 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | LATER-01 | P0 | Read later is an explicit state independent of reading state, progress, starred, and dismissed. It can be toggled from the Reader bookmark, card overflow menu, and right swipe. Toggling Read later never changes reading state, progress, star, or dismiss state. |
-| LATER-02 | P0 | Deferring removes an article from the main Feed only. It remains in Source view, Tag views, and Favourites where eligible, and appears in the Later page's **Read later** section. Un-deferring returns it to Feed on the next explicit refresh if eligible (included source, Show read/open, within First X); otherwise it remains in Source/Tag/Favourites. |
-| LATER-03 | P0 | **Later** is a fourth bottom-nav destination (Feed / Later / Favourites / Dismissed). Its top bar has title Later, Show read (default on), Feed controls, Tags, Add feed, and Account; no Refresh control. It has two sections: **Read later** (explicitly deferred, including unread/in-progress/read items; newest saved first) and **In progress** (started-unfinished, not explicitly deferred; most recently read first). No item appears in both sections; empty sections are hidden. No counts. |
-| LATER-04 | P0 | Removing from Later shows an Undo snackbar and preserves reading state, progress, star, and dismiss. If the article was dismissed too, it remains on Dismissed only; otherwise it follows Feed/Source/Tag/Favourites eligibility. |
+| LATER-02 | P0 | Deferring removes an article from the main Feed only. It remains in Source view and Favourites where eligible, and appears in the Later page's **Read later** section. Un-deferring returns it to Feed on the next explicit refresh if eligible (included source, Show read/open, within First X); otherwise it remains in Source/Favourites. |
+| LATER-03 | P0 | **Later** is a fourth bottom-nav destination (Feed / Later / Favourites / Dismissed). Its top bar has title Later, Show read (default on), Feed controls, Add feed, and Account; no Refresh control. It has two sections: **Read later** (explicitly deferred, including unread/in-progress/read items; newest saved first) and **In progress** (started-unfinished, not explicitly deferred; most recently read first). No item appears in both sections; empty sections are hidden. No counts. |
+| LATER-04 | P0 | Removing from Later shows an Undo snackbar and preserves reading state, progress, star, and dismiss. If the article was dismissed too, it remains on Dismissed only; otherwise it follows Feed/Source/Favourites eligibility. |
 | LATER-05 | P0 | In-progress articles not explicitly deferred appear in Later → In progress and also remain in Feed (and other lists where eligible) in their normal position. Finishing one removes it from In progress; if explicitly deferred it stays in Later → Read later until removed. |
 | LATER-06 | P0 | Dismissed always wins: a dismissed article never appears in Later. Dismissing a deferred or in-progress article preserves those states; restoring returns it to Later if deferred, to Feed if eligible and not deferred, and to Favourites if starred. |
 | LATER-07 | P0 | Read-later state is durable per user, syncs when backend state sync is available, works offline with queued actions and rollback, and never displays counts or creates notifications. |
@@ -146,19 +146,9 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 ---
 
-## Tags
+## Tags (deferred — not in initial design)
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| TAG-01 | P0 | Every article may carry zero or more auto-generated tags. Tags are supplied automatically; no reader action is required to tag, file, or confirm them. |
-| TAG-02 | P0 | Auto-tags are displayed as tappable chips on cards (up to two on a card, chosen by stable order; no numeric overflow count) and in full in the Reader. Tapping a chip opens that Tag view. |
-| TAG-03 | P0 | A Tag view shows non-dismissed articles carrying that tag across all source feeds, newest first, using the same list shell, Show read control, and card actions as Feed. Its title is the tag name. |
-| TAG-04 | P0 | A Tags index is accessible from the Feed/Tag top bar (tag icon). It lists all tags alphabetically, with a text search filter, no unread or article counts, and opens a Tag view on selection. |
-| TAG-05 | P0 | The same tag name is treated as one tag across all feeds. If tags arrive or change after an article appears, card chips update gracefully without moving the card or interrupting the reader; if tag generation fails or is unavailable, cards remain fully usable without chips. |
-| TAG-06 | P0 | Dismissed articles never appear in Tag views. |
-| TAG-07 | P1 | Manual tag correction/management is not required for first release; the behavior for editing tags later must not break the automatic flow. |
-
----
+Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earlier `TAG-01–07` identifiers are withheld and not part of first-release requirements; no tag chips, Tag views, Tags sheet, tag search, or tag editing appear in initial screens or flows. Revisit only under OQ-44 when research-backed presentation and editing direction exists.
 
 ## Add feed
 
@@ -170,7 +160,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | ADD-04 | P0 | Preview shows the detected feed title, website, feed address, description, and a few sample recent article titles so the user can confirm it is the right feed. The user can edit the name before adding. |
 | ADD-05 | P0 | The quick add flow lets the user choose or create a category inline (default: Uncategorised) and tap Add feed. On success, show a confirmation with Done and Add another. |
 | ADD-06 | P0 | Duplicate subscriptions are prevented and explained. Failed adds never create a duplicate or partial subscription; the form remains usable for correction. Cancel/back discards entered data after confirming if the user changed anything. |
-| ADD-07 | P1 | A progressive **More options** section in the same flow exposes the full add-feed capabilities of FreshRSS, grouped in plain language: Details (title, addresses, category, visibility), Access & fetching (credentials, timeout, SSL verification, user agent, cookies, headers, feed type), Refresh & archiving (mute/interval, archive policy), Content (full-article selector, removals, combine mode, conditions), and Rules & tags (incoming filters/auto-tag preferences). |
+| ADD-07 | P1 | A progressive **More options** section in the same flow exposes the full add-feed capabilities of FreshRSS, grouped in plain language: Details (title, addresses, category, visibility), Access & fetching (credentials, timeout, SSL verification, user agent, cookies, headers, feed type), Refresh & archiving (mute/interval, archive policy), Content (full-article selector, removals, combine mode, conditions), and Rules & filters (incoming filters; tag preferences are deferred with tags). |
 | ADD-08 | P1 | Advanced fields validate inline, explain consequences in helper text, offer actions such as Test/Preview where useful, and provide Reset to defaults. Editing an existing feed later reuses the same form and sections. |
 | ADD-09 | P1 | Add-feed state survives a session re-authentication (AUTH-04) and is not lost on a recoverable error. |
 | ADD-10 | P1 | Feed management (list, edit, unsubscribe with confirmation) uses the same details and advanced sections; destructive unsubscribe requires explicit confirmation. |
@@ -203,23 +193,23 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| CUR-01 | P0 | The reader controls Feed composition through: Dismiss/Restore, Read later/Remove from Later, Star/Unstar, Show read, First X per feed, Include in Feed (per source), Source view, and Tags. All controls are transparent, reversible state choices except Dismiss (which is durable but restorable from Dismissed). |
+| CUR-01 | P0 | The reader controls Feed composition through: Dismiss/Restore, Read later/Remove from Later, Star/Unstar, Show read, First X per feed, Include in Feed (per source), and Source view. All controls are transparent, reversible state choices except Dismiss (which is durable but restorable from Dismissed). |
 | CUR-02 | P0 | **First X per feed**: a global default (default **All / no limit**; presets First 1, First 3, First 5, First 10, or Custom positive whole number) caps each source's contribution to the main Feed at the newest X eligible non-dismissed articles per source, applied after Dismissed, Read later, and Show read filtering. The Feed merges eligible cards from included sources newest-first. |
-| CUR-03 | P0 | Capped articles are **not** marked read, dismissed, deferred, or altered in any way. They stay unread or in progress and are available in Source view, Tag views, Favourites if starred, Later if deferred, and from Feed controls. The limit applies only to the main Feed — not Later, Favourites, Dismissed, Tag views, or Source views. No count of omitted articles is ever shown. |
+| CUR-03 | P0 | Capped articles are **not** marked read, dismissed, deferred, or altered in any way. They stay unread or in progress and are available in Source view, Favourites if starred, Later if deferred, and from Feed controls. The limit applies only to the main Feed — not Later, Favourites, Dismissed, or Source views. No count of omitted articles is ever shown. |
 | CUR-04 | P0 | Per-source override: each source inherits the global First X value (`Use default (<value>)`) or overrides with All or a specific number. Overrides persist; Reset presentation settings restores inheritance. |
 | CUR-05 | P0 | The First X window is recomputed on initial Feed load and explicit refresh, not on app open/resume and not immediately when a card is dismissed, deferred, or finished: those actions do not pull in the next capped card during the same session. Opening/in-progress does not remove a card from Feed. Changing the setting updates Feed when controls close with brief feedback and no counts. |
-| CUR-06 | P0 | **Include in Feed** per source: on by default. Off excludes the source's articles from the main Feed only. It does not unsubscribe, mute, mark read, or hide the source from Tag views, Favourites, Source view, or Feed controls. All sources off → Feed empty state with **Open Feed controls**. |
-| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in the Feed, Later, and Favourites top bars (Tag view and Source view keep their own focused controls). It contains Reading (Show read synchronized with the top-bar toggle; off hides finished articles and keeps unread and in-progress), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls), and Reset presentation settings. Changes apply immediately; no unread counts or hidden-item counts appear. |
+| CUR-06 | P0 | **Include in Feed** per source: on by default. Off excludes the source's articles from the main Feed only. It does not unsubscribe, mute, mark read, or hide the source from Favourites, Source view, or Feed controls. All sources off → Feed empty state with **Open Feed controls**. |
+| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in the Feed, Later, and Favourites top bars (Source view keeps its own focused controls). It contains Reading (Show read synchronized with the top-bar toggle; off hides finished articles and keeps unread and in-progress), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls), and Reset presentation settings. Changes apply immediately; no unread counts or hidden-item counts appear. |
 | CUR-08 | P0 | **Source controls** (S-20) for one source: Include in Feed toggle, Newest per feed selector (use default / All / presets / Custom), Open source view, with plain-language helpers. No counts. |
 | CUR-09 | P0 | **Source view** (S-21): opened by tapping a source name/favicon on any card or from Feed controls → source. Shows non-dismissed cards from that source, newest first, with **no First X cap** and Show read default off (toggle available; unread and in-progress stay); same card layout and actions as Feed. Shows a quiet note if the source is excluded from Feed or has a Feed limit, with a Change/Include action. Back returns to origin. |
-| CUR-10 | P0 | Presentation controls (Show read, First X, Include in Feed, overrides) persist per reader across sessions; they sync across devices when server-side user preferences are available (FreshRSS with the optional extension, or the future self-hosted backend) and are stored locally per user on the device otherwise. **Reset presentation settings** (confirmed) resets Include in Feed to on and limits/overrides to All/default; it never changes dismissed, read-later, starred, reading state, progress, tags, or onboarding state. |
+| CUR-10 | P0 | Presentation controls (Show read, First X, Include in Feed, overrides) persist per reader across sessions; they sync across devices when server-side user preferences are available (FreshRSS with the optional extension, or the future self-hosted backend) and are stored locally per user on the device otherwise. **Reset presentation settings** (confirmed) resets Include in Feed to on and limits/overrides to All/default; it never changes dismissed, read-later, starred, reading state, progress, or onboarding state. |
 | CUR-11 | P0 | No control displays unread counts, hidden/omitted counts, or progress percentages. Plain setting values like "First 5" are allowed. Empty states caused by controls are plain-language with an action (e.g., no sources included); controls never delete content. Show read/First X/Include in Feed changes leave focus and scroll calm and are accessible (sheets trap/return focus, radios/inputs keyboard operable, errors linked, validations announced). |
-| CUR-12 | P1 | Future content controls build on this model without changing it: faceted per-feed rule builder (authors, recurring titles, tags, domains, length, cadence), transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, and unsubscribe. Rules are previewable, visible, editable, reversible; nothing is auto-dismissed without explicit configuration, and reading progress is never used to hide, rank, or nudge content. |
+| CUR-12 | P1 | Future content controls build on this model without changing it: faceted per-feed rule builder (authors, recurring titles, domains, length, cadence), transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, and unsubscribe. Rules are previewable, visible, editable, reversible; nothing is auto-dismissed without explicit configuration, and reading progress is never used to hide, rank, or nudge content. |
 
 **Acceptance criteria (CUR-02, CUR-06, CUR-09):**
 
-- Given Feed has Source A with 12 unread articles and limit First 5, when Feed loads (Show read off), then A contributes its 5 newest eligible non-dismissed, non-deferred unread/in-progress articles; the other 7 remain unread and appear in Source view and relevant Tag views.
-- Given Source A is set Include in Feed = off, when Feed loads, then no A cards appear in Feed; A still appears in Feed controls and its articles still appear in Source view/Favourites/Tags.
+- Given Feed has Source A with 12 unread articles and limit First 5, when Feed loads (Show read off), then A contributes its 5 newest eligible non-dismissed, non-deferred unread/in-progress articles; the other 7 remain unread and appear in Source view.
+- Given Source A is set Include in Feed = off, when Feed loads, then no A cards appear in Feed; A still appears in Feed controls and its articles still appear in Source view/Favourites.
 - Given a source is excluded from Feed and is the only source, when Feed is opened, then the empty state says no sources are included with an Open Feed controls action and no counts.
 - Given the reader changes the global limit from All to First 5, when the sheet closes, then Feed updates calmly with a brief confirmation and no count of hidden items.
 
@@ -230,16 +220,16 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | A11Y-01 | P0 | Every action available by swipe has a visible/focusable control or menu item. All interactive targets are at least 44×44 px. |
-| A11Y-02 | P0 | Screen readers announce card state (unread / in progress / read / starred / read later), tag names, progress state without numeric percentages, removal actions, and Undo availability. Cards expose custom accessibility actions for Dismiss/Restore, Read later/Remove from Later, and Star/Unstar where supported. |
+| A11Y-02 | P0 | Screen readers announce card state (unread / in progress / read / starred / read later), progress state without numeric percentages, removal actions, and Undo availability. Cards expose custom accessibility actions for Dismiss/Restore, Read later/Remove from Later, and Star/Unstar where supported. |
 | A11Y-03 | P0 | Keyboard navigation reaches every control in a logical order; focus is visible. Dialogs/sheets trap focus and return it on close. Escape closes sheets/menus. |
 | A11Y-04 | P0 | Text and UI colours meet WCAG AA contrast. Reading states, progress, read-later, and actions are not conveyed by colour alone. Text respects system scaling. |
 | A11Y-05 | P0 | Reduced motion preferences shorten or remove non-essential animation. |
-| A11Y-06 | P0 | Refresh is operable without a gesture on Feed, Tag view, and Source view via the visible Refresh control and desktop `r` shortcut; refresh status, zero-result completion, "New articles", and errors are exposed in a polite live region. Pull-to-refresh is optional. |
+| A11Y-06 | P0 | Refresh is operable without a gesture on Feed and Source view via the visible Refresh control and desktop `r` shortcut; refresh status, zero-result completion, "New articles", and errors are exposed in a polite live region. Pull-to-refresh is optional. |
 | A11Y-07 | P0 | Reading settings controls and live preview are keyboard/screen-reader operable with labelled values and announced changes; reading presets and custom spacing support WCAG text-spacing/resize; outline and footnote controls manage focus and return position; immersive mode never traps or loses access to controls. |
 | PLAT-01 | P0 | The app is an installable PWA with a standalone display and offline shell. It never displays unread counts in the document title, app icon, badges, or anywhere else. |
 | PLAT-02 | P0 | Cached cards are readable offline. State-changing actions and reading-progress updates made offline show a pending state and reconcile when back online; repeated taps never duplicate an action. |
 | PLAT-03 | P0 | Mobile-first responsive layout with safe-area support; desktop/tablet shows a centred reading-width column with hover/focus actions and keyboard shortcuts. RTL layouts mirror direction while preserving logical action slots. |
-| PLAT-04 | P0 | Visual feedback for gestures/buttons occurs immediately (optimistic UI). Failed changes roll back with an explanation. Loading uses skeletons/cached content; tag arrival and new-card indicators do not cause layout jumps. |
+| PLAT-04 | P0 | Visual feedback for gestures/buttons occurs immediately (optimistic UI). Failed changes roll back with an explanation. Loading uses skeletons/cached content; new-card indicators do not cause layout jumps. |
 | PLAT-05 | P0 | The app sends no notifications of any kind: no push, local, OS, badge, email, or in-app alerts, and offers no notification settings. It never sends unread-count, reading-progress, or reading-reminder notifications. |
 | PLAT-06 | P0 | Privacy by design: no tracking, no ads, no engagement optimisation, no behavioural profiling, and no progress-based recommendations. Feeds, reading state, progress, and preferences stay with the reader's chosen backend. A quiet privacy note appears in Account/Help, not as a marketing prompt. |
 
@@ -254,13 +244,12 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 - Main Feed: card list, newest first, no unread counts, Show read control, three reading states (unread, in progress, read)
 - Content controls: First X per feed (global default + per-source overrides, default All), Include in Feed per source, Feed controls sheet, Source controls, Source view
 - Card gestures: swipe left to dismiss; swipe right to read later; visible star button/menu and keyboard/assistive alternatives
-- Dismiss state synced and persistent; dismissed cards never appear in Feed, Favourites, Tag views, or Source views
+- Dismiss state synced and persistent; dismissed cards never appear in Feed, Later, Favourites, or Source views
 - Later page with **Read later** and **In progress** sections; quiet reading-progress indicators and resume position
 - Dismissed page with restore
 - Favourites page
-- Article Reader: stays unread at top until meaningful scroll starts in progress, resumes at saved position, marks read at end or manually, can mark unread, shows tags and metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle
+- Article Reader: stays unread at top until meaningful scroll starts in progress, resumes at saved position, marks read at end or manually, can mark unread, shows metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
-- Automatic tags on cards and in the reader; tap a tag to open a Tag view; Tags sheet
 - Add-feed quick flow: URL entry → discovery → preview → category → add; handles multiple discoveries, duplicates, errors
 - OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
 - Privacy note in Account/Help (no tracking, no ads, no engagement optimisation)
@@ -274,14 +263,13 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 - Full add-feed/feed-settings coverage behind progressive "More options"
 - Edit existing feeds using the same form; feed management/unsubscribe
 - Customisable swipe action mapping
-- Better/cross-feed tagging and community taxonomies
-- Manual tag correction and tag management
 - Faceted rule-based content controls, suggested rules, and subscription levels
 - Additional sources and content extraction options
 - Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
 - Highlights/notes with export (deferred reading feature)
 - Search within articles and across saved/Later/Favourites items (future)
 - Link-only feeds handling (later direction — OQ-43)
+- Tags and auto-tagging direction (deferred pending research — OQ-44)
 - Feed health/broken-feed status and reading-quality features such as search and full-text extraction (later direction — OQ-41)
 - External Share article action (OS share sheet / copy link; later scope)
 
@@ -314,8 +302,7 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 
 - The app encapsulates/abstracts the backend behind the approved Backend seam ([Backend seam](foundations/technical/seams/backend.md)). FreshRSS with SSO is first; an optional FreshRSS extension stores user preferences server-side. Future fully local and fully self-hosted backends implement the same seam.
 - Every backend has users from the start, just like FreshRSS. For the FreshRSS-first release, identity and accounts are managed externally by the administrator via SSO; the app never creates accounts. Future backend sign-in UX is designed later.
-- Automatic tagging assigns tags to articles; how tags are generated is not part of the reader's UX contract. The reader never has to file or tag manually.
-- All state in this design (reading state, reading progress, read later, starred, dismissed, tags, content controls, onboarding choices) is durable per user. Preferences sync across sessions and devices when server-side user preferences are available; otherwise they are stored locally per user on the device (OQ-33). Features that say "persisted" or "synced" describe this user-visible behavior.
+- All state in this design (reading state, reading progress, read later, starred, dismissed, content controls, onboarding choices) is durable per user. Preferences sync across sessions and devices when server-side user preferences are available; otherwise they are stored locally per user on the device (OQ-33). Features that say "persisted" or "synced" describe this user-visible behavior.
 - Backend choices do not drive the UX design; the UX defines the capabilities the Backend seam must support.
 - Visual direction is calm and nearly monochrome: warm low-chroma grays, content colour only from images/favicons, at most sparse functional accents, light/dark/system theme support, and continuous motion that respects reduced motion. See [Visual design system](foundations/visual/design-system.md).
 - All screens are mobile-first; desktop and tablet are adaptations of the same model.
@@ -325,13 +312,12 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 | Requirement group | Primary flows | Primary screens | Mocks |
 | --- | --- | --- | --- |
 | AUTH-01–07 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18 |
-| FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-07, S-21 | M-02, M-05, M-06, M-07, M-16, M-27 |
+| FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-21 | M-02, M-05, M-06, M-07, M-16, M-27 |
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |
 | READ-01–12 | F-05, F-06, F-22 | S-06, S-24 | M-09, M-25, M-29, M-31, M-32, M-33 |
-| LATER-01–08 | F-21, F-05 | S-23, S-03, S-04, S-05, S-07, S-21 | M-28, M-29, M-30 |
-| TAG-01–07 | F-10 | S-07, S-08 | M-10, M-11 |
+| LATER-01–08 | F-21, F-05 | S-23, S-03, S-04, S-05, S-21 | M-28, M-29, M-30 |
 | ADD-01–10 | F-11, F-12 | S-10–S-14 | M-12–M-15 |
 | ONB-01–09 | F-17 | S-17, S-18, S-10 | M-19, M-20, M-27 |
 | CUR-01–12 | F-18, F-19 | S-19, S-20, S-21 | M-21, M-22, M-23 |

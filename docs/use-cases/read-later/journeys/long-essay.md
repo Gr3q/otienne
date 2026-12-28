@@ -8,7 +8,7 @@
 2. She taps the bookmark in the Reader because she wants to come back, then closes the article. The essay leaves Feed and appears under **Later → Read later**; its progress and position are preserved.
 3. Later she opens **Later**. She sees **Read later** with the saved essay and **In progress** with another piece she started earlier and never explicitly saved. Neither appears twice, and there are no counts.
 4. She opens the saved essay; Reader resumes where she stopped with a quiet progress bar. She reads to the end. It is marked **Read** but stays under Read later until she removes it.
-5. She removes it from Later; it returns to Feed on the next explicit refresh only if eligible; otherwise it remains in Source view and its tag. No notification ever arrives.
+5. She removes it from Later; it returns to Feed on the next explicit refresh only if eligible; otherwise it remains in Source view. No notification ever arrives.
 
 **Emotional arc:** curiosity → permission to pause → easy return → quiet completion without obligation.
 

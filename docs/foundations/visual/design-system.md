@@ -46,7 +46,7 @@ Typography supports two jobs: **controls and scanning** (UI) and **sustained rea
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-09 | P0 | Interface text — navigation, labels, buttons, metadata, forms, tags, and system messages — uses a clear, highly legible **sans-serif** with a restrained hierarchy of sizes and weights. Titles are sentence case; uppercase is limited to small labels/eyebrows. Text is never set in a decorative or low-legibility face. |
+| VIS-09 | P0 | Interface text — navigation, labels, buttons, metadata, forms, and system messages — uses a clear, highly legible **sans-serif** with a restrained hierarchy of sizes and weights. Titles are sentence case; uppercase is limited to small labels/eyebrows. Text is never set in a decorative or low-legibility face. |
 | VIS-10 | P0 | Article titles in lists and the Reader, and article body text, use a distinct **readable text face** separate from the UI sans (the mocks use a serif direction). The typeface is chosen for sustained reading and tested at real mobile sizes, weights, and in both themes; no serif-vs-sans category advantage is assumed ([Research and references](../../research.md)). Final face selection is OQ-36. |
 | VIS-11 | P0 | Reading text is comfortable and accessible: left-aligned (never justified), body line length controlled to roughly 50–75 characters on wide layouts and never above 80 (40 for CJK), generous line spacing (at least 1.5 for body blocks), clear paragraph spacing, and responsive reflow. System/browser text scaling up to 200% works without horizontal scrolling and without clipping controls. Muted and read-state text still meets AA contrast. |
 
@@ -57,7 +57,7 @@ Typography supports two jobs: **controls and scanning** (UI) and **sustained rea
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | VIS-12 | P0 | Layout is single-column on phones with generous whitespace, comfortable side margins, consistent vertical rhythm, and clear grouping through spacing before borders. Cards and controls never feel dense or cramped; touch targets are at least 44×44 px. Desktop/tablet uses a centred reading-width column with whitespace, not extra panels. |
-| VIS-13 | P0 | Surfaces use a small, consistent family of rounded shapes: rounded cards and inputs, pill-shaped tags and segmented controls, top-rounded sheets, and larger radii for dialogs. Depth is conveyed first by surface tone and hairline borders; shadows are soft and minimal. Nested radii stay concentric. No glassmorphism, heavy blur, bevels, or decorative texture. |
+| VIS-13 | P0 | Surfaces use a small, consistent family of rounded shapes: rounded cards and inputs, pill-shaped metadata pills and segmented controls, top-rounded sheets, and larger radii for dialogs. Depth is conveyed first by surface tone and hairline borders; shadows are soft and minimal. Nested radii stay concentric. No glassmorphism, heavy blur, bevels, or decorative texture. |
 | VIS-14 | P0 | Icons come from one monochrome line family with consistent stroke weight and optical size. Active/selected/starred states use a filled or heavier variant; inactive states use outline. Icons are paired with labels or accessible names where meaning is not universal. No emoji as UI icons. |
 | VIS-15 | P0 | Onboarding and empty-state illustrations use the same monochrome line language as icons (simple geometric/line diagrams). No stock photography, coloured spot illustrations, or decorative gradient blobs. Article images and favicons are the only content imagery. |
 

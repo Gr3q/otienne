@@ -27,7 +27,7 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 ## OQ-02 — Show read defaults per page (resolved)
 
-**Decision:** Each list has its own Show read state and default: **off** on Feed, Tag views, and Source view; **on** on Later, Favourites, and Dismissed. Off hides finished/read articles while unread and in-progress stay visible. Each page remembers its own toggle state per reader across sessions (synced when server-side preferences are available; otherwise local per user on the device).
+**Decision:** Each list has its own Show read state and default: **off** on Feed and Source view; **on** on Later, Favourites, and Dismissed. Off hides finished/read articles while unread and in-progress stay visible. Each page remembers its own toggle state per reader across sessions (synced when server-side preferences are available; otherwise local per user on the device).
 
 ## OQ-03 — Swipe directions and Dismissed-page contextual action (resolved)
 
@@ -35,7 +35,7 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 ## OQ-04 — Dismissed scope and restoration (resolved)
 
-**Decision:** Dismissal hides an article from **every** other list — Feed, Later, Favourites, Tag views, Source view, and future search — and only the **Dismissed** page shows it. Dismissing preserves reading state, reading progress, read-later/defer state, and star state. It must remain easy to restore: immediate **Undo** after dismissal, and the Dismissed page always provides Restore. Restoring returns the article according to eligibility: Feed if included/not deferred/Show read allows, Later if deferred, Favourites if starred, plus Tag/Source views.
+**Decision:** Dismissal hides an article from **every** other list — Feed, Later, Favourites, Source view, and future search — and only the **Dismissed** page shows it. Dismissing preserves reading state, reading progress, read-later/defer state, and star state. It must remain easy to restore: immediate **Undo** after dismissal, and the Dismissed page always provides Restore. Restoring returns the article according to eligibility: Feed if included/not deferred/Show read allows, Later if deferred, Favourites if starred, plus Source view.
 
 ## OQ-05 — Naming: Dismissed vs Hidden, Favourites vs Starred
 
@@ -51,14 +51,9 @@ Current reader-facing labels: **Favourites**, **Dismissed**, **Star** (verb), **
 
 Covered partly by OQ-02. Additionally: should unstarring on Favourites show an Undo snackbar (proposed yes) and should Favourites show a subtle "Read" marker in metadata (proposed yes)? Confirm.
 
-## OQ-08 — Tag presentation and editing
+## OQ-08 — Tag presentation and editing (resolved: removed from initial design)
 
-**Proposed:** Cards show at most two tag chips, no "+N" count; Reader shows all tags; tapping a chip opens a Tag view; Tags sheet lists all tags alphabetically/searchable without counts. No manual tag editing in first release.
-
-**Questions:**
-- Is two chips right for mobile density, or should cards show all tags (wrap) / one chip?
-- Should readers be able to remove or add tags manually in the first release, or leave tags entirely automatic? (Recommendation: automatic only first; add corrections later.)
-- Should tag chips appear on Dismissed cards too? (Current docs say yes, same card layout.)
+**Decision:** Tags are removed from the initial design and first release. No automatic-tag UI, tag chips on cards, Reader tags, Tag views, Tags sheet, tag search, or tag editing appear in the initial screens, flows, requirements, or mocks. Follow-up direction is deferred under OQ-44 until there is a clear research-backed direction for presentation and editing.
 
 ## OQ-09 — Add feed: what is MVP vs long-term?
 
@@ -85,9 +80,9 @@ Check tone: is "You're all caught up" too close to inbox-zero language? Alternat
 
 **Alternative:** keep the Reader open with a dismissed indicator, letting the user continue reading; Back removes card on return. Recommendation is current proposal (action completes and returns to the list), but confirm.
 
-## OQ-12 — Navigation model and Tag views (resolved)
+## OQ-12 — Navigation model (resolved)
 
-**Decision:** Bottom nav has four destinations: **Feed / Later / Favourites / Dismissed**. Tags remains a top-bar sheet and Tag views are pushed pages with a Back arrow. Tag views use the same list shell; bottom nav stays visible (with origin section selected) so the reader can jump away; Back returns to origin. Tags is not a bottom-nav destination.
+**Decision:** Bottom nav has four destinations: **Feed / Later / Favourites / Dismissed**. Tags are removed from the initial design (OQ-08 resolved; OQ-44); no Tag views or Tags sheet exist in initial navigation. Source view remains a pushed page with Back and bottom nav preserving origin.
 
 ## OQ-13 — Signing out with pending offline changes
 
@@ -121,11 +116,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed for later:** Register the installed PWA as a share target so sharing a URL from the browser lands directly on Add feed with the address prefilled. Not required for first add-feed release. Confirm if you want it earlier.
 
-## OQ-19 — Scope of automatic tagging controls in the app
+## OQ-19 — Automatic tagging controls (deferred with tags)
 
-**Proposed:** First release shows auto-tags and exposes Tag views/index only; no rule editor or tagging settings in the app. Tagging stays automatic; cross-feed/community tagging improves without changing the UI.
-
-**Questions:** Should readers ever be able to correct a wrong tag or add/remove a tag manually? Should there be a link/hint anywhere that explains tags are automatic? (Current docs keep it implicit and quiet.)
+**Deferred:** Tags are removed from the initial design (OQ-08 resolved). Automatic-vs-manual tagging, correction/editing, provenance, and any rule/tag settings are part of the future tag direction (OQ-44), not the first release.
 
 ## OQ-20 — Feed management and categories
 
@@ -159,13 +152,13 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-27 — First X presets and scope
 
-**Proposed:** Presets All / First 1 / First 3 / First 5 / First 10 / Custom positive whole number (minimum 1; sensible upper bound to validate, no zero). Applies to **Feed only**, after Dismissed, Read later, and Show read filtering; Later, Tag views, Favourites, Dismissed, and Source views show all eligible items without this cap.
+**Proposed:** Presets All / First 1 / First 3 / First 5 / First 10 / Custom positive whole number (minimum 1; sensible upper bound to validate, no zero). Applies to **Feed only**, after Dismissed, Read later, and Show read filtering; Later, Favourites, Dismissed, and Source views show all eligible items without this cap.
 
-**Questions:** Are these the right presets? Should Tag views also honour per-feed limits, or is Feed-only correct? Should custom have a max (e.g., 50/100)?
+**Questions:** Are these the right presets? Should other lists honour per-feed limits, or is Feed-only correct? Should custom have a max (e.g., 50/100)?
 
 ## OQ-28 — Include in Feed semantics
 
-**Proposed:** Include in Feed is per source, on by default; off excludes the source from the **main Feed only**. The source remains subscribed and visible in Feed controls, Source view, Tag views, and Favourites (if starred). Unsubscribe and mute are separate later controls. If all sources are off → empty Feed with Open Feed controls. Confirm this separation and that starred items from an excluded source still appear in Favourites.
+**Proposed:** Include in Feed is per source, on by default; off excludes the source from the **main Feed only**. The source remains subscribed and visible in Feed controls, Source view, and Favourites (if starred). Unsubscribe and mute are separate later controls. If all sources are off → empty Feed with Open Feed controls. Confirm this separation and that starred items from an excluded source still appear in Favourites.
 
 ## OQ-29 — Limit recalculation timing
 
@@ -213,7 +206,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-38 — Refresh control accessibility and status feedback (resolved)
 
-**Decision:** Refresh is manual and explicit, available only on lists where new items can arrive: **Feed**, **Tag view**, and **Source view**. Later, Favourites, and Dismissed do not offer refresh.
+**Decision:** Refresh is manual and explicit, available only on lists where new items can arrive: **Feed** and **Source view**. Later, Favourites, and Dismissed do not offer refresh.
 
 - **Non-gesture path:** a visible **Refresh** control in the list top bar with accessible label "Refresh articles" (desktop shows a tooltip/label), plus the desktop keyboard shortcut `r`. Pull-to-refresh remains an optional touch shortcut, and contextual empty states keep their existing **Refresh** action.
 - **While refreshing:** existing cards stay; the control shows a busy state and ignores repeat triggers; a polite live region announces *"Refreshing…"*.
@@ -226,7 +219,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** Read later is an explicit state, independent of reading state, progress, star, and dismiss. Reading has three states: **unread → in progress → read (finished)**.
 
-- **Deferring / Read later:** available from the Reader bookmark, card overflow menu, and right swipe. Deferring removes an article from the main Feed only; it remains in Source view, Tag views, and Favourites where eligible, and appears in **Later**. Removing from Later returns it to Feed on the next explicit refresh if eligible (included source, Show read/open, within First X); otherwise it remains available in Source/Tag/Favourites.
+- **Deferring / Read later:** available from the Reader bookmark, card overflow menu, and right swipe. Deferring removes an article from the main Feed only; it remains in Source view and Favourites where eligible, and appears in **Later**. Removing from Later returns it to Feed on the next explicit refresh if eligible (included source, Show read/open, within First X); otherwise it remains available in Source/Favourites.
 - **Later page:** fourth bottom-nav tab. Two sections: **Read later** (explicitly deferred; includes unread, in-progress, and read items) and **In progress** (started, unfinished, not explicitly deferred). No item appears in both sections. Show read defaults on; no Refresh; no counts. Read later is sorted newest saved first; In progress is sorted most recently read first.
 - **Reading state:** a first meaningful scroll (about one viewport into the article) moves unread to in progress; opening and leaving at the top leaves it unread. Reaching the end, or content that fits without scrolling, marks it read. Manual Mark as read / Mark as unread is available. Mark as unread clears saved progress. In-progress articles stay in Feed and other lists in normal position; Show read off hides only finished/read articles.
 - **Reading progress:** store position per article to resume where the reader stopped. Card shows a quiet thin progress line only on in-progress items; Reader shows a progress indicator and restores position. No percentages, timers, streaks, notifications, rankings, recommendations, or engagement optimisation.
@@ -270,17 +263,25 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ---
 
+## OQ-44 — Tags direction (deferred follow-up)
+
+**Status:** Deferred. Tags and automatic tagging are removed from the initial design (OQ-08 resolved). No tag surfaces are designed for the first release.
+
+**Future research questions:** Is automatic tagging valuable enough to readers? How should tags be presented on cards and in Reader? Should readers be able to add/remove/correct tags? How should provenance, accuracy, bias, and cross-feed semantics work? Which research supports the presentation and editing model? Revisit only when there is a clear research-backed direction; do not reintroduce tag UI piecemeal.
+
+---
+
 ## Summary of assumptions waiting on confirmation
 
 | # | Assumption currently baked into docs |
 | --- | --- |
-| OQ-02 | Resolved: each list has its own Show read state/default; Feed/Tag/Source off, Later/Favourites/Dismissed on |
+| OQ-02 | Resolved: each list has its own Show read state/default; Feed and Source view off, Later/Favourites/Dismissed on |
 | OQ-03 | Resolved: left = Dismiss/Restore; right = Read later / Remove from Later; Star visible |
 | OQ-04 | Resolved: Dismissed hides from every other list; reading state, progress, defer, and star preserved; Undo + Dismissed restore |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
-| OQ-08 | Max 2 tag chips on cards; automatic tags only; no manual editing |
+| OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Dismiss from Reader closes back to list + Undo |
-| OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; Tags sheet + pushed Tag view |
+| OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; no Tags destination in initial design |
 | OQ-13 | Sign-out warns about pending offline changes |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
@@ -297,9 +298,10 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
-| OQ-38 | Resolved: Refresh control on Feed/Tag/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Favourites/Dismissed |
+| OQ-38 | Resolved: Refresh control on Feed/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Later/Favourites/Dismissed |
 | OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |
 | OQ-40 | Later direction: curated starter feed list in Add feed/onboarding |
 | OQ-41 | Later direction: feed health and reading-quality features (search, full text, footnotes) |
 | OQ-42 | Important validation: one-viewport scroll threshold and finish detection calibration |
 | OQ-43 | Later direction: link-only feeds (title/commentary + external link, optional extraction) |
+| OQ-44 | Deferred: tags/auto-tagging direction removed from initial design |

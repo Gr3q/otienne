@@ -10,9 +10,8 @@
 | **Article** | The content behind a card, opened in the Reader. |
 | **Favourites** | The card list of starred, non-dismissed articles. |
 | **Later** | The card list with two sections: **Read later** (explicitly deferred articles) and **In progress** (started, unfinished articles not explicitly deferred). |
-| **Read later / Deferred** | An explicit save state independent of reading, star, and dismiss. Deferring removes an article from Feed only; it stays in Source, Tag, and Favourites where eligible and appears in Later. |
+| **Read later / Deferred** | An explicit save state independent of reading, star, and dismiss. Deferring removes an article from Feed only; it stays in Source and Favourites where eligible and appears in Later. |
 | **Dismissed** | The card list of dismissed articles. The only place dismissed cards are shown. |
-| **Tag view** | A card list filtered to a single automatic tag, across all source feeds. |
 | **Source view** | A card list filtered to one source feed; shows all eligible items regardless of Feed limits (subject to Show read and Dismissed exclusion). |
 | **Read state** | Three values: **Unread** (not meaningfully started), **In progress** (meaningfully scrolled into, not finished), **Read** (finished). An article stays unread at the top until a meaningful scroll (about one viewport); reaching the end (or content fitting without scrolling) or manual Mark as read moves to read. Mark as unread resets to unread and clears saved progress. |
 | **Reading progress** | Remembered position within an article, used only to resume and show a quiet progress indicator on started items. No percentages, timers, streaks, or recommendations. |
@@ -23,5 +22,5 @@
 | **Include in Feed** | Per-source toggle that removes a source's articles from Feed only, without unsubscribing or muting it. |
 | **Privacy by design** | No tracking, no ads, no engagement optimisation, and no behavioural profiling; feeds, state, and progress stay with the chosen backend. |
 | **Feed controls** | The sheet where Show read, First X per feed, Include in Feed, and source overrides are managed. |
-| **Auto-tag** | A tag assigned automatically to an article; the reader never has to file manually. |
+| **Tags** | Deferred; removed from the initial design pending a research-backed direction (OQ-08 resolved, OQ-44). |
 | **Onboarding** | The first-run experience: Welcome, first feed, confirmation, and Start reading. The gesture hint appears later on the first populated list and can be re-found in Help; content limits live in Feed controls. |

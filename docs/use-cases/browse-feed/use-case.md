@@ -6,7 +6,7 @@
 - **Trigger:** Opens the app or selects Feed.
 - **Main scenario:**
   1. Reader sees the Feed with cards newest first (or an onboarding empty state if no feeds exist).
-  2. Each card shows source, time, title, optional excerpt, tags, star control, Read later state, reading state/progress, and overflow menu. No unread counts appear.
+  2. Each card shows source, time, title, optional excerpt, star control, Read later state, reading state/progress, and overflow menu. No unread counts appear.
   3. Reader scrolls; more cards load progressively.
   4. At the end of the list, the list simply ends.
 - **Extensions:**

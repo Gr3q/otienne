@@ -17,6 +17,6 @@ flowchart TD
 - Dismissed cards can be starred/unstarred, toggled Read later, and opened in Reader (opening keeps unread until meaningful scroll; in-progress resumes; finishing marks read, affecting Show read on Dismissed).
 - Restore returns previous reading state, progress, read-later state, and star state unchanged; deferred dismissed cards return to Later, not Feed.
 - Undo after restore re-dismisses immediately.
-- Dismissed page shares the same top bar controls as Feed (Show read, Tags, Add feed? Add feed can remain available) and bottom navigation.
+- Dismissed page shares the same top bar controls as Feed (Show read, Add feed? Add feed can remain available) and bottom navigation.
 
 ---

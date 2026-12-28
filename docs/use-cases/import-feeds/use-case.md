@@ -23,15 +23,14 @@
 | UC-01 Sign in | F-01 | S-01 |
 | UC-02 Sign out | F-02 | S-09 |
 | UC-03 Browse Feed | F-03 | S-03 |
-| UC-04 Show/hide read | F-04 | S-03, S-04, S-05, S-07, S-23, S-21 |
+| UC-04 Show/hide read | F-04 | S-03, S-04, S-05, S-23, S-21 |
 | UC-05 Read article | F-05 | S-06 |
 | UC-06 Mark read/unread | F-06 | S-06, S-03 |
-| UC-07 Dismiss | F-07 | S-03, S-23, S-04, S-05, S-06, S-07, S-21 |
+| UC-07 Dismiss | F-07 | S-03, S-23, S-04, S-05, S-06, S-21 |
 | UC-08 Undo dismiss | F-07 | Snackbar on any list |
 | UC-09 Dismissed page | F-09 | S-05 |
 | UC-10 Star/unstar | F-08 | S-03, S-04, S-06 |
 | UC-11 Favourites | F-08, F-09 | S-04 |
-| UC-12 Tags | F-10 | S-07, S-08 |
 | UC-13 Add feed (quick) | F-11 | S-10–S-12, S-14 |
 | UC-14 Add feed (advanced) | F-12 | S-10–S-14 |
 | UC-15 Offline | F-14, F-15 | Cross-cutting |

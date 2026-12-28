@@ -15,7 +15,7 @@ flowchart TD
     J -- Undo --> K[Restore previous position & state;<br/>dismissed reverted]
     J -- timeout/navigate --> L[Durable save confirmed]
     L --> M{Save result}
-    M -- success --> N[Absent from Feed, Later, Favourites, Tags, Source;<br/>present on Dismissed]
+    M -- success --> N[Absent from Feed, Later, Favourites, Source;<br/>present on Dismissed]
     M -- offline --> O[Pending state; sync later]
     M -- failure --> P[Rollback card/state + error message<br/>Try again or dismiss?]
     P --> Q[Card returns with state restored]
@@ -25,7 +25,7 @@ flowchart TD
 
 | Source | Behavior after commit |
 | --- | --- |
-| Feed / Later / Tag / Source swipe left | Card collapses out; list below shifts up smoothly; Undo restores at original spot/section. |
+| Feed / Later / Source swipe left | Card collapses out; list below shifts up smoothly; Undo restores at original spot/section. |
 | Favourites swipe left | Card leaves Favourites; Undo brings it back. |
 | Card overflow menu → Dismiss | Same as swipe; no gesture needed. |
 | Reader More → Dismiss | Reader closes to previous list, card removed there; Undo restores card without reopening reader. |

@@ -48,6 +48,7 @@ Every design choice — UX, visual design, technical architecture, and seams —
 | [Requirements](requirements.md) | Requirement IDs, acceptance criteria, traceability, scope, assumptions |
 | [Research](research.md) | Research sources and design implications |
 | [Decisions](decisions.md) | Open questions and decisions for review |
+| [Roadmap](roadmap.md) | Epoch 0 initial app and Epoch 1 deferred work |
 | [Glossary](glossary.md) | Vocabulary |
 
 ## Visual mocks

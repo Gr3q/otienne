@@ -4,7 +4,7 @@ A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated ba
 
 > **Status: design phase.** This repository contains product and UX design, the approved Backend seam, and static UI mocks. We are focused on the app experience and the features we need; implementation choices are not made until the design is approved.
 
-Stateful behavior (reading state and progress, read later, star, dismiss/restore, automatic tags, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
+Stateful behavior (reading state and progress, read later, star, dismiss/restore, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
 
 ## Purpose
 
@@ -23,13 +23,12 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 
 Several promises below are deliberate value choices rather than universal research findings — especially no unread counts and no notifications. [Research](docs/research.md) records what the evidence supports, what it challenges, and where the choice is personal.
 
-- **No unread counts anywhere.** No numbers on tabs, feeds, tags, title bars, icons, or anywhere else.
+- **No unread counts anywhere.** No numbers on tabs, feeds, title bars, icons, or anywhere else.
 - **You choose what appears.** Show read, First X per feed, source inclusion, Source view, Dismiss, Read later, and Star are all explicit user choices.
 - **No autonomous decisions.** Only your actions change your feed or attention — no ranking, auto-hiding, removal, or learned filtering on our side.
 - **Dismiss is a real state, separate from reading, read later, and star.** Dismissing is a deliberate "not for me" action. It does not mark an article read, change progress, un-defer, or unstar, and dismissing never brings a card back later.
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards. Restoring is explicit.
 - **Read later is an explicit Later queue.** Save an article from the Reader bookmark, card menu, or right swipe; it leaves Feed only and waits in Later. Reading has three calm states: unread, in progress, and read. Long pieces resume where you left off with a quiet progress indicator — no percentages, streaks, or pressure.
-- **Tags arrive automatically.** Tags are shown calmly as metadata, can be tapped to see a tag-filtered list across feeds, and never require manual filing.
 - **Onboarding is calm by design.** A short, visual, skippable first-run experience: add a first feed and start reading. A quiet gesture hint appears when cards first appear and stays available in Help.
 - **Feels instant and predictable.** One swipe or one click, clear feedback, undo where it matters, no surprise movement while reading.
 - **Accessible by default.** Every gesture has a visible button and keyboard equivalent, and refresh works without a gesture.
@@ -44,11 +43,12 @@ Several promises below are deliberate value choices rather than universal resear
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
 - [Visual foundations](docs/foundations/visual/ethos.md) and [Technical foundations](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, and flows](docs/use-cases/README.md)
+- [Roadmap](docs/roadmap.md) — Epoch 0 initial app and Epoch 1 deferred work
 - [Decisions](docs/decisions.md), [research](docs/research.md), and [mocks](mocks/README.md)
 
 ## User-facing feature set in scope
 
-**In the first release**
+**Epoch 0 — initial app**
 
 - Single sign-on sign-in and sign-out
 - Calm, visual, skippable onboarding: Welcome → first feed → confirmation and Start reading
@@ -60,16 +60,13 @@ Several promises below are deliberate value choices rather than universal resear
 - Favourites page
 - Article reader with resume-where-you-left-off, quiet progress indicator, word count/reading time, outline, footnote handling, and configurable immersive mode
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
-- Automatic tags displayed on cards and in the reader; Tag views and Tags sheet
 - Add-feed flow: URL discovery → preview → category → add, with an advanced section designed for full feed options
 - OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
 
-**Designed now, delivered later**
+**Epoch 1 — deferred for now** (see [Roadmap](docs/roadmap.md); items may move to later epochs)
 
 - Full add-feed/feed-settings coverage in the advanced add-feed flow
 - Customisable swipe action mapping
-- Cross-feed/community auto-tagging improvements (the UI already treats tags as cross-feed)
-- Richer tag management and manual corrections
 - Feed management/editing
 - Faceted rule-based content controls and subscription levels (see [Content controls](docs/experience/content-controls.md))
 - Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
@@ -77,6 +74,7 @@ Several promises below are deliberate value choices rather than universal resear
 - External Share article action (OS share sheet / copy link; later scope)
 - Highlights/notes with export; search within and across saved articles
 - Link-only feed handling (title/commentary + external link; OQ-43)
+- Tags and auto-tagging direction (deferred pending research — OQ-44)
 
 **Explicit non-goals**
 

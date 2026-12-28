@@ -10,7 +10,7 @@ Calmfeed does not track, profile, advertise to, or optimise engagement for the r
 
 ### No unread counts
 
-No numeric unread counts anywhere in the product: not in navigation, page titles, tag lists, browser/app icons, widgets, or messages. Read state is shown quietly on each card through contrast and a subtle read marker. The only count-like thing allowed is a non-unread-count utility such as the number of characters in a field; avoid numbers elsewhere when a plain state works.
+No numeric unread counts anywhere in the product: not in navigation, page titles, browser/app icons, widgets, or messages. Read state is shown quietly on each card through contrast and a subtle read marker. The only count-like thing allowed is a non-unread-count utility such as the number of characters in a field; avoid numbers elsewhere when a plain state works.
 
 This is a deliberate value choice rooted in personal experience, not an empirical claim that counts harm everyone. Existing RSS-user surveys show many readers value unread counts; badge research is mixed, and there is no direct study of unread counts in feed readers. See [Research](../research.md).
 
@@ -22,15 +22,15 @@ The Feed is a browsable list of recent, non-dismissed cards. It is ordered newes
 
 The app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change to what appears, or to what the reader is asked to do, comes from an explicit reader action or a deterministic consequence of one (opening an article marks it read; dismiss removes the card; Undo times out).
 
-Invisible infrastructure is not feed/attention automation and must never make autonomous content decisions: automatic tags, state and preference sync, offline queued-action replay, following the OS theme in System mode, and loading more articles on scroll may operate without a new reader action.
+Invisible infrastructure is not feed/attention automation and must never make autonomous content decisions: state and preference sync, offline queued-action replay, following the OS theme in System mode, and loading more articles on scroll may operate without a new reader action.
 
 ### Dismiss is a real, durable state
 
-Dismissing is distinct from reading, read later, and starring. It does not change reading state, progress, defer state, or star. Dismissed articles are excluded from **every** active list: Feed, Later, Favourites, Tag views, and Source views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.
+Dismissing is distinct from reading, read later, and starring. It does not change reading state, progress, defer state, or star. Dismissed articles are excluded from **every** active list: Feed, Later, Favourites, and Source views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.
 
 ### Read later is an explicit later queue
 
-Read later is a deliberate save state, not a proxy for unread and not a favourite. Deferring removes an article from the main Feed only (it stays in Source view, Tag views, and Favourites where eligible) and puts it in **Later**, with **Read later** and **In progress** sections. Reading state, progress, star, and dismiss remain independent. Deferring does not mark read, star, or dismiss.
+Read later is a deliberate save state, not a proxy for unread and not a favourite. Deferring removes an article from the main Feed only (it stays in Source view and Favourites where eligible) and puts it in **Later**, with **Read later** and **In progress** sections. Reading state, progress, star, and dismiss remain independent. Deferring does not mark read, star, or dismiss.
 
 ### Reading has a calm middle state
 
@@ -40,13 +40,13 @@ Reading position is remembered per article and resumes where the reader stopped,
 
 Reading typography, spacing, width, accessible type/spacing presets, and immersive tap-to-toggle controls live in Account → Reading settings with a live preview. Reader features respect those settings, system scaling, contrast, and reduced motion. Article outline and footnote handling support long-form reading without adding counts or pressure.
 
-### Tags are automatic and cross-feed
+### Tags are deferred
 
-Tags are assigned automatically. They appear on cards and in the reader. Tapping a tag opens a Tag view: the same card list, filtered to that tag, across all sources. The same tag name means the same concept everywhere. Users are never required to tag, file, or maintain a taxonomy.
+Tags are not part of the initial design. Automatic tagging, tag presentation on cards and in Reader, Tag views, Tags sheet, and any manual or automatic editing are deferred under OQ-44 until a clear research-backed direction exists. Do not reintroduce tag UI piecemeal.
 
 ### State is durable, per-user and honest about sync
 
-Reading state, reading progress, read later, starred, dismissed, tags, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/deferred/progress/tag state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, onboarding choices) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [Backend seam](../foundations/technical/seams/backend.md).
+Reading state, reading progress, read later, starred, dismissed, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/deferred/progress state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, onboarding choices) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [Backend seam](../foundations/technical/seams/backend.md).
 
 ### Calm interaction
 
@@ -74,7 +74,7 @@ The reader controls the composition of Feed without guilt or guesswork:
 - **First X per feed** limits how many of the newest eligible articles each source contributes to Feed (off by default; presets and per-source overrides).
 - **Include in Feed** keeps a source out of Feed without unsubscribing it.
 - **Source view** opens every eligible article from one source, including items beyond a Feed limit.
-- **Dismiss**, **Read later**, and **Star** remain per-article choices; **Tags** filter across sources.
+- **Dismiss**, **Read later**, and **Star** remain per-article choices.
 
 Controls are transparent, reversible, and never delete or mark articles by themselves. See [Content controls](../experience/content-controls.md).
 

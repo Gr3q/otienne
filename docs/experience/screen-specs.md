@@ -30,10 +30,7 @@ flowchart LR
     S03 --> S06[S-06 Reader]
     S04 --> S06
     S05 --> S06
-    S06 --> S07[S-07 Tag view]
     S03 --> S07
-    S03 --> S08[S-08 Tags sheet]
-    S08 --> S07
     S03 --> S09[S-09 Account menu / Sign out]
     S03 --> S19[S-19 Feed controls]
     S19 --> S20[S-20 Source controls]
@@ -48,14 +45,14 @@ flowchart LR
 ```
 
 **Primary navigation:** Feed · Later · Favourites · Dismissed (four-item bottom navigation on mobile; left/top navigation on desktop).
-**Global actions in list top bar:** Show read toggle · Feed controls (sliders) · Refresh (Feed, Tag view, Source view only) · Read later bookmark (Reader) · Tags sheet · Add feed (`+`) · Account menu.
-**Reader/Tag/Source/Add feed/Onboarding** are pushed screens with Back returning to preserved origin state.
+**Global actions in list top bar:** Show read toggle · Feed controls (sliders) · Refresh (Feed, Source view only) · Read later bookmark (Reader) · Add feed (`+`) · Account menu.
+**Reader/Source/Add feed/Onboarding** are pushed screens with Back returning to preserved origin state.
 
 ---
 
 ## Shared components
 
-### List page shell (S-03, S-23, S-04, S-05, S-07, S-21)
+### List page shell (S-03, S-23, S-04, S-05, S-21)
 
 ```
 ┌──────────────────────────────────────────┐
@@ -81,8 +78,8 @@ flowchart LR
 ```
 
 Components:
-- **Top bar:** page title; in Tag view a Back button and `#tag`; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed, Tag view, Source view only); **Feed controls** (sliders icon; Feed, Later, and Favourites); Tags icon button; Add feed button; Account avatar.
-- **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, tag chips, star button, overflow button, read marker / quiet progress line for in-progress items, small bookmark glyph when deferred.
+- **Top bar:** page title; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed and Source view only); **Feed controls** (sliders icon; Feed, Later, and Favourites); Add feed button; Account avatar.
+- **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, star button, overflow button, read marker / quiet progress line for in-progress items, small bookmark glyph when deferred.
 - **Snackbar:** bottom above nav; message + Undo action; live region.
 - **New articles pill:** top-center below top bar, appears only when an explicit refresh finds new cards while scrolled down; text only, no number.
 - **Offline/refresh banner:** slim strip below top bar; offline banner is automatic; refresh-failure banner has Try again.
@@ -94,9 +91,6 @@ Components:
 - Icon-only buttons always have accessible labels/tooltips.
 - Primary actions are filled (e.g., Add feed, Sign in, Try again); secondary are subtle outlined/text.
 - Destructive actions in dialogs are clearly labelled (e.g., "Sign out", "Unsubscribe") not just "OK".
-
-### Tag chip
-- Small rounded pill, neutral surface, `#` indicated by styling or text; tapping opens Tag view. Minimum 44 px touch target via padding (visual chip can be smaller). On cards max two chips; in Reader all chips wrap.
 
 ---
 
@@ -135,14 +129,13 @@ Components:
 
 **Purpose:** Calm, newest-first menu of non-dismissed, non-deferred articles from included source feeds (shaped by Show read and First X per feed). No unread counts.
 
-**Top bar:** title "Feed"; Refresh; Show read toggle; Feed controls (sliders); Tags button; Add feed (+); Account menu.
+**Top bar:** title "Feed"; Refresh; Show read toggle; Feed controls (sliders); Add feed (+); Account menu.
 **Bottom nav:** Feed (selected), Later, Favourites, Dismissed.
 
 **Card content:**
 - Source feed name (as a button opening Source view) + relative time (e.g., "Field Notes · 3h ago") + compact reading metadata when content is available and it fits (e.g., "· 6 min · 1.2k words"); source truncates first if needed and word count falls back to Reader only on very narrow layouts. Favicon shown if available; no broken icon if unavailable (fallback initial/glyph).
 - Title (max 3 lines; unread and in-progress full contrast; read muted + Read marker). Quiet progress line shown only for in-progress cards.
 - Optional excerpt (max 2 lines).
-- Up to two tag chips.
 - Star button top-right: outline when not starred, filled when starred (monochrome). Always tappable.
 - Overflow `⋯` top-right: Read later, Star/Unstar, Dismiss, Mark as read/unread.
 
@@ -170,12 +163,10 @@ Components:
 - Tap source name/favicon = open Source view (S-21).
 - Swipe left = Dismiss (underlay "Dismiss"); swipe right = Read later (underlay "Read later").
 - Tap card = open S-06 Reader (opening leaves unread at top until meaningful scroll; in-progress resumes).
-- Tap tag chip = open S-07 Tag view.
 - Tap star = toggle star; Tap Read later via right swipe or card overflow.
 - Tap overflow = bottom sheet menu.
 - Tap Show read = toggle read visibility immediately.
 - Tap Feed controls (sliders) = open S-19.
-- Tap Tags = open S-08.
 - Tap + = open S-10 Add feed.
 - Tap avatar = S-09 Account menu.
 - Tap Refresh = explicit refresh (also available by pulling down at the top on touch, `r` on desktop, or Refresh in empty states).
@@ -188,7 +179,7 @@ Components:
 
 **Purpose:** Library of starred, non-dismissed articles. Same card list shell as Feed; no unread counts.
 
-- Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Tags; Add feed; Account. No Refresh control: favourites change through reader actions and state sync, not new arrivals.
+- Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Add feed; Account. No Refresh control: favourites change through reader actions and state sync, not new arrivals.
 - Bottom nav: Favourites selected.
 - Content: starred, non-dismissed cards, newest first. Reading state and progress shown; Show read defaults on; deferred cards remain visible here (starred and deferred).
 - Swipe left = Dismiss (card leaves with Undo; hidden from Favourites and all active lists).
@@ -206,9 +197,9 @@ Components:
 
 **Purpose:** The only place dismissed cards appear; lets the reader review and restore them.
 
-- Top bar title "Dismissed"; Show read toggle (default **on**); Tags; Add feed; Account. No Refresh control: dismissed cards come from reader actions and state sync, not new arrivals.
+- Top bar title "Dismissed"; Show read toggle (default **on**); Add feed; Account. No Refresh control: dismissed cards come from reader actions and state sync, not new arrivals.
 - Bottom nav: Dismissed selected.
-- Content: dismissed cards, newest dismissed first. Same card layout: source, time, title, excerpt, tags, star button, overflow. Reading state, progress line, read-later bookmark glyph, and star state remain visible. A subtle "Dismissed" context label may appear in the meta line (e.g., "Dismissed · Field Notes") to remind that these are hidden elsewhere; keep quiet.
+- Content: dismissed cards, newest dismissed first. Same card layout: source, time, title, excerpt, star button, overflow. Reading state, progress line, read-later bookmark glyph, and star state remain visible. A subtle "Dismissed" context label may appear in the meta line (e.g., "Dismissed · Field Notes") to remind that these are hidden elsewhere; keep quiet.
 - Actions:
   - Swipe left (contextual) = **Restore** (monochrome underlay with icon + "Restore"); card leaves Dismissed with *"Restored · Undo"* snackbar.
   - Swipe right = Read later / Remove from Later (card stays on Dismissed; bookmark state updates; snackbar).
@@ -227,7 +218,7 @@ Components:
 **Purpose:** One home for articles saved for later and long reads still in progress. Two separate sections, no counts, no pressure.
 
 - **Entry:** fourth bottom-nav destination **Later** (Feed / Later / Favourites / Dismissed).
-- **Top bar:** title "Later"; Show read toggle (default **on**); Feed controls (sliders); Tags; Add feed; Account. No Refresh control (Later changes through reader actions and state sync).
+- **Top bar:** title "Later"; Show read toggle (default **on**); Feed controls (sliders); Add feed; Account. No Refresh control (Later changes through reader actions and state sync).
 - **Layout:** single calm card list with two sections:
   - **Read later** — explicitly deferred, non-dismissed articles (unread, in progress, or read); newest saved first. Read later items remain here until explicitly removed, even after being read.
   - **In progress** — started, unfinished, non-dismissed articles that are not explicitly deferred; most recently read first. These also remain in Feed and other eligible lists in their normal position.
@@ -282,7 +273,7 @@ Components:
 ```
 
 - **Top bar:** Back arrow (left); Read later bookmark, Star button, More `⋯` (right).
-- **Meta:** source feed name, exact publication date/time (localised; relative for <24h optionally with full date accessible), estimated reading time and word count when content is available, all tag chips.
+- **Meta:** source feed name, exact publication date/time (localised; relative for <24h optionally with full date accessible), estimated reading time and word count when content is available.
 - **Title:** prominent readable heading in the content face.
 - **Body:** readable typography (content face; measure roughly 50–75 chars, never above 80; see [Visual design system](../foundations/visual/design-system.md)), responsive images (max-width 100%), code blocks scroll horizontally, quotes/lists/tables/figures styled, safe external links. Content is read-only (no edit).
 - **Reading progress:** slim, quiet progress indicator for in-progress articles (top edge or near bottom); no percentage, timer, or time-left text. On reopen, restore the saved reading position with a brief clear indicator that this is where you left off.
@@ -294,54 +285,16 @@ Components:
   - Loaded: full article; unread opens at top and stays unread until meaningful scroll; in-progress restores saved position; read opens at top.
   - Reaching end / content fits without scrolling: marks read. No celebration or badge beyond the normal Read state.
   - Offline cached: content shown normally (global offline banner may not be inside Reader; show small note "Offline" or rely on list banner; decide: since Reader is full-screen, show a slim offline chip in the top bar or beneath meta if opened offline).
-  - Content unavailable: metadata + tags + notice "This article isn't available offline. Try again when you're connected." with Retry (when online) and Open original.
+  - Content unavailable: metadata + notice "This article isn't available offline. Try again when you're connected." with Retry (when online) and Open original.
   - Error loading: "This article couldn't be loaded." + Retry + Open original.
-- **Back behavior:** returns to previous list preserving scroll/toggle/position; in-progress card remains in place with its progress line; a card that became read remains in place read-styled (not removed) until the next explicit refresh; opening from Later/Tag view/Favourites/Dismissed/Source view returns there.
+- **Back behavior:** returns to previous list preserving scroll/toggle/position; in-progress card remains in place with its progress line; a card that became read remains in place read-styled (not removed) until the next explicit refresh; opening from Later/Favourites/Dismissed/Source view returns there.
 - **Reading state:** unread stays unread at top; first meaningful scroll (about one viewport) moves to in progress; reaching end (or full article fits) → read; manual Mark as read/unread in More. No unread counts shown here either.
 - **Reading settings:** typography, spacing, width, typeface, progress visibility, and immersive mode are controlled from Account → Reading settings (S-24), with a live preview. When immersive mode is on, tapping a non-link area toggles Reader chrome; scrolling never auto-hides it; Escape/keyboard focus reveals controls.
 - **Word count & read time:** shown in metadata as quiet information (e.g., "6 min read · 1,240 words"), never as a countdown or time-left estimate; omitted when content is unavailable.
 - **Read later bookmark:** toggles Read later/Remove from Later without changing reading state, progress, star, or dismiss; from Feed the card leaves on return with *"Saved to Later · Undo"*.
 - **Dismiss from reader:** closes Reader, removes card from underlying list, snackbar Undo restores card without reopening reader.
-- **Tag tap:** opens S-07 Tag view; Back returns to Reader.
 
 **Mocks:** `M-09` (light), `M-25` (dark), `M-29` (reading progress and resume), `M-33` (contents/outline sheet).
-
----
-
-## S-07 — Tag view
-
-**Purpose:** Cross-feed list of non-dismissed articles carrying a tag.
-
-- Same list shell as Feed.
-- Top bar: **Back** arrow + title `#tagname` (tag name, no unread count); Refresh; Show read toggle (default off); Tags button; Add feed; Account. No Feed controls (Feed-only controls remain in Feed/Source view).
-- Bottom nav: whichever primary section the user came from remains selected (or none if opened from Reader; Back returns to origin). To keep navigation predictable: bottom nav remains visible with Feed/Later/Favourites/Dismissed; if opened from Reader, Back returns to Reader; if from Feed/tags sheet, Back returns to previous screen.
-- Content: non-dismissed cards with that tag across all source feeds, newest first. Same card layout, swipe left = Dismiss, swipe right = Read later/Remove from Later; reading state/progress and Show read apply. Deferred cards remain visible here.
-- Dismissed cards never appear here; dismissing here removes from all active lists and shows Undo.
-- Empty state: heading `#tagname`; copy "No articles with this tag right now." If Show read off and finished/read articles with the tag exist, add "Some finished articles are hidden." and Show read action. Secondary Back.
-- Loading/error/offline as Feed; Refresh on the tag list behaves like Feed refresh.
-
-**Mock:** `M-11` (and tag chips visible everywhere).
-
----
-
-## S-08 — Tags sheet
-
-**Purpose:** Browse and search all automatic tags without counts.
-
-- Presentation: bottom sheet on mobile (swipe/drag handle, covers ~75% height, rounded top corners), popover/dialog on desktop.
-- Header: title "Tags", close button.
-- Search field at top: placeholder "Find a tag"; filters the list live as typed; clear button when non-empty.
-- Content: alphabetical list of tag names (scrollable). No counts, no unread indicators, no dismissed-only tags.
-- Row: tag name (e.g., `design`), chevron; tapping selects → closes sheet and opens S-07 Tag view. Minimum 44px rows.
-- States:
-  - Loading (if tags loading): skeleton rows.
-  - Empty (no tags yet): "Tags will appear here automatically as articles arrive."
-  - Search no results: "No tags match “query”." with Clear search action.
-  - Error (tags unavailable): "Tags aren't available right now." + Try again; articles remain usable.
-- Accessibility: focus moves to search field on open; Escape/close returns focus to Tags button; list rows are buttons; search has accessible label; no counts in accessible labels.
-- Keyboard: Up/Down moves through rows; Enter selects; typing in search filters.
-
-**Mock:** `M-10`.
 
 ---
 
@@ -461,9 +414,8 @@ Components:
      - Combine mode: replace feed content / before feed content / after feed content
      - Retrieval conditions (only fetch for matching articles; helper/search hint)
      - Per-feed fetch cookies/user agent if different (collapsible)
-  5. **Rules & tags**
-     - Incoming article rules: condition builder basics (keyword/title/author/expression) + action (mark read, star, add tag; further actions later) + "Preview matches" + "Apply to existing articles" (explicit confirmation)
-     - Auto-tagging for this feed is on by default; per-feed auto-tag preferences and a fuller faceted rule builder are future surfaces (see [Content controls](content-controls.md))
+  5. **Rules**
+     - Incoming article rules: condition builder basics (keyword/title/author/expression) + action (mark read, star; further actions later; tag actions are deferred with tags, OQ-44) + "Preview matches" + "Apply to existing articles" (explicit confirmation)
      - Note: a fuller faceted rule builder is a separate future surface; this section remains consistent.
 - **Footer/actions:** sticky Add feed (or Save changes when editing); "Reset all options" (confirmation) or per-section reset; Cancel/Back.
 - **Validation:** inline per field; compact error summary near primary action; focus first invalid field; values survive errors/session expiry. Conditional fields show only when relevant (e.g., selector fields when full content is on).
@@ -515,7 +467,7 @@ Also placeholder; first release keeps account/sign-out in S-09. Later settings c
 - Feed controls (link to S-19; Show read, First X per feed, Include in Feed, Your sources)
 - Swipe actions (F-16)
 - Feeds (S-15)
-- Tags & auto-tagging preferences (later)
+- Tags (deferred with OQ-44)
 - Keyboard shortcuts help
 Follow same progressive disclosure and plain-language rules.
 
@@ -637,7 +589,7 @@ Follow same progressive disclosure and plain-language rules.
   - Custom… — opens numeric input "Articles per source"; validate positive whole number; error "Enter a whole number of 1 or more."; save when valid.
   - No count of hidden/unread items anywhere.
 - **Your sources:** search field "Find a source" (shown when list long); rows with source name and plain summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), no counts; tapping row opens S-20 Source controls (with an option to open Source view). If no sources: "No sources yet. Add a feed to get started."
-- **Reset presentation settings:** text action; confirmation dialog as copy in [Content controls](content-controls.md): resets Include in Feed and limits/overrides; does not touch reading state, progress, read later, star, dismiss, tags, or onboarding.
+- **Reset presentation settings:** text action; confirmation dialog as copy in [Content controls](content-controls.md): resets Include in Feed and limits/overrides; does not touch reading state, progress, read later, star, dismiss, or onboarding.
 - **Behavior:** changes apply immediately and persist; on close Feed updates calmly with optional toast "Feed limit updated" (no count). If save fails: revert setting with clear message.
 - **Accessibility:** sections announced by headings; controls roles; custom input numeric with validation linked/announced; source rows are buttons; no counts in accessible names.
 - **Mocks:** `M-21` (light), `M-26` (dark).
@@ -660,7 +612,7 @@ Follow same progressive disclosure and plain-language rules.
 │  Include in Feed              [switch]   │
 │  When off, this source's articles won't  │
 │  appear in Feed. They stay available in  │
-│  Tag views, Favourites, Later, Source    │
+│  Favourites, Later, Source view.         │
 │  view.                                   │
 │                                          │
 │  Newest per feed                         │
@@ -704,12 +656,12 @@ Follow same progressive disclosure and plain-language rules.
 └──────────────────────────────────────────┘
 ```
 
-- **Content:** all non-dismissed cards from the source, newest first, **no First X cap**, Show read default **off** (toggle available; unread and in-progress stay), same card layout/actions (reading state/progress, read later, star, dismiss, overflow, tags; source name inside card is redundant but still opens the same view). Deferred cards remain visible here. Empty state: "No articles from this source right now." with Show read if relevant.
+- **Content:** all non-dismissed cards from the source, newest first, **no First X cap**, Show read default **off** (toggle available; unread and in-progress stay), same card layout/actions (reading state/progress, read later, star, dismiss, overflow; source name inside card is redundant but still opens the same view). Deferred cards remain visible here. Empty state: "No articles from this source right now." with Show read if relevant.
 - **Notes:**
   - If a First X limit is active for this source: quiet inline note *"Feed shows the newest 5 from this source. You're seeing everything here."* + **Change** → S-20.
   - If the source is excluded from Feed: note *"Not included in Feed"* + **Include** action (turns Include in Feed on; confirmation note disappears).
   - Notes use plain setting values, never counts of hidden/unread items.
-- **Behavior:** opening a card leaves unread at the top until a meaningful scroll moves it to in progress, or resumes an in-progress article; returning preserves scroll and progress. Refresh fetches new articles for this source and applies current controls. Dismiss removes from every active list and Source view with Undo; restore returns per eligibility (Later if deferred, Feed if eligible and not deferred, Favourites if starred). Back returns to origin (Feed/Later/Favourites/Dismissed/Tag/Reader/Feed controls).
+- **Behavior:** opening a card leaves unread at the top until a meaningful scroll moves it to in progress, or resumes an in-progress article; returning preserves scroll and progress. Refresh fetches new articles for this source and applies current controls. Dismiss removes from every active list and Source view with Undo; restore returns per eligibility (Later if deferred, Feed if eligible and not deferred, Favourites if starred). Back returns to origin (Feed/Later/Favourites/Dismissed/Reader/Feed controls).
 - **Accessibility:** titled heading "Source view: Field Notes" or heading + back; notes are text with action buttons; list same semantics as Feed; focus returns to source name button on Back.
 - **Mock:** `M-23`.
 
@@ -726,7 +678,7 @@ Follow same progressive disclosure and plain-language rules.
   - **Reading progress:** articles have three states — unread, in progress, read. An article stays unread at the top until a meaningful scroll starts in progress; long pieces resume where you left off with a quiet progress line; reaching the end marks read; Mark as read/unread is in the menu. Word count and estimated reading time are quiet metadata, not a countdown.
   - **Reading settings:** Account → Reading settings adjusts presets, text size, spacing, width, typeface, progress visibility, and immersive tap-to-toggle; outline (Contents) and footnotes are in Reader when available.
   - **Read later:** save from the Reader bookmark, card menu, or right swipe; saved items appear under Later → Read later; started-unfinished items appear under Later → In progress and stay in Feed.
-  - **Refresh:** Refresh control in Feed, Tag view, and Source view; pull-to-refresh on touch as a shortcut; `r` on desktop. New articles appear only after an explicit refresh.
+  - **Refresh:** Refresh control in Feed and Source view; pull-to-refresh on touch as a shortcut; `r` on desktop. New articles appear only after an explicit refresh.
   - **Keyboard shortcuts:** the full desktop shortcut list.
 - **Accessibility:** headings and lists use real semantics; no animated demo required; text-only explanation works without motion; no counts or freshness cues.
 

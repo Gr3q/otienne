@@ -2,7 +2,7 @@
 
 Mocks for this use case live in the shared gallery: [UI mocks](../../../mocks/index.html).
 
-- **M-02** — S-03 Feed — Calm main list; no unread counts; Show read off; tag chips; star control
+- **M-02** — S-03 Feed — Calm main list; no unread counts; Show read off; star control
 - **M-03** — S-03 Feed — Swipe left → **Dismiss** underlay (neutral monochrome, icon + label)
 - **M-04** — S-03 Feed — Swipe right → **Read later** underlay (neutral monochrome, icon + label)
 - **M-05** — S-03 Feed — After dismissal: card removed; **Dismissed · Undo** snackbar

@@ -21,7 +21,7 @@ These mocks are for reviewing behavior and visual direction during the design ph
 | M-13 | S-12 Add feed | (Epoch 1 — deferred) Preview with sample items, editable name, collapsed More options; no category picker |
 | M-14 | S-13 More options | (Epoch 1 — deferred) Progressive advanced sections with Test access example; feed-derived filtering is a separate Epoch 1 direction (CUR-12) |
 | M-15 | S-14 Add feed | (Epoch 1 — deferred) Success confirmation with Done / Add another; no category |
-| M-16 | S-03 Empty | "You're all caught up" when no unread or in-progress; Show read action (no Add a feed in Epoch 0; heading awaits OQ-10) |
+| M-16 | S-03 Empty | "You're all caught up" when no unread or in-progress; Show read action (no Add a feed in Epoch 0) |
 | M-17 | S-03 Offline | Offline banner; queued reading/progress/read-later/star/dismiss |
 | M-18 | S-02 Session expired | In-place sign-in prompt preserving context |
 | M-19 | S-17 Onboarding Welcome | (Epoch 1 — deferred) One calm welcome screen; Add your first feed / Skip for now; no principle strip or Import action |

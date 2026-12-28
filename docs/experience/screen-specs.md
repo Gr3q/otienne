@@ -139,7 +139,7 @@ Components:
 | Populated, Show read on | Mixed cards; read cards dimmed with Read marker; in-progress cards show progress; all in chronological order. |
 | New items available while scrolled | Text pill "New articles" at top, only after an explicit refresh while scrolled down (tap scrolls to top and inserts). |
 | Empty — no sources | Heading **"No sources yet"**; copy "Feeds available to your account will appear here after you refresh."; actions **Refresh** (primary) and **Feed controls** (text). No Add feed CTA (Add feed is Epoch 1; OQ-09 resolved). |
-| Empty — all caught up | Heading "You're all caught up"; copy "Nothing new right now. Take a break, or look back at what you've read."; action **Show read** (primary). (Heading wording open under OQ-10.) |
+| Empty — all caught up | Heading "You're all caught up"; copy "Nothing new right now. Take a break, or look back at what you've read."; action **Show read** (primary). |
 | Empty — Show read on, no cards | "No articles yet"; copy "When your feeds publish something, it will show up here."; action **Refresh**. |
 | Empty — no sources included | Heading "No sources are included in Feed"; copy "Turn a source back on in Feed controls to see its articles here."; action **Open Feed controls**. |
 | Empty — waiting for first articles | Heading "Your feed is ready"; copy "Nothing has arrived yet. New articles will show up here after you refresh."; actions **Refresh** (primary), View Feed controls (text). |

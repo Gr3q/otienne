@@ -65,14 +65,15 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 **Direct feed filtering (Epoch 1 direction):** include filtering as part of Epoch 1 feed-add/content-control work: inspect the feed's own items and surface concrete, selectable filtering options (e.g., authors, feed categories/tags, recurring title phrases, link domains) with plain-language rules and preview instead of raw query syntax — "like FreshRSS filter actions, but better". Rules are created only by explicit reader action, visible/editable/reversible, and apply only on explicit refresh; filtered-out article semantics and action model (avoiding silent auto-dismiss) are designed with CUR-12 in Epoch 1.
 
-## OQ-10 — Empty state wording
+## OQ-10 — Empty state wording (resolved)
 
-**Proposed Feed empty (Show read off, no unread):**
+**Decision:** Keep the current Show-read-off empty state:
+
 > **You're all caught up**  
-> Nothing new right now. Take a break, or look back at what you've read.
+> Nothing new right now. Take a break, or look back at what you've read.  
 > [Show read]
 
-Check tone: is "You're all caught up" too close to inbox-zero language? Alternative: "Nothing new right now" as heading, with the rest as body. Pick what feels calmest and least guilt-adjacent. (The separate no-sources empty state is defined by OQ-09 and offers Refresh / Feed controls, not Add a feed.)
+No Add a feed action in Epoch 0. The separate no-sources empty state is defined by OQ-09 ("No sources yet" · Refresh / Feed controls).
 
 ## OQ-11 — Dismissing from the Reader (resolved)
 
@@ -288,6 +289,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-05 | Resolved: keep Dismissed / Dismiss / Restore and Favourites / Star / Unstar |
 | OQ-07 | Resolved: Favourites Show read on; unstar Undo snackbar; quiet Read marker on read cards |
 | OQ-09 | Resolved: entire Add feed flow moves to Epoch 1 (category picker dropped from quick path; designs retained); Epoch 0 no Add feed/onboarding, no-sources empty state; feed-derived direct filtering included in Epoch 1 direction |
+| OQ-10 | Resolved: keep "You're all caught up / Nothing new right now" heading; Show read action; no Add feed |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |

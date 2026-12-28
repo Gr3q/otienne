@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-Otienne (working title) is a design-first project for a calm, mobile-first feed reader experience.
+Otienne is a design-first project for a calm, mobile-first feed reader experience.
 The current context is **FreshRSS with SSO** and a backend abstraction seam; during the design phase we focus on the **app UX and the user-facing features we need**. Backend variants and encapsulation are handled through the approved Backend seam doc (`docs/foundations/technical/seams/backend.md`); broader architecture decisions are discussed only after the design is approved.
 
 - **Phase:** Design. This repository contains product and UX design documents, the approved Backend seam contract, and static UI mocks only.

@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  typescript: 7.1.2
+  typescript: ^7.1.2
 
 importers:
 
@@ -222,7 +222,7 @@ importers:
         specifier: 7.1.0
         version: 7.1.0
       typescript:
-        specifier: 7.1.2
+        specifier: ^7.1.2
         version: 7.1.2
       vite:
         specifier: 8.4.6
@@ -499,7 +499,7 @@ packages:
       '@opentelemetry/api': ^1.0.0
       '@sveltejs/vite-plugin-svelte': ^7.0.0
       svelte: ^5.57.1
-      typescript: 7.1.2
+      typescript: ^7.1.2
       vite: ^8.0.12
     peerDependenciesMeta:
       '@opentelemetry/api':
@@ -1010,13 +1010,13 @@ packages:
     hasBin: true
     peerDependencies:
       svelte: ^4.0.0 || ^5.0.0
-      typescript: 7.1.2
+      typescript: ^7.1.2
 
   svelte2tsx@0.7.68:
     resolution: {integrity: sha512-KY3LJvlReKo/IBvmT87C8NU67plFD/OX6BvQPCA5qbNjsEA7kvp0fe/fOSE4P9BKJSWK5zdGj2SNkyXigbmcpg==}
     peerDependencies:
       svelte: ^3.55 || ^4.0.0 || ^5.0.0
-      typescript: 7.1.2
+      typescript: ^7.1.2
 
   svelte@5.63.0:
     resolution: {integrity: sha512-tCXMsu5zRW6DY8VEoHUhC+FQrrq9zNWW0/TijEaP4RJVYildSl2M5MwWtYyE+NPBS45/sI571jeT6OGDH5Ts5Q==}

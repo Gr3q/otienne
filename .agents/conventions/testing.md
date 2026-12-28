@@ -12,7 +12,7 @@ Reach for each level in this order, and only fall back to the next one when the 
 2. **Static document checks** — link and anchor resolution, HTML tag balance, unique `M-xx` frames and index match, no external `src`/`href`, ID sequences, requirement traceability.
 3. **Content rules** — no unread counts in reader-facing copy/mocks, no notifications or automatic refresh, state independence, privacy by design, copy tone. Check these against `AGENTS.md` and the design docs; express them in a check where a reliable check exists.
 4. **Browser/render checks** — Chromium headless at phone width (~390–460px) for use-case/journey mocks and desktop/board width (~1280–1440px) for component state boards, to spot clipping, overflow, broken layout, light/dark parity, and missing states in mocks. A render proves layout, not correctness of every interaction.
-5. **Implementation tests** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. Use the documented tools of the provisional stack (Tauri 2/Rust core + SvelteKit 3/Svelte 5/TypeScript 7.1); see [apps/reader/README.md](../../apps/reader/README.md).
+5. **Implementation tests** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. Use the documented tools of the provisional stack (Tauri 2/Rust core + SvelteKit 3/Svelte 5/TypeScript 7.1+); see [apps/reader/README.md](../../apps/reader/README.md).
 
 Valid reasons to fall back a level:
 

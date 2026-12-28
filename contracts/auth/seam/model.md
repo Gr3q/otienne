@@ -175,11 +175,10 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 
 ### FreshRSS (Version 0)
 
-- **Form Authentication + API access:** provider exposes a credentials option with provider-supplied labels/help for the FreshRSS API password (the user enables API access and sets the password in FreshRSS Profile). Credential fields are generic to the app; the FreshRSS provider owns the API login and session material.
-- **HTTP Authentication, reverse-proxy SSO/OIDC:** provider exposes redirect and/or credentials options according to deployment; redirect handoff and session mechanics stay inside the provider. Session material is opaque; no FreshRSS concepts leave the provider. **Prototype finding:** FreshRSS's Google Reader API rejects web-session cookies and requires an API-password token in every web access mode; redirect/SSO data access needs a separate data path or extension. Tracked in [OQ-44](../../../docs/decisions.md).
-- **No Authentication:** provider exposes `none` and an implicit stable user scope; restore/validate are local; sign-out returns `not_supported` and clears local state.
-- **Expiry/sign-out:** provider maps rejected sessions to `session_expired`; sign-out ends the FreshRSS session where supported and clears local material regardless. The optional extension path stays inside the FreshRSS provider and never changes this contract.
-- **Prototype to validate:** FreshRSS auth option discovery and the redirect/SSO session transport in the app shell remain prototype questions; the contract does not prescribe transport.
+- **Version 0 credentials:** provider exposes one credentials option with backend-supplied labels/help for username + FreshRSS API password (the user enables API access and sets the password in FreshRSS Profile). FreshRSS web access-control modes (Form, HTTP including reverse-proxy SSO/OIDC, and No Authentication) govern its web interface and do not authenticate its reader APIs, so they do not add redirect or none options in Version 0. A no-auth web deployment still uses API-password credentials for reader access.
+- **SSO/redirect (Post-Version 0 extension):** FreshRSS SSO/redirect sign-in stays inside the FreshRSS provider behind this contract if the optional extension later adds an endpoint/session path for it; the extension enforces FreshRSS access rules itself. Version 0 works without the extension.
+- **Expiry/sign-out:** provider maps rejected sessions to `session_expired`; FreshRSS API-password authentication has no remote sign-out endpoint, so sign-out clears local session material and reports `not_supported`; an extension session path may end remotely where supported.
+- **No implementation prescription:** discovery/probing and session transport remain provider details; the contract does not prescribe transport.
 
 ### Fully local backend (future)
 

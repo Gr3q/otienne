@@ -9,6 +9,7 @@
      - *Redirect:* brief "Signing you in…" → redirect to the reader/identity provider; authenticate/MFA as required.
      - *Credentials:* S-01 credential form → enter username and password/API password (FreshRSS API access uses the API password from Profile) → Sign in.
      - *None:* brief connecting → proceed directly.
+     - In Version 0, FreshRSS reports the credentials option (API password) regardless of its web access mode; redirect and none apply to future backends and the optional FreshRSS extension path.
   3. Return to Feed (or originally requested page) with articles.
 - **Extensions:**
   - *Already signed in:* skip connect/sign-in, open Feed.

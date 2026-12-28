@@ -9,33 +9,16 @@ use otienne_reader_core::{
 };
 use reqwest::StatusCode;
 use reqwest::blocking::Client;
-use reqwest::header::LOCATION;
 use serde::Deserialize;
 
 const BACKEND_KIND: &str = "freshrss";
 const USERNAME_FIELD: &str = "username";
 const API_PASSWORD_FIELD: &str = "api_password";
 const API_OPTION_ID: &str = "freshrss-api-password";
-const NONE_OPTION_ID: &str = "freshrss-none";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WebAuthMode {
-    Form,
-    None,
-    HttpAuth,
-    Redirect,
-}
 
 #[derive(Debug, Clone)]
 struct ConnectionState {
     base_url: String,
-    mode: WebAuthMode,
-}
-
-#[derive(Debug, Clone)]
-enum SessionSecret {
-    None,
-    FreshRssApi { token: String },
 }
 
 #[derive(Debug, Clone)]
@@ -43,7 +26,7 @@ struct StoredSession {
     connection_id: ConnectionId,
     identity: UserIdentity,
     base_url: String,
-    secret: SessionSecret,
+    token: String,
     created: u64,
 }
 
@@ -91,51 +74,6 @@ impl FreshRssAuthProvider {
         format!("{prefix}-{}-{}", self.created, self.sequence)
     }
 
-    fn probe_web_mode(&self, base_url: &str) -> Result<WebAuthMode, AuthError> {
-        let base = reqwest::Url::parse(base_url)
-            .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
-        let mut url = format!("{base_url}/");
-        for _ in 0..5 {
-            let response = self
-                .client
-                .get(&url)
-                .send()
-                .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
-            let status = response.status();
-            if status.is_redirection() {
-                let Some(location) = response
-                    .headers()
-                    .get(LOCATION)
-                    .and_then(|value| value.to_str().ok())
-                else {
-                    return Err(AuthError::new(AuthErrorCategory::Unsupported));
-                };
-                let target = reqwest::Url::parse(&url)
-                    .and_then(|current| current.join(location))
-                    .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
-                if !same_origin(&base, &target) {
-                    return Ok(WebAuthMode::Redirect);
-                }
-                url = target.to_string();
-                continue;
-            }
-            if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
-                return Ok(WebAuthMode::HttpAuth);
-            }
-            if status.is_success() {
-                let body = response
-                    .text()
-                    .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
-                if is_login_page(&body) {
-                    return Ok(WebAuthMode::Form);
-                }
-                return Ok(WebAuthMode::None);
-            }
-            return Err(AuthError::new(AuthErrorCategory::Unsupported));
-        }
-        Err(AuthError::new(AuthErrorCategory::Unsupported))
-    }
-
     fn fetch_identity(&self, base_url: &str, auth_token: &str) -> Result<UserIdentity, AuthError> {
         let url = format!("{base_url}/api/greader.php/reader/api/0/user-info");
         let response = self
@@ -171,14 +109,14 @@ impl FreshRssAuthProvider {
         connection_id: ConnectionId,
         base_url: String,
         identity: UserIdentity,
-        secret: SessionSecret,
+        token: String,
     ) -> Result<Session, AuthError> {
         let session_ref = SessionRef(self.next_id("session"));
         let stored = StoredSession {
             connection_id: connection_id.clone(),
             identity: identity.clone(),
             base_url,
-            secret,
+            token,
             created: now_nanos(),
         };
         self.sessions
@@ -204,15 +142,6 @@ impl FreshRssAuthProvider {
     fn remove_session(&self, session_ref: &SessionRef) {
         if let Ok(mut sessions) = self.sessions.lock() {
             sessions.remove(session_ref);
-        }
-    }
-
-    fn validate_web_session(&self, base_url: &str) -> Result<(), AuthError> {
-        match self.probe_web_mode(base_url) {
-            Ok(WebAuthMode::None) => Ok(()),
-            Ok(_) => Err(AuthError::new(AuthErrorCategory::SessionExpired)),
-            Err(error) if error.category == AuthErrorCategory::Unreachable => Err(error),
-            Err(error) => Err(error),
         }
     }
 }
@@ -248,25 +177,17 @@ impl AuthProvider for FreshRssAuthProvider {
             _ => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
         }
 
-        let mode = self.probe_web_mode(&base_url)?;
-        let auth_options = match mode {
-            WebAuthMode::None => vec![none_option()],
-            WebAuthMode::Form | WebAuthMode::HttpAuth | WebAuthMode::Redirect => {
-                vec![api_password_option()]
-            }
-        };
         let id = ConnectionId(format!("{BACKEND_KIND}:{base_url}"));
         self.connections.insert(
             id.clone(),
             ConnectionState {
                 base_url: base_url.clone(),
-                mode,
             },
         );
         Ok(Connection {
             id,
             display_address: base_url,
-            auth_options,
+            auth_options: vec![api_password_option()],
         })
     }
 
@@ -275,41 +196,19 @@ impl AuthProvider for FreshRssAuthProvider {
         connection_id: &ConnectionId,
         option_id: &OptionId,
     ) -> Result<AuthStep, AuthError> {
-        let connection = self
-            .connections
-            .get(connection_id)
-            .cloned()
-            .ok_or_else(|| AuthError::new(AuthErrorCategory::AuthOptionsChanged))?;
-        match option_id.0.as_str() {
-            API_OPTION_ID if connection.mode != WebAuthMode::None => {
-                let fields = api_password_fields();
-                let attempt_id = AttemptId(self.next_id("attempt"));
-                self.attempts.insert(
-                    attempt_id.clone(),
-                    AttemptState::Credentials {
-                        connection_id: connection_id.clone(),
-                        fields: fields.clone(),
-                    },
-                );
-                Ok(AuthStep::CredentialsRequired { attempt_id, fields })
-            }
-            NONE_OPTION_ID if connection.mode == WebAuthMode::None => {
-                let identity = UserIdentity {
-                    user_id: "default".to_string(),
-                    display_name: None,
-                    username: None,
-                    avatar: None,
-                };
-                let session = self.store_session(
-                    connection_id.clone(),
-                    connection.base_url,
-                    identity,
-                    SessionSecret::None,
-                )?;
-                Ok(AuthStep::Completed { session })
-            }
-            _ => Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged)),
+        if !self.connections.contains_key(connection_id) || option_id.0 != API_OPTION_ID {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
         }
+        let fields = api_password_fields();
+        let attempt_id = AttemptId(self.next_id("attempt"));
+        self.attempts.insert(
+            attempt_id.clone(),
+            AttemptState::Credentials {
+                connection_id: connection_id.clone(),
+                fields: fields.clone(),
+            },
+        );
+        Ok(AuthStep::CredentialsRequired { attempt_id, fields })
     }
 
     fn submit_credentials(
@@ -368,12 +267,8 @@ impl AuthProvider for FreshRssAuthProvider {
         let auth_token =
             parse_auth_token(&body).ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
         let identity = self.fetch_identity(&connection.base_url, &auth_token)?;
-        let session = self.store_session(
-            connection_id,
-            connection.base_url,
-            identity,
-            SessionSecret::FreshRssApi { token: auth_token },
-        )?;
+        let session =
+            self.store_session(connection_id, connection.base_url, identity, auth_token)?;
         Ok(AuthStep::Completed { session })
     }
 
@@ -418,53 +313,33 @@ impl AuthProvider for FreshRssAuthProvider {
         let Some(stored) = self.lookup_session(&session.session_ref)? else {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         };
-        match &stored.secret {
-            SessionSecret::None => {
-                let result = self.validate_web_session(&stored.base_url);
-                match result {
-                    Ok(()) => Ok(Session {
-                        session_ref: session.session_ref.clone(),
-                        connection_id: stored.connection_id,
-                        identity: stored.identity,
-                    }),
-                    Err(error) => {
-                        if error.category == AuthErrorCategory::SessionExpired {
-                            self.remove_session(&session.session_ref);
-                        }
-                        Err(error)
-                    }
+        let result = self
+            .fetch_identity(&stored.base_url, &stored.token)
+            .map_err(|error| match error.category {
+                AuthErrorCategory::InvalidCredentials => {
+                    AuthError::new(AuthErrorCategory::SessionExpired)
                 }
+                _ => error,
+            });
+        match result {
+            Ok(identity) => {
+                let session_out = Session {
+                    session_ref: session.session_ref.clone(),
+                    connection_id: stored.connection_id,
+                    identity: identity.clone(),
+                };
+                if let Ok(mut sessions) = self.sessions.lock()
+                    && let Some(entry) = sessions.get_mut(&session.session_ref)
+                {
+                    entry.identity = identity;
+                }
+                Ok(session_out)
             }
-            SessionSecret::FreshRssApi { token } => {
-                let identity = self
-                    .fetch_identity(&stored.base_url, token)
-                    .map_err(|error| match error.category {
-                        AuthErrorCategory::InvalidCredentials => {
-                            AuthError::new(AuthErrorCategory::SessionExpired)
-                        }
-                        _ => error,
-                    });
-                match identity {
-                    Ok(identity) => {
-                        let session_out = Session {
-                            session_ref: session.session_ref.clone(),
-                            connection_id: stored.connection_id,
-                            identity: identity.clone(),
-                        };
-                        if let Ok(mut sessions) = self.sessions.lock()
-                            && let Some(entry) = sessions.get_mut(&session.session_ref)
-                        {
-                            entry.identity = identity;
-                        }
-                        Ok(session_out)
-                    }
-                    Err(error) => {
-                        if error.category == AuthErrorCategory::SessionExpired {
-                            self.remove_session(&session.session_ref);
-                        }
-                        Err(error)
-                    }
+            Err(error) => {
+                if error.category == AuthErrorCategory::SessionExpired {
+                    self.remove_session(&session.session_ref);
                 }
+                Err(error)
             }
         }
     }
@@ -513,17 +388,6 @@ fn normalize_base_url(raw: &str) -> Result<String, AuthError> {
     Ok(normalized)
 }
 
-fn same_origin(base: &reqwest::Url, other: &reqwest::Url) -> bool {
-    base.scheme() == other.scheme()
-        && base.host_str() == other.host_str()
-        && base.port_or_known_default() == other.port_or_known_default()
-}
-
-fn is_login_page(body: &str) -> bool {
-    body.contains("name=\"passwordPlain\"")
-        || (body.contains("id=\"username\"") && body.contains("passwordPlain"))
-}
-
 fn parse_auth_token(body: &str) -> Option<String> {
     body.lines().find_map(|line| {
         line.strip_prefix("Auth=")
@@ -564,59 +428,43 @@ fn api_password_option() -> AuthOption {
     }
 }
 
-fn none_option() -> AuthOption {
-    AuthOption {
-        id: OptionId(NONE_OPTION_ID.to_string()),
-        kind: AuthOptionKind::None,
-        label: "Continue without signing in".to_string(),
-        help: None,
-        credential_fields: Vec::new(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
     use std::io::{Read, Write};
     use std::net::TcpListener;
-    use std::sync::atomic::{AtomicU8, Ordering};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread;
-
-    const FORM_MODE: u8 = 0;
-    const NONE_MODE: u8 = 1;
-    const EXPIRED_MODE: u8 = 2;
 
     struct FakeFreshRss {
         base_url: String,
-        mode: Arc<AtomicU8>,
+        expired: Arc<AtomicBool>,
     }
 
     impl FakeFreshRss {
-        fn set_mode(&self, mode: u8) {
-            self.mode.store(mode, Ordering::SeqCst);
-        }
-    }
-
-    impl FakeFreshRss {
-        fn start(mode: u8) -> Self {
+        fn start() -> Self {
             let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake FreshRSS");
             let address = listener.local_addr().expect("fake FreshRSS address");
-            let server_mode = Arc::new(AtomicU8::new(mode));
-            let worker_mode = Arc::clone(&server_mode);
+            let expired = Arc::new(AtomicBool::new(false));
+            let worker_expired = Arc::clone(&expired);
             thread::spawn(move || {
                 for stream in listener.incoming().flatten() {
-                    handle_connection(stream, &worker_mode);
+                    handle_connection(stream, &worker_expired);
                 }
             });
             Self {
                 base_url: format!("http://{address}"),
-                mode: server_mode,
+                expired,
             }
+        }
+
+        fn expire(&self) {
+            self.expired.store(true, Ordering::SeqCst);
         }
     }
 
-    fn handle_connection(mut stream: std::net::TcpStream, mode: &AtomicU8) {
+    fn handle_connection(mut stream: std::net::TcpStream, expired: &AtomicBool) {
         let mut buffer = [0_u8; 8192];
         let Ok(read) = stream.read(&mut buffer) else {
             return;
@@ -639,7 +487,6 @@ mod tests {
             .unwrap_or_default()
             .trim()
             .to_string();
-        let current_mode = mode.load(Ordering::SeqCst);
         let response = match (method, path) {
             ("GET", "/api/greader.php") => ("200 OK", "text/plain", "OK".to_string()),
             ("POST", "/api/greader.php/accounts/ClientLogin") => {
@@ -661,7 +508,7 @@ mod tests {
                 }
             }
             ("GET", "/api/greader.php/reader/api/0/user-info") => {
-                if current_mode != EXPIRED_MODE
+                if !expired.load(Ordering::SeqCst)
                     && headers.get("authorization").map(String::as_str)
                         == Some("GoogleLogin auth=alice/token")
                 {
@@ -679,32 +526,14 @@ mod tests {
                     )
                 }
             }
-            ("GET", "/") => ("302 Found", "text/plain", String::new()),
-            ("GET", "/i/?rid=test") => {
-                if current_mode == FORM_MODE || current_mode == EXPIRED_MODE {
-                    (
-                        "200 OK",
-                        "text/html",
-                        "<title>Login · FreshRSS</title><input id=\"username\" name=\"username\"><input id=\"passwordPlain\" name=\"passwordPlain\">"
-                            .to_string(),
-                    )
-                } else {
-                    (
-                        "200 OK",
-                        "text/html",
-                        "<title>FreshRSS</title><main>Feed</main>".to_string(),
-                    )
-                }
-            }
-            _ => ("404 Not Found", "text/plain", "Not found".to_string()),
-        };
-        let extra = if path == "/" {
-            "Location: /i/?rid=test\r\n"
-        } else {
-            ""
+            _ => (
+                "401 Unauthorized",
+                "text/plain",
+                "Unauthorized!".to_string(),
+            ),
         };
         let reply = format!(
-            "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{extra}Connection: close\r\n\r\n{}",
+            "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
             response.0,
             response.1,
             response.2.len(),
@@ -736,7 +565,7 @@ mod tests {
 
     #[test]
     fn credentials_sign_in_restore_validate_and_sign_out() {
-        let model = FakeFreshRss::start(FORM_MODE);
+        let model = FakeFreshRss::start();
         let mut provider = FreshRssAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
@@ -778,7 +607,7 @@ mod tests {
 
     #[test]
     fn invalid_credentials_are_rejected_without_session() {
-        let model = FakeFreshRss::start(FORM_MODE);
+        let model = FakeFreshRss::start();
         let mut provider = FreshRssAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
@@ -803,28 +632,8 @@ mod tests {
     }
 
     #[test]
-    fn no_auth_mode_uses_implicit_session() {
-        let model = FakeFreshRss::start(NONE_MODE);
-        let mut provider = FreshRssAuthProvider::new().expect("provider");
-        let connection = provider
-            .describe_connection(draft(&model))
-            .expect("describe");
-        assert_eq!(connection.auth_options[0].kind, AuthOptionKind::None);
-        let AuthStep::Completed { session } = provider
-            .begin_auth(&connection.id, &connection.auth_options[0].id)
-            .expect("begin none")
-        else {
-            panic!("expected completed");
-        };
-        assert_eq!(session.identity.user_id, "default");
-        provider.validate_session(&session).expect("validate none");
-        let outcome = provider.sign_out(&session);
-        assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
-    }
-
-    #[test]
     fn session_expiry_maps_to_session_expired_and_clears_stored_session() {
-        let model = FakeFreshRss::start(FORM_MODE);
+        let model = FakeFreshRss::start();
         let mut provider = FreshRssAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
@@ -842,7 +651,7 @@ mod tests {
         else {
             panic!("expected completed");
         };
-        model.set_mode(EXPIRED_MODE);
+        model.expire();
         let error = provider.validate_session(&session).expect_err("expired");
         assert_eq!(error.category, AuthErrorCategory::SessionExpired);
         assert!(
@@ -855,7 +664,7 @@ mod tests {
 
     #[test]
     fn cancel_is_idempotent_and_ends_attempt() {
-        let model = FakeFreshRss::start(FORM_MODE);
+        let model = FakeFreshRss::start();
         let mut provider = FreshRssAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
@@ -881,7 +690,7 @@ mod tests {
 
     #[test]
     fn stale_option_is_reported() {
-        let model = FakeFreshRss::start(FORM_MODE);
+        let model = FakeFreshRss::start();
         let mut provider = FreshRssAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))

@@ -23,7 +23,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche.
 - **Goal:** Keep setup powerful/accurate; configure feeds without hunting; trust state consistent across devices.
 - **Frustrations:** Feed settings powerful but buried; alternatives slow/bloated/give up control.
-- **Needs:** Sign-in that works for every FreshRSS access mode (SSO, HTTP, form/API password, no-auth); fast reader; full feed settings behind progressive disclosure; durable synced state.
+- **Needs:** API-password sign-in that works regardless of FreshRSS web access mode (SSO, HTTP, form, or no-auth); fast reader; full feed settings behind progressive disclosure; durable synced state; SSO/redirect later for extension/self-hosted.
 - **Success moment (Post-Version 0):** pastes blog URL, sees right candidate, More options credentials/content selector, tests, adds without old FreshRSS UI.
 
 ### Sam — the occasional reader

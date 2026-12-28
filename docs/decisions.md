@@ -39,11 +39,3 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 **Open:** how tokens flow to app CSS and mocks (generate CSS from the DTCG resolver/theme files through the Vite build, a sync check against `mock.css`, or manual mirroring), and whether to add a lightweight design-system viewer or component workbench. Wanted: git-friendly, minimal build; mocks stay dependency-free.
 
 **Alternatives:** static docs and mocks only for now (current); a small generator/check for tokens and app CSS; static catalogue pages generated from shared partials; the chosen stack's component workbench after the app exists. Keep the design corpus canonical and framework-agnostic whichever is chosen; decide when token generation enters scope.
-
-## OQ-44 — FreshRSS redirect/SSO access and reader API authentication
-
-**Context:** FreshRSS web access-control modes (Form Authentication, HTTP Authentication including reverse-proxy SSO/OIDC, No Authentication) protect the web interface, while its Google Reader API authenticates every reader API request with a token derived from the per-user API password. A FreshRSS 1.31.0 Docker check confirmed a valid web session cookie gets `401` on reader API endpoints, while API-password client login succeeds; see [Research](research.md#backend-authentication-and-freshrss-access-modes). The approved [Auth seam](foundations/technical/seams/auth.md) says every FreshRSS access-control mode works through the seam.
-
-**Open:** how Version 0 should handle FreshRSS HTTP/OIDC redirect and SSO deployments for reader data.
-
-**Proposed alternatives:** (A) use API-password credentials for reader data in every FreshRSS mode, treating the web access-control mode as backend configuration and recording the limitation; (B) add a validated native web-session/cookie bridge and web-session data path before supporting redirect/SSO; (C) require the optional FreshRSS extension for an API that follows FreshRSS web auth. Also confirm what FreshRSS `none` mode should expose when its API still requires API-password credentials. Decide before finalizing the seam wording and FreshRSS adapter data path.

@@ -9,7 +9,7 @@ Language- and stack-neutral contract for the approved [Auth seam](../../../docs/
 
 The Auth seam is a boundary of its own. It is **not part of a Backend adapter**.
 
-- **Auth provider** — the implementation of this contract for one backend (the approved seam calls this the *Auth adapter*; “provider” distinguishes it from the Backend adapter). It owns that backend's auth mechanics, secrets, session material, and backend-specific auth details.
+- **Auth provider** — the implementation of this contract for one backend, separate from the Backend adapter. It owns that backend's auth mechanics, secrets, session material, and backend-specific auth details.
 - **Backend adapter** — implements the [Backend seam](../../../docs/foundations/technical/seams/backend.md) and consumes the established session reference. It never handles credentials, sign-in, redirects, session cookies, or sign-out.
 - **App/core** — chooses the backend kind and server address, orchestrates provider operations, stores non-secret connection/session lifecycle state, partitions per-user data by scope, renders generic auth UI from backend-supplied labels/help, maps error categories to plain-language copy, preserves context across re-authentication, and clears per-user data on sign-out.
 - **Platform layer** — only performs the generic handoff/callback plumbing requested by a provider. It contains no backend-specific auth logic.
@@ -21,14 +21,10 @@ The three approved backend variants are covered by the same contract: FreshRSS (
 
 This contract elaborates the approved seam for implementation. It stays semantic: no wire schema, protocol choice, or stack decision is fixed here. Where a conformance case refers to behaviour from the seam and design corpus, those documents remain authoritative for UX and copy.
 
-### Seam wording review pending
+### Seam alignment
 
-Three wording clarifications are proposed for the approved [Auth seam](../../../docs/foundations/technical/seams/auth.md). The contract is written to be compatible with them, but the seam document and requirements are not edited until they are reviewed:
-
-1. **Credentials are backend-defined credential fields.** The seam currently says “username/password or API password”. Future providers also use token-only credentials, API keys, app passwords, and optional continuation challenges (for example MFA). The required semantics are: ordered, labelled fields with a `secret` flag, supplied by the provider; no fixed field count or names.
-2. **Redirect is a generic browser/backend handoff.** The seam says “SSO/OIDC/reverse-proxy handoff”. Future backends also use backend-hosted login pages and passkeys through a browser handoff. The session remains opaque whichever exchange the provider uses.
-3. **Auth provider is separate from the Backend adapter.** The seam says “Auth adapter”, which can blur whether auth lives in the Backend adapter. The contract makes explicit that each backend has a separate auth provider; the Backend adapter only consumes its session reference and reports `session_expired`.
+The approved [Auth seam](../../../docs/foundations/technical/seams/auth.md) now matches this contract: credentials are backend-defined fields (including API passwords, tokens/API keys, app passwords, and optional continuation challenges), redirect is a generic browser/backend handoff (SSO/OIDC/reverse proxy/passkey), the auth provider is separate from the Backend adapter, the fully local backend supports multiple local users, and FreshRSS Version 0 uses API-password credentials regardless of web access-control mode. FreshRSS SSO/redirect remains a Post-Version 0 extension path and a first-class option for the fully self-hosted backend.
 
 ### Local users and open question
 
-The fully local backend must support **multiple local users from the start**, with isolated data, preferences, queues, and sessions per user. The contract supports local user-selection/credential options and, where offered, `none` as one specific implicit/default local user scope; `none` never implies the local backend is single-user. Local user provisioning and the sign-in/user-switching UX remain governed by [OQ-34](../../../docs/decisions.md). The seam wording review should make this multiple-user requirement explicit.
+The fully local backend must support **multiple local users from the start**, with isolated data, preferences, queues, and sessions per user. The contract supports local user-selection/credential options and, where offered, `none` as one specific implicit/default local user scope; `none` never implies the local backend is single-user. Local user provisioning and the sign-in/user-switching UX remain governed by [OQ-34](../../../docs/decisions.md).

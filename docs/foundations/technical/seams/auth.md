@@ -12,11 +12,11 @@ Authentication is separate from the Backend seam because it varies independently
 
 A backend connection exposes one or more sign-in options. Each option has one of three kinds:
 
-- **Redirect** — SSO/OIDC/reverse-proxy handoff to the reader or identity provider.
-- **Credentials** — username/password or API password, with backend-supplied labels and plain-language help.
+- **Redirect** — browser handoff to the reader/backend or identity provider (for example SSO/OIDC/reverse proxy, backend-hosted login, or passkey).
+- **Credentials** — ordered, backend-defined credential fields with backend-supplied labels and plain-language help, such as username/password, API password, API key/token, or app password; may include an optional continuation challenge such as MFA/OTP.
 - **None** — no sign-in step.
 
-If one option is available, the app proceeds with it. If a deployment offers several, the reader chooses between them; the choice UI is designed when such a backend is in scope. No backend assumes SSO-only or password-only access.
+If one option is available, the app proceeds with it. If a deployment offers several, the reader chooses between them; the choice UI is designed when such a backend is in scope. No backend assumes SSO-only or password-only access; a backend's current version or scope may expose only one option.
 
 ## Ownership at the seam
 
@@ -25,10 +25,12 @@ If one option is available, the app proceeds with it. If a deployment offers sev
 - Auth option metadata: available option kinds, credential labels/help, and plain-language error categories.
 - Ending backend sessions on sign-out where supported.
 
-### Auth adapter owns
+### Auth provider owns
+The auth provider is the seam's own adapter for one backend. It is separate from the Backend adapter, which consumes the established session and handles no credentials or sign-in flow.
+
 - Translating a backend's auth mechanism(s) into seam operations: start/cancel, redirect handoff, credential submission, session establish/restore/renew, expiry detection, and sign-out.
-- Keeping backend-specific auth details inside the adapter; FreshRSS access-control modes never reach other backends or UI.
-- Exposing every auth option a backend deployment supports through the same seam.
+- Keeping backend-specific auth details inside the provider; FreshRSS access-control modes never reach other backends or UI.
+- Exposing every auth option a backend deployment supports through the same seam; where a current backend version/scope deliberately uses one mechanism (FreshRSS Version 0 API-password credentials), the provider exposes that mechanism only.
 
 ### App owns
 - Backend connection selection (backend type + server address) and local stored connection/session state.
@@ -41,7 +43,7 @@ Unread counts or reader content/state; backend-specific identifiers, concepts, o
 ## Seam capabilities
 
 ### Connection & auth options
-First use selects backend type and server address; the backend/adapter reports available auth option(s) and metadata. The chosen option runs (or **None** proceeds directly); success reaches the requested screen or Feed. Already connected and signed in opens the requested screen directly. Cancelled/denied/invalid credentials/unavailable/network errors return a plain-language explanation and next step, never a raw error; invalid credentials preserve username, clear password, and never echo password. No app account creation, password reset, or password change; point to the backend or administrator.
+First use selects backend type and server address; the auth provider reports available auth option(s) and metadata. The chosen option runs (or **None** proceeds directly); success reaches the requested screen or Feed. Already connected and signed in opens the requested screen directly. Cancelled/denied/invalid credentials/unavailable/network errors return a plain-language explanation and next step, never a raw error; invalid credentials preserve username, clear password, and never echo password. No app account creation, password reset, or password change; point to the backend or administrator.
 
 ### Session lifecycle
 - Establish a per-user session and expose signed-in identity/profile information the app needs.
@@ -58,18 +60,18 @@ Plain-language structured error categories map to UI next steps: unreachable/ret
 Credentials and redirect exchanges are used only to establish the session; they are never sent to third-party tracking/analytics/profiling or other backends and are not shown beyond the auth flow. Auth state stays scoped per user and connection. Authentication never adds unread counts, notifications, automatic refresh, or feed changes; it responds only to reader actions and session validity.
 
 ## FreshRSS
-- All FreshRSS access-control modes work behind the same Auth seam: Form Authentication (credentials; FreshRSS API access uses the API password from Profile, with backend-supplied help), HTTP Authentication including reverse-proxy SSO/OIDC (redirect or credentials as configured), and No Authentication (none).
-- Version 0 works without the optional extension. The FreshRSS auth adapter handles plain FreshRSS and any optional extension path; if the extension adds server-side endpoints for Otienne, FreshRSS authentication stays inside that adapter and the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport.
-- Session expiry and sign-out follow F-01/F-02/F-13; sign-out ends the FreshRSS session where supported.
+- **Version 0 reader access uses API-password credentials.** FreshRSS's standard reader APIs (Google Reader and Fever) authenticate with a per-user API password; its web access-control modes (Form Authentication, HTTP Authentication including reverse-proxy SSO/OIDC, and No Authentication) govern the web interface and do not authenticate reader API requests. The FreshRSS auth provider therefore exposes backend-supplied username + API-password credential fields (with help to enable API access and set the API password in Profile) for reader data in every web access-control mode. FreshRSS web mode is backend configuration, not an app auth option: Version 0 exposes no redirect or none option for FreshRSS, and a no-auth web deployment still uses API-password credentials for reader access.
+- **SSO/redirect for FreshRSS is kept for the optional extension (Post-Version 0).** Version 0 works without the extension. If the extension later adds server-side endpoints for Otienne, FreshRSS authentication (including SSO/redirect sign-in) stays inside the FreshRSS auth provider behind this seam; the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport. The same Auth seam and redirect option support this path.
+- Session expiry and sign-out follow F-01/F-02/F-13. FreshRSS API-password authentication has no remote sign-out endpoint: sign-out clears local credentials/session material and ends a backend session where the extension/session path supports it.
 - No FreshRSS-specific auth labels, modes, identifiers, or concepts leak into UI or other backends.
 
 ## Future backend notes
 
 ### Fully local backend
-All auth/session stays on device; no network required. Uses the same Auth seam with **None** or local user selection/credentials as that backend's UX is designed; users isolated on device; no cross-device session.
+All auth/session stays on device; no network required. Supports multiple local users from the start with isolated data, preferences, queues, and sessions. Uses the same Auth seam with **None** (for a specific implicit/default local user) or local user selection/credentials as that backend's UX is designed (OQ-34); no cross-device session.
 
 ### Fully self-hosted backend
-Own accounts and sessions from the start. May offer multiple auth options for one deployment (redirect, credentials, or none) through the same Auth seam; server selection and connection follow the same app flow; no FreshRSS API or auth assumptions.
+Own accounts and sessions from the start. May offer multiple auth options for one deployment through the same Auth seam, including **Redirect** for SSO/OIDC/passkey/browser handoff, **Credentials** for passwords, tokens, or app passwords (with optional MFA/OTP), and **None** where deliberately configured; server selection and connection follow the same app flow; no FreshRSS API or auth assumptions.
 
 ## Implications for the current UX docs
 - Backend connection, sign-in, session expiry, and sign-out are governed by this seam; the [Backend seam](backend.md) handles per-user reader data once a session exists.

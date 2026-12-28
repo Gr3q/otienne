@@ -25,13 +25,9 @@ These are deliberate product choices, not claims that research proves them unive
 
 Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before code or public docs use it.
 
-## OQ-02 — Show read defaults per page
+## OQ-02 — Show read defaults per page (resolved)
 
-**Proposed:** Show read defaults to **off** on Feed, Tag views, and Source view, and **on** on Later, Favourites, and Dismissed. Off hides finished/read articles; unread and in-progress stay visible. Each page remembers its own toggle state per reader.
-
-**Alternative:** one shared global toggle for all list pages (simpler, but either hides read favourites by default or includes read articles in Feed by default).
-
-**Why it matters:** Library pages (Favourites/Dismissed) normally should show everything you saved, while Feed is calmer with read articles hidden. Confirm or pick the global alternative.
+**Decision:** Each list has its own Show read state and default: **off** on Feed, Tag views, and Source view; **on** on Later, Favourites, and Dismissed. Off hides finished/read articles while unread and in-progress stay visible. Each page remembers its own toggle state per reader across sessions (synced when server-side preferences are available; otherwise local per user on the device).
 
 ## OQ-03 — Swipe directions and Dismissed-page contextual action (resolved)
 
@@ -280,7 +276,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 | # | Assumption currently baked into docs |
 | --- | --- |
-| OQ-02 | Feed/Tag/Source hide read by default; Later/Favourites/Dismissed show read by default; off keeps in-progress |
+| OQ-02 | Resolved: each list has its own Show read state/default; Feed/Tag/Source off, Later/Favourites/Dismissed on |
 | OQ-03 | Resolved: left = Dismiss/Restore; right = Read later / Remove from Later; Star visible |
 | OQ-04 | Dismissal hides from Later/Favourites/Tag too; read, progress, defer, star preserved |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |

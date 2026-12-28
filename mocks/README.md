@@ -50,7 +50,7 @@ These mocks are for reviewing behavior and visual direction during the design ph
 4. **Dismissed is terminal for active lists** — it vanishes from Feed/Favourites/Tags (M-05) and lives only on Dismissed (M-08).
 5. **Undo is immediate; Restore is later** — snackbar vs Dismissed page.
 6. **Gestures have alternatives** — star button, overflow menu, Reader bookmark, and desktop/keyboard equivalents are present; right swipe toggles Read later, not Star.
-7. **Show read**: off hides finished/read and keeps unread + in-progress; defaults off on Feed/Tag/Source, on for Later/Favourites/Dismissed (OQ-02).
+7. **Show read**: off hides finished/read and keeps unread + in-progress; each list keeps its own state; defaults off on Feed/Tag/Source, on for Later/Favourites/Dismissed (OQ-02 resolved).
 8. **Add feed**: the common path is URL → preview → add; all advanced FreshRSS options live behind More options (M-13/M-14).
 9. **Tags are automatic and cross-feed** — no filing UI; tag views are the same calm card list.
 10. **System states** — offline, empty, and session expiry are designed, not left to browser defaults.

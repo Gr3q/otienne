@@ -50,7 +50,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 - Given the reader leaves the app with a Feed view, when they reopen it, then the same cards, order, filters, scroll position, and states appear with no automatic refresh.
 - Given the Feed has no saved view on initial load, when it loads, then skeleton cards appear instead of a blocking spinner.
 
-**Default Show read behavior (proposal for review — see OQ-02):**
+**Default Show read behavior (OQ-02 resolved):**
 
 - Feed, Tag views, and Source view: **off** (hide finished/read by default; unread and in-progress stay).
 - Later, Favourites, and Dismissed: **on** (show all by default).

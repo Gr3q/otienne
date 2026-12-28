@@ -28,4 +28,4 @@ Rest, hover (pointer), focus (`focus.ring`), selected, disabled, error/invalid c
 
 ## Related
 
-Mocks: M-21 / M-26 (Newest per feed options), M-22 (per-source override), M-32 (Reading presets), M-54 (deferred feed candidate chooser), M-14 (deferred advanced options). Screens: S-19, S-20, S-24, S-10–S-12 (deferred). Requirements: CUR-02, CUR-04, CUR-07, CUR-08, CUR-11, READ-10, ADD-04. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-99 — Choices](../mocks.html#M-99). Mocks: M-21 / M-26 (Newest per feed options), M-22 (per-source override), M-32 (Reading presets), M-54 (deferred feed candidate chooser), M-14 (deferred advanced options). Screens: S-19, S-20, S-24, S-10–S-12 (deferred). Requirements: CUR-02, CUR-04, CUR-07, CUR-08, CUR-11, READ-10, ADD-04. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

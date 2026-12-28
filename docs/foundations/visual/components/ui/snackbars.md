@@ -26,4 +26,4 @@ Used for removal/state feedback with Undo: "Dismissed · Undo", "Restored · Und
 
 ## Related
 
-Mocks: M-05, M-44, M-47–M-50, M-67, M-73, M-90. Behaviour: [interaction-spec](../../../experience/interaction-spec.md) feedback and swipe mechanics. Requirements: DIS-02, DIS-08, DIS-09, FAV-03, LATER-04, A11Y-02. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-101 — Snackbars](../mocks.html#M-101). Mocks: M-05, M-44, M-47–M-50, M-67, M-73, M-90. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) feedback and swipe mechanics. Requirements: DIS-02, DIS-08, DIS-09, FAV-03, LATER-04, A11Y-02. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

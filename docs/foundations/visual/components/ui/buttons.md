@@ -34,4 +34,4 @@ Rest, hover (pointer), pressed (immediate subtle feedback), focus (visible ring 
 
 ## Related
 
-Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md). Behaviour: [interaction-spec](../../../experience/interaction-spec.md), [screen-specs](../../../experience/screen-specs.md#buttons--labels). Requirements: AUTH-03, AUTH-09, FEED-08, ONB-02, ADD-05. Mocks: M-01, M-92–M-94, M-16, M-34, M-18, M-19–M-20 (deferred onboarding), M-12–M-15 (deferred Add feed), M-85.
+State designs: [M-95 — Buttons](../mocks.html#M-95). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md). Behaviour: [interaction-spec](../../../../experience/interaction-spec.md), [screen-specs](../../../../experience/screen-specs.md#buttons--labels). Requirements: AUTH-03, AUTH-09, FEED-08, ONB-02, ADD-05. Mocks: M-01, M-92–M-94, M-16, M-34, M-18, M-19–M-20 (deferred onboarding), M-12–M-15 (deferred Add feed), M-85.

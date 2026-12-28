@@ -22,4 +22,4 @@ Rest (muted), selected/active (filled or heavier icon, label emphasis, soft icon
 
 ## Related
 
-Mocks: M-02, M-07, M-08, M-16, M-24 (dark), M-28, M-34, M-91. Screens: primary navigation in [screen-specs](../../../experience/screen-specs.md). Requirements: FEED-01, A11Y-01–A11Y-04, PLAT-03. Behaviour: [interaction-spec](../../../experience/interaction-spec.md) navigation and list shell. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-105 — Bottom nav](../mocks.html#M-105). Mocks: M-02, M-07, M-08, M-16, M-24 (dark), M-28, M-34, M-91. Screens: primary navigation in [screen-specs](../../../../experience/screen-specs.md). Requirements: FEED-01, A11Y-01–A11Y-04, PLAT-03. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) navigation and list shell. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

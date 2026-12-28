@@ -8,7 +8,7 @@ Scrim over the current screen (`color.scrim.dialog`), top-rounded sheet (`radius
 
 - **Feed controls** — Reading (Show read switch + helper), Each feed (Newest per feed choice + helper), Your sources (search + source rows, no Add a feed row in Version 0), Reset presentation settings (caution text action with confirmation dialog).
 - **Source controls** — Include in Feed switch, Newest per feed override, Open source view row, plain helpers.
-- **Contents** — search field and heading rows; current section marked; selecting scrolls the Reader and returns.
+- **Contents** — heading rows; current section marked; selecting scrolls the Reader and returns.
 - **Reading settings** — live preview block, presets, text size, line spacing, page width, reading typeface, progress and immersive toggles, reset.
 - **Account** — read-only identity, Dismissed articles row, Appearance, Reading settings, Help, preference/privacy notes, Sign out; no settings bloat.
 
@@ -32,4 +32,4 @@ Scrim over the current screen (`color.scrim.dialog`), top-rounded sheet (`radius
 
 ## Related
 
-Mocks: M-21, M-22, M-26 (dark), M-32, M-33, M-91; journeys M-80–M-85; deferred M-79. Screens: S-19, S-20, S-06 Contents, S-24, S-09. Requirements: CUR-07–CUR-11, READ-10, READ-12, A11Y-03, A11Y-07, VIS-22. Behaviour: [content-controls](../../../experience/content-controls.md), [interaction-spec](../../../experience/interaction-spec.md), [screen-specs](../../../experience/screen-specs.md). Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-106 — Sheets](../mocks.html#M-106). Mocks: M-21, M-22, M-26 (dark), M-32, M-33, M-91; journeys M-80–M-85; deferred M-79. Screens: S-19, S-20, S-06 Contents, S-24, S-09. Requirements: CUR-07–CUR-11, READ-10, READ-12, A11Y-03, A11Y-07, VIS-22. Behaviour: [content-controls](../../../../experience/content-controls.md), [interaction-spec](../../../../experience/interaction-spec.md), [screen-specs](../../../../experience/screen-specs.md). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

@@ -72,7 +72,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 | `Jx` | User journeys | `docs/use-cases/*/journeys/*.md` |
 | `F-xx` | User flows | `docs/use-cases/*/flows/*.md` (cross-cutting flows under `docs/use-cases/cross-cutting/flows/`) |
 | `S-xx` | Screens | `docs/experience/screen-specs.md` |
-| `M-xx` | UI mocks | Use-case/journey mock pages; index in `mocks/README.md` |
+| `M-xx` | UI mocks | Use-case, journey, and component-state mock pages; index in `mocks/README.md` |
 | `OQ-xx` | Open questions | `docs/decisions.md` |
 
 ### Keeping design in sync
@@ -110,10 +110,10 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ### Mocks
 
-- `mocks/index.html` is the **mock directory and legend**. Each use-case page (`docs/use-cases/<use-case>/mocks.html`) owns its `M-xx` frames; each journey page (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) has one step frame per journey step (`M-35+`). Shared local styles live in `mocks/mock.css`; pages use inline SVG sprites and local CSS only — no external fonts, scripts, images, CDNs, or build step. Keep every page openable directly from disk.
-- Each mock is a 390px-ish phone frame in a `<figure class="mock">` with an `M-xx` ID, an anchor `id="M-xx"`, and an annotation caption.
-- Shared frames get one canonical owning use case; other use cases link to the owning page/anchor rather than duplicating frame markup. Journey step frames are dedicated storyboard mocks.
-- Add the mock to the index in `mocks/README.md` and reference it from `docs/experience/screen-specs.md` and, where relevant, the owning use case's `mocks.md`.
+- `mocks/index.html` is the **mock directory and legend**. Each use-case page (`docs/use-cases/<use-case>/mocks.html`) owns its `M-xx` frames; each journey page (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) has one step frame per journey step (`M-35+`); the component state page (`docs/foundations/visual/components/mocks.html`) owns the component/block state boards (`M-95+`). Shared local styles live in `mocks/mock.css`; pages use inline SVG sprites and local CSS only — no external fonts, scripts, images, CDNs, or build step. Keep every page openable directly from disk.
+- Each use-case or journey mock is a 390px-ish phone frame in a `<figure class="mock">` with an `M-xx` ID, an anchor `id="M-xx"`, and an annotation caption. Component state boards use wider `<figure class="mock board">` specimen boards in the same page; the same ID, anchor, and caption rules apply.
+- Shared frames get one canonical owning use case, journey, or component-state page; other pages link to the owning page/anchor rather than duplicating frame markup. Journey step frames are dedicated storyboard mocks. Empty, loading, and error states of a block live in that block's state board, not as standalone mock components.
+- Add the mock to the index in `mocks/README.md`, link its component/block specification where one exists, and reference it from `docs/experience/screen-specs.md` and, where relevant, the owning use case's `mocks.md`.
 - If you change a visual pattern used by multiple mocks, update `mocks/mock.css` and all relevant mocks for consistency.
 - Verify the HTML parses cleanly (no mismatched tags), internal links resolve, and, if chromium is available, render a screenshot to check clipping/overflow.
 - Static mocks are Version 0 design references. If behavior differs from the mock, update the mock or call it out in the caption/open questions.

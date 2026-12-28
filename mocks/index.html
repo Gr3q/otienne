@@ -39,14 +39,16 @@
   <h1>Otienne — UI mocks</h1>
   <p class="lede">
     Static mobile mockups grouped with the behaviour they document. Open a <strong>use case</strong> for its canonical
-    screen frames, or a <strong>journey</strong> for a step-by-step storyboard. Each use-case page owns its frames
-    (M-01–M-34, plus M-91–M-94); journey step frames continue at M-35–M-90. Add-feed and onboarding pages/frames are marked
+    screen frames, a <strong>journey</strong> for a step-by-step storyboard, or <strong>component state designs</strong>
+    for every UI control and block state. Each use-case page owns its frames (M-01–M-34, plus M-91–M-94); journey step
+    frames continue at M-35–M-90; component state boards own M-95–M-108. Add-feed and onboarding pages/frames are marked
     <strong>Post-Version 0 — deferred</strong>. Shared local CSS keeps every page openable directly from disk with no
     network assets or build step. Use the top-right switch to preview any page in dark mode.
   </p>
   <nav class="page-links" aria-label="Mock navigation">
     <a href="../mocks/README.md">Mock README</a> <span class="sep">·</span>
     <a href="../docs/use-cases/README.md">Use cases &amp; journeys</a> <span class="sep">·</span>
+    <a href="../docs/foundations/visual/components/README.md">Component catalogue</a> <span class="sep">·</span>
     <a href="../docs/experience/screen-specs.md">Screen specs</a> <span class="sep">·</span>
     <a href="../docs/decisions.md">Open questions</a>
   </nav>
@@ -70,6 +72,13 @@
     <h2 id="journeys-heading">Journeys — step-by-step mocks</h2>
     <div class="dir-grid">
       <a class="dir-card" href="../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html"><span class="dir-kicker">J1 · M-35–M-41</span><span class="dir-title">Maya's morning coffee (the daily calm read)</span><span class="dir-meta">Step-by-step storyboard</span></a> <a class="dir-card" href="../docs/use-cases/browse-feed/journeys/return-after-break-mocks.html"><span class="dir-kicker">J2 · M-42–M-46</span><span class="dir-title">Sam returns after two weeks away</span><span class="dir-meta">Step-by-step storyboard</span></a> <a class="dir-card" href="../docs/use-cases/dismiss-article/journeys/mistake-and-recovery-mocks.html"><span class="dir-kicker">J3 · M-47–M-50</span><span class="dir-title">Maya dismisses something by mistake</span><span class="dir-meta">Step-by-step storyboard</span></a> <a class="dir-card deferred" href="../docs/use-cases/add-feed/journeys/add-a-blog-mocks.html"><span class="dir-kicker">J4 · M-51–M-57</span><span class="dir-title">Jonas adds a blog from his phone (Post-Version 0 — deferred)</span><span class="dir-meta">Step-by-step storyboard · Post-Version 0 deferred</span></a> <a class="dir-card deferred" href="../docs/use-cases/add-feed-advanced/journeys/add-protected-feed-mocks.html"><span class="dir-kicker">J5 · M-58–M-64</span><span class="dir-title">Jonas adds a protected, full-content feed (long-term)</span><span class="dir-meta">Step-by-step storyboard · Post-Version 0 deferred</span></a> <a class="dir-card" href="../docs/use-cases/offline-reading/journeys/offline-commute-mocks.html"><span class="dir-kicker">J6 · M-65–M-69</span><span class="dir-title">Offline commute</span><span class="dir-meta">Step-by-step storyboard</span></a> <a class="dir-card" href="../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html"><span class="dir-kicker">J8 · M-70–M-74</span><span class="dir-title">Favourites as a shelf, not a queue</span><span class="dir-meta">Step-by-step storyboard</span></a> <a class="dir-card deferred" href="../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html"><span class="dir-kicker">J9 · M-75–M-79</span><span class="dir-title">Maya's first five minutes (onboarding — Post-Version 0 deferred)</span><span class="dir-meta">Step-by-step storyboard · Post-Version 0 deferred</span></a> <a class="dir-card" href="../docs/use-cases/feed-content-controls/journeys/taking-control-of-what-appears-mocks.html"><span class="dir-kicker">J10 · M-80–M-85</span><span class="dir-title">Sam takes control of what appears</span><span class="dir-meta">Step-by-step storyboard</span></a> <a class="dir-card" href="../docs/use-cases/read-later/journeys/long-essay-mocks.html"><span class="dir-kicker">J11 · M-86–M-90</span><span class="dir-title">A long essay across two sessions</span><span class="dir-meta">Step-by-step storyboard</span></a>
+    </div>
+  </section>
+  <section class="dir-section" aria-labelledby="components-heading">
+    <h2 id="components-heading">Components — state designs</h2>
+    <div class="dir-grid">
+      <a class="dir-card" href="../docs/foundations/visual/components/mocks.html"><span class="dir-kicker">Components · M-95–M-108</span><span class="dir-title">Component state designs</span><span class="dir-meta">Every UI control and block variant/state: rest, hover, pressed, focus, disabled, pending, error, empty/loading states</span></a>
+      <a class="dir-card" href="../docs/foundations/visual/components/README.md"><span class="dir-kicker">Catalogue</span><span class="dir-title">Component specs</span><span class="dir-meta">UI and blocks: anatomy, rules, tokens, accessibility, state-design links</span></a>
     </div>
   </section>
 </main>

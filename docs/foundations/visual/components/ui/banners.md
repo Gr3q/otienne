@@ -28,4 +28,4 @@ Non-blocking messages below the top bar and quiet inline notes inside lists and 
 
 ## Related
 
-Mocks: M-17 and M-65–M-69 (offline journey), M-27 (gesture hint), M-23 (source limit note), M-22 / M-83 (inline notes), M-59 / M-78 (deferred notes). Requirements: FEED-08, PLAT-02, ONB-06, ONB-09, ONB-10, A11Y-06. Behaviour: [interaction-spec](../../../experience/interaction-spec.md) feedback, loading, errors, offline. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-100 — Banners and inline notes](../mocks.html#M-100). Mocks: M-17 and M-65–M-69 (offline journey), M-27 (gesture hint), M-23 (source limit note), M-22 / M-83 (inline notes), M-59 / M-78 (deferred notes). Requirements: FEED-08, PLAT-02, ONB-06, ONB-09, ONB-10, A11Y-06. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) feedback, loading, errors, offline. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

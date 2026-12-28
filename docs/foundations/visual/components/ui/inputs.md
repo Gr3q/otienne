@@ -32,4 +32,4 @@ Rest, hover, focus (`color.focus.ring` border plus `focus.halo.width` halo), fil
 
 ## Related
 
-Mocks: M-92–M-94 (sign-in fields), M-21 / M-26 (Feed controls source search), M-33 (Contents search), M-32 (Reading settings controls), M-12–M-15 / M-14 (deferred Add feed). Screens: S-01, S-19, S-20, S-24. Requirements: AUTH-02–AUTH-04, AUTH-09, CUR-07, CUR-08, VIS-21, A11Y-03. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-97 — Inputs](../mocks.html#M-97). Mocks: M-92–M-94 (sign-in fields), M-21 / M-26 (Feed controls source search), M-33 (Contents search), M-32 (Reading settings controls), M-12–M-15 / M-14 (deferred Add feed). Screens: S-01, S-19, S-20, S-24. Requirements: AUTH-02–AUTH-04, AUTH-09, CUR-07, CUR-08, VIS-21, A11Y-03. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

@@ -27,4 +27,4 @@ Screen header for list and secondary screens; the Reader has its own header ([re
 
 ## Related
 
-Mocks: M-02, M-07, M-08, M-16, M-23, M-24 (dark), M-28, M-34, M-91. Screens: S-03, S-04, S-05, S-21, S-23. Requirements: FEED-03, FEED-08, CUR-07, CUR-09, A11Y-01–A11Y-06, VIS-21. Behaviour: [interaction-spec](../../../experience/interaction-spec.md) navigation and list shell. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-104 — Top bar](../mocks.html#M-104). Mocks: M-02, M-07, M-08, M-16, M-23, M-24 (dark), M-28, M-34, M-91. Screens: S-03, S-04, S-05, S-21, S-23. Requirements: FEED-03, FEED-08, CUR-07, CUR-09, A11Y-01–A11Y-06, VIS-21. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) navigation and list shell. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

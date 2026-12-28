@@ -4,7 +4,7 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 
 ## Anatomy
 
-- **Reader header** — Back, Read later bookmark, Star, More (`⋯`). Actions stay reachable in immersive mode via tap, Escape, or keyboard focus. Header icons follow [icon-buttons.md](icon-buttons.md).
+- **Reader header** — Back, Read later bookmark, Star, More (`⋯`). Actions stay reachable in immersive mode via tap, Escape, or keyboard focus. Header icons follow [icon-buttons.md](../ui/icon-buttons.md).
 - **Meta** — source, exact localised publication date/time, estimated reading time + word count when content is available; muted UI meta scale; omitted when content is missing (for example link-only items). Informational only — never countdowns, time-left pressure, goals, streaks, or statistics.
 - **Title** — `typography.title.reader`, reading family, prominent; wraps rather than clipping.
 - **Quiet progress** — slim line at top/bottom for in-progress reading only; restores saved position on reopen; no percentage, number, or timer. Hiding visual progress in Reading settings keeps In progress labels/Later In progress and resume behavior.
@@ -20,7 +20,7 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 - Dismiss from Reader closes to the previous list, removes the card, and offers Undo without reopening the article; Back preserves list/scroll/state and origin (Later, Favourites, Dismissed, Source view).
 - Immersive: default tap page toggles chrome; no auto-hide on scroll; links/controls work; Escape/keyboard focus reveals; screen-reader access kept; reduced motion instant.
 - Reading settings open from Account (S-24) with live preview; no Aa button in Reader; changes persist per user and never change content or state.
-- Loading uses [skeletons.md](skeletons.md); cached content renders immediately.
+- Loading (uncached): static skeleton title/body lines matching article geometry — no shimmer, pulse, or looping; calm crossfade to content; no blocking spinner. Cached/saved content renders immediately with no skeleton; reduced motion makes the crossfade instant.
 
 ## Tokens
 
@@ -35,4 +35,4 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 
 ## Related
 
-Mocks: M-09 (light), M-25 (dark), M-29 (progress/resume), M-32 (Reading settings preview), M-33 (Contents). Screens: S-06, S-24. Requirements: READ-01–READ-12, VIS-09–VIS-11, VIS-16–VIS-20, A11Y-01–A11Y-07. Behaviour: [interaction-spec](../../../experience/interaction-spec.md) Reader and Reading settings, [screen-specs](../../../experience/screen-specs.md). Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-108 — Reader content](../mocks.html#M-108). Mocks: M-09 (light), M-25 (dark), M-29 (progress/resume), M-32 (Reading settings preview), M-33 (Contents). Screens: S-06, S-24. Requirements: READ-01–READ-12, VIS-09–VIS-11, VIS-16–VIS-20, A11Y-01–A11Y-07. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) Reader and Reading settings, [screen-specs](../../../../experience/screen-specs.md). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

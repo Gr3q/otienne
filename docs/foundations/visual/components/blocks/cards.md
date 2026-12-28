@@ -1,6 +1,6 @@
 # Cards
 
-One article as shown in a list (Feed, Later, Favourites, Dismissed, Source view). Cards preserve reading state, reading progress, read later, starred, and dismissed independently.
+One article as shown in a list (Feed, Later, Favourites, Dismissed, Source view). Cards preserve reading state, reading progress, read later, starred, and dismissed independently. List-level contexts and states — empty, loading skeleton, error — live with the [card list](card-list.md) block.
 
 ## Anatomy (in order)
 
@@ -38,4 +38,4 @@ Surfaces `color.background.surface` / `sunken` / `soft`; `color.border.default`;
 
 ## Related
 
-Behavior: [interaction-spec](../../../experience/interaction-spec.md) card anatomy, state model, swipes, Later and read state. Requirements: FEED-01–FEED-05, GEST-01–GEST-05, DIS-01–DIS-10, FAV-01–FAV-05, LATER-01–LATER-08, READ-01–READ-09. Mocks: M-02, M-03–M-08, M-17, M-24 (dark), M-27, M-28, M-30, M-31, journeys M-35–M-90. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-102 — Cards](../mocks.html#M-102). Behavior: [interaction-spec](../../../../experience/interaction-spec.md) card anatomy, state model, swipes, Later and read state. Requirements: FEED-01–FEED-05, GEST-01–GEST-05, DIS-01–DIS-10, FAV-01–FAV-05, LATER-01–LATER-08, READ-01–READ-09. Mocks: M-02, M-03–M-08, M-17, M-24 (dark), M-27, M-28, M-30, M-31, journeys M-35–M-90. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

@@ -11,7 +11,7 @@ Reach for each level in this order, and only fall back to the next one when the 
 1. **Single source of truth** — derive one side from the other or express the invariant so drift is impossible (one canonical mock owner, one index, shared styles in `mocks/mock.css`).
 2. **Static document checks** — link and anchor resolution, HTML tag balance, unique `M-xx` frames and index match, no external `src`/`href`, ID sequences, requirement traceability.
 3. **Content rules** — no unread counts in reader-facing copy/mocks, no notifications or automatic refresh, state independence, privacy by design, copy tone. Check these against `AGENTS.md` and the design docs; express them in a check where a reliable check exists.
-4. **Browser/render checks** — Chromium headless at phone width (~390–460px) to spot clipping, overflow, broken layout, light/dark parity, and missing states in mocks. A render proves layout, not correctness of every interaction.
+4. **Browser/render checks** — Chromium headless at phone width (~390–460px) for use-case/journey mocks and desktop/board width (~1280–1440px) for component state boards, to spot clipping, overflow, broken layout, light/dark parity, and missing states in mocks. A render proves layout, not correctness of every interaction.
 5. **Implementation tests** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. The implementation stack is not chosen yet; when it is, use its documented tools.
 
 Valid reasons to fall back a level:

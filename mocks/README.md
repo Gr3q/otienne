@@ -1,6 +1,6 @@
 # UI mocks
 
-Open [`index.html`](index.html) in any browser — it is the directory and legend linking every mock page. Mock pages live with the behaviour they document: each use case owns its frames in `docs/use-cases/<use-case>/mocks.html`, and each journey has `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` with one step frame per step. Shared styles live in [`mock.css`](mock.css); no external fonts, scripts, images, CDNs, or build step, so every page opens directly from disk.
+Open [`index.html`](index.html) in any browser — it is the directory and legend linking every mock page. Mock pages live with the behaviour they document: each use case owns its frames in `docs/use-cases/<use-case>/mocks.html`, and each journey has `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` with one step frame per step. Component and block state designs live in `docs/foundations/visual/components/mocks.html` (M-95–M-108). Shared styles live in [`mock.css`](mock.css); no external fonts, scripts, images, CDNs, or build step, so every page opens directly from disk.
 
 Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding), M-51–M-64 and M-75–M-79 (Post-Version 0 journey steps) are retained/marked deferred; Version 0 has no Add feed/onboarding, with no-sources state M-34. Names, copy, colours, and layout are Version 0 design references; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): light aged-paper tint near white / warm charcoal dark, sparse provisional accents, content-only colour, HSL tokens in `mock.css`. Use **Preview dark theme** on any page; shared local styles cover every frame.
 
@@ -9,6 +9,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 - Directory/legend: [`index.html`](index.html)
 - Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34 and M-91–M-94)
 - Journey storyboards: `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` (step frames M-35–M-90)
+- Component state boards: [`docs/foundations/visual/components/mocks.html`](../docs/foundations/visual/components/mocks.html) (M-95–M-108; canonical HTML state designs for UI controls and blocks)
 
 ## Use-case mock index
 
@@ -112,6 +113,25 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | M-89 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-89) | Step 4 — Finish → Read stays under Read later |
 | M-90 | [J11 A long essay across two sessions](../docs/use-cases/read-later/journeys/long-essay-mocks.html#M-90) | Step 5 — Remove from Later → Undo; returns on refresh |
 
+## Component state mock index
+
+| Mock | Owner page | Spec | What it demonstrates |
+| --- | --- | --- | --- |
+| M-95 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-95) | [Buttons](../docs/foundations/visual/components/ui/buttons.md) | Button variants across rest, hover, pressed, focus, disabled, pending; full-width actions |
+| M-96 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-96) | [Icon buttons](../docs/foundations/visual/components/ui/icon-buttons.md) | Top-bar/card/Reader icon actions; icon, star, bookmark, Restore states |
+| M-97 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-97) | [Inputs](../docs/foundations/visual/components/ui/inputs.md) | Text fields rest/filled/hover/focus/error/disabled; password show/hide; search, select rows, numeric error |
+| M-98 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-98) | [Switches](../docs/foundations/visual/components/ui/switches.md) | Switch rows off/on and states; top-bar Show read toggle pill states |
+| M-99 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-99) | [Choices](../docs/foundations/visual/components/ui/choices.md) | Limit selector; choice states; radio options; preset pills; custom-value error |
+| M-100 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-100) | [Banners](../docs/foundations/visual/components/ui/banners.md) | Offline and refresh-error banners; gesture and source inline notes; new-articles pill; transient status |
+| M-101 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-101) | [Snackbars](../docs/foundations/visual/components/ui/snackbars.md) | Placement above bottom nav; Undo messages; focused Undo; no-action confirmation/failure |
+| M-102 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-102) | [Cards](../docs/foundations/visual/components/blocks/cards.md) | Unread, in progress, read, starred, deferred, dismissed, compact metadata, combinations, focus/hover/pressed, swipe underlays |
+| M-103 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-103) | [Card list](../docs/foundations/visual/components/blocks/card-list.md) | Loading skeleton; Later/Dismissed/Source contexts; offline and refresh-error banners; list empty states; load error |
+| M-104 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-104) | [Top bar](../docs/foundations/visual/components/blocks/top-bar.md) | Feed Show read off/on, focus, Refresh busy; Later/Favourites; compact Source view and Dismissed |
+| M-105 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-105) | [Bottom nav](../docs/foundations/visual/components/blocks/bottom-nav.md) | Feed/Later/Favourites selected; hover, pressed, focus |
+| M-106 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-106) | [Sheets](../docs/foundations/visual/components/blocks/sheets.md) | Feed controls, Source controls (focus), Contents, Reading settings, Account open states |
+| M-107 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-107) | [Dialogs](../docs/foundations/visual/components/blocks/dialogs.md) | Session expired, Reset confirmation, Sign out with pending changes; safe default focus |
+| M-108 | [Component state designs](../docs/foundations/visual/components/mocks.html#M-108) | [Reader content](../docs/foundations/visual/components/blocks/reader-content.md) | Unread, in progress/resumed, progress hidden, offline cached/unavailable, load error, Reader skeleton, immersive, long-form body |
+
 ## Tags deferred
 
 Tags/auto-tagging removed from Version 0. No tag chips, Tag view, or Tags sheet in initial mock set.
@@ -134,6 +154,7 @@ Tags/auto-tagging removed from Version 0. No tag chips, Tag view, or Tags sheet 
 14. **Later and reading progress (M-28/M-29/M-30)** — Later Read later + In progress sections, no duplicates/counts; in-progress starts meaningful scroll, quiet line, resumes, no percentages/timers/pressure; journey M-86–M-90.
 15. **Reading comfort/metadata (M-31/M-32/M-33)** — cards compact reading time + word count when available; Reading settings Account with live preview/accessible presets/progress visibility/immersive; Contents for long articles; no countdowns/time-left claims/stats/streaks.
 16. **Journey storyboards (M-35–M-90)** — one frame per step under its journey, with deferred Post-Version 0 journeys marked; each step cross-checked against its use-case frames and behaviour docs.
+17. **Component state designs (M-95–M-108)** — canonical HTML states for every UI control and block in the component catalogue, including empty/loading/error states tied to their blocks; light/dark preview works across all boards; no counts anywhere.
 
 ## Review links
 

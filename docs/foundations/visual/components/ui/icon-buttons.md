@@ -6,7 +6,7 @@ Compact icon-only actions in top bars, card actions, and Reader chrome. Every ic
 
 One monochrome line icon in a rounded button; an exclusive label appears only when paired (the Show read toggle pill lives in the top bar).
 
-- Top-bar actions: Back, Refresh, Feed controls (sliders), Show read toggle, Account. The Account avatar is an identity button (see [top-bar.md](top-bar.md)).
+- Top-bar actions: Back, Refresh, Feed controls (sliders), Show read toggle, Account. The Account avatar is an identity button (see [top-bar.md](../blocks/top-bar.md)).
 - Card actions: always-visible Star and overflow More (`⋯`); bookmark glyph when deferred; Restore on Dismissed.
 - Reader actions: Back, Read later bookmark, Star, More.
 
@@ -33,4 +33,4 @@ Rest, hover (pointer), pressed, focus ring, selected/active (filled/heavier), di
 
 ## Related
 
-Mocks: M-02, M-03–M-04 (swipe underlays paired with buttons), M-07, M-08, M-09, M-25, M-28, M-29, M-91. Behaviour: [interaction-spec](../../../experience/interaction-spec.md) card actions and keyboard shortcuts. Requirements: A11Y-01–A11Y-03, GEST-04, FAV-01. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-96 — Icon buttons](../mocks.html#M-96). Mocks: M-02, M-03–M-04 (swipe underlays paired with buttons), M-07, M-08, M-09, M-25, M-28, M-29, M-91. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) card actions and keyboard shortcuts. Requirements: A11Y-01–A11Y-03, GEST-04, FAV-01. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

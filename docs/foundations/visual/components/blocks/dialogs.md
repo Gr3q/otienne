@@ -27,4 +27,4 @@ Open: fade/minimal lift with no heavy motion; reduced motion instant/fade; focus
 
 ## Related
 
-Mocks: M-18 (session expired), M-85 (Reset Feed controls confirmation). Account/sign-out entry in M-91; sign-out dialog copy in [screen-specs](../../../experience/screen-specs.md#s-09--account-menu--sign-out-confirmation); deferred discard prompt in S-10/S-12. Requirements: AUTH-05, AUTH-08, CUR-10, VIS-22, A11Y-03. Tokens: [tokens](../tokens/README.md), [themes](../themes/README.md).
+State designs: [M-107 — Dialogs](../mocks.html#M-107). Mocks: M-18 (session expired), M-85 (Reset Feed controls confirmation). Account/sign-out entry in M-91; sign-out dialog copy in [screen-specs](../../../../experience/screen-specs.md#s-09--account-menu--sign-out-confirmation); deferred discard prompt in S-10/S-12. Requirements: AUTH-05, AUTH-08, CUR-10, VIS-22, A11Y-03. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

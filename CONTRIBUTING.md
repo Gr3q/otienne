@@ -10,7 +10,6 @@ Every contribution is treated as the work of its author, whether or not AI tools
 - **Fit Version 0.** The change must belong in the current scope and respect the product rules in [`AGENTS.md`](AGENTS.md), the design corpus, and the approved Backend seam in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md). Non-negotiable rules such as no unread counts, no notifications, no automatic refresh, independent reader state, privacy, and accessibility are not open for a feature to override.
 - **Evidence for claims.** Every UX, visual, technical, or external-product claim must be backed by a source recorded in [`docs/research.md`](docs/research.md). Separate observed evidence from proposals; do not invent backend capabilities.
 - **Clear intent.** Explain at a high level what you are trying to change and why. You do not need a complete or polished contribution: a good-faith attempt is welcome and will always be treated in good faith. Once I understand the high-level intent behind your contribution — and, for new features, it fits into the app — I can help you across the finish line.
-- **License.** You keep copyright in your contribution and license it to the project under GPL-2.0-only (see [`LICENSE`](LICENSE)). The combined project stays GPL-2.0-only, so changing the project's license would require agreement from the relevant copyright holders. No separate CLA or sign-off is required; under GPLv2 §5, modifying or distributing the work indicates acceptance of the license.
 
 ### AI-assisted contributions
 

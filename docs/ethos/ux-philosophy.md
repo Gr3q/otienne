@@ -12,6 +12,12 @@ No numeric unread counts anywhere in the product: not in navigation, page titles
 
 The Feed is a browsable list of recent, non-dismissed cards. It is ordered newest first and is predictable. There is no score, no personalised ranking, and no pressure to clear everything. The end of the list is a natural stopping point.
 
+### No automation over feed or attention
+
+The app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change to what appears, or to what the reader is asked to do, comes from an explicit reader action or a deterministic consequence of one (opening an article marks it read; dismiss removes the card; Undo times out).
+
+Invisible infrastructure is not feed/attention automation and must never make autonomous content decisions: automatic tags, state and preference sync, offline queued-action replay, following the OS theme in System mode, and loading more articles on scroll may operate without a new reader action.
+
 ### Dismiss is a real, durable state
 
 Dismissing is distinct from reading. It does not change an article's read/unread state. Dismissed articles are excluded from **every** active list: Feed, Favourites, Tag views, and Source views. They appear only on the Dismissed page. A dismissed article never resurfaces because the list refreshed or because the publisher updated it.

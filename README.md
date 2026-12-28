@@ -22,6 +22,7 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 
 - **No unread counts anywhere.** No numbers on tabs, feeds, tags, title bars, icons, or anywhere else.
 - **You choose what appears.** Only unread / Show read, First X per feed, source inclusion, Source view, Dismiss, and Star are all explicit user choices.
+- **No autonomous decisions.** Only your actions change your feed or attention — no ranking, auto-hiding, removal, or learned filtering on our side.
 - **Dismiss is a real state, separate from read.** Dismissing is a deliberate "not for me" action. It does not mark an article read, and dismissing never brings a card back later.
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards. Restoring is explicit.
 - **Read later is simply leaving something unread.** There is no read-later queue to maintain.
@@ -72,6 +73,7 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 - Algorithmic ranking or engagement-driven recommendations
 - Notifications or reminders of any kind
 - Automatic content refresh, background fetching, or freshness cues
+- Autonomous hiding, removal, marking, ranking, or learned filtering
 - Social features or comments
 
 ## How to review

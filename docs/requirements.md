@@ -40,6 +40,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | FEED-08 | P0 | Refreshing is exclusively manual (pull-to-refresh on any list); there is no automatic content refresh on launch, resume, reconnect, or in the background, and no visible refresh icon in the top bar for now (OQ-38). An explicit refresh fetches new articles and applies current content controls; no freshness cue is shown. If new cards arrive while scrolled down, keep position and show a text-only "New articles" indicator (no number) that scrolls to the top when tapped; at the top, new cards settle in calmly. |
 | FEED-09 | P0 | Scroll position is preserved when opening an article and returning, switching tabs, or toggling Show read where possible (the card being read stays anchored). |
 | FEED-10 | P0 | Opening or resuming the app restores the last Feed view exactly as left — same cards, order, filters, scroll position, and card states — with no automatic refresh, insertion, removal, or reordering. State changes from another device may reconcile quietly but never fetch or insert new content. No freshness cue is shown. |
+| FEED-11 | P0 | No automation over the reader's feed or attention: the app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. Automatic tags, state and preference sync, offline queued-action replay, OS-following System theme, and scroll-based loading are infrastructure and never make autonomous feed/attention decisions. |
 
 **Acceptance criteria (FEED-01, FEED-03, FEED-07):**
 
@@ -290,7 +291,7 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 | Requirement group | Primary flows | Primary screens | Mocks |
 | --- | --- | --- | --- |
 | AUTH-01–07 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18 |
-| FEED-01–10 | F-03, F-04, F-18 | S-03, S-04, S-05, S-07, S-21 | M-02, M-05, M-06, M-07, M-16 |
+| FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-07, S-21 | M-02, M-05, M-06, M-07, M-16 |
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |

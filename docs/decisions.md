@@ -45,9 +45,9 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 **Decision:** Reading has three states: **unread → in progress → read (finished)**. A first meaningful scroll (about one viewport into the article) moves it from unread to in progress; opening and leaving at the top leaves it unread (or to read immediately if the whole article fits without scrolling). In-progress articles remain in Feed and other lists in their normal position, with a quiet progress indicator on cards and in Reader. Reaching the end marks read; manual Mark as read / Mark as unread is available in card and Reader menus. Mark as unread resets to unread and clears saved progress. A card that becomes read stays in place, dimmed with a Read marker, until the next explicit refresh when Show read is off — never disappears under the reader's eyes. Reading position is remembered and resumes on reopen.
 
-## OQ-07 — Favourites page defaults
+## OQ-07 — Favourites page defaults (resolved)
 
-Covered partly by OQ-02. Additionally: should unstarring on Favourites show an Undo snackbar (proposed yes) and should Favourites show a subtle "Read" marker in metadata (proposed yes)? Confirm.
+**Decision:** Favourites uses its own persisted Show read state, default **on** (OQ-02). Unstarring on Favourites removes the card immediately with a **"Removed from favourites · Undo"** snackbar, preserving reading state, progress, read-later, and dismiss state. When Show read is on, read cards are dimmed with the quiet **Read** marker; in-progress cards show their quiet progress line, consistent with other lists.
 
 ## OQ-08 — Tag presentation and editing (resolved: removed from initial design)
 

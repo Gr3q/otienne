@@ -181,7 +181,7 @@ Components:
 
 - Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Account. No Refresh or Add feed control: favourites change through reader actions and state sync, not new arrivals.
 - Bottom nav: Favourites selected.
-- Content: starred, non-dismissed cards, newest first. Reading state and progress shown; Show read defaults on; deferred cards remain visible here (starred and deferred).
+- Content: starred, non-dismissed cards, newest first. Show read defaults on; read cards are dimmed with the quiet Read marker; in-progress cards show their quiet progress line; deferred cards remain visible here (starred and deferred).
 - Swipe left = Dismiss (card leaves with Undo; hidden from Favourites and all active lists).
 - Swipe right = Read later / Remove from Later; card stays in Favourites and toggles its Later state.
 - Visible star button toggles unstar (card leaves with **"Removed from favourites · Undo"**). On unstar, reading state, progress, defer, and dismiss state are unchanged.

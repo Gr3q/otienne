@@ -2,17 +2,9 @@
 
 A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend seams.
 
-> **Status: implementation phase — Version 0 in preparation.** This repository contains the Version 0 product/UX design corpus, the approved [Auth](docs/foundations/technical/seams/auth.md) and [Backend](docs/foundations/technical/seams/backend.md) seams, static UI mocks, and the provisional implementation stack. The reader uses Tauri 2 with a Rust core, a SvelteKit 3 client-only SPA in Svelte 5, and TypeScript 7.1 or newer; rules and checks live in [apps/reader/README.md](apps/reader/README.md).
+> **Status: implementation phase — Version 0 in preparation.**
 
 Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, backend connection and sign-in) is per-user and durable; onboarding and add-feed state join in Post-Version 0. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
-
-## Implementation layout
-
-Provisional stack and tooling are in place. The [reader app](apps/reader/README.md) contains tooling and a blank Tauri/SvelteKit shell only — no authentication, screens, or product logic until authentication is established. Rust crates live in the root Cargo workspace.
-
-- [`contracts/`](contracts/README.md) — stack-neutral [Auth seam](contracts/auth/seam/README.md) and [Backend seam](contracts/backend/seam/README.md) contracts plus Otienne's own HTTP wire contract ([OpenAPI-compatible](contracts/backend/openapi/README.md)).
-- [`backends/`](backends/README.md) — the shared HTTP adapter and the endgame backend variants: [local](backends/implementations/local/README.md), [FreshRSS](backends/implementations/freshrss/README.md) (Rust adapter + optional PHP extension), and [self-hosted](backends/implementations/self-hosted/README.md).
-- [`apps/reader/`](apps/reader/README.md) — Tauri 2 + Rust core client with a SvelteKit 3 / Svelte 5 / TypeScript 7.1+ frontend.
 
 ## Purpose
 
@@ -48,6 +40,7 @@ Deliberate value choices, not universal findings — especially no unread counts
 ## Where to look
 
 - [Documentation map](docs/README.md) — dependency order and reading path
+- [Reader app](apps/reader/README.md), [contracts](contracts/README.md), and [backends](backends/README.md) — implementation layout, rules, and checks
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)

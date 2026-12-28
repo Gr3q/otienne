@@ -104,6 +104,11 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 - Do not claim an external product/backend capability without checking its docs/source.
 - If evidence contradicts a proposal or its assumptions, stop and raise it for discussion instead of quietly working around it.
 
+### Skills
+
+- Project skills live in the repo under `.agents/skills/` (discovered by OpenCode); do not install project skills in global OpenCode config.
+- `mr-review` lives in `.agents/skills/mr-review/` with calmfeed's project profile in `.agents/mr-review/profile.md`.
+
 ## Workflow for agents
 
 1. Read `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.

@@ -1,0 +1,58 @@
+# mr-review profile: calmfeed
+
+## platform
+
+- Local git repo; no remote configured. Default base ref is `main`; use an explicit commit/ref when provided.
+- **Current branch:** inspect `git diff <base>...HEAD` and `git log <base>..HEAD --oneline` (if on `main`, review the latest commits against the base the user names).
+- **MR URL or ID:** no remote yet; ask for the local git range instead.
+- **Noise files:** none — docs and mocks are hand-authored source, not generated output.
+- **Easy fixes:** local review only; no suggestion blocks yet.
+
+## conventions
+
+- Read `AGENTS.md` first: design-phase rules, non-negotiable product rules, design-sync checklist, mock rules, language/tone, research requirement.
+- Start at `docs/README.md`; read the affected docs and mocks before judging a change.
+- Check `docs/decisions.md` (OQs/decisions), `docs/requirements.md` traceability, `docs/research.md` sources, and the relevant use-case/journey/screen docs before claiming something is missing or contradictory.
+- Mocks: index/checklist in `mocks/README.md`; shared styles in `mocks/mock.css`; canonical frames owned by use cases, journey step frames in storyboards.
+- Use `grep` and file reads; the repo is documents and static HTML, not indexed application code.
+- There is no CI or committed validation script yet; run the checks in `runtime` when relevant.
+- `docs/foundations/technical/ethos.md` is future-facing engineering direction; the repo still has no implementation.
+
+## constraints
+
+- Design phase only: no app code, stack, framework, API, build tooling, or new technical seams beyond `docs/foundations/technical/seams/backend.md`. Do not implement while the design is under review unless explicitly instructed.
+- Product rules in `AGENTS.md`: no unread counts anywhere; Dismissed independent and only on Dismissed page; Read later explicit; three reading states; quiet progress; tags deferred; no notifications; no automatic refresh; privacy by design; every swipe has a non-gesture equivalent; state per-user durable/sync-aware.
+- No technical implementation language in design docs (except the approved Backend seam capability/ownership boundaries).
+- Each list has its own Show read default; First X per feed caps Feed only; Include in Feed excludes Feed only; Source view shows all eligible.
+- Mocks are static local HTML/CSS with inline SVG only: no external fonts, scripts, images, CDNs, or build step; every page opens from disk.
+- Existing IDs are never renumbered or reused; new IDs append.
+- No contradictory statements across docs; unknown decisions become an OQ with a proposal and alternatives, not a silent choice.
+
+## lenses
+
+- **UI:** on for screens, interactions, copy, mocks, or visual tokens. Compare against `docs/foundations/visual/design-system.md`, `docs/experience/screen-specs.md`, `docs/experience/interaction-spec.md`, and the relevant mock page. Check light/dark parity and non-colour state cues.
+- **Accessibility:** always for UI: visible controls/menus for gestures, 44px targets, keyboard/focus alternatives, accessible labels, reduced motion, AA contrast, non-colour cues, 200% scaling without clipping in specs.
+- **Security & privacy:** on. Copy/flows must preserve privacy (no tracking, ads, engagement optimisation, or behavioural profiling; feeds/state stay with chosen backend); mocks must not add external network assets; research claims cite real sources; no invented backend capabilities.
+- **Docs coherence:** behaviour changes update every affected doc and mock together; IDs, traceability, copy, and cross-links stay consistent across requirements, decisions, screen specs, interaction spec, onboarding/content-controls, use cases, journeys, flows, and mocks.
+- **Author experience:** off — there are no content authors yet.
+
+## ground
+
+- `docs/research.md` sources and implications; external claims must be verifiable, and backend capability claims checked against their docs/source.
+- `docs/foundations/technical/seams/backend.md` for capability/ownership; no live backend, staging, or production system exists in this phase.
+- Mock HTML/CSS is the only runtime artifact; render it locally.
+
+## runtime
+
+- Static pages open directly from disk; no dev server or build.
+- When a mock or mock CSS changes: check HTML parses (tag balance), internal links and anchors resolve, every `M-xx` frame is unique and indexed in `mocks/README.md`, no external `src`/`href`, and no unread-count copy. Use Python standard library or browser tools already available; do not add build tooling.
+- Render affected mock page(s) with Chromium headless at phone width (~390–460px) and check clipping/overflow. For shared CSS/token changes, check the mock directory, a dark-theme preview, and representative use-case/journey pages. Check light/dark parity.
+- No network calls or state writes.
+- If Chromium is unavailable, say so; never claim a visual check you did not run.
+
+## out-of-scope
+
+- App implementation, stack/architecture choices, performance/bundle claims — design phase.
+- Epoch 1 deferred Add feed/onboarding/OPML/tags work unless the review touches it.
+- Broad rewrites or design-taste changes not backed by the design corpus/research.
+- MR size and sequencing.

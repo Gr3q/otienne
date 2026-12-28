@@ -13,7 +13,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 ## Personas
 
 ### Maya — the calm daily reader
-- **Context:** 35–50 subscriptions; checks 5–10 min with coffee and once evening; phone-first, installs PWA.
+- **Context:** 35–50 subscriptions; checks 5–10 min with coffee and once evening; phone-first, installs the app.
 - **Goal:** See new things, read a couple, dismiss noise, save occasional gem, close without feeling behind.
 - **Frustrations:** Unread counts turn reading into a chore; flat river buries personal blogs; doesn't want folders/filter rules.
 - **Needs:** no numbers; quiet list; sticky one-swipe dismissal; clear difference read/in progress/read later/favourite/not interested.

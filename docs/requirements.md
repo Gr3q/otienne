@@ -235,7 +235,7 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 | A11Y-05 | P0 | Reduced motion shortens/removes non-essential animation. |
 | A11Y-06 | P0 | Refresh operable without gesture on Feed/Source via visible control + desktop `r`; status, zero-result, "New articles", errors in polite live region; pull optional. |
 | A11Y-07 | P0 | Reading settings/live preview keyboard/screen-reader operable, labelled values/announced changes; presets/custom spacing support WCAG text-spacing/resize; outline/footnotes manage focus/return; immersive never traps/loses controls. |
-| PLAT-01 | P0 | Installable PWA standalone display/offline shell; never unread counts in document title/app icon/badges/anywhere. |
+| PLAT-01 | P0 | Installable desktop/mobile app with standalone window/offline shell; never unread counts in document title, app window title, app icon, badges, or anywhere. |
 | PLAT-02 | P0 | Cached cards readable offline; offline state/progress updates apply locally with no per-item pending marker; banner copy explains sync on reconnect; queued actions reconcile silently; failed action rolls back with plain explanation + Try again; repeated taps never duplicate; offline/rollback announced politely. |
 | PLAT-03 | P0 | Mobile-first responsive + safe areas; desktop/tablet centred reading-width column with hover/focus actions + shortcuts; RTL mirrors direction preserving logical action slots. |
 | PLAT-04 | P0 | Immediate optimistic feedback; failures roll back with explanation; loading skeletons/cached content; new-card indicators avoid layout jumps. |
@@ -262,7 +262,7 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 - Loading/empty/error/offline/session-expiry behaviors.
 - Manual-only refresh; no notifications.
 - Accessible gestures/keyboard.
-- Installable PWA shell, cached reading, offline action queueing.
+- Installable desktop/mobile app shell, cached reading, offline action queueing.
 
 ### Later (designed now where the UI depends on it)
 

@@ -12,7 +12,7 @@ Reach for each level in this order, and only fall back to the next one when the 
 2. **Static document checks** — link and anchor resolution, HTML tag balance, unique `M-xx` frames and index match, no external `src`/`href`, ID sequences, requirement traceability.
 3. **Content rules** — no unread counts in reader-facing copy/mocks, no notifications or automatic refresh, state independence, privacy by design, copy tone. Check these against `AGENTS.md` and the design docs; express them in a check where a reliable check exists.
 4. **Browser/render checks** — Chromium headless at phone width (~390–460px) for use-case/journey mocks and desktop/board width (~1280–1440px) for component state boards, to spot clipping, overflow, broken layout, light/dark parity, and missing states in mocks. A render proves layout, not correctness of every interaction.
-5. **Implementation tests** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. The implementation stack is not chosen yet; when it is, use its documented tools.
+5. **Implementation tests** — when app code exists, reach for types → author-time checks → unit → component → end-to-end tests in that order. Use the documented tools of the provisional stack (Tauri 2/Rust core + SvelteKit 3/Svelte 5/TypeScript 7.1); see [apps/reader/README.md](../../apps/reader/README.md).
 
 Valid reasons to fall back a level:
 
@@ -42,7 +42,7 @@ Types first applies from the start of implementation: prefer making invalid stat
 ## Where checks live
 
 - Prefer documented, existing checks and repository conventions over custom checks; use the design-corpus validation in [AGENTS.md](../../AGENTS.md#workflow-for-agents) as the checklist, and follow [maintenance.md](maintenance.md) before adding a new guard.
-- There is no build step or CI yet. Do not add build tooling until the stack and developer setup are agreed; if a check is definitely worth scripting, keep it in the repo, use only tools already available, and make failures name the problem, why it matters, and how to fix it. Do not duplicate checks that a simpler level already covers.
+- Static mocks have no build step; app tooling exists in `apps/reader/` and the root Cargo workspace. There is no CI yet. Follow the documented app checks rather than adding parallel tooling; if a mock/doc check is definitely worth scripting, keep it in the repo, use only tools already available, and make failures name the problem, why it matters, and how to fix it. Do not duplicate checks that a simpler level already covers.
 - Mock render checks use Chromium headless if available; if it isn't, say so rather than claiming a visual check.
 - When implementation code exists, run its documented checks and tests; testing tools are installed on demand the first time a test actually needs them.
 

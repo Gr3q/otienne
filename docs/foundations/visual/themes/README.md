@@ -13,4 +13,4 @@ Rules:
 - Light direction is a calm aged-paper tint near white; dark is warm charcoal; depth comes from surface tone, hairlines, and restrained shadows ([design-system.md](../design-system.md), VIS-06–VIS-08).
 - Attention and Caution accents are provisional and must pass AA contrast and calm validation before adoption.
 - The **Appearance: System / Light / Dark** setting is product behavior ([design-system.md](../design-system.md), [requirements.md](../../../requirements.md)); these files define theme values only.
-- Current values mirror the illustrative mock palette in `mocks/mock.css`; no build step or generator exists yet ([OQ-43](../../../decisions.md)).
+- Current values mirror the illustrative mock palette in `mocks/mock.css`; no token build step or generator exists yet ([OQ-43](../../../decisions.md)).

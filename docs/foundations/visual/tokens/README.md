@@ -28,6 +28,6 @@ Structured visual design tokens in [DTCG 2025.10](https://www.designtokens.org/t
 
 ## Mock mapping and exclusions
 
-`mocks/mock.css` is the illustrative stylesheet for the static mocks. It mirrors these values by hand until a token pipeline is agreed ([OQ-43](../../../decisions.md)); where the two disagree, these token files and the design corpus are canonical and the mock needs updating.
+`mocks/mock.css` is the illustrative stylesheet for the static mocks. It mirrors these values by hand until a token pipeline is implemented ([OQ-43](../../../decisions.md)); where the two disagree, these token files and the design corpus are canonical and the mock needs updating.
 
 Mock presentation chrome and sample content are **not** design tokens: mock page/header/gallery/legend/directory styles, the theme preview switch, the phone bezel and status bar (`--page`, `--phone`, `--shadow-phone` and similar), the illustrative favicon palettes (`--fav-*`) that stand in for user content, and the unused `--scrim` preview value in `mock.css`. The mocks remain visual references; content colour is user content, never chrome.

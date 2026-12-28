@@ -300,7 +300,7 @@ Key microcopy table:
 - **Phone portrait (primary):** single column; three-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
 - **Phone landscape/small tablet:** same column; bottom nav may become side rail if wide; readable card width.
 - **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
-- **Installable PWA:** home-screen icon, standalone window, theme-matched background; offline shell; deep links resolve signed-in or after backend sign-in.
+- **Installable app:** desktop app window and mobile home-screen icon, theme-matched background; bundled offline shell; deep links resolve signed-in or after backend sign-in.
 - **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
 - **System back:** Reader → previous screen preserved; Post-Version 0 Add feed/onboarding same; Android root Feed exits.
 - **Safe areas:** top/bottom insets; nav/snackbar above gesture bar.

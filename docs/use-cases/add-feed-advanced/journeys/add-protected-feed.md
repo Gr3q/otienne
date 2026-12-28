@@ -4,7 +4,7 @@
 
 **Step mocks:** [M-58–M-64 storyboard](add-protected-feed-mocks.html)
 
-**Persona:** Jonas · **Duration:** 2–3 minutes · **Device:** desktop browser · **Scope:** Post-Version 0 deferred
+**Persona:** Jonas · **Duration:** 2–3 minutes · **Device:** desktop app · **Scope:** Post-Version 0 deferred
 
 1. Opens Add feed, subscribes URL, reaches Preview.
 2. Preview shows login-required notice or he knows credentials needed; opens **More options**.

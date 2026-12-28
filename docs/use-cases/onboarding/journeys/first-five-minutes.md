@@ -4,7 +4,7 @@
 
 **Step mocks:** [M-75–M-79 storyboard](first-five-minutes-mocks.html)
 
-**Persona:** Maya, first time · **Device:** phone, installed PWA · **Scope:** Post-Version 0 deferred
+**Persona:** Maya, first time · **Device:** phone, installed app · **Scope:** Post-Version 0 deferred
 
 1. Signs in through the backend → **Welcome** S-17 "A quieter way to read"; one primary **Add your first feed**, **Skip for now** visible.
 2. Taps Add first feed → pastes blog address → "Looking for a feed…" → preview name/description/recent titles.

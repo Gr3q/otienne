@@ -29,7 +29,7 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | VIS-06 | P0 | **Appearance: System (default) / Light / Dark** in Account/Settings. System follows OS live without restart. Never asked during onboarding; remembered per reader; same preference persistence/sync rules ([Backend seam](../technical/seams/backend.md)). |
-| VIS-07 | P0 | Selected theme applied before first paint (no wrong-theme flash on launch/reload/navigation). Status bar, PWA theme colour, splash, home-screen appearance, offline shell match active theme. |
+| VIS-07 | P0 | Selected theme applied before first paint (no wrong-theme flash on launch/reload/navigation). Status bar, app window/theme colour, splash, app icon/home-screen appearance, offline shell match active theme. |
 | VIS-08 | P0 | Dark mode preserves hierarchy/tone roles/state clarity. Depth via surface tone/hairlines, not heavy shadows. WCAG AA both themes; read text legible; images not inverted/washed out; focus/pending visible. Theme changes calm (short crossfade or instant with reduced motion), never flash. |
 
 ## Typography
@@ -65,7 +65,7 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 | --- | --- | --- |
 | VIS-21 | P0 | Every interactive element defines rest/hover (pointer devices)/pressed/focus/selected/disabled/pending/error. Immediate subtle pressed feedback; visible high-contrast focus ring ≥2px offset/halo in both themes incl. inputs/cards/chips/switches/sheets. Disabled legible, not misleading. |
 | VIS-22 | P0 | Overlays use plain translucent neutral scrim, no heavy blur. Sheets anchored with drag/close; dialogs centred with clear title/actions; snackbars inset above bottom nav and never cover primary action. Overlays trap focus, close on Escape/Back/scrim where safe, return focus to opener. No blocking modal spinner. |
-| VIS-23 | P0 | System surfaces match theme: status bar, safe areas, keyboard-avoiding sheets, PWA title/theme colour, offline banner, empty/error states. Article images responsive max-width, stable layout while loading, calm fallback; missing favicon → monochrome initial. |
+| VIS-23 | P0 | System surfaces match theme: status bar, safe areas, keyboard-avoiding sheets, app window title/theme colour, offline banner, empty/error states. Article images responsive max-width, stable layout while loading, calm fallback; missing favicon → monochrome initial. |
 
 ## Accessibility summary
 

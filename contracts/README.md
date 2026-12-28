@@ -1,6 +1,6 @@
 # Contracts
 
-Language- and stack-neutral contract sources. No implementation or build tooling is chosen yet.
+Language- and stack-neutral contract sources. Implementation stack and tooling rules live in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
 
 | Path | Owns |
 | --- | --- |

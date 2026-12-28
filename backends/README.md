@@ -1,6 +1,6 @@
 # Backends
 
-Backend implementations and the shared app-side adapter, separate from the [contracts](../contracts/README.md) and the [frontend app](../apps/reader/README.md). Each implementation carries its own language/tooling once chosen; nothing here assumes one language or package manager.
+Backend implementations and the shared app-side adapter, separate from the [contracts](../contracts/README.md) and the [frontend app](../apps/reader/README.md). The Version 0 FreshRSS adapter is a Rust crate in the root Cargo workspace; other backend implementations carry their own language/tooling once chosen. Nothing here assumes one language or package manager.
 
 | Path | Role |
 | --- | --- |

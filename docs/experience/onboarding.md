@@ -118,7 +118,7 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 | Adding first feed fails repeatedly | Inline errors F-11; Skip always available; no dead end |
 | Offline during onboarding | Welcome/S-18 viewable; Add feed errors normal retry; Skip works; offline banner |
 | Session expires on Welcome/S-18/Add feed | Preserve step/input; S-02; return same step |
-| Installs PWA after onboarding | Optional Account/Help install hint, not onboarding blocker |
+| Installs the app after onboarding | Platform app install/update flow handles installation; not an onboarding step or blocker |
 | Sign-in second device | Onboarding decisions/controls account-level per user, follow where server prefs exist else local; no repeat if completed/skipped |
 
 ---

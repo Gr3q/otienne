@@ -219,7 +219,6 @@ Trigger: avatar/initial. Menu:
 - Quiet note *"Preferences are saved on this device."* if server prefs unavailable.
 - **Help** — gestures, progress, Read later, Reading settings/immersive, Refresh (`r`), shortcuts; also `?` desktop.
 - Quiet privacy note: *"No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend."*
-- Optional "Install app" when available/not installed.
 - **Sign out** destructive.
 Sign-out dialog: "Sign out?"; "Cached articles, settings, credentials, and this device's connection to your reader will be removed. You'll need to connect and sign in again to read." If pending changes: *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; backend signs user out where supported; loading/error if backend sign-out fails (still clear local data + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.
 

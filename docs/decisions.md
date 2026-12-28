@@ -2,9 +2,9 @@
 
 This document tracks unresolved questions only. Resolved decisions live in the canonical design, requirements, seam, and implementation docs.
 
-## OQ-18 — PWA share target for Add feed
+## OQ-18 — OS share target for Add feed
 
-**Proposed for later:** Register the installed PWA as a share target so sharing a URL from the browser opens Add feed with the address prefilled. Add feed is Post-Version 0; this stays a later Post-Version 0 question, not Version 0.
+**Proposed for later:** Accept a shared URL from the operating system (mobile share sheet, desktop share/open-with, or deep link) so sharing a link opens Add feed with the address prefilled. Add feed is Post-Version 0; this stays a later Post-Version 0 question, not Version 0.
 
 ## OQ-19 — Automatic tagging controls (deferred with tags)
 
@@ -34,8 +34,8 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 
 ## OQ-43 — Design-system viewer and token pipeline
 
-**Context:** Design tokens are documented in DTCG 2025.10 format under [`foundations/visual/tokens/`](foundations/visual/tokens/README.md) (resolver + base sets) and [`foundations/visual/themes/`](foundations/visual/themes/README.md) (light/dark values); components are documented as design-corpus specs under [`foundations/visual/components/`](foundations/visual/components/README.md). The design corpus is the source of truth; approved designs are implemented in the app. `mocks/mock.css` mirrors token values by hand, and there is no build step or CI yet.
+**Context:** Design tokens are documented in DTCG 2025.10 format under [`foundations/visual/tokens/`](foundations/visual/tokens/README.md) (resolver + base sets) and [`foundations/visual/themes/`](foundations/visual/themes/README.md) (light/dark values); components are documented as design-corpus specs under [`foundations/visual/components/`](foundations/visual/components/README.md). The design corpus is the source of truth; approved designs are implemented in the app. `mocks/mock.css` mirrors token values by hand, and there is no token build pipeline or CI yet. The provisional app stack is Tauri 2 + Rust core + SvelteKit 3/Svelte 5/TypeScript 7.1 with Vite; static mocks remain hand-authored and openable from disk.
 
-**Open:** how tokens flow to mocks and the future app (generate CSS from the DTCG resolver/theme files, a sync check against `mock.css`, or manual mirroring until stack/tooling is agreed), and whether to add a lightweight design-system viewer or component workbench. Wanted: git-friendly with no or minimal build step; no ready-made option found (plain HTML has no native includes/components; Pattern Lab and Fractal are archived; Storybook for HTML needs Node/build tooling; Penpot uses a non-diffable `.penpot` archive).
+**Open:** how tokens flow to app CSS and mocks (generate CSS from the DTCG resolver/theme files through the Vite build, a sync check against `mock.css`, or manual mirroring), and whether to add a lightweight design-system viewer or component workbench. Wanted: git-friendly, minimal build; mocks stay dependency-free.
 
-**Alternatives:** static docs and mocks only for now (current); a small dependency-free generator/check for tokens and mocks; static catalogue pages generated from shared partials; Storybook for HTML or the chosen stack's workbench after the stack is agreed. Keep the design corpus canonical and framework-agnostic whichever is chosen; decide when the implementation stack and developer setup are agreed.
+**Alternatives:** static docs and mocks only for now (current); a small generator/check for tokens and app CSS; static catalogue pages generated from shared partials; the chosen stack's component workbench after the app exists. Keep the design corpus canonical and framework-agnostic whichever is chosen; decide when token generation enters scope.

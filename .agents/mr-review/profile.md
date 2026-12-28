@@ -16,11 +16,11 @@
 - Mocks: index/checklist in `mocks/README.md`; shared styles in `mocks/mock.css`; canonical frames owned by use cases, journey step frames in storyboards.
 - Use `grep` and file reads for docs and static HTML; once application code exists, use code exploration tools where available.
 - There is no CI or committed validation script yet; run the checks in `runtime` when relevant.
-- `docs/foundations/technical/ethos.md` is the engineering direction. The repo is in the implementation phase for Version 0; the stack and developer setup are not chosen yet.
+- `docs/foundations/technical/ethos.md` is the engineering direction. The repo is in the implementation phase for Version 0; the provisional stack is Tauri 2/Rust core + SvelteKit 3/Svelte 5/TypeScript 7.1, with rules in `apps/reader/README.md`.
 
 ## constraints
 
-- Implementation phase, Version 0 in preparation: the stack and developer setup are not chosen yet. Do not introduce a stack, framework, API, build tooling, or technical seams beyond the approved [Auth](../../docs/foundations/technical/seams/auth.md) and [Backend](../../docs/foundations/technical/seams/backend.md) seams without explicit direction in the change. The reader app stays empty until authentication is established.
+- Implementation phase, Version 0 in preparation. Provisional stack: Tauri 2 + Rust core, SvelteKit 3 client-only SPA + Svelte 5, TypeScript 7.1 only, pnpm/Oxlint (`tsrs`)/Prettier; Rust Clippy `all` + `pedantic` denied. Do not change stack, framework, TypeScript version, or add technical seams beyond the approved [Auth](../../docs/foundations/technical/seams/auth.md) and [Backend](../../docs/foundations/technical/seams/backend.md) seams without explicit direction. Components take props and never import `@tauri-apps/*` or `$app/*`; Rust crates do not depend on Tauri except the app shell. No reader auth, screens, or product logic until authentication is established.
 - Product rules in `AGENTS.md`: no unread counts anywhere; Dismissed independent and only on Dismissed page; Read later explicit; three reading states; quiet progress; tags deferred; no notifications; no automatic refresh; privacy by design; every swipe has a non-gesture equivalent; state per-user durable/sync-aware.
 - No technical implementation language in design docs (except the approved Auth and Backend seam capability/ownership boundaries).
 - Each list has its own Show read default; First X per feed caps Feed only; Include in Feed excludes Feed only; Source view shows all eligible.
@@ -44,7 +44,7 @@
 
 ## runtime
 
-- Static mock pages open directly from disk; there is no build step or dev server for docs/mocks yet. When implementation code and its documented commands exist, run its checks and tests.
+- Static mock pages open directly from disk; docs/mocks have no build step. When app code/tooling changes, run its documented checks: in `apps/reader/`, `pnpm lint`, `pnpm check`, `pnpm format:check`; at the root, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`.
 - When a mock or mock CSS changes: check HTML parses (tag balance), internal links and anchors resolve, every `M-xx` frame is unique and indexed in `mocks/README.md`, no external `src`/`href`, and no unread-count copy. Use Python standard library or browser tools already available; do not add build tooling.
 - Render affected mock page(s) with Chromium headless at phone width (~390–460px) and check clipping/overflow. For shared CSS/token changes, check the mock directory, a dark-theme preview, and representative use-case/journey pages. Check light/dark parity.
 - No network calls or state writes.

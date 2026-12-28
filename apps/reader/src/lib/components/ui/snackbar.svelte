@@ -6,7 +6,7 @@
   import Icon from '../icon.svelte';
   import cn from '../../utils/cn';
 
-  type IconName = keyof typeof import('../icon-paths').default;
+  type IconName = keyof typeof import('../icons').default;
 
   interface Props {
     message: string;

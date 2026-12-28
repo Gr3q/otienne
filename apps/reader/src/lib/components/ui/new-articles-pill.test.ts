@@ -8,7 +8,7 @@ test('NewArticlesPill renders a text-only scroll action', () => {
 
   const button = screen.getByRole('button', { name: 'New articles' });
   expect(button).toHaveAttribute('type', 'button');
-  expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  expect(button.querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('NewArticlesPill triggers its action', async () => {

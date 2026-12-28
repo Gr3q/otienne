@@ -161,6 +161,14 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** document Otienne tokens in DTCG 2025.10 format using HSL colour components (matching the mock styles, no hex fallback) and the Resolver module for light/dark themes; keep the design corpus canonical and drive implementation from approved designs, never the reverse. Adopt no design-system workbench or token build pipeline yet: the corpus stays static, mocks stay openable from disk, and token-pipeline/viewer options for the provisional Vite/Svelte app are tracked in OQ-43.
 
+## Iconography
+
+**Sources:** Iconify *Iconify for Tailwind CSS 4* docs and `@iconify/tailwind4@1.2.3` (MIT); Iconify *Phosphor* icon set and `@iconify-json/ph@1.2.2` (MIT); git history of `docs/foundations/visual/components/mocks.html`.
+
+**Observed:** The mock sprite icons first appear in commit `7c18f4b` with no source or license note. Exact path comparison of the mock sprite against Feather, Heroicons, Lucide, Phosphor, Remix Icon, and Tabler icon sets found no matches. Iconify's Tailwind CSS 4 plugin generates CSS mask utilities for the icons referenced in source, so icons inherit `currentColor` and need no runtime network request.
+
+**Implications:** Use `@iconify/tailwind4` with Phosphor (`ph`) for app icons, keeping logical app icon names in one local map. Phosphor supplies outline and fill variants for active/selected states and is MIT licensed. Treat the earlier mock sprites as unattributed local artwork rather than a sourced icon family; align mock iconography with the app family if exact parity is needed.
+
 ## Open research questions
 
 1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
@@ -334,6 +342,10 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://www.npmjs.com/package/svelte-check/v/4.8.2
 - https://www.npmjs.com/package/@sveltejs/ts-content-mapper/v/0.2.2
 - https://www.npmjs.com/package/@typescript-eslint/parser/v/8.78.0
+- https://iconify.design/docs/usage/css/tailwind/tailwind4/
+- https://icon-sets.iconify.design/ph/
+- https://www.npmjs.com/package/@iconify/tailwind4/v/1.2.3
+- https://www.npmjs.com/package/@iconify-json/ph/v/1.2.2
 - https://oxc.rs/docs/guide/usage/linter.html
 - https://oxc.rs/docs/guide/usage/linter/type-aware.html
 - https://oxc.rs/docs/guide/usage/linter/config.html

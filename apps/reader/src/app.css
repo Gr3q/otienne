@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './lib/styles/tokens.generated.css';
+@plugin "@iconify/tailwind4";
 
 @layer base {
   :root {

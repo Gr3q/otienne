@@ -9,7 +9,7 @@ test('IconButton renders an icon-only button with a tooltip and accessible name'
   const button = screen.getByRole('button', { name: 'Refresh articles' });
   expect(button).toHaveAttribute('type', 'button');
   expect(button).not.toHaveAttribute('aria-pressed');
-  expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  expect(button.querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
   expect(button).toHaveAccessibleDescription('Refresh articles');
   expect(screen.getByRole('tooltip')).toHaveTextContent('Refresh articles');
   expect(screen.getByRole('tooltip')).toHaveAttribute('data-open', 'false');
@@ -50,7 +50,7 @@ test('IconButton pressed state is announced for stable-label toggles', () => {
 
   const button = screen.getByRole('button', { name: 'Star article' });
   expect(button).toHaveAttribute('aria-pressed', 'true');
-  expect(button.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+  expect(button.querySelector('.icon')).toHaveClass('icon-[ph--star-fill]');
 });
 
 test('IconButton selected state changes the icon shape without changing label semantics', () => {
@@ -58,7 +58,7 @@ test('IconButton selected state changes the icon shape without changing label se
 
   const button = screen.getByRole('button', { name: 'Unstar article' });
   expect(button).not.toHaveAttribute('aria-pressed');
-  expect(button.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+  expect(button.querySelector('.icon')).toHaveClass('icon-[ph--star-fill]');
 });
 
 test('IconButton calls the click callback and supports keyboard activation', async () => {
@@ -89,7 +89,7 @@ test('IconButton pending shows activity, announces busy, and prevents repeat act
   expect(
     screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
-  expect(screen.getByRole('button', { name: 'Refreshing' }).querySelector('svg')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon')).toBeNull();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Refreshing' }));
   expect(onclick).not.toHaveBeenCalled();
 });
@@ -99,6 +99,6 @@ test.for(['standard', 'small', 'xsmall'] as const)(
   (size) => {
     render(IconButton, { icon: 'eye', label: 'Show read', size });
 
-    expect(screen.getByRole('button', { name: 'Show read' }).querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Show read' }).querySelector('.icon')).not.toBeNull();
   },
 );

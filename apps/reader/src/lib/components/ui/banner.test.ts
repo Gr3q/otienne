@@ -13,7 +13,7 @@ test('Banner offline variant announces status with icon and message', () => {
   expect(status).toHaveTextContent(
     "Offline — showing saved articles. Changes will sync when you're back online.",
   );
-  expect(status.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  expect(status.querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('Banner error variant exposes and triggers its retry action', async () => {

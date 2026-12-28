@@ -1,7 +1,7 @@
 <script lang="ts">
-  import iconMarkup from './icon-paths';
+  import iconClasses from './icons';
 
-  type IconName = keyof typeof iconMarkup;
+  type IconName = keyof typeof iconClasses;
 
   interface Props {
     name: IconName;
@@ -12,19 +12,11 @@
   let { name, size = 'standard', filled = false }: Props = $props();
 </script>
 
-<svg
+<span
   class={[
-    'flex-none',
-    size === 'small' ? 'size-[14px]' : size === 'xsmall' ? 'size-[12px]' : 'size-[18px]',
+    'icon inline-block flex-none',
+    filled ? iconClasses[name].filled : iconClasses[name].outline,
+    size === 'small' ? 'text-[14px]' : size === 'xsmall' ? 'text-[12px]' : 'text-[18px]',
   ]}
-  viewBox="0 0 24 24"
-  fill={filled ? 'currentColor' : 'none'}
-  stroke="currentColor"
-  stroke-width="1.8"
-  stroke-linecap="round"
-  stroke-linejoin="round"
   aria-hidden="true"
-  focusable="false"
->
-  {@html iconMarkup[name]}
-</svg>
+></span>

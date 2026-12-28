@@ -11,7 +11,7 @@ test('Snackbar announces the message and exposes an Undo action', () => {
   render(Snackbar, { actionLabel: 'Undo', icon: 'close', message: 'Dismissed' });
 
   expect(screen.getByRole('status')).toHaveTextContent('Dismissed');
-  expect(screen.getByRole('status').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  expect(screen.getByRole('status').querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
   expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
 });
 

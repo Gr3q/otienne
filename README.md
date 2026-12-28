@@ -1,10 +1,18 @@
 # Otienne
 
-A calm, mobile-first PWA reader for FreshRSS and future backends, designed around an encapsulated backend seam.
+A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend seams.
 
-> **Status: implementation phase — Version 0 in preparation.** This repository contains the Version 0 product/UX design corpus, the approved Backend seam, static UI mocks, and the implementation as work starts. The implementation stack and developer setup are not chosen yet.
+> **Status: implementation phase — Version 0 in preparation.** This repository contains the Version 0 product/UX design corpus, the approved [Auth](docs/foundations/technical/seams/auth.md) and [Backend](docs/foundations/technical/seams/backend.md) seams, static UI mocks, and the implementation structure as work starts. The implementation stack and developer setup are not chosen yet.
 
 Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, backend connection and sign-in) is per-user and durable; onboarding and add-feed state join in Post-Version 0. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
+
+## Implementation layout
+
+Placeholders only — no language, framework, package manager, or build tooling is chosen yet. The [reader app](apps/reader/README.md) stays empty until authentication is established.
+
+- [`contracts/`](contracts/README.md) — stack-neutral [Auth seam](contracts/auth/seam/README.md) and [Backend seam](contracts/backend/seam/README.md) contracts plus Otienne's own HTTP wire contract ([OpenAPI-compatible](contracts/backend/openapi/README.md)).
+- [`backends/`](backends/README.md) — the shared HTTP adapter and the endgame backend variants: [local](backends/implementations/local/README.md), [FreshRSS](backends/implementations/freshrss/README.md) (adapter + optional extension), and [self-hosted](backends/implementations/self-hosted/README.md).
+- [`apps/reader/`](apps/reader/README.md) — frontend client.
 
 ## Purpose
 

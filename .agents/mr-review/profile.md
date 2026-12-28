@@ -20,9 +20,9 @@
 
 ## constraints
 
-- Implementation phase, Version 0 in preparation: the stack and developer setup are not chosen yet. Do not introduce a stack, framework, API, build tooling, or technical seams beyond `docs/foundations/technical/seams/backend.md` without explicit direction in the change.
+- Implementation phase, Version 0 in preparation: the stack and developer setup are not chosen yet. Do not introduce a stack, framework, API, build tooling, or technical seams beyond the approved [Auth](../../docs/foundations/technical/seams/auth.md) and [Backend](../../docs/foundations/technical/seams/backend.md) seams without explicit direction in the change. The reader app stays empty until authentication is established.
 - Product rules in `AGENTS.md`: no unread counts anywhere; Dismissed independent and only on Dismissed page; Read later explicit; three reading states; quiet progress; tags deferred; no notifications; no automatic refresh; privacy by design; every swipe has a non-gesture equivalent; state per-user durable/sync-aware.
-- No technical implementation language in design docs (except the approved Backend seam capability/ownership boundaries).
+- No technical implementation language in design docs (except the approved Auth and Backend seam capability/ownership boundaries).
 - Each list has its own Show read default; First X per feed caps Feed only; Include in Feed excludes Feed only; Source view shows all eligible.
 - Mocks are static local HTML/CSS with inline SVG only: no external fonts, scripts, images, CDNs, or build step; every page opens from disk.
 - Existing IDs are never renumbered or reused; new IDs append.
@@ -39,7 +39,7 @@
 ## ground
 
 - `docs/research.md` sources and implications; external claims must be verifiable, and backend capability claims checked against their docs/source.
-- `docs/foundations/technical/seams/backend.md` for capability/ownership; no live backend, staging, or production system exists yet.
+- `docs/foundations/technical/seams/auth.md` for connection/sign-in/session boundaries and `docs/foundations/technical/seams/backend.md` for capability/ownership; no live backend, staging, or production system exists yet.
 - Mock HTML/CSS and any application code are local artifacts; render mocks locally and run code checks locally when code exists.
 
 ## runtime

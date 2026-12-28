@@ -3,11 +3,11 @@
 ## What this repository is
 
 Otienne is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
-The current context is **FreshRSS** with its supported sign-in methods and a backend abstraction seam; the design corpus defines the Version 0 user experience and the approved Backend seam (`docs/foundations/technical/seams/backend.md`) covers capability and ownership boundaries.
+The current context is **FreshRSS** with its supported sign-in methods and approved authentication and backend seams; the design corpus defines the Version 0 user experience, the [Auth seam](docs/foundations/technical/seams/auth.md) covers connection, sign-in, and session boundaries, and the [Backend seam](docs/foundations/technical/seams/backend.md) covers capability and ownership boundaries.
 
-- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Backend seam contract, static UI mocks, and implementation as it begins.
+- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Auth and Backend seam contracts, static UI mocks, and the implementation structure as work begins.
 - **Stack and developer setup are not chosen yet.** Do not add app code, choose a framework, design APIs, or add build tooling without confirming the direction with the user. Design docs stay stack-agnostic.
-- **Only the approved Backend seam exists.** Do not add new technical seams or architecture documents beyond `docs/foundations/technical/seams/backend.md`. Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos.
+- **Only the approved Auth and Backend seams exist.** Do not add new technical seams or architecture documents beyond `docs/foundations/technical/seams/auth.md` and `backend.md`. Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos. Implementation folders are `contracts/` (seam contracts and the OpenAPI-compatible HTTP wire contract), `backends/`, and `apps/reader/`; the frontend app stays empty until authentication is established.
 - **Keep design and implementation in sync.** Version 0 behavior is defined by the design corpus; when behavior changes, update the affected docs, mocks, and open questions together.
 
 ## Conventions — MANDATORY READ-GATE
@@ -37,7 +37,7 @@ The design rules and validation checklist in this file still apply alongside the
 2. **User choice over shown content** — dismiss, read later, star, show read, read progress, first X per feed, source visibility, and future curation rules. The reader decides what appears.
 3. **Excellent onboarding (presentation)** — first-run and first-feed experience should feel calm, visual, effortless, and respectful; never a mandatory marketing carousel or a wall of settings.
 4. **Mobile-friendly UI with swipes and gestures** — every gesture has a visible button/menu and keyboard/assistive alternative.
-5. **Backend encapsulated behind one approved seam** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends implement the same seam. Every backend has users from the start, just like FreshRSS. The seam is documented in `docs/foundations/technical/seams/backend.md`; backend design does not drive UX features.
+5. **Backend and auth encapsulated behind approved seams** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends implement the same seams. Every backend has users from the start, just like FreshRSS. Connection, sign-in, session, and sign-out follow the [Auth seam](docs/foundations/technical/seams/auth.md); reader data and capabilities follow the [Backend seam](docs/foundations/technical/seams/backend.md). Backend and auth design do not drive UX features.
 
 ## Non-negotiable product rules
 
@@ -49,7 +49,7 @@ The design rules and validation checklist in this file still apply alongside the
 - **Tags are not part of the initial design.** Tags and auto-tagging are removed from the initial design; no tag chips, Tag views, Tags sheet, or tag editing appear until a research-backed direction exists.
 - **Reading settings belong to the reader.** Typography, spacing, width, accessible type/spacing presets, progress visibility, and immersive tap-to-toggle mode live in Account → Reading settings with a live preview. Reader features must respect user settings, system scaling, contrast, and reduced motion.
 - **Read state, reading progress, read later, starred, and dismissed are independent.** Preserve state on restore/dismiss/defer; no accidental side effects.
-- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/foundations/technical/seams/backend.md`.
+- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract; authentication and sessions follow the approved Auth seam. See [seams](docs/foundations/technical/seams/README.md).
 - **Privacy is a core promise.** No tracking, no ads, no engagement optimisation, and no behavioural profiling. Feeds, reading state, and progress stay with the reader's chosen backend. Surface this as a quiet note, not a marketing deck. External article sharing is later scope; social feeds, comments, and shared discovery are non-goals.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
@@ -85,7 +85,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states
 - `docs/foundations/visual/themes/`, `tokens/`, `components/` — formal theme values, token roles, component states when defined
 - `docs/foundations/technical/ethos.md` — technical ethos
-- `docs/foundations/technical/seams/` — future-facing seams; `seams/backend.md` is the approved Backend seam (only change when confirmed)
+- `docs/foundations/technical/seams/` — future-facing seams; `seams/auth.md` and `seams/backend.md` are approved (only change when confirmed)
 - `docs/use-cases/README.md` and use-case folders — relevant `use-case.md`, `journeys/` (including step mocks), `flows/`, `mocks.md`, `mocks.html`; cross-cutting flows under `use-cases/cross-cutting/flows/`
 - `docs/experience/interaction-spec.md` — gestures, states, feedback, copy, accessibility
 - `docs/experience/screen-specs.md` — affected screen layouts/states
@@ -104,7 +104,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 - Write what **is currently designed**, not how it evolved.
 - Use calm, plain language. Prefer "new", "saved", "not read yet" over guilt-laden "unread backlog" wording in reader-facing copy. (The word "unread" is fine in internal spec text and state names.)
-- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Backend seam doc (`docs/foundations/technical/seams/backend.md`) is the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
+- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Auth and Backend seam docs (`docs/foundations/technical/seams/auth.md`, `backend.md`) are the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
 - Keep copy proposals in quotes; add screen copy tables where relevant.
 - Include accessibility implications for every interaction or state.
 

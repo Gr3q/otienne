@@ -1,6 +1,6 @@
 # Documentation map
 
-**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Backend seam, and static mocks define Version 0 behavior; the stack and developer setup are not chosen yet.
+**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend seams, and static mocks define Version 0 behavior; the stack and developer setup are not chosen yet.
 
 Documents ordered by dependency, not number; start high-level and drill down:
 
@@ -31,7 +31,7 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [Tokens](foundations/visual/tokens/README.md) | DTCG token structure, naming, roles, resolver |
 | [Components](foundations/visual/components/README.md) | Component catalogue: anatomy, states, tokens, accessibility |
 | [Technical ethos](foundations/technical/ethos.md) | Technical philosophy and engineering practice |
-| [Seams](foundations/technical/seams/README.md) | Future-facing boundaries; approved [Backend seam](foundations/technical/seams/backend.md) |
+| [Seams](foundations/technical/seams/README.md) | Future-facing boundaries; approved [Auth seam](foundations/technical/seams/auth.md) and [Backend seam](foundations/technical/seams/backend.md) |
 
 ## Behaviour and experience
 

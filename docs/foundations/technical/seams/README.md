@@ -10,6 +10,7 @@ Every seam proposal must be checked against the app ethos, UX philosophy, visual
 
 | Seam | Status | Document |
 | --- | --- | --- |
+| Auth | Approved | [auth.md](auth.md) |
 | Backend | Approved | [backend.md](backend.md) |
 
-Future seams are added only when accepted. Directions mentioned for later discussion — not yet documented as seams — include profile management, user selection, content filters, AI integration, feed editing, and backend management.
+Future seams are added only when accepted. Directions mentioned for later discussion — not yet documented as seams — include profile management, content filters, AI integration, feed editing, and backend management.

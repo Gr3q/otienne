@@ -20,7 +20,7 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 
 ## OQ-34 — Sign-in and user switching for future local/self-hosted backends
 
-**Direction:** Every backend has users from start; user-switching/sign-in UX for future fully local and fully self-hosted backends is designed when those backends are in scope. All backends use the approved backend connection and sign-in contract; no FreshRSS auth assumptions exist in the app.
+**Direction:** Every backend has users from start; user-switching/sign-in UX for future fully local and fully self-hosted backends is designed when those backends are in scope. All backends use the approved [Auth seam](foundations/technical/seams/auth.md); no FreshRSS auth assumptions exist in the app.
 
 ## OQ-42 — Reading-start and finish detection calibration (important validation)
 

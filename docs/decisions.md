@@ -16,7 +16,7 @@ These are deliberate product choices, not claims that research proves them unive
 | Warm low-chroma visual direction | Kept as a comfort/brand choice | Low chroma and light tones are better backed than warmth itself; warm colours skew high-arousal in emotion-association research. |
 | Read later & reading progress | Decided (OQ-39) | Explicit Later queue; three-state reading (unread / in progress / read); quiet resume progress; no counts or pressure. |
 | Privacy | Core promise | No tracking, no ads, no engagement optimisation; feeds, state, and progress stay with the chosen backend; quiet note in Account/Help. |
-| Discovery | Focused first release | URL entry and optional OPML; curated starter list later (OQ-40); feed health and reading-quality features later (OQ-41). |
+| Discovery | Focused first release | URL entry only in Epoch 0; OPML import deferred to Epoch 1 if implemented (OQ-23); curated starter list later (OQ-40); feed health and reading-quality features later (OQ-41). |
 | Sharing | External share later only | Social feeds, comments, and shared discovery are non-goals; a simple external Share article action is later scope. |
 | Word count & read time | Decided | Shown as quiet reading metadata on cards (compact, when it fits and content is available) and in Reader; never as countdowns, time-left claims, streaks, or reading statistics. |
 | Reading display | Decided | Reader typography/layout settings live in Account with a live preview; includes accessible type/spacing presets, progress visibility, and configurable tap-to-toggle immersive mode. |
@@ -126,9 +126,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** No gesture hint on S-18 and no Welcome principle strip. A single quiet, dismissible inline hint appears on the first populated card list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account, never as a modal, and can be re-found in Help. Existing readers with feeds see it only on their first populated list if it has not been shown yet.
 
-## OQ-23 — OPML import in onboarding
+## OQ-23 — OPML import in onboarding (resolved: deferred to Epoch 1)
 
-**Proposed:** Offer **Import feeds** on Welcome (S-17) and the empty Feed as an optional alternate path (file picker, processing, plain-language success/partial-error states, landing in Feed). Open question: include in first release or treat as later scope? If later, omit the Import feeds button until available.
+**Decision:** OPML import is deferred to **Epoch 1, if ever implemented**. Epoch 0 shows no **Import feeds** action on Welcome or empty Feed and does not require OPML capability from the backend. The existing import-flow specs remain as deferred design notes only.
 
 ## OQ-24 — Welcome exit wording
 
@@ -229,13 +229,13 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-40 — Curated starter feed list
 
-**Direction:** Later, offer a curated list of good RSS feeds people can choose from in Add feed/onboarding to reduce the "where do I find feeds?" barrier. Not in the first release. Requires decisions on curation, freshness, categories, and neutrality; URL entry and OPML remain the first-release paths.
+**Direction:** Later, offer a curated list of good RSS feeds people can choose from in Add feed/onboarding to reduce the "where do I find feeds?" barrier. Not in the first release. Requires decisions on curation, freshness, categories, and neutrality; URL entry is the Epoch 0 path; OPML import is deferred to Epoch 1 if implemented.
 
 ---
 
 ## OQ-41 — Feed health and reading-quality features (later direction)
 
-**Direction:** First release stays focused on URL entry, optional OPML import, and reading for subscribed feeds. Reading typography/layout settings, word count/read time, immersive mode, outline, and footnote handling are now in the first-release reading direction. Later, investigate broken-feed health/status, highlights/notes with export (deferred), search within articles and across saved/Later/Favourites items, full-text extraction, and tables/faster reading. Reading-position memory is part of the first-release reading-progress design.
+**Direction:** First release stays focused on URL entry and reading for subscribed feeds; OPML import is deferred to Epoch 1 if implemented. Reading typography/layout settings, word count/read time, immersive mode, outline, and footnote handling are now in the first-release reading direction. Later, investigate broken-feed health/status, highlights/notes with export (deferred), search within articles and across saved/Later/Favourites items, full-text extraction, and tables/faster reading. Reading-position memory is part of the first-release reading-progress design.
 
 ---
 
@@ -280,7 +280,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-15 | Resolved: text-first cards, no thumbnails in Epoch 0, 2-line excerpt; optional thumbnails tracked in Epoch 1 |
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
 | OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
-| OQ-23 | OPML import offered on Welcome/empty Feed if in scope |
+| OQ-23 | Resolved: OPML import deferred to Epoch 1 if ever implemented; no Epoch 0 Import feeds action |
 | OQ-24 | Welcome exit says "Maybe later" (alternative "Skip for now") |
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
 | OQ-26 | First X global default All; set in Feed controls (not onboarding) |

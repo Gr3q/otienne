@@ -5,7 +5,7 @@
 - **Preconditions:** Signed in via SSO; no source feeds; onboarding not completed/skipped.
 - **Trigger:** First launch after sign-in.
 - **Main scenario:**
-  1. Welcome (S-17) presents a calm value statement and **Add your first feed** as the primary action, with optional **Import feeds** (if in scope) and **Maybe later**.
+  1. Welcome (S-17) presents a calm value statement and **Add your first feed** as the primary action, with **Maybe later**. OPML Import feeds is deferred to Epoch 1 if implemented and is absent in Epoch 0.
   2. Reader taps **Add your first feed** and completes the normal Add feed flow.
   3. First-feed success (S-18) confirms the feed and offers **Start reading** and **Add another feed**.
   4. Reader taps **Start reading** and lands in Feed. If cards are visible, a single quiet, dismissible gesture hint appears at the top of the first populated list; no onboarding overlays remain.

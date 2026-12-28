@@ -496,13 +496,12 @@ Follow same progressive disclosure and plain-language rules.
 │   ┌──────────────────────────────────┐   │
 │   │       Add your first feed        │   │
 │   └──────────────────────────────────┘   │
-│          Import feeds (if in scope)      │
 │                                          │
 │               Maybe later                │
 └──────────────────────────────────────────┘
 ```
 
-- **Content:** brand mark/illustration; heading **"A quieter way to read"**; support line **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; secondary **Import feeds** (only when OPML import is in scope; OQ-23); exit link **Maybe later** (wording OQ-24). No principle strip; gesture help waits until cards are visible.
+- **Content:** brand mark/illustration; heading **"A quieter way to read"**; support line **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit link **Maybe later** (wording OQ-24). No Import feeds action in Epoch 0 (OPML deferred to Epoch 1 if implemented). No principle strip; gesture help waits until cards are visible.
 - **No** form fields, theme picker, notification prompt, account links, or sign-up.
 - **Motion:** gentle fade/entrance; reduced motion snaps instantly. Decorative mark has aria-hidden; text carries meaning.
 - **Accessibility:** heading focus on appear; primary action prominent in focus order; touch targets ≥44 px; contrast AA; exit link reachable.

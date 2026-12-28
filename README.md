@@ -61,7 +61,6 @@ Several promises below are deliberate value choices rather than universal resear
 - Article reader with resume-where-you-left-off, quiet progress indicator, word count/reading time, outline, footnote handling, and configurable immersive mode
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
 - Add-feed flow: URL discovery → preview → category → add, with an advanced section designed for full feed options
-- OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
 
 **Epoch 1 — deferred for now** (see [Roadmap](docs/roadmap.md); items may move to later epochs)
 
@@ -74,6 +73,7 @@ Several promises below are deliberate value choices rather than universal resear
 - External Share article action (OS share sheet / copy link; later scope)
 - Highlights/notes with export; search within and across saved articles
 - Optional card thumbnails (future setting; cards stay text-first in Epoch 0)
+- OPML import (Epoch 1 if ever implemented; OQ-23 resolved)
 - Link-only feed handling (title/commentary + external link; OQ-43)
 - Tags and auto-tagging direction (deferred pending research — OQ-44)
 

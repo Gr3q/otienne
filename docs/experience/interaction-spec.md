@@ -225,7 +225,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 ### Onboarding surfaces (summary)
 
 - First-run onboarding is Welcome (S-17) → normal Add feed → First-feed success (S-18). Existing readers with sources skip it; skipped/completed onboarding never repeats automatically.
-- Welcome is one calm, visual screen with the value headline and Add your first feed / optional Import feeds / Maybe later. No principle strip.
+- Welcome is one calm, visual screen with the value headline and Add your first feed / Maybe later. No principle strip. No OPML/Import feeds in Epoch 0 (deferred to Epoch 1 if implemented, OQ-23 resolved).
 - First-feed success shows the confirmation and Start reading / Add another feed. No gesture hint or content-limit question.
 - A single quiet, dismissible inline gesture hint appears on the first populated list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account and can be re-found in Help.
 - All onboarding copy, behavior, states, and accessibility are specified in [Onboarding](onboarding.md).

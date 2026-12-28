@@ -1,8 +1,10 @@
+> **Deferred to Epoch 1 if ever implemented (OQ-23 resolved).** This use case is retained as deferred design; it is not part of Epoch 0.
+
 # UC-21 — Import feeds during onboarding (optional/later)
 
 - **Actor:** Reader
 - **Goal:** Bring existing subscriptions in quickly during onboarding or from an empty Feed.
-- **Preconditions:** OPML import included in the release (OQ-23); reader has no feeds or opens Import feeds.
+- **Preconditions:** Only if implemented in Epoch 1 (not Epoch 0); reader has no feeds or opens Import feeds.
 - **Trigger:** Taps **Import feeds** on Welcome or empty Feed.
 - **Main scenario:**
   1. File picker opens for an OPML file; cancel returns to previous screen.
@@ -39,5 +41,5 @@
 | UC-18 First-run onboarding | F-17 | S-17, S-18, S-10–S-14 |
 | UC-19 Shape Feed content | F-18 | S-19, S-20 |
 | UC-20 Source view access | F-19 | S-20, S-21 |
-| UC-21 OPML import (optional/later) | F-20 | S-17, S-03 |
+| UC-21 OPML import (deferred to Epoch 1 if implemented) | F-20 | S-17, S-03 |
 | UC-22 Read later & progress | F-21 | S-23, S-06, S-03 |

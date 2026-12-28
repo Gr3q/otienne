@@ -173,12 +173,12 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | ONB-01 | P0 | Onboarding runs on the first authenticated session when the reader has no source feeds and onboarding is neither completed nor skipped. Readers with source feeds skip onboarding entirely and land on Feed. A skipped or completed onboarding is never shown again automatically. |
-| ONB-02 | P0 | Welcome (S-17) is one calm, visual screen: a short value headline and support line, one primary action **Add your first feed**, an optional **Import feeds** secondary action when OPML import is in scope, and a visible **Maybe later** exit. It contains no principle strip, form fields, theme/settings questionnaire, feature-promotion carousel, or sign-up. |
+| ONB-02 | P0 | Welcome (S-17) is one calm, visual screen: a short value headline and support line, one primary action **Add your first feed**, and a visible **Maybe later** exit. It contains no principle strip, form fields, theme/settings questionnaire, feature-promotion carousel, or sign-up. |
 | ONB-03 | P0 | **Add your first feed** reuses the normal Add feed flow (F-11). Discovery/validation errors stay inline; the reader can back out or choose Maybe later at any point without being trapped. On successful first add, show First-feed success (S-18). |
 | ONB-04 | P0 | First-feed success (S-18) confirms the feed calmly and offers actions **Start reading** (primary) and **Add another feed** (secondary). It contains no gesture hint, tutorial, or content-limit question; First X per feed lives in Feed controls. A quiet, dismissible gesture hint appears the first time cards are visible on a list. |
 | ONB-05 | P0 | Onboarding state (completion/skipped) and whether the one-time gesture hint has been dismissed are account-level and persistent per user; they sync across devices when the backend supports server-side user preferences, otherwise they are stored locally per user on the device. After skipping, the reader lands on the normal empty Feed with a persistent Add a feed action; later adding a first feed shows only a normal success confirmation (no full onboarding replay). |
 | ONB-06 | P0 | Onboarding is fully accessible: heading focus on screen change, clear button labels, 44px targets, readable contrast, and reduced-motion transitions. The first-card-list gesture hint is readable text, dismissible, and announced without trapping focus. |
-| ONB-07 | P1 | OPML import may be offered as an alternate onboarding path from Welcome and the empty Feed: file picker for an OPML file, processing state, success/partial-error result with plain-language explanations, continue/retry, and no dead ends. If not in a release, the Import feeds option is omitted. |
+| ONB-07 | P1 | OPML import is deferred to Epoch 1 (if ever implemented) — OQ-23 resolved. Epoch 0 has no Import feeds action and no OPML import requirement. |
 | ONB-08 | P0 | If a session expires or connectivity drops during onboarding, the current step and any entered address/input are preserved and restored after re-authentication/retry. Maybe later remains available. |
 | ONB-09 | P0 | Help is a durable item in the Account menu (and `?` on desktop) with gesture guidance, refresh controls, and keyboard shortcuts. The one-time gesture hint is shown once on the first populated list, is dismissible, and can be recalled from Help. |
 
@@ -252,7 +252,6 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 - Article Reader: stays unread at top until meaningful scroll starts in progress, resumes at saved position, marks read at end or manually, can mark unread, shows metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
 - Add-feed quick flow: URL entry → discovery → preview → category → add; handles multiple discoveries, duplicates, errors
-- OPML import as an optional onboarding/empty-state path (scope TBD — OQ-23)
 - Privacy note in Account/Help (no tracking, no ads, no engagement optimisation)
 - Loading, empty, error, offline, and session-expiry behaviors
 - Manual-only refresh and no notifications of any kind
@@ -269,6 +268,7 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 - Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
 - Highlights/notes with export (deferred reading feature)
 - Search within articles and across saved/Later/Favourites items (future)
+- OPML import (Epoch 1 if ever implemented — OQ-23 resolved)
 - Link-only feeds handling (later direction — OQ-43)
 - Tags and auto-tagging direction (deferred pending research — OQ-44)
 - Feed health/broken-feed status and reading-quality features such as search and full-text extraction (later direction — OQ-41)

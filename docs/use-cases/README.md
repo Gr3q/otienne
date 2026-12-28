@@ -69,7 +69,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | [UC-18](onboarding/use-case.md) First-run onboarding | [J9](onboarding/journeys/first-five-minutes.md) | [F-17](onboarding/flows/onboarding.md) | [M-19](onboarding/mocks.md), [M-20](onboarding/mocks.md), [M-27](onboarding/mocks.md) |
 | [UC-19](feed-content-controls/use-case.md) Use controls to shape Feed content | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-18](feed-content-controls/flows/feed-controls.md) | [M-21](feed-content-controls/mocks.md), [M-26](feed-content-controls/mocks.md) |
 | [UC-20](source-view/use-case.md) Find a capped or excluded article via Source view | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-19](source-view/flows/source-view-and-controls.md) | [M-22](source-view/mocks.md), [M-23](source-view/mocks.md) |
-| [UC-21](import-feeds/use-case.md) Import feeds during onboarding (optional/later) | [J9](onboarding/journeys/first-five-minutes.md) | [F-20](import-feeds/flows/opml-import.md) | — |
+| [UC-21](import-feeds/use-case.md) Import feeds during onboarding (deferred to Epoch 1 if implemented) | [J9](onboarding/journeys/first-five-minutes.md) | [F-20](import-feeds/flows/opml-import.md) | — |
 | [UC-22](read-later/use-case.md) Save for later and resume long reads | [J11](read-later/journeys/long-essay.md) | [F-21](read-later/flows/read-later-and-progress.md) | [M-04](read-later/mocks.md), [M-28](read-later/mocks.md), [M-29](read-later/mocks.md), [M-30](read-later/mocks.md) |
 | [UC-23](reading-display/use-case.md) Adjust reading display and navigate a long article | — | [F-22](reading-display/flows/reading-settings-and-long-article.md) | [M-31](reading-display/mocks.md), [M-32](reading-display/mocks.md), [M-33](reading-display/mocks.md) |
 
@@ -110,7 +110,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | [F-17](onboarding/flows/onboarding.md) | Onboarding: Welcome → first feed → success |
 | [F-18](feed-content-controls/flows/feed-controls.md) | Feed controls & First X per feed |
 | [F-19](source-view/flows/source-view-and-controls.md) | Source view & Source controls |
-| [F-20](import-feeds/flows/opml-import.md) | OPML import (optional / later) |
+| [F-20](import-feeds/flows/opml-import.md) | OPML import (deferred to Epoch 1 if implemented) |
 | [F-21](read-later/flows/read-later-and-progress.md) | Read later and reading progress |
 | [F-22](reading-display/flows/reading-settings-and-long-article.md) | Reading settings & long-article navigation |
 
@@ -152,6 +152,6 @@ Each use case is written from the reader's point of view. Main success scenarios
 | UC-18 First-run onboarding | F-17 | S-17, S-18, S-10–S-14 |
 | UC-19 Shape Feed content | F-18 | S-19, S-20 |
 | UC-20 Source view access | F-19 | S-20, S-21 |
-| UC-21 OPML import (optional/later) | F-20 | S-17, S-03 |
+| UC-21 OPML import (deferred to Epoch 1 if implemented) | F-20 | S-17, S-03 |
 | UC-22 Read later & progress | F-21 | S-23, S-06, S-03 |
 | UC-23 Reading display & long articles | F-22 | S-24, S-06, S-03 |

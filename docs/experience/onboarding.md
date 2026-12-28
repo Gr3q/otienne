@@ -46,10 +46,8 @@ flowchart TD
     D -- yes --> E[Empty Feed S-03]
     D -- no --> F[S-17 Welcome]
     F -->|Add your first feed| G[Add feed S-10 → S-11/S-12]
-    F -->|Import feeds if available| H[OPML import flow]
     F -->|Maybe later| E
     G -->|Feed added first time| I[S-18 First feed success]
-    H -->|Imported and has feeds| C
     I -->|Start reading| C
     I -->|Add another| G
     I -->|Close / Maybe later| C
@@ -65,7 +63,6 @@ flowchart TD
 - Supporting line (one or two short sentences): **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**
 - Actions (one primary, one optional secondary, one gentle exit):
   1. Primary: **Add your first feed**
-  2. Secondary (only if OPML import is supported/available): **Import feeds**
   3. Text link: **Maybe later**
 - No form fields; no theme picker; no notification prompt; no signup.
 - Accessibility: heading announced as page heading; primary button first in focus order; skip/exit reachable by keyboard/screen reader.
@@ -118,9 +115,9 @@ There is no gesture hint and no "How much from each feed?" question on S-18. Fir
 
 ---
 
-## OPML import (optional onboarding path, long-term)
+## OPML import (deferred to Epoch 1 if implemented — OQ-23 resolved)
 
-If OPML import is in scope for the first release (OQ-23), offer **Import feeds** on Welcome (S-17) and in the Feed empty state.
+The following is deferred design, not part of Epoch 0. If OPML import is ever implemented in Epoch 1, offer **Import feeds** on Welcome (S-17) and in the Feed empty state.
 
 Design intent (keep it simple; no implementation detail here):
 1. Reader taps **Import feeds**.
@@ -129,7 +126,7 @@ Design intent (keep it simple; no implementation detail here):
 4. On success: success/confirmation screen listing or summarizing imported feeds (avoid unread/total counts if possible; a simple confirmation **"Your feeds were imported"** plus option **Start reading**; if partial errors, list the problem sources in plain language with a retry/continue option).
 5. Land in Feed with imported sources. If the import yields no valid feeds, explain and offer Try another file / Add a feed manually.
 6. Session expiry/error preserves the selected file state (AUTH-04/ADD-09 behavior analogous); duplicate feeds are skipped without breaking the import, explained clearly.
-7. If OPML import is not offered in a release, the Import feeds option is simply omitted. (See OQ-23 for whether it belongs in the first release.)
+7. Epoch 0 omits the Import feeds option entirely.
 
 ---
 
@@ -168,7 +165,6 @@ Design intent (keep it simple; no implementation detail here):
 | Welcome heading | "A quieter way to read" |
 | Welcome support | "Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love." |
 | Primary action | "Add your first feed" |
-| Secondary action (when available) | "Import feeds" |
 | Exit link | "Maybe later" |
 | First feed confirmation heading | "Your first feed is in." |
 | First feed confirmation detail | "Field Notes — New articles will appear in your Feed when you refresh." |
@@ -200,7 +196,7 @@ We will evaluate the onboarding design against:
 
 Tracked in [Decisions and open questions](../decisions.md):
 
-- **OQ-23** — Is OPML import part of the first release's onboarding, or a later capability?
+- **OQ-23** — Resolved: OPML import deferred to Epoch 1 if ever implemented; Epoch 0 has no Import feeds action.
 - **OQ-24** — Exit wording: "Maybe later" vs "Skip for now" on Welcome.
 - **OQ-40** — Later, whether to offer a curated starter feed list to reduce the "where do I find feeds?" barrier.
 

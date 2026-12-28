@@ -48,7 +48,7 @@ The app must work with all of these backends through the same seam:
 - **Users and identity** — accounts, sessions, per-user isolation, user-facing preferences and app state.
 - **Durable reader data** — source feeds/subscriptions, articles, source settings, reading state (unread / in progress / read), reading progress/position, read-later (deferred) state, starred, and dismissed state. Tags are deferred (OQ-44).
 - **Durable preferences where supported** — onboarding state, default Show read choices, First X per feed (global + per-source overrides), Include in Feed choices, reading typography/layout/accessibility presets, progress visibility, immersive mode, future swipe mappings, etc. Reading state, reading progress, and read-later are durable article state, not presentation preferences.
-- **Capability metadata** — what this backend supports (SSO, server-side preference sync, OPML import, full feed options, etc.; tags are deferred under OQ-44).
+- **Capability metadata** — what this backend supports (SSO, server-side preference sync, full feed options, etc.; OPML import is deferred under OQ-23 and tags under OQ-44).
 
 ### App owns
 
@@ -84,7 +84,6 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 - Whether the user has any source feeds.
 - Onboarding state: `not_started`, `completed`, `skipped` (account-level).
 - Signals used for first-run empty states ("your feed is ready", no feeds).
-- OPML import capability (if in scope) and import operation.
 
 ### Sources & feeds
 
@@ -93,7 +92,6 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 - Edit source options (long-term) and return full feed settings for the advanced flow.
 - Include-in-Feed flag per source; source-level overrides for First X; source-level settings as needed by the app.
 - Fetch/mute/refresh status needed for future controls and UX states; article freshness/refresh operation.
-- OPML import capability and operation (if in scope).
 
 ### Articles, lists & state
 
@@ -145,7 +143,6 @@ Tags are not part of the initial design (OQ-08 resolved; OQ-44). The initial sea
 - The backend exposes what it supports so the app can adapt:
   - auth method / session behavior,
   - server-side user preferences available (or device-local fallback),
-  - OPML import,
   - full feed options/advanced add support,
   - future capabilities (rules, subscription levels).
 - When a capability is unavailable, the app hides the dependent affordance or explains it in plain language; core reading/dismiss/read-later/star/show-read/first-X/source-view/onboarding remain usable.

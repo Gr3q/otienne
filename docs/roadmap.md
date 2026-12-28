@@ -18,7 +18,6 @@ Epochs are ordering buckets, not dates or commitments. **Epoch 0** is the initia
 
 ### Pending scope before Epoch 0 is final
 
-- **OPML import** — scope still tracked in OQ-23; if not in Epoch 0 it moves to Epoch 1.
 - **Swipe mapping and refresh placement** — current choices carry validation notes (OQ-03, OQ-38, OQ-42).
 
 Not in Epoch 0: **tags** and auto-tagging (removed from initial design; OQ-44).
@@ -33,6 +32,7 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Highlights and notes with export** — deferred reading knowledge feature; no social or popular-highlight layer.
 - **Search** — within articles and across saved/Later/Favourites items.
 - **Read aloud / TTS, dictionary/translation, and other ebook-reader candidates** — exploratory only; not committed.
+- **OPML import (if ever implemented)** — OQ-23 resolved; no Epoch 0 Import feeds button or backend requirement.
 - **Curated starter feed list** — OQ-40; later source discovery.
 - **Feed health and reading-quality features** — OQ-41: broken-feed status, full-text extraction, tables, search-related retention work; reading-position memory itself is already in Epoch 0.
 - **Link-only feeds** — OQ-43: title/commentary + external link, optional extraction, no guessed read time.
@@ -41,5 +41,3 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Optional card thumbnails** — future setting only; Epoch 0 cards stay text-first.
 - **Customisable swipe action mapping** (F-16 / UC-17).
 - **Richer content controls** — faceted per-feed rules, transparent suggestions, subscription levels/batching, mute updates (CUR-12; tier 2/3 in [Content controls](experience/content-controls.md)).
-
-If OPML import is not in Epoch 0 (OQ-23), it lands in Epoch 1 as well.

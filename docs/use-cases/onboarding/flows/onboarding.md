@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-    A[SSO success S-01] --> B{Has source feeds?}
+    A[Backend sign-in success S-01] --> B{Has source feeds?}
     B -- yes --> C[Feed S-03 — no onboarding]
     B -- no --> D{Onboarding skipped or completed?}
     D -- yes --> E[Empty Feed S-03]
@@ -17,7 +17,7 @@ flowchart TD
 
 | Step | Screen / reader action | Behavior & feedback |
 | --- | --- | --- |
-| 1 | App checks onboarding state after SSO | Sources exist or already completed/skipped → Feed/empty Feed, no Welcome |
+| 1 | App checks onboarding state after backend sign-in | Sources exist or already completed/skipped → Feed/empty Feed, no Welcome |
 | 2 | **S-17 Welcome** | Calm headline "A quieter way to read", support line, primary **Add your first feed**, **Skip for now**. No Import unless OPML later; no principle strip/forms/themes/notifications/carousel |
 | 3 | Taps **Add your first feed** | Normal Add feed S-10 (F-11) in onboarding; Back/Close returns Welcome (typed URL discard confirm); inline errors/Skip always available |
 | 4 | First feed added | Continue **S-18 First-feed success** instead of standard success |
@@ -27,4 +27,4 @@ flowchart TD
 | 8 | **Skip for now** on Welcome | Marks skipped; empty Feed; no repeat Welcome later |
 | 9 | Adds first feed later after skip | Normal Add feed success only (no full S-18); hint appears first populated list if not shown, recallable Help |
 
-**Edge cases:** session expiry during onboarding → preserve S-17/S-18/S-10 step/input, S-02 resume after SSO. Offline on Welcome/Add feed → inline errors, Skip works, S-18 works cached/empty Feed. No counts. Welcome no back.
+**Edge cases:** session expiry during onboarding → preserve S-17/S-18/S-10 step/input, S-02 resume after backend sign-in. Offline on Welcome/Add feed → inline errors, Skip works, S-18 works cached/empty Feed. No counts. Welcome no back.

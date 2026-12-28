@@ -21,4 +21,4 @@ flowchart TD
 2. Cached cards/Reader available; uncached article shows metadata + "This article isn't available offline. Try again when you're connected." + Open original when online.
 3. Actions queued locally: reading state/progress/read later/star/dismiss apply optimistically; **no per-item pending marker**; Undo local cancels pending; never blocking spinner.
 4. Reconnect: banner clears; queued actions sync in order; never fetches new articles/refreshes; failures roll back affected item + brief explanation/Try again; repeated taps never duplicate; offline/rollback announced politely.
-5. Sign-out with pending covered by F-02/OQ-13 explicit list.
+5. Sign-out with pending covered by F-02/AUTH-08 explicit list.

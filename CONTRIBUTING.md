@@ -29,7 +29,7 @@ AI tools are allowed, but they do not get a separate process or a lower bar. You
 ## Getting started
 
 1. Read [`README.md`](README.md) and [`docs/README.md`](docs/README.md), then the documents relevant to your change. The shared rules in [`AGENTS.md`](AGENTS.md) and [`.agents/conventions/`](.agents/conventions/) apply to every contributor.
-2. Check [`docs/decisions.md`](docs/decisions.md) for open questions and existing decisions. Small corrections can go straight to a pull request; features, UX changes, and larger refactors need a design discussion first.
+2. Check [`docs/decisions.md`](docs/decisions.md) for open questions. Small corrections can go straight to a pull request; features, UX changes, and larger refactors need a design discussion first.
 3. Make the change you can. Update affected docs, mocks, open questions, and tests where you can; you do not need to finish everything yourself. The implementation stack and developer setup are not chosen yet, so open an issue before adding app code or tooling.
 4. Check what you can using the checklist in [`AGENTS.md`](AGENTS.md) and [`testing.md`](.agents/conventions/testing.md): links and anchors resolve, HTML parses, mock frames stay indexed, and mock changes are rendered at phone width in light and dark. Run implementation checks when they exist. Tell me what you verified and what still needs attention.
 5. Open a pull request. Use a [Conventional Commit](https://www.conventionalcommits.org/) title (`.agents/conventions/conventional-commits.md`), and describe the problem, intent, affected docs/mocks/code/tests, evidence or OQs, and what you verified. Pull requests are squash-merged.

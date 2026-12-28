@@ -21,5 +21,5 @@
 | **Include in Feed** | Per-source toggle removing source from Feed only; doesn't unsubscribe/mute. |
 | **Privacy by design** | No tracking/ads/engagement optimisation/behavioural profiling; feeds/state/progress stay with chosen backend. |
 | **Feed controls** | Sheet for Show read, First X, Include, source overrides; no Add a feed row Version 0. |
-| **Tags** | Deferred; removed Version 0 (OQ-08, OQ-44). |
+| **Tags** | Deferred; removed Version 0. |
 | **Onboarding** | Post-Version 0 deferred Welcome → first feed → confirmation/Start reading; gesture hint appears on first populated list and is recallable in Help. |

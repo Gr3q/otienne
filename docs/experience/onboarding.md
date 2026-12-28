@@ -1,6 +1,6 @@
 # Onboarding
 
-> **Status: deferred to Post-Version 0 (OQ-09 resolved).** First-run onboarding (Welcome → first feed → First-feed success) and Add feed moved to **Post-Version 0**. Design kept below as Post-Version 0 proposal.
+> **Status: deferred to Post-Version 0.** First-run onboarding (Welcome → first feed → First-feed success) and Add feed moved to **Post-Version 0**. Design kept below as Post-Version 0 proposal.
 >
 > **Version 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed. No sources → Feed **"No sources yet"** empty state: *"Feeds available to your account will appear here after you refresh."* · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Version 0.
 
@@ -16,7 +16,7 @@ Grounded in [Research](../research.md):
 
 1. **Value first.** Fastest path: sign in → add feed → see Feed. Everything else optional.
 2. **Minimal and skippable.** No mandatory carousel/feature deck/forced tour; obvious exit ("Skip for now"/Back/Close).
-3. **Do not ask what is not needed yet.** SSO gives identity; no theme/notification/feed-list questions before app seen. Optional content choice (First X) only after first feed works, clear reason, "Everything" default — lives in Feed controls, not onboarding.
+3. **Do not ask what is not needed yet.** Backend sign-in gives identity; no theme/notification/feed-list questions before app seen. Optional content choice (First X) only after first feed works, clear reason, "Everything" default — lives in Feed controls, not onboarding.
 4. **Teach only what's unique, when cards visible.** Swipe Dismiss/Read later get one quiet dismissible hint on first populated card list, not tutorial deck; alternatives always visible.
 5. **Contextual help over upfront instruction.** Hint appears when cards visible, dismissible, recallable in **Help**; never interrupts reading.
 6. **Respect returning readers.** Existing sources skip to Feed; hint only first populated list if not shown; onboarding only first-run/empty accounts or explicit help, never a gate.
@@ -28,11 +28,11 @@ Grounded in [Research](../research.md):
 
 | Situation | Behavior |
 | --- | --- |
-| First authenticated session, no sources, not completed/skipped | Show Welcome S-17 after SSO |
+| First authenticated session, no sources, not completed/skipped | Show Welcome S-17 after backend sign-in |
 | First session, sources exist | Skip onboarding; open Feed directly |
 | Previously skipped/completed | Never auto-repeat; empty Feed shows normal state (Add a feed Post-Version 0/Feed controls) |
 | Offline no sources | Non-blocking brief offline state + Try again/Skip for now → empty Feed + offline banner |
-| Session expiry during onboarding | Preserve step/input; S-02; resume after SSO (F-13) |
+| Session expiry during onboarding | Preserve step/input; S-02; resume after backend sign-in (F-13) |
 | "Skip for now" | Onboarding marked skipped; land empty Feed with persistent Add first feed CTA (Post-Version 0); no nagging |
 | Add feed later | Normal add-feed flow; no onboarding screens; skipped onboarding success = normal confirmation; hint once first populated list |
 
@@ -44,7 +44,7 @@ Grounded in [Research](../research.md):
 
 ```mermaid
 flowchart TD
-    A[SSO success S-01] --> B{Has source feeds?}
+    A[Backend sign-in success S-01] --> B{Has source feeds?}
     B -- yes --> C[Feed S-03]
     B -- no --> D{Onboarding already skipped/completed?}
     D -- yes --> E[Empty Feed S-03]
@@ -94,7 +94,7 @@ States: missing/slow title → fallback domain never block; articles ready → s
 
 ---
 
-## OPML import (deferred to Post-Version 0 if implemented — OQ-23 resolved)
+## OPML import (deferred to Post-Version 0 if implemented)
 
 Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on Welcome/empty Feed:
 1. Reader taps Import feeds → file picker `.opml`/`.xml`; Cancel returns Welcome.
@@ -130,7 +130,7 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 - **Typography:** readable content/heading face, clear sans UI; readable contrast; no shouting all-caps.
 - **Motion:** gentle fade/slide, reduced motion respected; no autoplay loops/motion-only meaning. See [Visual design system](../foundations/visual/design-system.md).
 - **Tone:** warm, plain, confident, never salesy/guilt; avoid "Get started in 3 easy steps!"/"Don't miss out!"/"Finish setting up!".
-- **Buttons:** one primary filled (monochrome; Attention accent only if adopted for flow nudges—OQ-35); secondary outlined/text; exit visible; targets ≥44px.
+- **Buttons:** one primary filled (monochrome; Attention accent only if adopted for flow nudges); secondary outlined/text; exit visible; targets ≥44px.
 - **Progress:** no blocking progress indicators; inline activity/cancel where safe.
 - **Accessibility:** heading focus on screen change; clear button labels; hint readable/dismissible/no focus trap; decorative illustrations aria-hidden; dynamic errors announced.
 
@@ -156,7 +156,7 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 
 ## Onboarding success measures
 
-- **Time to first value:** SSO → first feed added → first card visible, ideally under a couple minutes typical blog.
+- **Time to first value:** Backend sign-in → first feed added → first card visible, ideally under a couple minutes typical blog.
 - **Comprehension:** new reader can explain "no unread counts", "dismiss", "star" after onboarding/first-list hint; Help easy to find.
 - **Agency:** First X discoverable in Feed controls when wanted, default All, not forced in onboarding.
 - **No interruption:** skip effortless; returning readers with feeds never see onboarding; hint one quiet inline line not modal.
@@ -165,10 +165,9 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 
 ---
 
-## Open questions for onboarding
+## Settled onboarding choices
 
-Tracked in [Decisions](../decisions.md):
-- **OQ-23** resolved: OPML deferred Post-Version 0 if ever; no Version 0 Import feeds.
-- **OQ-24** resolved: Welcome exit **"Skip for now"**.
-- **OQ-40** resolved: Post-Version 0 optional editorial curated starter feed list (no counts/ads/tracking).
-- Resolved: **OQ-21** (no First X question in onboarding; lives Feed controls), **OQ-22** (one dismissible hint first populated list, recallable Help).
+- OPML import is deferred to Post-Version 0 if ever; no Version 0 Import feeds.
+- Welcome exit: **"Skip for now"**.
+- Curated starter feed list: Post-Version 0 optional editorial, no counts/ads/tracking.
+- No First X question in onboarding; lives in Feed controls. One dismissible hint on first populated list, recallable in Help.

@@ -3,7 +3,7 @@
 ## What this repository is
 
 Otienne is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
-The current context is **FreshRSS with SSO** and a backend abstraction seam; the design corpus defines the Version 0 user experience and the approved Backend seam (`docs/foundations/technical/seams/backend.md`) covers capability and ownership boundaries.
+The current context is **FreshRSS** with its supported sign-in methods and a backend abstraction seam; the design corpus defines the Version 0 user experience and the approved Backend seam (`docs/foundations/technical/seams/backend.md`) covers capability and ownership boundaries.
 
 - **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Backend seam contract, static UI mocks, and implementation as it begins.
 - **Stack and developer setup are not chosen yet.** Do not add app code, choose a framework, design APIs, or add build tooling without confirming the direction with the user. Design docs stay stack-agnostic.
@@ -46,7 +46,7 @@ The design rules and validation checklist in this file still apply alongside the
 - **Read later is an explicit state, not unread.** Deferring removes an article from the main Feed only and adds it to Later; it remains in Source and Favourites where eligible. The Later page has explicit **Read later** and **In progress** sections. Do not use unread as a read-later proxy.
 - **Reading has three states: unread, in progress, read (finished).** A first meaningful scroll (about one viewport into the article) moves unread to in progress; opening and leaving at the top leaves it unread. In-progress articles stay in Feed and other lists until finished. Reaching the end (or content fitting without scrolling) marks read; manual Mark as read / Mark as unread is available. Mark as unread clears saved progress.
 - **Reading progress is quiet state, not pressure.** Remember reading position to resume; show a quiet progress indicator on started items only, with no percentages, timers, completion streaks, or notifications. Progress is deterministic personal state, never used for recommendations, ranking, notifications, or engagement optimisation. Word count and estimated reading time are quiet reading metadata — never countdowns, time-left pressure, goals, streaks, or reading statistics.
-- **Tags are not part of the initial design.** Tags and auto-tagging are removed from the initial design (OQ-08 resolved); no tag chips, Tag views, Tags sheet, or tag editing appear until a research-backed direction exists (OQ-44).
+- **Tags are not part of the initial design.** Tags and auto-tagging are removed from the initial design; no tag chips, Tag views, Tags sheet, or tag editing appear until a research-backed direction exists.
 - **Reading settings belong to the reader.** Typography, spacing, width, accessible type/spacing presets, progress visibility, and immersive tap-to-toggle mode live in Account → Reading settings with a live preview. Reader features must respect user settings, system scaling, contrast, and reduced motion.
 - **Read state, reading progress, read later, starred, and dismissed are independent.** Preserve state on restore/dismiss/defer; no accidental side effects.
 - **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/foundations/technical/seams/backend.md`.
@@ -93,7 +93,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/experience/content-controls.md` — controls/precedence if shown-content rules change
 - `docs/requirements.md` — requirements, acceptance criteria, traceability, scope, assumptions
 - `docs/research.md` — research sources and design implications; every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
-- `docs/decisions.md` — add or resolve decisions
+- `docs/decisions.md` — unresolved open questions only; resolved decisions live in the canonical docs
 - `docs/glossary.md` — vocabulary
 - `mocks/index.html` + `mocks/README.md` + `mocks/mock.css` — mock directory, index/checklist, shared local styles
 - `README.md` — overview, scope, and entry points

@@ -4,9 +4,9 @@
 
 **Step mocks:** [M-75–M-79 storyboard](first-five-minutes-mocks.html)
 
-**Persona:** Maya, first time · **Device:** phone, installed PWA · **Scope:** Post-Version 0 deferred (OQ-09)
+**Persona:** Maya, first time · **Device:** phone, installed PWA · **Scope:** Post-Version 0 deferred
 
-1. Signs in SSO → **Welcome** S-17 "A quieter way to read"; one primary **Add your first feed**, **Skip for now** visible.
+1. Signs in through the backend → **Welcome** S-17 "A quieter way to read"; one primary **Add your first feed**, **Skip for now** visible.
 2. Taps Add first feed → pastes blog address → "Looking for a feed…" → preview name/description/recent titles.
 3. Taps Add feed → **"Your first feed is in."** with feed name + **Start reading**.
 4. Taps Start reading → Feed with first blog cards + one quiet dismissible hint: "Swipe left to dismiss, right to read later — or use the buttons and card menu." No counts/confetti/tutorial overlay. If no articles, "Your feed is ready" explains refresh.

@@ -9,5 +9,5 @@
   3. Dismiss/star/read/later actions apply optimistic locally with **no per-item pending marker**; Undo works locally.
   4. Reconnect clears banner, syncs queued changes quietly only (never fetches new articles); no duplicates.
   5. Failed sync restores affected card/state + explanation + Try again.
-- **Extensions:** Uncached article shows metadata + offline notice + Open original when online/Retry; sign-out with pending uses OQ-13 list; offline/rollback messages announced.
+- **Extensions:** Uncached article shows metadata + offline notice + Open original when online/Retry; sign-out with pending uses the F-02 explicit list; offline/rollback messages announced.
 - **Postconditions:** Reading continues; changes reconcile; no counts.

@@ -1,10 +1,10 @@
 # Otienne
 
-A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated backend seam.
+A calm, mobile-first PWA reader for FreshRSS and future backends, designed around an encapsulated backend seam.
 
 > **Status: implementation phase — Version 0 in preparation.** This repository contains the Version 0 product/UX design corpus, the approved Backend seam, static UI mocks, and the implementation as work starts. The implementation stack and developer setup are not chosen yet.
 
-Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, SSO) is per-user and durable; onboarding and add-feed state join in Post-Version 0. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
+Stateful behavior (reading state/progress, read later, star, dismiss/restore, content controls, gesture-hint state, backend connection and sign-in) is per-user and durable; onboarding and add-feed state join in Post-Version 0. Server-side preference sync depends on backend capability (optional FreshRSS extension, or future local/self-hosted backends; see [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
 
 ## Purpose
 
@@ -29,7 +29,7 @@ Deliberate value choices, not universal findings — especially no unread counts
 - **Dismiss is a real state**, separate from reading, read later, and star. It never marks read, changes progress, un-defers, un-stars, or brings a card back.
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards; restoring is explicit.
 - **Read later is an explicit Later queue.** Save via Reader bookmark, card menu, or right swipe; leaves Feed only and waits in Later. Reading has three calm states: unread, in progress, read. Long pieces resume where left off with a quiet indicator — no percentages, streaks, or pressure.
-- **Calm from first launch.** Version 0 opens directly to Feed for existing sources; no sources shows quiet "No sources yet". One gesture hint appears when cards first show and stays in Help. Post-Version 0 adds calm, visual, skippable onboarding/Add feed.
+- **Calm from first launch.** Connect to your reader once — using any sign-in method your reader supports — then open directly to Feed for existing sources; no sources shows quiet "No sources yet". One gesture hint appears when cards first show and stays in Help. Post-Version 0 adds calm, visual, skippable onboarding/Add feed.
 - **Feels instant and predictable.** Immediate feedback, clear undo where needed, no surprise movement while reading.
 - **Accessible by default.** Every gesture has a visible button/keyboard equivalent; Refresh works without a gesture.
 - **No notifications, ever.** No push, pings, badges, or email.
@@ -44,15 +44,15 @@ Deliberate value choices, not universal findings — especially no unread counts
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
 - [Roadmap](#roadmap) — Version 0 approved work and deferred Post-Version 0 work
-- [Decisions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
+- [Open questions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
 
 ## Roadmap
 
-Approved Version 0 work and deferred Post-Version 0 ideas. Follow the use-case links for behavior and details; open validation questions live in [decisions](docs/decisions.md).
+Approved Version 0 work and deferred Post-Version 0 ideas. Follow the use-case links for behavior and details; open validation questions live in [open questions](docs/decisions.md).
 
 ### Version 0 — approved work
 
-- [ ] SSO sign-in/sign-out, session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
+- [ ] Backend connection (service + server address) and sign-in for every FreshRSS mode (redirect, credentials/API password, no-auth), session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
 - [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
 - [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-04](docs/use-cases/show-read/use-case.md), [UC-05](docs/use-cases/read-article/use-case.md), [UC-06](docs/use-cases/mark-unread/use-case.md).
 - [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls — [UC-19](docs/use-cases/feed-content-controls/use-case.md), [UC-20](docs/use-cases/source-view/use-case.md).
@@ -72,17 +72,17 @@ May move later; not approved work items yet.
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Optional FreshRSS extension for server-side preference sync + migration (OQ-33 resolved).
-- Curated starter feed list (optional editorial list — OQ-40 resolved).
-- Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration — OQ-41 resolved).
-- Feed controls/Source view discoverability and First X default revisit (OQ-26; revisit only if evidence shows the control is not visible enough).
+- Optional FreshRSS extension for server-side preference sync + migration.
+- Curated starter feed list (optional editorial list).
+- Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
+- Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).
 - Read aloud/TTS, dictionary/translation, and other ebook-reader candidates (exploratory only).
 - External Share article action (OS share sheet/copy link; later scope).
 - Highlights/notes with export; search within/across saved articles.
 - Optional card thumbnails (Version 0 cards stay text-first).
-- OPML import (if ever — OQ-23 resolved) — [UC-21](docs/use-cases/import-feeds/use-case.md).
-- Link-only feed exploration only; no Version 0 special handling — OQ-43 resolved.
-- Tags/auto-tagging direction (research-first — OQ-44 resolved).
+- OPML import if ever — [UC-21](docs/use-cases/import-feeds/use-case.md).
+- Link-only feed exploration only; no Version 0 special handling.
+- Tags/auto-tagging direction (research-first).
 
 ### Explicit non-goals
 

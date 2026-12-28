@@ -2,19 +2,22 @@
 
 Open [`index.html`](index.html) in any browser — it is the directory and legend linking every mock page. Mock pages live with the behaviour they document: each use case owns its frames in `docs/use-cases/<use-case>/mocks.html`, and each journey has `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` with one step frame per step. Shared styles live in [`mock.css`](mock.css); no external fonts, scripts, images, CDNs, or build step, so every page opens directly from disk.
 
-Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding), M-51–M-64 and M-75–M-79 (Post-Version 0 journey steps) are retained/marked deferred (OQ-09); Version 0 has no Add feed/onboarding, with no-sources state M-34. Names, copy, colours, and layout are Version 0 design references; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): light aged-paper tint near white / warm charcoal dark, sparse provisional accents, content-only colour, HSL tokens in `mock.css`. Use **Preview dark theme** on any page; shared local styles cover every frame.
+Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding), M-51–M-64 and M-75–M-79 (Post-Version 0 journey steps) are retained/marked deferred; Version 0 has no Add feed/onboarding, with no-sources state M-34. Names, copy, colours, and layout are Version 0 design references; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): light aged-paper tint near white / warm charcoal dark, sparse provisional accents, content-only colour, HSL tokens in `mock.css`. Use **Preview dark theme** on any page; shared local styles cover every frame.
 
 ## Mock pages
 
 - Directory/legend: [`index.html`](index.html)
-- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34 and M-91)
+- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34 and M-91–M-94)
 - Journey storyboards: `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` (step frames M-35–M-90)
 
 ## Use-case mock index
 
 | Mock | Owner page | What it demonstrates |
 | --- | --- | --- |
-| M-01 | [UC-01 Sign in with SSO](../docs/use-cases/sign-in/mocks.html#M-01) | S-01 Sign in · SSO redirect; no local passwords/sign-up |
+| M-01 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-01) | S-01 redirect sign-in · SSO/OIDC/reverse-proxy handoff; no fields |
+| M-92 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-92) | S-01 Connect · reader service + server address |
+| M-93 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-93) | S-01 credentials · username + password/API password; backend-supplied labels/help |
+| M-94 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-94) | S-01 credential error · plain error, username kept, password cleared |
 | M-91 | [UC-02 Sign out on a shared device](../docs/use-cases/sign-out/mocks.html#M-91) | S-09 Account menu · Dismissed articles row at top, Appearance, Reading settings, Help, preference/privacy notes, Sign out; three-item nav |
 | M-02 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-02) | S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; three-item nav |
 | M-16 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-16) | S-03 Empty · "You're all caught up" when no unread/in-progress; Show read (no Add feed Version 0) |
@@ -32,7 +35,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | M-15 | [UC-13 Add a feed quickly](../docs/use-cases/add-feed/mocks.html#M-15) | S-14 Add feed · **Post-Version 0 deferred** success Done/Add another; no category |
 | M-14 | [UC-14 Add a feed with advanced options](../docs/use-cases/add-feed-advanced/mocks.html#M-14) | S-13 More options · **Post-Version 0 deferred** progressive advanced sections/Test access; feed-derived filtering separate Post-Version 0 direction (CUR-12) |
 | M-17 | [UC-15 Lose connection while reading](../docs/use-cases/offline-reading/mocks.html#M-17) | S-03 Offline · Offline banner; queued reading/progress/later/star/dismiss |
-| M-18 | [UC-16 Session expires mid-task](../docs/use-cases/session-expiry/mocks.html#M-18) | S-02 Session expired · in-place sign-in preserving context |
+| M-18 | [UC-16 Session expires mid-task](../docs/use-cases/session-expiry/mocks.html#M-18) | S-02 Session expired · in-place backend sign-in preserving context |
 | M-19 | [UC-18 First-run onboarding](../docs/use-cases/onboarding/mocks.html#M-19) | S-17 Onboarding Welcome · **Post-Version 0 deferred** calm Welcome; Add your first feed/Skip for now; no principle strip/Import |
 | M-20 | [UC-18 First-run onboarding](../docs/use-cases/onboarding/mocks.html#M-20) | S-18 First-feed success · **Post-Version 0 deferred** confirmation, Start reading, Add another; no hint/limit question |
 | M-27 | [UC-18 First-run onboarding](../docs/use-cases/onboarding/mocks.html#M-27) | S-03 First populated list · one-time dismissible gesture hint; recallable Help |
@@ -92,7 +95,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | M-72 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-72) | Step 3 — Read without leaving shelf — in progress/read |
 | M-73 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-73) | Step 4 — Unstar with Undo |
 | M-74 | [J8 Favourites as a shelf, not a queue](../docs/use-cases/favourites/journeys/favourites-as-shelf-mocks.html#M-74) | Step 5 — Dismissed keeps star until restored |
-| M-75 | [J9 Maya's first five minutes (onboarding — Post-Version 0 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-75) | Step 1 — Welcome after SSO (Post-Version 0) |
+| M-75 | [J9 Maya's first five minutes (onboarding — Post-Version 0 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-75) | Step 1 — Welcome after backend sign-in (Post-Version 0) |
 | M-76 | [J9 Maya's first five minutes (onboarding — Post-Version 0 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-76) | Step 2 — Add first feed URL → Preview |
 | M-77 | [J9 Maya's first five minutes (onboarding — Post-Version 0 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-77) | Step 3 — First feed success with Start reading |
 | M-78 | [J9 Maya's first five minutes (onboarding — Post-Version 0 deferred)](../docs/use-cases/onboarding/journeys/first-five-minutes-mocks.html#M-78) | Step 4 — Feed with one quiet gesture hint |
@@ -111,7 +114,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 
 ## Tags deferred
 
-Tags/auto-tagging removed initial design (OQ-08/OQ-44). No tag chips, Tag view, or Tags sheet in initial mock set.
+Tags/auto-tagging removed from Version 0. No tag chips, Tag view, or Tags sheet in initial mock set.
 
 ## Behaviors to verify while reviewing
 
@@ -121,8 +124,8 @@ Tags/auto-tagging removed initial design (OQ-08/OQ-44). No tag chips, Tag view, 
 4. **Dismissed terminal for active lists** — vanishes Feed/Favourites/Later (M-05); only Dismissed page (M-08), reached from Account → Dismissed articles (M-91); three-item bottom nav.
 5. **Undo immediate; Restore later** — snackbar vs Dismissed page.
 6. **Gestures have alternatives** — star button, overflow, Reader bookmark, desktop/keyboard equivalents; right swipe = Read later not Star.
-7. **Show read** — off hides read, keeps unread/in-progress; per-list state; defaults Feed/Source off, Later/Favourites/Dismissed on (OQ-02).
-8. **Add feed (M-12–M-15, Post-Version 0 deferred)** — Version 0 no entry/top-bar +/empty CTA (OQ-09); deferred quick path URL → preview → editable name → Add (no category); More options advanced; feed-derived direct filtering Post-Version 0 direction (CUR-12); journey steps M-51–M-64 show the storyboards.
+7. **Show read** — off hides read, keeps unread/in-progress; per-list state; defaults Feed/Source off, Later/Favourites/Dismissed on.
+8. **Add feed (M-12–M-15, Post-Version 0 deferred)** — Version 0 no entry/top-bar +/empty CTA; deferred quick path URL → preview → editable name → Add (no category); More options advanced; feed-derived direct filtering Post-Version 0 direction (CUR-12); journey steps M-51–M-64 show the storyboards.
 9. **System states** — offline, empty, session expiry designed.
 10. **First launch Version 0 & onboarding Post-Version 0 (M-19–M-20)** — Version 0 direct Feed; no sources "No sources yet" (M-34); one-time hint remains Version 0 on first populated list (M-27), Help in Account; deferred onboarding minimal/skippable; journey M-75–M-79.
 11. **Content controls (M-21/M-22/M-23/M-34)** — sliders opens Feed controls; Version 0 Your sources no Add a feed row; no sources M-34; First X caps each source Feed contribution (First 5 example); Include in Feed excludes Feed only; Source view all eligible no cap. No hidden/unread counts; controls never change reading state/progress/later/star/dismiss; never delete; Reset only presentation settings; journey M-80–M-85.
@@ -134,7 +137,7 @@ Tags/auto-tagging removed initial design (OQ-08/OQ-44). No tag chips, Tag view, 
 
 ## Review links
 
-- [Decisions/open questions](../docs/decisions.md)
+- [Open questions](../docs/decisions.md)
 - [Onboarding](../docs/experience/onboarding.md)
 - [Content controls](../docs/experience/content-controls.md)
 - [Interaction rules](../docs/experience/interaction-spec.md)

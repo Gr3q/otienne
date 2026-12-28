@@ -8,20 +8,23 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| AUTH-01 | P0 | Access uses backend sign-in (FreshRSS-first: organisation SSO); no app account creation/password/admin screens. Every backend has users from start; future local/self-hosted user-switching UX designed when in scope. |
-| AUTH-02 | P0 | First visit no session: brief "Signing you in…" → IdP redirect → Feed or originally requested page. Already signed in → Feed directly. |
-| AUTH-03 | P0 | Cancelled/denied/unauthorised: plain explanation + next step (Try again/contact administrator), never raw error. |
-| AUTH-04 | P0 | Session expiry: sign in again in place; preserve current page, open article, scroll, any unsaved form input where possible. |
-| AUTH-05 | P0 | Sign out from Account behind confirmation explaining cached content on device removed; return signed-out; IdP signs user out. |
+| AUTH-01 | P0 | Access connects to the chosen backend: backend type + server address; backend-directed sign-in is one of **redirect** (SSO/OIDC/reverse proxy), **credentials** (username/password or API password), or **none**. FreshRSS supports every access-control mode behind this contract (Form Authentication/API password, HTTP Authentication including reverse-proxy SSO/OIDC, No Authentication); future backends use the same contract. No app account creation or user administration; credential entry is allowed. Every backend has users from start; future local/self-hosted user-switching UX designed when in scope. |
+| AUTH-02 | P0 | First visit with no backend connection: "Connect to your reader" (backend type, server address) → backend sign-in method (redirect, credentials form, or no-auth skip) → Feed or originally requested page. Already connected and signed in → Feed directly. |
+| AUTH-03 | P0 | Cancelled/denied/invalid credentials/unauthorised: plain explanation + next step (Try again/contact administrator/Change server), never raw error; invalid credentials preserve username, clear password, never echo password. |
+| AUTH-04 | P0 | Session expiry: sign in again in place using the backend's auth method; preserve current page, open article, scroll, any unsaved form input where possible. |
+| AUTH-05 | P0 | Sign out from Account behind confirmation explaining cached content, settings, credentials, and backend connection on device are removed; return signed-out; backend signs user out where supported. |
 | AUTH-08 | P0 | Pending unsynced changes at sign-out: confirmation explicitly lists grouped by change type + affected article/preference names, no unread counts/numeric badges, scrollable if long; **Keep me signed in** or **Sign out anyway**; Sign out anyway discards queued changes/clears local cache; no silent loss/forced block. |
-| AUTH-06 | P0 | Shared-device sign-out clears cached articles/app state; next person can't see previous user's content. |
+| AUTH-06 | P0 | Shared-device sign-out clears cached articles, app state, credentials, settings, and backend connection; next person can't see previous user's content and must reconnect. |
 | AUTH-07 | P0 | Offline launch with previously valid session shows cached content + offline indicator; if session cannot be validated once online, normal session-expired flow AUTH-04. |
+| AUTH-09 | P0 | Credential sign-in form: visible labels, password show/hide, autofill/password-manager support, focus/error accessibility; backend supplies credential labels and plain-language help; no sign-up, forgot/reset, or change password in app (points to backend/admin); no-auth backend skips credential form. |
 
 **Acceptance criteria (AUTH-02, AUTH-04, AUTH-05):**
 
-- Unauthenticated open → redirecting state → IdP, no Feed content.
-- Session expiry while reading article → re-auth keeps same article/scroll.
-- Confirmed sign-out → cached cards/images not visible without signing in again.
+- Unauthenticated open with no configured connection → Connect state (backend type + server address) → backend sign-in method; no Feed content before auth unless backend uses no-auth.
+- Redirect, credentials, and no-auth backends each reach Feed without SSO-only or FreshRSS-specific UI/copy.
+- Invalid credentials → inline error, username kept, password cleared, no password echo.
+- Session expiry while reading article → re-auth via backend method keeps same article/scroll.
+- Confirmed sign-out → cached cards/images/settings/connection not visible without reconnecting and signing in.
 
 ---
 
@@ -49,7 +52,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 - Leave/reopen → same cards/order/filters/scroll/states, no auto-refresh.
 - No saved view initial load → skeleton cards, not blocking spinner.
 
-**Default Show read behavior (OQ-02 resolved):**
+**Default Show read behavior:**
 
 - Feed and Source view: **off** (hide finished/read; unread/in-progress stay).
 - Later, Favourites, Dismissed: **on** (show all).
@@ -147,11 +150,11 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 
 ## Tags (deferred — not in initial design)
 
-Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07` withheld/not first-release; no tag chips/Tag views/Tags sheet/tag search/tag editing initial screens/flows. Revisit only under OQ-44 research-backed direction.
+Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not first-release; no tag chips/Tag views/Tags sheet/tag search/tag editing initial screens/flows. Revisit only under research-backed direction.
 
 ## Add feed (deferred to Post-Version 0)
 
-> Entire Add feed quick+advanced, category picker, feed management moved **Post-Version 0** (OQ-09 resolved). Version 0 no Add feed entry/top-bar `+`/empty-state CTA. Designs retained `docs/use-cases/add-feed/`, `add-feed-advanced/`, S-10–S-15/M-12–M-15.
+> Entire Add feed quick+advanced, category picker, feed management moved **Post-Version 0**. Version 0 no Add feed entry/top-bar `+`/empty-state CTA. Designs retained `docs/use-cases/add-feed/`, `add-feed-advanced/`, S-10–S-15/M-12–M-15.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
@@ -170,7 +173,7 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 
 ## Onboarding & first-list hint
 
-> First-run onboarding (Welcome → first feed → First-feed success) deferred **Post-Version 0** with Add feed (OQ-09). Version 0 keeps one-time gesture hint + durable Help; accounts open directly Feed, no Welcome. Designs retained `docs/use-cases/onboarding/` + S-17/S-18/M-19/M-20.
+> First-run onboarding (Welcome → first feed → First-feed success) deferred **Post-Version 0** with Add feed. Version 0 keeps one-time gesture hint + durable Help; accounts open directly Feed, no Welcome. Designs retained `docs/use-cases/onboarding/` + S-17/S-18/M-19/M-20.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
@@ -180,10 +183,10 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 | ONB-04 | P1 | **Post-Version 0:** S-18 confirms feed calmly + **Start reading** primary / **Add another feed** secondary; no gesture hint/tutorial/content-limit question; First X lives Feed controls. |
 | ONB-05 | P1 | **Post-Version 0:** onboarding state (completion/skipped) account-level persistent/sync where server prefs; after skip land normal empty Feed; later first add normal success only (no full replay). |
 | ONB-06 | P0 | First-populated-list gesture hint readable text, dismissible, announced without focus trap, never modal. Deferred Post-Version 0 onboarding screens meet same a11y bar (heading focus, labels, 44px, contrast, reduced motion). |
-| ONB-07 | P1 | OPML import deferred Post-Version 0 if ever (OQ-23); no Import feeds action/OPML requirement. |
+| ONB-07 | P1 | OPML import deferred Post-Version 0 if ever; no Import feeds action/OPML requirement. |
 | ONB-08 | P1 | **Post-Version 0:** session expiry/connectivity drop during onboarding preserves step/entered input after re-auth/retry; Skip remains. |
 | ONB-09 | P0 | Help durable in Account menu + `?` desktop with gesture guidance, refresh controls, shortcuts; one-time hint shown once first populated list, dismissible, recallable Help. |
-| ONB-10 | P0 | Gesture-hint shown/dismissed state account-level persistent per user (local Version 0; sync-capable OQ-33); once dismissed never reappears; appears only when cards first visible. |
+| ONB-10 | P0 | Gesture-hint shown/dismissed state account-level persistent per user (local Version 0; sync-capable); once dismissed never reappears; appears only when cards first visible. |
 
 **Acceptance criteria (ONB-06, ONB-09, ONB-10):**
 
@@ -210,7 +213,7 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 | CUR-10 | P0 | Presentation controls (Show read, First X, Include, overrides) persist per reader/sync where server prefs available (Post-Version 0 optional FreshRSS extension or future self-hosted) else local Version 0. **Reset presentation settings** (confirmed) resets Include to on + limits/overrides All/default; never changes dismissed/read-later/starred/reading state/progress/gesture-hint/onboarding (Post-Version 0). |
 | CUR-11 | P0 | No control shows unread/hidden/omitted counts or progress percentages; plain setting values ("First 5") allowed. Control-caused empty states plain-language + action; controls never delete content. Show read/First X/Include changes leave focus/scroll calm/accessible (sheets trap/return, radios/inputs keyboard, errors linked/announced). |
 | CUR-12 | P1 | Post-Version 0 controls extend model: **feed-derived direct filtering** (extract feed item options — authors, feed categories/tags, recurring title phrases, link domains, length, cadence — into plain-language per-source rules with preview, no raw query syntax), faceted per-feed rule builder, transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, unsubscribe. Rules explicit reader action only, previewable, visible, editable, reversible, apply explicit refresh only; nothing auto-dismissed without explicit config; filtered-out items never silently mark read/populate Dismissed; progress never hides/ranks/nudges. |
-| CUR-13 | P1 | **Post-Version 0 preference migration (OQ-33):** extension becomes active → migrate local atomically if server empty; adopt server if local uncustomized; both customized/differ → one-time choice Use settings from this device / Use account settings with short summary. Failures keep local prefs/device note + Try again. Extension removal keeps last-synced local copy, reverts note; idempotent/per-user; no notifications/badges/counts. |
+| CUR-13 | P1 | **Post-Version 0 preference migration:** extension becomes active → migrate local atomically if server empty; adopt server if local uncustomized; both customized/differ → one-time choice Use settings from this device / Use account settings with short summary. Failures keep local prefs/device note + Try again. Extension removal keeps last-synced local copy, reverts note; idempotent/per-user; no notifications/badges/counts. |
 
 **Acceptance criteria (CUR-02, CUR-06, CUR-09):**
 
@@ -245,8 +248,8 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 
 ### First release (MVP)
 
-- SSO sign-in, session renewal, sign-out.
-- Version 0 direct Feed for existing sources; no Add feed/onboarding (Post-Version 0, OQ-09); calm "No sources yet" empty state (Refresh/Feed controls); one-time gesture hint first populated list; durable Help in Account.
+- Backend connection (type + server address), all FreshRSS sign-in methods (redirect/credentials/no-auth), session renewal, sign-out.
+- Version 0 direct Feed for existing sources; no Add feed/onboarding (Post-Version 0); calm "No sources yet" empty state (Refresh/Feed controls); one-time gesture hint first populated list; durable Help in Account.
 - Feed card list newest-first, no unread counts, Show read, three reading states (unread/in progress/read).
 - Content controls: First X (global default + per-source overrides, default All), Include in Feed, Feed controls, Source controls, Source view.
 - Gestures: left swipe dismiss; right swipe read later; visible star/menu + keyboard/assistive alternatives.
@@ -263,17 +266,17 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 
 ### Later (designed now where the UI depends on it)
 
-- Add feed quick path + first-run onboarding (Welcome → first feed → success) + entry points; designs retained deferred folders (OQ-09).
+- Add feed quick path + first-run onboarding (Welcome → first feed → success) + entry points; designs retained deferred folders.
 - Full add-feed/feed-settings behind More options; edit existing feeds/feed management/unsubscribe.
 - Customisable swipe action mapping.
 - Faceted rule-based content controls, feed-derived direct filtering plain-language preview rules, suggested rules, subscription levels, feed management/categories.
 - Additional sources/content extraction options.
-- Curated starter feed list (Post-Version 0 optional editorial — OQ-40).
+- Curated starter feed list (Post-Version 0 optional editorial list).
 - Highlights/notes export; search within/across saved/Later/Favourites.
-- OPML import Post-Version 0 if ever (OQ-23).
-- Link-only feeds Post-Version 0 exploration only (OQ-43; no Version 0 special handling).
-- Tags/auto-tagging Post-Version 0 research-first (OQ-44).
-- Feed health/broken-feed, search/full-text extraction Post-Version 0 exploration (OQ-41).
+- OPML import Post-Version 0 if ever.
+- Link-only feeds Post-Version 0 exploration only (no Version 0 special handling).
+- Tags/auto-tagging Post-Version 0 research-first.
+- Feed health/broken-feed, search/full-text extraction Post-Version 0 exploration.
 - External Share article OS share/copy link (later scope).
 
 ### Out of scope
@@ -283,7 +286,7 @@ Tags/auto-tagging removed initial design (OQ-08 resolved). Earlier `TAG-01–07`
 - Comments, social features, sharing feeds.
 - Notifications/reminders of any kind.
 - Automatic content refresh, background fetching, freshness cues.
-- Account creation/password management/user administration in app for FreshRSS-first release (admins use FreshRSS/IdP). Every backend has users from start; future local/self-hosted sign-in UX designed with those backends.
+- Account creation, password reset/change, and user administration in app for FreshRSS-first release (admins manage accounts in FreshRSS/IdP); credential sign-in entry is in scope. Every backend has users from start; future local/self-hosted user-switching UX designed with those backends.
 
 ## Success criteria
 
@@ -302,10 +305,10 @@ Version 0 implementation succeeds when the flows are unambiguous enough to imple
 
 ## Assumptions
 
-- Backend encapsulated/abstracted behind approved [Backend seam](foundations/technical/seams/backend.md); FreshRSS+SSO first; optional FreshRSS extension stores preferences server-side; future local/self-hosted implement same seam.
-- Every backend has users from start; FreshRSS-first identity/accounts external admin via SSO; app never creates accounts; future backend sign-in UX later.
-- Version 0 reads sources already on chosen backend; no Add feed/onboarding Version 0 (OQ-09; both Post-Version 0). No sources → calm "No sources yet" empty Feed.
-- All state (reading state/progress, read later, starred, dismissed, content controls, gesture-hint state, Post-Version 0 onboarding choices) durable per user. Version 0 preferences local per user device (no FreshRSS extension required); sync-capable; optional extension server-side sync Post-Version 0 (OQ-33). Preferences sync where server-side prefs available. "Persisted/synced" describe user-visible behavior.
+- Backend encapsulated/abstracted behind approved [Backend seam](foundations/technical/seams/backend.md); FreshRSS first with backend connection + all access modes (form/API password, HTTP/reverse-proxy/SSO/OIDC, no-auth); optional FreshRSS extension stores preferences server-side; future local/self-hosted implement same seam.
+- Every backend has users from start; FreshRSS-first identity/accounts external (FreshRSS/IdP); app never creates accounts; future backend sign-in/user-switching UX later within the same auth contract.
+- Version 0 reads sources already on chosen backend; no Add feed/onboarding Version 0 (both Post-Version 0). No sources → calm "No sources yet" empty Feed.
+- All state (reading state/progress, read later, starred, dismissed, content controls, gesture-hint state, Post-Version 0 onboarding choices) durable per user. Version 0 preferences local per user device (no FreshRSS extension required); sync-capable; optional extension server-side sync Post-Version 0. Preferences sync where server-side prefs available. "Persisted/synced" describe user-visible behavior.
 - Backend choices don't drive UX; UX defines Backend seam capabilities.
 - Visual direction calm/nearly monochrome: warm low-chroma grays, content colour only images/favicons, at most sparse functional accents, light/dark/system themes, continuous motion respecting reduced motion ([design-system](foundations/visual/design-system.md)).
 - All screens mobile-first; desktop/tablet adaptations.
@@ -314,7 +317,7 @@ Version 0 implementation succeeds when the flows are unambiguous enough to imple
 
 | Requirement group | Primary flows | Primary screens | Mocks |
 | --- | --- | --- | --- |
-| AUTH-01–08 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18 |
+| AUTH-01–09 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18, M-91, M-92, M-93, M-94 |
 | FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-21 | M-02, M-05, M-06, M-07, M-16, M-27 |
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |

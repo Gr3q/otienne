@@ -16,7 +16,7 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-04 | P0 | Up to two low-chroma functional accents for rare moments, never decoration/routine chrome: **Caution** — destructive operations/errors/warnings (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner); **Attention** — rare flow nudge/transient emphasis (Post-Version 0 onboarding primary action, one-time hint, "New articles"). Small elements only (icon/label/hairline/soft tint/compact marker), never large surfaces/body text; max one accented element per screen; always paired with text/icon/shape so meaning doesn't rely on hue; ordinary primary buttons monochrome. Both roles adopted (OQ-35); exact hues provisional and must pass AA contrast (4.5:1 text/3:1 UI) and calm validation. |
+| VIS-04 | P0 | Up to two low-chroma functional accents for rare moments, never decoration/routine chrome: **Caution** — destructive operations/errors/warnings (Reset presentation settings, sign-out confirmation, future destructive confirmations, refresh-failure banner); **Attention** — rare flow nudge/transient emphasis (Post-Version 0 onboarding primary action, one-time hint, "New articles"). Small elements only (icon/label/hairline/soft tint/compact marker), never large surfaces/body text; max one accented element per screen; always paired with text/icon/shape so meaning doesn't rely on hue; ordinary primary buttons monochrome. Both roles adopted; exact hues provisional and must pass AA contrast (4.5:1 text/3:1 UI) and calm validation. |
 
 ### Non-colour state cues
 
@@ -37,7 +37,7 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | VIS-09 | P0 | UI text — nav/labels/buttons/metadata/forms/system messages — clear, highly legible **sans-serif**, restrained hierarchy; sentence case titles; uppercase only small labels/eyebrows; never decorative/low-legibility. |
-| VIS-10 | P0 | Article titles/body use distinct readable text face separate from UI sans; default **serif direction** (OQ-36); final faces tested for sustained reading on real mobile sizes/weights/both themes. No assumed serif-vs-sans advantage; Reading settings offer serif/sans/accessibility options. |
+| VIS-10 | P0 | Article titles/body use distinct readable text face separate from UI sans; default **serif direction**; final faces tested for sustained reading on real mobile sizes/weights/both themes. No assumed serif-vs-sans advantage; Reading settings offer serif/sans/accessibility options. |
 | VIS-11 | P0 | Reading text left-aligned (never justified); measure ~50–75 chars wide, max 80 (40 CJK); body leading ≥1.5; clear paragraph spacing; responsive reflow; 200% scaling without horizontal scroll/clipped controls; muted/read text still AA. |
 
 ## Layout, spacing, shape, and depth
@@ -78,8 +78,8 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 
 ## Review notes and mock coverage
 
-- Accent roles adopted (OQ-35); hues provisional pending contrast/calm validation. Mocks use muted ochre Attention on deferred Post-Version 0 onboarding primary actions; muted clay Caution on Reset presentation settings/refresh-error banner only; everything else warm monochrome.
+- Accent roles adopted; hues provisional pending contrast/calm validation. Mocks use muted ochre Attention on deferred Post-Version 0 onboarding primary actions; muted clay Caution on Reset presentation settings/refresh-error banner only; everything else warm monochrome.
 - Light theme tokens are illustrative in `mocks/mock.css`, written as `hsl()` so lightness/saturation can be adjusted directly, and anchored to measured aged-paper samples as a light tint near white: field L*≈98, raised cards near white, soft/sunken/line tones from the same sample family; AA contrast verified including faint text. Research values in [research.md](../../research.md#visual-system-colour-themes-typography-and-motion).
-- Reading face uses serif direction by default (OQ-36 resolved); final parent faces tested later in light/dark/mobile.
+- Reading face uses serif direction by default; final parent faces tested later in light/dark/mobile.
 - Mocks via the [mock directory](../../../mocks/index.html); frames live under their use case or journey, sharing local [`mock.css`](../../../mocks/mock.css). The top-right **Preview dark theme** switch works on every page for light/dark review. Representative dark: M-24 Feed, M-25 Reader, M-26 Feed controls.
 - Theme setting wording: **Appearance: System / Light / Dark** in Account/Settings.

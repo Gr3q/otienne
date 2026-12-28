@@ -26,7 +26,7 @@
     --underlay-fg: hsl(34 11% 13%);
     --focus-ring: hsl(34 11% 13%);
     --focus-halo: hsl(34 11% 13% / .18);
-    /* Provisional functional accents (OQ-35); chrome stays monochrome. */
+    /* Provisional functional accents; chrome stays monochrome. */
     --accent-attention-bg: hsl(39 51% 29%);
     --accent-attention-fg: hsl(39 100% 97%);
     --accent-attention-text: hsl(39 52% 28%);

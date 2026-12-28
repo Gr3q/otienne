@@ -1,15 +1,20 @@
-# UC-01 — Sign in with SSO
+# UC-01 — Connect to a reader and sign in
 - **Actor:** Reader
-- **Goal:** Enter using the organisation's existing identity.
-- **Preconditions:** Active FreshRSS account linked to organisation IdP.
-- **Trigger:** Open app without active session.
+- **Goal:** Connect to their reader service and enter using its supported sign-in method.
+- **Preconditions:** Reader service (FreshRSS first; future backends use the same contract) reachable; reader has the credentials/identity/access its backend requires.
+- **Trigger:** Open app without a configured backend connection or active session.
 - **Main scenario:**
-  1. Brief "Signing you in…" page.
-  2. Redirect to IdP; reader authenticates/MFA as required.
+  1. If no backend is configured: S-01 Connect — choose service (Version 0: FreshRSS) and enter server address → Continue.
+  2. App asks the backend how to sign in:
+     - *Redirect:* brief "Signing you in…" → redirect to the reader/identity provider; authenticate/MFA as required.
+     - *Credentials:* S-01 credential form → enter username and password/API password (FreshRSS API access uses the API password from Profile) → Sign in.
+     - *None:* brief connecting → proceed directly.
   3. Return to Feed (or originally requested page) with articles.
 - **Extensions:**
-  - *2a. Already signed in:* skip redirect, open Feed.
-  - *3a. Cancelled/denied:* explain sign-in not completed + Try again.
-  - *4a. Account not set up/disabled:* explain access unavailable + who to contact.
-  - *4b. Network failure:* retry state; never show private content.
-- **Postconditions:** Authenticated; no account created inside app. Version 0 lands Feed directly (no onboarding).
+  - *Already signed in:* skip connect/sign-in, open Feed.
+  - *Server unreachable/invalid address:* inline explanation + Try again / Change server; never show private content.
+  - *Invalid credentials:* "That username or password didn't work."; preserve username, clear password; retry; backend-supplied help.
+  - *Cancelled/denied:* explain sign-in not completed + Try again.
+  - *Account not set up/disabled:* explain access unavailable + who to contact; Sign out.
+  - *Network failure:* retry state; never show private content.
+- **Postconditions:** Connected and authenticated (or connected to a no-auth backend); no app account created. Version 0 lands Feed directly (no onboarding).

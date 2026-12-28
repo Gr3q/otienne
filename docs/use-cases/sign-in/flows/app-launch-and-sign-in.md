@@ -1,0 +1,30 @@
+# F-01 — App launch, backend connection & sign-in
+
+```mermaid
+flowchart TD
+    A[Open app] --> B{Backend configured?}
+    B -- no --> C[S-01 Connect to reader<br/>Service + server address]
+    C --> D{Backend auth method}
+    B -- yes --> E{Active session?}
+    E -- yes --> F[Open Feed / requested screen]
+    E -- no --> D
+    D -- redirect --> G[S-01 Signing you in…<br/>→ reader / identity provider]
+    D -- credentials --> H[S-01 Sign in to your reader]
+    D -- none --> F
+    G --> I{Result}
+    H --> I
+    I -- success --> J{Authorised?}
+    J -- yes --> F
+    J -- no --> K[S-01 Access not available<br/>Contact administrator · Try again]
+    I -- cancelled/denied/invalid credentials --> L[S-01 Sign-in not completed<br/>Try again]
+    I -- network error --> M[S-01 Could not reach your reader<br/>Try again · Change server]
+    F --> N{Feed state}
+    N -- no sources --> O[Empty Feed: No sources yet · Refresh / Feed controls]
+    N -- has sources --> P[Feed cards or empty state]
+```
+
+1. Open app: no configured backend → S-01 Connect (service + server address) → Continue; backend reports redirect, credentials, or none.
+2. Backend-directed sign-in: redirect sends the reader to the reader/IdP; credentials shows S-01 credential form; none proceeds directly. Return success authorised → Feed (Version 0 lands directly, no onboarding check; no sources shows empty "No sources yet" state). If already connected and signed in, skip connect/sign-in.
+3. Failure: cancelled/denied → "Sign-in wasn't completed" + Try again/help; invalid credentials → plain error, preserve username, clear password; unauthorised → access-not-enabled/contact admin + Try again/Sign out; network/unreachable → retry and Change server, no private content.
+
+**Edge cases:** invalid or unreachable server address, backend auth method changed/disabled, cancelled sign-in, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to page after sign-in; destination resolves or falls back to Feed with explanation. Session expiry/destination preservation handled via S-02.

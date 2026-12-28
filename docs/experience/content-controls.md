@@ -49,7 +49,7 @@ Six layers determine each list: **Dismissed** (permanent hiding every active lis
 ## Detailed behavior
 
 ### Show read
-Single top-bar filter; off hides finished/read, keeps **unread/in-progress** (progress line stays); on shows read dimmed + Read marker; label "Only unread" retired (OQ-25). Defaults above. Toggle immediate/no reload; anchors scroll nearest remaining card; never changes reading state; never shows dismissed outside Dismissed; per-page persisted/synced. Empty after toggle → calm state with Show read action.
+Single top-bar filter; off hides finished/read, keeps **unread/in-progress** (progress line stays); on shows read dimmed + Read marker; label "Only unread" retired. Defaults above. Toggle immediate/no reload; anchors scroll nearest remaining card; never changes reading state; never shows dismissed outside Dismissed; per-page persisted/synced. Empty after toggle → calm state with Show read action.
 
 ### First X per feed
 At most **X** eligible non-dismissed non-deferred articles per source in Feed; eligibility after Dismissed/Read later/Show read: Show read off → newest X unread/in-progress eligible; on → newest X eligible regardless reading state; Feed merges included sources newest-first. Per-source cap; e.g. A First 5, B All, C First 3 → 5+all+3 merged.
@@ -114,9 +114,9 @@ Controls reachable via top-bar sheet accessible label "Feed controls"; traps/ret
 ## Future content-control directions (Post-Version 0 — not first release)
 
 ### Tier 2 — Feed-derived direct filtering and faceted rules
-- **Direct feed filtering (Post-Version 0, OQ-09/CUR-12):** inspect each source's own items for concrete options (authors, feed categories/tags, recurring title phrases, link domains, length/read time, media types, cadence); present plain-language per-source rules, not raw FreshRSS query syntax (`author:`/`intitle:`/`intext:`). Preview matches on sample/current items; transparent rules shown on cards/Source view, easy edit/delete.
+- **Direct feed filtering (Post-Version 0, /CUR-12):** inspect each source's own items for concrete options (authors, feed categories/tags, recurring title phrases, link domains, length/read time, media types, cadence); present plain-language per-source rules, not raw FreshRSS query syntax (`author:`/`intitle:`/`intext:`). Preview matches on sample/current items; transparent rules shown on cards/Source view, easy edit/delete.
 - **Guardrails:** explicit reader creation only, never auto-created/learned silently; apply only on explicit refresh (no background fetch); reading progress never used to hide/rank/nudge; filtered-out items never silently marked read or populated into Dismissed; filtered semantics/actions designed Post-Version 0 (e.g. hide from Feed only while Source view access remains); transparent suggestions from repeated actions only on explicit acceptance.
-- Cross-feed rules/community packs can build on same model; tags deferred OQ-44.
+- Cross-feed rules/community packs can build on same model; tags deferred.
 
 ### Tier 3 — Subscription levels (from the reference article)
 Per-source "how this source participates": Show everything (default); Newest N per feed (First X); Batched/digest; Only best/important (algorithmic/filtered; opt-in/transparent); Quiet/secondary tab; Bookmark only/muted. Separate flows if pursued; First X/Include are first steps.
@@ -125,4 +125,4 @@ Per-source "how this source participates": Show everything (default); Newest N p
 
 ## Requirements & traceability
 
-Ids in [Requirements](../requirements.md) **CUR-01–CUR-13**. Primary screens S-19 Feed controls, S-20 Source controls, S-21 Source view; mocks M-21, M-22, M-23; journey step mocks M-80–M-85. Related flows F-18, F-19. OQs from OQ-25 in [Decisions](../decisions.md).
+Ids in [Requirements](../requirements.md) **CUR-01–CUR-13**. Primary screens S-19 Feed controls, S-20 Source controls, S-21 Source view; mocks M-21, M-22, M-23; journey step mocks M-80–M-85. Related flows F-18, F-19. Open questions in [Decisions](../decisions.md).

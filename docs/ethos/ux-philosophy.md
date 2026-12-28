@@ -26,7 +26,7 @@ Explicit save state, not unread proxy or favourite. Deferring removes Feed only 
 Three states: unread, in progress, read. Opening doesn't mark read/remove from Feed; in-progress stays in place until finished. Reaching end — or content fitting without scrolling — marks read; manual Mark read/unread always available; Mark unread clears progress. Position remembered/resumed with quiet indicator on started items only. No percentages/timers/streaks/reminders/recommendations/engagement pressure. Word count/read time quiet metadata only, never countdowns/pressure/goals/stats; visual progress indicator can be hidden while In progress/resume stay. Reading settings live in Account with live preview; respect system scaling/contrast/reduced motion. Outline/footnotes support long-form reading without counts/pressure.
 
 ### Tags are deferred
-No tags/auto-tagging/tag UI/editing Version 0; Post-Version 0 research-first under OQ-44; do not reintroduce piecemeal.
+No tags/auto-tagging/tag UI/editing Version 0; Post-Version 0 research-first; do not reintroduce piecemeal.
 
 ### State is durable, per-user and honest about sync
 Reading state/progress, read later, starred, dismissed, preferences durable and scoped to signed-in user; consistent across sessions and devices where backend supports. Preferences (controls, gesture hint, Post-Version 0 onboarding/add-feed context) sync when backend stores server-side preferences (FreshRSS optional extension or future self-hosted); otherwise local per user on device. Immediate feedback, survive refreshes, undoable mistakes, Dismissed restore. See [Backend seam](../foundations/technical/seams/backend.md).

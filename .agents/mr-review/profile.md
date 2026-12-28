@@ -12,7 +12,7 @@
 
 - Read `AGENTS.md` first: implementation-phase rules, non-negotiable product rules, design-sync checklist, mock rules, language/tone, research requirement. Follow the read-gate: read `.agents/conventions/maintenance.md` always, `.agents/conventions/testing.md` for mock/check work, and `.agents/conventions/conventional-commits.md` for PR titles.
 - Start at `docs/README.md`; read the affected docs and mocks before judging a change.
-- Check `docs/decisions.md` (OQs/decisions), `docs/requirements.md` traceability, `docs/research.md` sources, and the relevant use-case/journey/screen docs before claiming something is missing or contradictory.
+- Check `docs/decisions.md` (open OQs), `docs/requirements.md` traceability, `docs/research.md` sources, and the relevant use-case/journey/screen docs before claiming something is missing or contradictory.
 - Mocks: index/checklist in `mocks/README.md`; shared styles in `mocks/mock.css`; canonical frames owned by use cases, journey step frames in storyboards.
 - Use `grep` and file reads for docs and static HTML; once application code exists, use code exploration tools where available.
 - There is no CI or committed validation script yet; run the checks in `runtime` when relevant.

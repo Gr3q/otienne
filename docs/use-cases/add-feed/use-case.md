@@ -1,5 +1,5 @@
 # UC-13 — Add a feed quickly (common path, Post-Version 0 — deferred)
-> **Deferred to Post-Version 0 (OQ-09 resolved).** Entire Add feed flow moved to Post-Version 0; Version 0 has no Add feed entry points. Design retained for Post-Version 0.
+> **Deferred to Post-Version 0.** Entire Add feed flow moved to Post-Version 0; Version 0 has no Add feed entry points. Design retained for Post-Version 0.
 - **Actor:** Reader
 - **Goal:** Subscribe to a website feed in under a minute.
 - **Preconditions:** Signed in (Post-Version 0).

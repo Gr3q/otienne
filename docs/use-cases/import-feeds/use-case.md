@@ -1,4 +1,4 @@
-> **Deferred to Post-Version 0 if ever implemented (OQ-23 resolved).** This use case is retained as deferred design; it is not part of Version 0.
+> **Deferred to Post-Version 0 if ever implemented.** This use case is retained as deferred design; it is not part of Version 0.
 
 # UC-21 — Import feeds during onboarding (optional/later)
 

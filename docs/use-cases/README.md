@@ -2,7 +2,7 @@
 
 Use cases are the parent layer for behaviour. Each use case has its own folder with `use-case.md`, `mocks.md`, `mocks.html`, and — where they exist — `journeys/` and `flows/`. Journey docs link their step-by-step mock storyboard (`journeys/<journey>-mocks.html`).
 
-> **Post-Version 0 deferred:** **UC-13** (Add feed quick), **UC-14** (advanced Add feed), **UC-18** (first-run onboarding), **UC-21** (OPML import) and their journeys/flows/mocks are deferred to Post-Version 0 (OQ-09 resolved). Designs retained in feature folders; Version 0 reads sources already present on backend. **M-27** (first-list hint) remains Version 0.
+> **Post-Version 0 deferred:** **UC-13** (Add feed quick), **UC-14** (advanced Add feed), **UC-18** (first-run onboarding), **UC-21** (OPML import) and their journeys/flows/mocks are deferred to Post-Version 0. Designs retained in feature folders; Version 0 reads sources already present on backend. **M-27** (first-list hint) remains Version 0.
 
 ## How the layers relate
 
@@ -20,10 +20,10 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Success moment:** dismisses noisy "weekly roundup"; gone and never returns.
 
 ### Jonas — the heavy self-hoster
-- **Context:** Runs FreshRSS + IdP; 150+ feeds incl. authenticated, truncated, irregular/niche.
+- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche.
 - **Goal:** Keep setup powerful/accurate; configure feeds without hunting; trust state consistent across devices.
 - **Frustrations:** Feed settings powerful but buried; alternatives slow/bloated/give up control.
-- **Needs:** SSO that works; fast reader; full feed settings behind progressive disclosure; durable synced state.
+- **Needs:** Sign-in that works for every FreshRSS access mode (SSO, HTTP, form/API password, no-auth); fast reader; full feed settings behind progressive disclosure; durable synced state.
 - **Success moment (Post-Version 0):** pastes blog URL, sees right candidate, More options credentials/content selector, tests, adds without old FreshRSS UI.
 
 ### Sam — the occasional reader
@@ -39,7 +39,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 
 - **Reader** — authenticated person using app.
 - **Administrator** — manages FreshRSS/IdP; no role inside reader UI.
-- **System** — background capabilities: SSO, state sync, fetching new articles.
+- **System** — background capabilities: backend connection/sign-in, state sync, fetching new articles.
 
 ---
 
@@ -49,7 +49,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 
 | Use case | Journeys | Flows | Mocks |
 | --- | --- | --- | --- |
-| [UC-01](sign-in/use-case.md) Sign in with SSO | — | [F-01](sign-in/flows/app-launch-and-sso.md) | [M-01](sign-in/mocks.html#M-01) |
+| [UC-01](sign-in/use-case.md) Connect to a reader and sign in | — | [F-01](sign-in/flows/app-launch-and-sign-in.md) | [M-01](sign-in/mocks.html#M-01), [M-92](sign-in/mocks.html#M-92), [M-93](sign-in/mocks.html#M-93), [M-94](sign-in/mocks.html#M-94) |
 | [UC-02](sign-out/use-case.md) Sign out on a shared device | — | [F-02](sign-out/flows/sign-out.md) | [M-91](sign-out/mocks.html#M-91) |
 | [UC-03](browse-feed/use-case.md) Browse the Feed calmly | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-03](browse-feed/flows/browse-and-refresh.md) | [M-02](browse-feed/mocks.html#M-02), [M-16](browse-feed/mocks.html#M-16), [M-24](browse-feed/mocks.html#M-24), [M-34](browse-feed/mocks.html#M-34); related [M-03](dismiss-article/mocks.html#M-03), [M-04](read-later/mocks.html#M-04), [M-05](undo-dismissal/mocks.html#M-05), [M-06](show-read/mocks.html#M-06), [M-17](offline-reading/mocks.html#M-17), [M-18](session-expiry/mocks.html#M-18), [M-27](onboarding/mocks.html#M-27), [M-30](read-later/mocks.html#M-30), [M-31](reading-display/mocks.html#M-31) |
 | [UC-04](show-read/use-case.md) Show or hide read articles | J1, J2 | [F-04](show-read/flows/show-hide-read.md) | [M-06](show-read/mocks.html#M-06) |
@@ -91,7 +91,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 
 | Flow | Title |
 | --- | --- |
-| [F-01](sign-in/flows/app-launch-and-sso.md) | App launch & SSO sign-in |
+| [F-01](sign-in/flows/app-launch-and-sign-in.md) | App launch, backend connection & sign-in |
 | [F-02](sign-out/flows/sign-out.md) | Sign out |
 | [F-03](browse-feed/flows/browse-and-refresh.md) | Browse Feed & refresh |
 | [F-04](show-read/flows/show-hide-read.md) | Show/hide read |
@@ -132,7 +132,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 
 | Use case | Flow | Key screens |
 | --- | --- | --- |
-| UC-01 Sign in | F-01 | S-01 |
+| UC-01 Connect & sign in | F-01 | S-01 |
 | UC-02 Sign out | F-02 | S-09 |
 | UC-03 Browse Feed | F-03 | S-03 |
 | UC-04 Show/hide read | F-04 | S-03, S-04, S-05, S-23, S-21 |

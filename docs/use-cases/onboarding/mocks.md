@@ -1,6 +1,6 @@
 # Mocks — First-run onboarding
 
-> **Post-Version 0 — deferred** (OQ-09).
+> **Post-Version 0 — deferred**.
 
 Frames owned by this use case: [open mock page](mocks.html).
 - **[M-19](mocks.html#M-19)** — S-17 Onboarding Welcome · **Post-Version 0 deferred** calm Welcome; Add your first feed/Skip for now; no principle strip/Import.

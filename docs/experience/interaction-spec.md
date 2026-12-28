@@ -150,7 +150,7 @@ Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed control
 
 ### First launch & onboarding (summary)
 
-- Version 0 no first-run onboarding/Add feed (OQ-09). Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
+- Version 0 no first-run onboarding/Add feed. Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
 - Post-Version 0 deferred: Welcome S-17 → Add feed → S-18 first-feed success. Version 0 keeps one quiet dismissible inline hint on first populated list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Deferred details: [onboarding.md](onboarding.md).
 
 ---
@@ -210,7 +210,7 @@ Slim non-blocking banner below top bar; auto-clears reconnect. Queued actions up
 
 ## Add feed interaction details (Post-Version 0 — deferred)
 
-> Post-Version 0 deferred (OQ-09); no Add feed entry points Version 0.
+> Post-Version 0 deferred; no Add feed entry points Version 0.
 
 - Entry (Post-Version 0): Feed controls → Your sources → Add a feed; empty-state CTA; Welcome/onboarding first-feed/Add another; long-term Settings/Feeds. No top-bar `+`.
 - Full-screen sheet/page mobile, modal/page desktop.
@@ -234,9 +234,14 @@ Key microcopy table:
 
 | Context | Copy |
 | --- | --- |
-| Sign-in redirect | "Signing you in…" |
-| SSO cancelled | "Sign-in wasn't completed. Try again when you're ready." |
-| SSO unauthorised | "This account isn't set up for Otienne yet. Contact your administrator." |
+| Connect to reader | "Connect to your reader" / "Choose your reader service and enter its address." · "Continue" |
+| Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." |
+| Sign-in credentials | "Sign in to your reader" · "Sign in" |
+| Invalid credentials | "That username or password didn't work. Check your details and try again." |
+| Reader unreachable | "Couldn't reach your reader. Check the server address and your connection, then try again." |
+| Sign-in cancelled | "Sign-in wasn't completed. Try again when you're ready." |
+| Sign-in unauthorised | "This account isn't set up for this reader yet. Contact your administrator." |
+| Signed out | "You're signed out" / "Connect to your reader to continue." · "Connect" |
 | Session expired | "Your session expired. Sign in again to continue." / action "Sign in" |
 | Dismiss undo | "Dismissed · Undo" |
 | Restore undo | "Restored · Undo" |
@@ -286,7 +291,7 @@ Key microcopy table:
 - **Text scaling:** 200% no clipping critical controls; titles wrap; no fixed-height truncating actions.
 - **Help:** durable Account item + `?` desktop explains gestures/read later/progress/refresh/shortcuts; no trap.
 - **Media:** alt text from source; missing images don't break layout.
-- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated.
+- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Credential sign-in uses backend-supplied labels/help, password show/hide with accessible name, autofill/password-manager support, and never echoes the password; invalid credentials preserve username and clear password.
 
 ---
 
@@ -295,7 +300,7 @@ Key microcopy table:
 - **Phone portrait (primary):** single column; three-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
 - **Phone landscape/small tablet:** same column; bottom nav may become side rail if wide; readable card width.
 - **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
-- **Installable PWA:** home-screen icon, standalone window, theme-matched background; offline shell; deep links resolve signed-in or after SSO.
+- **Installable PWA:** home-screen icon, standalone window, theme-matched background; offline shell; deep links resolve signed-in or after backend sign-in.
 - **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
 - **System back:** Reader → previous screen preserved; Post-Version 0 Add feed/onboarding same; Android root Feed exits.
 - **Safe areas:** top/bottom insets; nav/snackbar above gesture bar.

@@ -8,10 +8,14 @@ Visual mocks: [mock directory](../../mocks/index.html) — use-case pages own M-
 
 ```mermaid
 flowchart LR
-    Start[App launch] --> SSO{Signed in?}
-    SSO -- no --> S01[S-01 Sign in / SSO redirect]
-    SSO -- no, auth error --> S01B[S-01 Sign in error state]
-    SSO -- yes --> S03[S-03 Feed]
+    Start[App launch] --> Conn{Backend connected?}
+    Conn -- no --> Connect[S-01 Connect to reader]
+    Conn -- yes --> Signed{Signed in?}
+    Connect --> SignIn[S-01 Backend sign-in:<br/>redirect · credentials · none]
+    Signed -- no --> SignIn
+    Signed -- yes --> S03[S-03 Feed]
+    SignIn -- yes --> S03
+    SignIn -- error --> S01B[S-01 Sign-in error state]
 
     S03 <--> S23[S-23 Later]
     S03 <--> S04[S-04 Favourites]
@@ -34,7 +38,7 @@ flowchart LR
 
 **Primary navigation:** Feed · Later · Favourites (three-item bottom nav mobile; left/top nav desktop). **Dismissed** is a secondary page opened from Account → **Dismissed articles**.
 **Global actions in list top bar:** Show read · Feed controls · Refresh (Feed/Source only) · Account; Read later bookmark and Star in Reader.
-**Version 0 has no Add feed/onboarding screens.** S-10–S-15, S-17–S-18 retained below as **Post-Version 0 deferred** (OQ-09; mocks M-12–M-15/M-19–M-20 deferred).
+**Version 0 has no Add feed/onboarding screens.** S-10–S-15, S-17–S-18 retained below as **Post-Version 0 deferred** (mocks M-12–M-15/M-19–M-20 deferred).
 **Reader and Source** are pushed screens; Back preserves origin state (deferred Add feed/onboarding too). **Dismissed** is a pushed secondary page with compact Back; bottom nav shows origin tab selected.
 
 ---
@@ -77,25 +81,29 @@ Icon-only buttons labelled/tooltips; primary filled (Sign in, Refresh, Try again
 
 ---
 
-## S-01 — Sign in / SSO redirect
+## S-01 — Connect to reader & sign in
 
-Purpose: frictionless SSO with clear recovery; no local login form.
+Purpose: connect to a reader backend and complete its sign-in method with clear recovery. Backend-directed: redirect, credentials, or none; no backend-specific auth UI. Mocks: M-01, M-92–M-94.
 
 | State | Layout & content |
 | --- | --- |
-| Redirecting (default) | Centred mark/name; "Signing you in…"; "Taking you to your organisation's sign-in."; subtle non-blocking progress; no fields |
-| Cancelled/denied | "Sign-in wasn't completed"; "You can try again whenever you're ready."; primary **Try again**; secondary "Need help?" admin link |
-| Account not authorised | "Access isn't set up for this account"; "Your sign-in worked, but this account isn't enabled for Otienne yet. Contact your administrator to get access."; **Try again**; **Sign out** (clears SSO/try another) |
-| Network/unreachable | "Couldn't reach sign-in"; "Check your connection and try again."; **Try again**; optional details disclosure |
-| Signed out | "You're signed out"; "Sign in with your organisation account to continue."; **Sign in** |
+| Connect (no backend configured) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: FreshRSS; future backends added when supported); **Server address** field ("https://…"; helper "The address you use to open your reader."); primary **Continue**; no account creation |
+| Checking / no authentication | Brief "Connecting…"; for no-auth backends opens Feed directly with no form; backend still scopes the user |
+| Redirecting | Centred mark/name; "Signing you in…"; "Taking you to your reader's sign-in. You'll come straight back here."; subtle non-blocking progress; no fields |
+| Credentials | "Sign in to your reader"; backend-supplied credential labels and plain-language help; username/password fields; password show/hide; password-manager-friendly; primary **Sign in**; no sign-up or password reset in app |
+| Server unreachable | "Couldn't reach your reader"; "Check the server address and your connection, then try again."; **Try again**; **Change server** returns to Connect preserving the address; optional details disclosure |
+| Invalid credentials | "That username or password didn't work."; "Check your details and try again."; username preserved, password cleared; **Try again**; backend-supplied help |
+| Cancelled/denied | "Sign-in wasn't completed"; "You can try again whenever you're ready."; primary **Try again**; secondary backend/admin help |
+| Account not authorised | "Access isn't set up for this account"; "Your sign-in worked, but this account isn't enabled for this reader. Contact your administrator to get access."; **Try again**; **Sign out** |
+| Signed out | "You're signed out"; "Connect to your reader to continue."; **Connect** |
 
-Behavior: no session auto-redirects; returning from sign-out/cancel offers Sign in; no password/registration/forgot UI/private preview.
+Behavior: no backend connection or session auto-redirects into Feed; returning from sign-out/cancel offers Connect/Sign in; no account creation, user administration, or password reset/change in app; no private content before auth. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
 
 ---
 
 ## S-02 — Session expired dialog
 
-Overlay over preserved screen: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → SSO → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus.
+Overlay over preserved screen: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus. Mock: M-18.
 
 ---
 
@@ -208,18 +216,18 @@ Trigger: avatar/initial. Menu:
 - **Dismissed articles** → S-05 (top row; Dismissed is not a bottom-nav tab).
 - **Appearance:** System (default)/Light/Dark ([design-system.md](../foundations/visual/design-system.md)).
 - **Reading settings** → S-24.
-- Quiet note *"Preferences are saved on this device."* if server prefs unavailable (OQ-33).
+- Quiet note *"Preferences are saved on this device."* if server prefs unavailable.
 - **Help** — gestures, progress, Read later, Reading settings/immersive, Refresh (`r`), shortcuts; also `?` desktop.
 - Quiet privacy note: *"No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend."*
 - Optional "Install app" when available/not installed.
 - **Sign out** destructive.
-Sign-out dialog: "Sign out?"; "Cached articles and settings on this device will be removed. You'll need to sign in again to read." If pending changes (OQ-13): *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; loading/error if IdP sign-out fails (still clear local cache + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.
+Sign-out dialog: "Sign out?"; "Cached articles, settings, credentials, and this device's connection to your reader will be removed. You'll need to connect and sign in again to read." If pending changes: *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; backend signs user out where supported; loading/error if backend sign-out fails (still clear local data + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.
 
 ---
 
 ## S-10 — Add feed: address entry (Post-Version 0 — deferred)
 
-> **Deferred Post-Version 0 (OQ-09).** Version 0 no Add feed entry points.
+> **Deferred Post-Version 0.** Version 0 no Add feed entry points.
 
 Purpose: lowest-friction subscription start. Entry (Post-Version 0): Feed controls → Your sources → Add a feed; empty states; onboarding.
 Presentation: full-screen page/sheet mobile ("Add a feed", Close/Back); centred modal/page desktop.
@@ -234,7 +242,7 @@ Header Back + "Choose a feed" (or title "We found more than one feed" in content
 ## S-12 — Add feed: preview & details (Post-Version 0 — deferred)
 
 Header Back + "Add a feed". Preview block: detected feed title; site address; feed address text (copy/open optional); description if provided; "Recent articles" 1–3 titles proving alive/correct.
-Details: Feed name text input prefilled detected title, editable, empty falls back/detected/blocks empty. **No category picker in quick path** (dropped OQ-09; categories/feed management OQ-20 later).
+Details: Feed name text input prefilled detected title, editable, empty falls back/detected/blocks empty. **No category picker in quick path** (dropped; categories/feed management OQ-20 later).
 More options disclosure collapsed (chevron + "Defaults"/"Custom settings") → S-13/F-12 inline/section state.
 Primary Add feed full-width bottom/right desktop; loading "Adding…" disabled/no double submit; secondary Back/Cancel; errors inline + banner near Add preserved; already subscribed replaces form with message/actions; dirty Back/Close confirm Discard [Keep editing] [Discard]; no edits Back returns S-10 URL/candidates. Accessibility labels/fields/disclosure aria-expanded/preview headings/errors announced.
 Mock: M-13 (preview, no category).
@@ -248,7 +256,7 @@ Sections collapsed by default with custom one-line summary:
 2. **Access & fetching:** sign-in username/password (show-hide; "Some private feeds require sign-in"); Test access + inline result; timeout; verify SSL (on default; warning if off); user agent, cookies, custom headers/request data (Advanced request options helper/placeholders); feed type auto-detect default/standard/page/plain.
 3. **Refresh & archiving:** mute/active (manual refresh still possible); interval default/custom; archive/purge policy default/custom retention with plain explanation.
 4. **Content & cleanup:** fetch full article when truncated; article content CSS selector (monospace + helper + Preview sample); elements to remove selector (e.g. comments/ads); combine replace/before/after; retrieval conditions (only matching articles helper/search hint); per-feed fetch cookies/UA if different.
-5. **Rules:** incoming article rules basics (keyword/title/author/condition builder) + action (mark read/star; more later; tag actions deferred OQ-44) + "Preview matches" + "Apply to existing articles" (explicit confirmation); fuller faceted/feed-derived rule builder separate Post-Version 0 surface (CUR-12).
+5. **Rules:** incoming article rules basics (keyword/title/author/condition builder) + action (mark read/star; more later; tag actions deferred) + "Preview matches" + "Apply to existing articles" (explicit confirmation); fuller faceted/feed-derived rule builder separate Post-Version 0 surface (CUR-12).
 Footer sticky Add feed (Save changes editing); Reset all/section; Cancel/Back. Validation inline + compact summary, focus first error, values survive errors/session expiry; conditional fields; Test/Preview inline results never block saving valid settings; springboard/accessible accordions/error links/keyboard order/sticky footer safe-area.
 Mock: M-14.
 
@@ -266,8 +274,8 @@ Placeholder: future settings page with Account, Appearance, Reading settings S-2
 
 ## S-17 — Onboarding: Welcome (Post-Version 0 — deferred)
 
-Deferred with Add feed (OQ-09); Version 0 no Welcome. Purpose calm visual first screen → first feed, not carousel.
-Layout: mark; heading **"A quieter way to read"**; support **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit **Skip for now** (OQ-24).
+Deferred with Add feed; Version 0 no Welcome. Purpose calm visual first screen → first feed, not carousel.
+Layout: mark; heading **"A quieter way to read"**; support **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit **Skip for now**.
 Content: no form/theme/notification/account/signup/principle strip/Import (OPML deferred); gesture help waits cards. Motion gentle fade/reduced snap; mark aria-hidden. Accessibility heading focus/primary focus/44px/AA/exit reachable. States default/out to Add feed/Import/Skip; offline/auth errors handled S-01/S-02/Add feed no dead end. Mock: M-19.
 
 ## S-18 — Onboarding: first-feed success (Post-Version 0 — deferred)

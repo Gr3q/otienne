@@ -12,7 +12,7 @@ ethos/app-purpose
         └── use-cases/{use-case → journeys / flows / mocks}
               └── experience/{interaction-spec, screen-specs, onboarding, content-controls}
                     └── mocks/
-cross-cutting: requirements, research, decisions, glossary
+cross-cutting: requirements, research, open questions, glossary
 ```
 
 ## Research and evidence
@@ -49,9 +49,9 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | --- | --- |
 | [Requirements](requirements.md) | IDs, acceptance, traceability, scope, assumptions |
 | [Research](research.md) | Sources, implications |
-| [Decisions](decisions.md) | Open questions/decisions |
+| [Open questions](decisions.md) | Unresolved questions |
 | [Glossary](glossary.md) | Vocabulary |
 
 ## Visual mocks
 
-[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34 and M-91; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).
+[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34 and M-91–M-94; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).

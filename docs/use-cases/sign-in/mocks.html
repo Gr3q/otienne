@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Otienne — UC-01 Sign in with SSO mockups</title>
+<title>Otienne — UC-01 Connect to a reader and sign in mockups</title>
 <link rel="stylesheet" href="../../../mocks/mock.css">
 </head>
 <body>
@@ -36,8 +36,8 @@
 
 <header class="page-header">
   <p class="eyebrow">Version 0 · UC-01 use-case mocks</p>
-  <h1>UC-01 — Sign in with SSO — mocks</h1>
-  <p class="lede">Canonical mock frames owned by UC-01 — Sign in with SSO. No related frames are owned by other use cases. Step-by-step journey storyboards are linked above.</p>
+  <h1>UC-01 — Connect to a reader and sign in — mocks</h1>
+  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Backend-directed sign-in uses redirect, credentials, or no-auth; no FreshRSS-specific auth UI.</p>
   <nav class="page-links" aria-label="Mock navigation"><a href="../../../mocks/index.html">Mock directory</a> <span class="sep">·</span> <a href="use-case.md">Use case</a> <span class="sep">·</span> <a href="mocks.md">Mock notes</a></nav>
   <ul class="legend">
     <li><span class="dot ink"></span> Monochrome chrome (warm grays)</li>
@@ -55,13 +55,95 @@
       <div class="app-body center">
         <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
         <h2 class="auth-title">Signing you in…</h2>
-        <p class="auth-copy">Taking you to your organisation's sign-in. You'll come straight back here.</p>
+        <p class="auth-copy">Taking you to your reader's sign-in. You'll come straight back here.</p>
         <div class="auth-dots" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-01</span><strong>Sign in with SSO</strong>
-      <p>First launch with no session. A brief redirect state; no local login form, passwords, or sign-up. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step.</p>
+      <span class="id">M-01</span><strong>Sign in — redirect</strong>
+      <p>Used when the backend reports redirect sign-in (SSO, OIDC, or reverse proxy). A brief handoff with no fields, passwords, or sign-up. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step.</p>
+    </figcaption>
+  </figure>
+
+  <figure id="M-92" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:14px;">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <div>
+          <h2 class="auth-title">Connect to your reader</h2>
+          <p class="auth-copy" style="margin-top:6px;">Choose your reader service and enter its address.</p>
+        </div>
+        <div class="form-field">
+          <span class="label">Service</span>
+          <div class="select-row"><span>FreshRSS</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
+          <p class="helper">More reader services appear here as they are supported.</p>
+        </div>
+        <div class="form-field">
+          <span class="label">Server address</span>
+          <div class="input focus"><span>https://feeds.example.org</span><span class="caret"></span></div>
+          <p class="helper">The address you use to open your reader.</p>
+        </div>
+        <span class="btn btn-primary btn-full">Continue</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-92</span><strong>Connect to your reader</strong>
+      <p>S-01 Connect state when no backend is configured. Service is FreshRSS in Version 0; future backends extend the same selector. Server address is checked before the backend reports its sign-in method. No account creation or private content.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-93" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:12px;">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <div>
+          <h2 class="auth-title">Sign in to your reader</h2>
+          <p class="auth-copy" style="margin-top:6px;">Enter your reader account details to continue.</p>
+        </div>
+        <div class="form-field">
+          <span class="label">Username</span>
+          <div class="input"><span>maya@example.org</span></div>
+        </div>
+        <div class="form-field">
+          <span class="label">Password</span>
+          <div class="input"><span>••••••••••••</span><span style="margin-left:auto;color:var(--muted);"><svg class="icon small"><use href="#i-eye"/></svg></span></div>
+          <p class="helper">Use the API password from your reader's profile.</p>
+        </div>
+        <span class="btn btn-primary btn-full">Sign in</span>
+        <span class="inline-link">Change server</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-93</span><strong>Sign in — credentials</strong>
+      <p>Used when the backend reports credential sign-in. Credential labels and helper copy are backend-supplied; the app renders a consistent form with visible labels, password show/hide, autofill/password-manager support, and no sign-up or password reset. For FreshRSS, API access uses the API password from Profile.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-94" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:12px;">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <div>
+          <h2 class="auth-title">Sign in to your reader</h2>
+          <p class="auth-copy" style="margin-top:6px;">Enter your reader account details to continue.</p>
+        </div>
+        <div class="form-field">
+          <span class="label">Username</span>
+          <div class="input"><span>maya@example.org</span></div>
+        </div>
+        <div class="form-field">
+          <span class="label">Password</span>
+          <div class="input" style="border-color:var(--accent-caution-border);"><span class="placeholder">Enter password</span><span class="caret"></span></div>
+          <p class="helper" style="color:var(--accent-caution-text);font-weight:650;">That username or password didn't work. Check your details and try again.</p>
+        </div>
+        <span class="btn btn-primary btn-full">Try again</span>
+        <span class="inline-link">Change server</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-94</span><strong>Sign in — credential error</strong>
+      <p>Plain-language error in the credential form: username is preserved, password is cleared and never echoed, and backend-supplied help stays visible. Server-unreachable errors use the same shell with Try again and Change server.</p>
     </figcaption>
   </figure>
 </main>

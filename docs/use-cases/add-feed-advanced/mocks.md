@@ -1,6 +1,6 @@
 # Mocks — Add a feed with advanced feed options
 
-> **Post-Version 0 — deferred** (OQ-09).
+> **Post-Version 0 — deferred**.
 
 Frames owned by this use case: [open mock page](mocks.html).
 - **[M-14](mocks.html#M-14)** — S-13 More options · **Post-Version 0 deferred** progressive advanced sections/Test access; feed-derived filtering separate Post-Version 0 direction (CUR-12).

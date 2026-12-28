@@ -1,6 +1,6 @@
 # Mocks — Add a feed quickly
 
-> **Post-Version 0 — deferred** (OQ-09).
+> **Post-Version 0 — deferred**.
 
 Frames owned by this use case: [open mock page](mocks.html).
 - **[M-12](mocks.html#M-12)** — S-10 Add feed · **Post-Version 0 deferred** address entry.

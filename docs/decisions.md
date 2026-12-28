@@ -99,11 +99,9 @@ No Add a feed action in Epoch 0. The separate no-sources empty state is defined 
 
 **Decision:** No automatic content refresh of any kind. Opening or resuming the app restores the same feed exactly as left; only explicit reader refresh fetches new articles. No freshness cue is shown. If an explicit refresh finds new articles while scrolled down, show a text-only "New articles" pill (no number) that scrolls to top; no numbers anywhere. Refresh control, scope, and status feedback are defined in OQ-38.
 
-## OQ-17 — Time display
+## OQ-17 — Time display (resolved)
 
-**Proposed:** Relative times on cards ("2h ago", "Yesterday", "Mon"); exact localised date/time in Reader meta (with full timestamp accessible); Show read doesn't change ordering. Hover/long-press may reveal exact time on desktop/card if easy.
-
-Confirm relative vs absolute preference; some readers prefer always absolute dates. Can offer a small setting later.
+**Decision:** Cards show relative publication time ("2h ago", "Yesterday", "Mon"). Reader meta shows the exact localised date/time. Cards expose the exact timestamp to assistive tech via an accessible label, and desktop hover/focus may reveal it as a tooltip; no long-press requirement. Show read never changes ordering. Relative time remains the default; an optional relative-vs-absolute setting is deferred to later.
 
 ## OQ-18 — PWA share target for Add feed
 
@@ -289,6 +287,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-09 | Resolved: entire Add feed flow moves to Epoch 1 (category picker dropped from quick path; designs retained); Epoch 0 no Add feed/onboarding, no-sources empty state; feed-derived direct filtering included in Epoch 1 direction |
 | OQ-10 | Resolved: keep "You're all caught up / Nothing new right now" heading; Show read action; no Add feed |
 | OQ-14 | Resolved: no per-item pending marker; offline banner explains queued sync; failures roll back with Try again; Undo local |
+| OQ-17 | Resolved: relative time on cards, exact date/time in Reader and accessible label; Show read doesn't change ordering; format setting later |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |

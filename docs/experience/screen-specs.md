@@ -123,7 +123,7 @@ Components:
 **Bottom nav:** Feed (selected), Later, Favourites, Dismissed.
 
 **Card content:**
-- Source feed name (as a button opening Source view) + relative time (e.g., "Field Notes · 3h ago") + compact reading metadata when content is available and it fits (e.g., "· 6 min · 1.2k words"); source truncates first if needed and word count falls back to Reader only on very narrow layouts. Favicon shown if available; no broken icon if unavailable (fallback initial/glyph).
+- Source feed name (as a button opening Source view) + relative time (e.g., "Field Notes · 3h ago"; exact date/time in Reader and accessible label/tooltip) + compact reading metadata when content is available and it fits (e.g., "· 6 min · 1.2k words"); source truncates first if needed and word count falls back to Reader only on very narrow layouts. Favicon shown if available; no broken icon if unavailable (fallback initial/glyph).
 - Title (max 3 lines; unread and in-progress full contrast; read muted + Read marker). Quiet progress line shown only for in-progress cards.
 - Optional excerpt (max 2 lines).
 - Star button top-right: outline when not starred, filled when starred (monochrome). Always tappable.

@@ -6,7 +6,7 @@
 - **Trigger:** Opens the app or selects Feed.
 - **Main scenario:**
   1. Reader sees the Feed with cards newest first (or the relevant calm empty state: no sources yet, no sources included, all caught up, or waiting for articles).
-  2. Each card shows source, time, title, optional excerpt, star control, Read later state, reading state/progress, and overflow menu. No unread counts appear.
+  2. Each card shows source, relative publication time (exact date/time in Reader and accessible label/tooltip), title, optional excerpt, star control, Read later state, reading state/progress, and overflow menu. No unread counts appear.
   3. Reader scrolls; more cards load progressively.
   4. At the end of the list, the list simply ends.
 - **Extensions:**

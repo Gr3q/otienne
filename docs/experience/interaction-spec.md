@@ -47,7 +47,7 @@ Every article has independent user-visible attributes:
 
 Mobile card, top to bottom:
 
-1. **Source line:** small favicon (optional if unavailable) + source feed name + publication time (relative on cards, e.g. "2h ago"; exact date/time available on hover/long-press/Reader) + quiet reading metadata when content is available (compact estimated reading time and word count, e.g. "6 min · 1.2k words"). Source name truncates first if space is tight; if both still cannot fit, show reading time on the card and keep both in Reader. The source name/favicon is a button that opens the Source view for that source; tapping the rest of the card opens the Reader. The source button has its own accessible label and target (no nested interactive clash with the star/overflow buttons).
+1. **Source line:** small favicon (optional if unavailable) + source feed name + publication time (relative on cards, e.g. "2h ago"; exact localised date/time in Reader meta, exposed on cards via accessible label and optional desktop hover/focus tooltip; no long-press requirement) + quiet reading metadata when content is available (compact estimated reading time and word count, e.g. "6 min · 1.2k words"). Source name truncates first if space is tight; if both still cannot fit, show reading time on the card and keep both in Reader. The source name/favicon is a button that opens the Source view for that source; tapping the rest of the card opens the Reader. The source button has its own accessible label and target (no nested interactive clash with the star/overflow buttons).
 2. **Title:** up to 3 lines on mobile, serif or high-legibility font; unread = full contrast; read = muted.
 3. **Optional excerpt:** up to 2 lines, muted; may be omitted by the feed.
 5. **State/controls:** 

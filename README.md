@@ -4,7 +4,7 @@ A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated ba
 
 > **Status: design phase.** This repository contains product and UX design, the approved Backend seam, and static UI mocks. We are focused on the app experience and the features we need; implementation choices are not made until the design is approved.
 
-Stateful behavior (read, star, dismiss/restore, automatic tags, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/12-backend-seam.md`](docs/12-backend-seam.md)).
+Stateful behavior (read, star, dismiss/restore, automatic tags, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
 
 ## The idea in one paragraph
 
@@ -24,22 +24,31 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 
 ## Repository map
 
+See [`docs/README.md`](docs/README.md) for the dependency map and reading order.
+
 | Document | What it covers |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Working rules and conventions for agents in this repo |
-| [docs/01-product-brief.md](docs/01-product-brief.md) | Product vision, principles, vocabulary, scope, success measures |
-| [docs/02-requirements.md](docs/02-requirements.md) | User stories, requirement IDs, acceptance criteria, traceability |
-| [docs/03-personas-use-cases.md](docs/03-personas-use-cases.md) | Personas, actors, detailed use cases |
-| [docs/04-user-journeys.md](docs/04-user-journeys.md) | End-to-end journeys and journey maps |
-| [docs/05-user-flows.md](docs/05-user-flows.md) | Task flows and flow diagrams |
-| [docs/06-ux-interaction-spec.md](docs/06-ux-interaction-spec.md) | Gestures, card states, feedback, offline/error behavior, accessibility |
-| [docs/07-screen-specs.md](docs/07-screen-specs.md) | Information architecture and screen-by-screen specifications |
-| [docs/08-open-questions.md](docs/08-open-questions.md) | Decisions to review before moving on |
-| [docs/09-onboarding.md](docs/09-onboarding.md) | First-run, first-feed, gesture hints, optional first-feed limit choice |
-| [docs/10-content-controls.md](docs/10-content-controls.md) | Show read, First X per feed, source inclusion, Source view, precedence |
-| [docs/11-research-and-references.md](docs/11-research-and-references.md) | Research sources and design implications |
-| [docs/12-backend-seam.md](docs/12-backend-seam.md) | Approved Backend seam: encapsulated backend, backend variants, users from the start |
-| [docs/13-visual-design-system.md](docs/13-visual-design-system.md) | Platform-agnostic visual system: monochrome tone, accents, light/dark, typography, motion |
+| [docs/README.md](docs/README.md) | Documentation dependency map and reading order |
+| [docs/ethos/app-purpose.md](docs/ethos/app-purpose.md) | App purpose and target users |
+| [docs/ethos/ux-philosophy.md](docs/ethos/ux-philosophy.md) | UX principles and philosophy |
+| [docs/foundations/visual/ethos.md](docs/foundations/visual/ethos.md) | Visual ethos and character |
+| [docs/foundations/visual/design-system.md](docs/foundations/visual/design-system.md) | Platform-agnostic visual requirements |
+| [docs/foundations/visual/themes/README.md](docs/foundations/visual/themes/README.md) | Theme token files (to be defined) |
+| [docs/foundations/visual/tokens/README.md](docs/foundations/visual/tokens/README.md) | Token structure and roles (to be defined) |
+| [docs/foundations/visual/components/README.md](docs/foundations/visual/components/README.md) | Component catalog and states (to be defined) |
+| [docs/foundations/technical/ethos.md](docs/foundations/technical/ethos.md) | Technical ethos (reserved for discussion) |
+| [docs/foundations/technical/seams/README.md](docs/foundations/technical/seams/README.md) | Seams for future-facing codebase direction |
+| [docs/foundations/technical/seams/backend.md](docs/foundations/technical/seams/backend.md) | Approved Backend seam |
+| [docs/use-cases/README.md](docs/use-cases/README.md) | Personas, use cases, journeys, and flows index; each use case has its own folder |
+| [docs/experience/interaction-spec.md](docs/experience/interaction-spec.md) | Gestures, card states, feedback, offline/error behavior, accessibility |
+| [docs/experience/screen-specs.md](docs/experience/screen-specs.md) | Information architecture and screen-by-screen specifications |
+| [docs/experience/onboarding.md](docs/experience/onboarding.md) | First-run, first-feed, gesture hints, optional first-feed limit choice |
+| [docs/experience/content-controls.md](docs/experience/content-controls.md) | Show read, First X per feed, source inclusion, Source view, precedence |
+| [docs/requirements.md](docs/requirements.md) | Requirement IDs, acceptance criteria, traceability, scope, assumptions |
+| [docs/research.md](docs/research.md) | Research sources and design implications |
+| [docs/decisions.md](docs/decisions.md) | Open questions and decisions for review |
+| [docs/glossary.md](docs/glossary.md) | Vocabulary and terminology |
 | [mocks/index.html](mocks/index.html) | Visual UI mocks in light and dark (open in a browser) |
 
 ## User-facing feature set in scope
@@ -65,7 +74,7 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 - Cross-feed/community auto-tagging improvements (the UI already treats tags as cross-feed)
 - Richer tag management and manual corrections
 - Feed management/editing
-- Faceted rule-based content controls and subscription levels (see 10-content-controls.md)
+- Faceted rule-based content controls and subscription levels (see [Content controls](docs/experience/content-controls.md))
 
 **Explicit non-goals**
 
@@ -77,8 +86,8 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 ## How to review
 
 1. Open `mocks/index.html` in a browser for the visual direction and screen set; use the **Preview dark theme** switch to review all screens in dark mode (or compare M-24–M-26 directly).
-2. Read `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, and `docs/10-content-controls.md` for the behavioral rules; read `docs/13-visual-design-system.md` for the visual system.
-3. Walk through `docs/04-user-journeys.md` and `docs/05-user-flows.md` to check the experience over time.
-4. Review `docs/08-open-questions.md`, `docs/12-backend-seam.md`, and leave decisions there.
+2. Read [`docs/ethos/app-purpose.md`](docs/ethos/app-purpose.md) and [`docs/ethos/ux-philosophy.md`](docs/ethos/ux-philosophy.md), then the behaviour docs: [`interaction spec`](docs/experience/interaction-spec.md), [`onboarding`](docs/experience/onboarding.md), and [`content controls`](docs/experience/content-controls.md). Visual requirements are in [`visual design system`](docs/foundations/visual/design-system.md).
+3. Walk through use cases in [`docs/use-cases/README.md`](docs/use-cases/README.md) and their journeys and flows under each use case folder.
+4. Review [`docs/decisions.md`](docs/decisions.md), [`docs/foundations/technical/seams/README.md`](docs/foundations/technical/seams/README.md), and leave decisions there.
 
 All names, copy, and visual styling are proposals for review.

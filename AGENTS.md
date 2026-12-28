@@ -3,11 +3,11 @@
 ## What this repository is
 
 Calmfeed (working title) is a design-first project for a calm, mobile-first feed reader experience.
-The current context is **FreshRSS with SSO** and a backend abstraction seam; during the design phase we focus on the **app UX and the user-facing features we need**. Backend variants and encapsulation are handled through the approved Backend seam doc (`docs/12-backend-seam.md`); broader architecture decisions are discussed only after the design is approved.
+The current context is **FreshRSS with SSO** and a backend abstraction seam; during the design phase we focus on the **app UX and the user-facing features we need**. Backend variants and encapsulation are handled through the approved Backend seam doc (`docs/foundations/technical/seams/backend.md`); broader architecture decisions are discussed only after the design is approved.
 
 - **Phase:** Design. This repository contains product and UX design documents, the approved Backend seam contract, and static UI mocks only.
 - **There is no implementation yet.** Do not scaffold app code, choose a stack, design APIs, or add build tooling unless the user explicitly opens the architecture/implementation phase.
-- **Do not add further architecture or "seams" documents** beyond the approved Backend seam (`docs/12-backend-seam.md`). The user will define any other seams after the design is approved.
+- **Do not add new technical seams or architecture documents** beyond the approved Backend seam (`docs/foundations/technical/seams/backend.md`). Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos.
 - **The design must be reviewed and approved before any implementation.**
 
 ## Direction (user-set, highest priority)
@@ -16,7 +16,7 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 2. **User choice over shown content** — dismiss, star, only unread / show read, first X per feed, source visibility, and future curation rules. The reader decides what appears.
 3. **Excellent onboarding (presentation)** — first-run and first-feed experience should feel calm, visual, effortless, and respectful; never a mandatory marketing carousel or a wall of settings.
 4. **Mobile-friendly UI with swipes and gestures** — every gesture has a visible button/menu and keyboard/assistive alternative.
-5. **Backend encapsulated behind one approved seam** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends implement the same seam. Every backend has users from the start, just like FreshRSS. The seam is documented in `docs/12-backend-seam.md`; backend design does not drive UX features.
+5. **Backend encapsulated behind one approved seam** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends implement the same seam. Every backend has users from the start, just like FreshRSS. The seam is documented in `docs/foundations/technical/seams/backend.md`; backend design does not drive UX features.
 
 ## Non-negotiable product rules
 
@@ -24,7 +24,7 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 - **Dismissed is a distinct state from read and starred.** Dismissing does not mark read and does not unstar. Dismissed articles never appear in Feed, Favourites, Tag views, or Source views; the Dismissed page is the only place they appear.
 - **Read later is simply unread.** Do not add a separate read-later queue or state.
 - **Read, starred, dismissed are independent.** Preserve state on restore/dismiss; no accidental side effects.
-- **State is durable, per-user, and sync-aware.** All stateful features are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/12-backend-seam.md`.
+- **State is durable, per-user, and sync-aware.** All stateful features are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/foundations/technical/seams/backend.md`.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
 
@@ -36,34 +36,37 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 
 | Prefix | Meaning | Source of truth |
 | --- | --- | --- |
-| `FEED`, `DISM`, `FAV`, `READ`, `TAG`, `ADD`, `ONB`, `CUR`, `GEST`, `AUTH`, `A11Y`, `PLAT` | Requirement groups | `docs/02-requirements.md` |
-| `VIS` | Visual-design requirements (platform-agnostic) | `docs/13-visual-design-system.md` |
-| `UC-xx` | Use cases | `docs/03-personas-use-cases.md` |
-| `Jx` | User journeys | `docs/04-user-journeys.md` |
-| `F-xx` | User flows | `docs/05-user-flows.md` |
-| `S-xx` | Screens | `docs/07-screen-specs.md` |
+| `FEED`, `DISM`, `FAV`, `READ`, `TAG`, `ADD`, `ONB`, `CUR`, `GEST`, `AUTH`, `A11Y`, `PLAT` | Requirement groups | `docs/requirements.md` |
+| `VIS` | Visual-design requirements (platform-agnostic) | `docs/foundations/visual/design-system.md` |
+| `UC-xx` | Use cases | `docs/use-cases/*/use-case.md` |
+| `Jx` | User journeys | `docs/use-cases/*/journeys/*.md` |
+| `F-xx` | User flows | `docs/use-cases/*/flows/*.md` (cross-cutting flows under `docs/use-cases/cross-cutting/flows/`) |
+| `S-xx` | Screens | `docs/experience/screen-specs.md` |
 | `M-xx` | UI mocks | `mocks/index.html`, `mocks/README.md` |
-| `OQ-xx` | Open questions | `docs/08-open-questions.md` |
+| `OQ-xx` | Open questions | `docs/decisions.md` |
 
 ### Keeping design in sync
 
-When changing behavior, update every affected document and mock together:
+When changing behavior, update every affected document and mock together. Documents are ordered by dependency, not numbered; start at [`docs/README.md`](docs/README.md).
 
-- `docs/01-product-brief.md` — principles, vocabulary, scope
-- `docs/02-requirements.md` — requirements, acceptance criteria, traceability
-- `docs/03-personas-use-cases.md` — relevant use cases
-- `docs/04-user-journeys.md` — journey impact if experience changes
-- `docs/05-user-flows.md` — flow diagrams/steps and branches
-- `docs/06-ux-interaction-spec.md` — gestures, states, feedback, copy, accessibility
-- `docs/07-screen-specs.md` — affected screen layouts/states
-- `docs/09-onboarding.md` — onboarding behavior if first-run/first-feed changes
-- `docs/10-content-controls.md` — controls/precedence if shown-content rules change
-- `docs/11-research-and-references.md` — research sources and design implications
-- `docs/12-backend-seam.md` — the approved backend abstraction seam (only add here when the user confirms backend-seam changes)
-- `docs/13-visual-design-system.md` — colour, themes, typography, spacing, motion, and visual states if the visual system changes
-- `docs/08-open-questions.md` — add or resolve decisions
+- `docs/ethos/app-purpose.md` — purpose, target users, problem/vision
+- `docs/ethos/ux-philosophy.md` — UX principles
+- `docs/foundations/visual/ethos.md` — visual ethos/character
+- `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states
+- `docs/foundations/visual/themes/`, `tokens/`, `components/` — formal theme values, token roles, component states when defined
+- `docs/foundations/technical/ethos.md` — technical ethos
+- `docs/foundations/technical/seams/` — future-facing seams; `seams/backend.md` is the approved Backend seam (only change when confirmed)
+- `docs/use-cases/README.md` and use-case folders — relevant `use-case.md`, `journeys/`, `flows/`, `mocks.md`; cross-cutting flows under `use-cases/cross-cutting/flows/`
+- `docs/experience/interaction-spec.md` — gestures, states, feedback, copy, accessibility
+- `docs/experience/screen-specs.md` — affected screen layouts/states
+- `docs/experience/onboarding.md` — onboarding behavior if first-run/first-feed changes
+- `docs/experience/content-controls.md` — controls/precedence if shown-content rules change
+- `docs/requirements.md` — requirements, acceptance criteria, traceability, scope, assumptions
+- `docs/research.md` — research sources and design implications
+- `docs/decisions.md` — add or resolve decisions
+- `docs/glossary.md` — vocabulary
 - `mocks/index.html` + `mocks/README.md` — visual mock + mock index
-- `README.md` — document map and scope
+- `README.md` — overview, scope, and entry points
 
 Do not leave contradictory statements across docs. If a decision is unknown, add an **OQ** rather than silently choosing.
 
@@ -71,7 +74,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 - Write what **is currently designed**, not how it evolved.
 - Use calm, plain language. Prefer "new", "saved", "not read yet" over guilt-laden "unread backlog" wording in reader-facing copy. (The word "unread" is fine in internal spec text and state names.)
-- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; how to support it is decided after design approval. The approved Backend seam doc (`docs/12-backend-seam.md`) is the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
+- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; how to support it is decided after design approval. The approved Backend seam doc (`docs/foundations/technical/seams/backend.md`) is the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
 - Keep copy proposals in quotes; add screen copy tables where relevant.
 - Include accessibility implications for every interaction or state.
 
@@ -79,20 +82,20 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 - `mocks/index.html` is a **self-contained static file**: no external fonts, scripts, images, CDNs, or build step. Keep it openable directly from disk.
 - Each mock is a 390px-ish phone frame in a `<figure class="mock">` with an `M-xx` ID and an annotation caption.
-- Add the mock to the table in `mocks/README.md` and reference it from `docs/07-screen-specs.md`.
+- Add the mock to the table in `mocks/README.md` and reference it from `docs/experience/screen-specs.md` and, where relevant, the use case's `mocks.md`.
 - If you change a visual pattern used by multiple mocks, update all relevant mocks for consistency.
 - Verify the HTML parses cleanly (no mismatched tags) and, if chromium is available, render a screenshot to check clipping/overflow.
 - Static mocks are proposals. If a behavior differs from the mock, update the mock or call it out in the caption/open questions.
 
 ### Research
 
-- Cite sources when drawing on external research; put references in `docs/11-research-and-references.md`.
+- Cite sources when drawing on external research; put references in `docs/research.md`.
 - Clearly separate observed research from our design proposal.
 - Do not claim an external product/backend capability without checking its docs/source.
 
 ## Workflow for agents
 
-1. Read `README.md`, `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, `docs/10-content-controls.md`, `docs/12-backend-seam.md`, `docs/13-visual-design-system.md`, and `docs/08-open-questions.md`.
+1. Read `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
 2. Understand the requested change and its impact across the design corpus.
 3. Update docs, mocks, and open questions consistently (see checklist above).
 4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, `git diff` review.

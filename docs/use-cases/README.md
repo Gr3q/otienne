@@ -1,0 +1,154 @@
+# Use cases, personas, journeys, and flows
+
+Use cases are the parent layer for behaviour. Each use case has its own folder with `use-case.md`, `mocks.md`, and — where they exist — `journeys/` and `flows/`.
+
+## How the layers relate
+
+- **Use case** — goal-level contract between an actor and the system: preconditions, main scenario, extensions, postconditions.
+- **User journey** — experience over time for a persona, usually spanning several use cases; carries emotional arc and design implications.
+- **User flow** — screen-by-screen behaviour and decision branches for a task; closest to interaction specs and mocks.
+
+## Personas
+
+### Maya — the calm daily reader
+
+- **Context:** 35–50 subscriptions, checks the app for 5–10 minutes with coffee and once in the evening. Phone-first, installs the PWA to her home screen.
+- **Goal:** See what is new, read a couple of things, dismiss the noise, save the occasional gem, and close the app without feeling behind.
+- **Frustrations:** Unread counts turn reading into a chore. A flat river of posts from high-volume feeds buries personal blogs. She does not want to manage folders or filter rules.
+- **What she needs from Calmfeed:** No numbers; a quiet card list; one-swipe dismissal that sticks; a clear difference between "read", "favourite", and "not interested"; tags that help without asking her to file anything.
+- **Success moment:** She dismisses a noisy "weekly roundup" card and it is simply gone — and never returns.
+
+### Jonas — the heavy self-hoster
+
+- **Context:** Runs FreshRSS and the identity provider; subscribes to 150+ feeds, including authenticated feeds, sites with truncated feeds, and niche sources that publish irregularly.
+- **Goal:** Keep his reading setup powerful and accurate; add and configure feeds without hunting through settings; trust that state is consistent across devices.
+- **Frustrations:** Tagging and filtering require manual work in a clunky interface; feed settings are powerful but buried; most alternative frontends are either too slow, too bloated, or give up control to the client.
+- **What he needs from Calmfeed:** SSO that just works; automatic, sensible tags; a fast reader; full access to feed settings behind progressive disclosure; state that lives durably and synchronises.
+- **Success moment:** He pastes a blog URL, sees the right feed candidate, opens *More options* to add HTTP credentials and a content selector, tests it, and adds it — without opening the old FreshRSS interface.
+
+### Sam — the occasional reader
+
+- **Context:** Opens the app once a week or after a holiday. Has 20 subscriptions that are mostly quiet.
+- **Goal:** Catch up on the few interesting things without being confronted by a backlog.
+- **Frustrations:** Seeing "238 unread" makes them close the app immediately. Articles they know they skipped keep coming back every time they open it.
+- **What she needs from Calmfeed:** No unread counts; dismissal that permanently removes things she has already judged; a simple main list that shows what is recent and interesting.
+- **Success moment:** She returns after two weeks, sees a calm list of recent unread cards, dismisses a handful, reads two, and leaves without guilt.
+
+---
+
+## Actors
+
+- **Reader** — authenticated person using the app.
+- **Administrator** — manages FreshRSS, the identity provider, and automatic tagging; not a role inside the reader UI.
+- **System** — background capabilities the reader relies on: single sign-on, syncing state, fetching new articles, and assigning automatic tags.
+
+---
+
+## Use cases
+
+Each use case is written from the reader's point of view. Main success scenarios are also detailed as flow diagrams in [User flows](README.md).
+
+| Use case | Journeys | Flows | Mocks |
+| --- | --- | --- | --- |
+| [UC-01](sign-in/use-case.md) Sign in with SSO | — | [F-01](sign-in/flows/app-launch-and-sso.md) | [M-01](sign-in/mocks.md) |
+| [UC-02](sign-out/use-case.md) Sign out on a shared device | — | [F-02](sign-out/flows/sign-out.md) | — |
+| [UC-03](browse-feed/use-case.md) Browse the Feed calmly | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-03](browse-feed/flows/browse-and-refresh.md) | [M-02](browse-feed/mocks.md), [M-03](browse-feed/mocks.md), [M-04](browse-feed/mocks.md), [M-05](browse-feed/mocks.md), [M-06](browse-feed/mocks.md), [M-16](browse-feed/mocks.md), [M-17](browse-feed/mocks.md), [M-24](browse-feed/mocks.md) |
+| [UC-04](show-read/use-case.md) Show or hide read articles | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-04](show-read/flows/show-hide-read.md) | [M-06](show-read/mocks.md) |
+| [UC-05](read-article/use-case.md) Read an article | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-05](read-article/flows/read-and-return.md) | [M-09](read-article/mocks.md), [M-25](read-article/mocks.md) |
+| [UC-06](mark-unread/use-case.md) Mark an article unread (or read later) | [J1](browse-feed/journeys/daily-calm-read.md) | [F-06](mark-unread/flows/mark-unread.md) | — |
+| [UC-07](dismiss-article/use-case.md) Dismiss a card with a swipe | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md), [J3](dismiss-article/journeys/mistake-and-recovery.md), [J6](offline-reading/journeys/offline-commute.md) | [F-07](dismiss-article/flows/dismiss-and-undo.md) | [M-03](dismiss-article/mocks.md), [M-05](dismiss-article/mocks.md), [M-08](dismiss-article/mocks.md) |
+| [UC-08](undo-dismissal/use-case.md) Undo a dismissal immediately | [J1](browse-feed/journeys/daily-calm-read.md), [J3](dismiss-article/journeys/mistake-and-recovery.md) | [F-07](dismiss-article/flows/dismiss-and-undo.md) | [M-05](undo-dismissal/mocks.md) |
+| [UC-09](dismissed-articles/use-case.md) Browse and restore dismissed articles | [J3](dismiss-article/journeys/mistake-and-recovery.md), [J8](favourites/journeys/favourites-as-shelf.md) | [F-09](dismissed-articles/flows/dismissed-page-and-restore.md) | [M-08](dismissed-articles/mocks.md) |
+| [UC-10](star-article/use-case.md) Star / unstar (Favourites) | [J1](browse-feed/journeys/daily-calm-read.md), [J7](tags/journeys/tag-trail.md), [J8](favourites/journeys/favourites-as-shelf.md) | [F-08](star-article/flows/star-unstar.md) | [M-04](star-article/mocks.md) |
+| [UC-11](favourites/use-case.md) Use Favourites | [J1](browse-feed/journeys/daily-calm-read.md), [J8](favourites/journeys/favourites-as-shelf.md) | [F-08](star-article/flows/star-unstar.md), [F-09](dismissed-articles/flows/dismissed-page-and-restore.md) | [M-07](favourites/mocks.md) |
+| [UC-12](tags/use-case.md) Explore automatic tags | [J7](tags/journeys/tag-trail.md) | [F-10](tags/flows/tags.md) | [M-10](tags/mocks.md), [M-11](tags/mocks.md) |
+| [UC-13](add-feed/use-case.md) Add a feed quickly (common path) | [J4](add-feed/journeys/add-a-blog.md), [J9](onboarding/journeys/first-five-minutes.md) | [F-11](add-feed/flows/add-feed-quick.md) | [M-12](add-feed/mocks.md), [M-13](add-feed/mocks.md), [M-15](add-feed/mocks.md) |
+| [UC-14](add-feed-advanced/use-case.md) Add a feed with advanced feed options (long-term path) | [J5](add-feed-advanced/journeys/add-protected-feed.md) | [F-12](add-feed-advanced/flows/add-feed-advanced.md) | [M-14](add-feed-advanced/mocks.md) |
+| [UC-15](offline-reading/use-case.md) Lose connection while reading | [J6](offline-reading/journeys/offline-commute.md) | [F-14](offline-reading/flows/offline-reading.md), [F-15](cross-cutting/flows/action-failure-and-rollback.md) | [M-17](offline-reading/mocks.md) |
+| [UC-16](session-expiry/use-case.md) Session expires mid-task | — | [F-13](session-expiry/flows/session-expiry.md) | [M-18](session-expiry/mocks.md) |
+| [UC-17](customise-swipe-actions/use-case.md) Customise swipe actions (future) | — | [F-16](customise-swipe-actions/flows/customise-swipe-actions.md) | — |
+| [UC-18](onboarding/use-case.md) First-run onboarding | [J9](onboarding/journeys/first-five-minutes.md) | [F-17](onboarding/flows/onboarding.md) | [M-19](onboarding/mocks.md), [M-20](onboarding/mocks.md) |
+| [UC-19](feed-content-controls/use-case.md) Use controls to shape Feed content | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-18](feed-content-controls/flows/feed-controls.md) | [M-21](feed-content-controls/mocks.md), [M-26](feed-content-controls/mocks.md) |
+| [UC-20](source-view/use-case.md) Find a capped or excluded article via Source view | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-19](source-view/flows/source-view-and-controls.md) | [M-22](source-view/mocks.md), [M-23](source-view/mocks.md) |
+| [UC-21](import-feeds/use-case.md) Import feeds during onboarding (optional/later) | [J9](onboarding/journeys/first-five-minutes.md) | [F-20](import-feeds/flows/opml-import.md) | — |
+
+## Journey index
+
+| Journey | Title |
+| --- | --- |
+| [J1](browse-feed/journeys/daily-calm-read.md) | Maya's morning coffee (the daily calm read) |
+| [J2](browse-feed/journeys/return-after-break.md) | Sam returns after two weeks away |
+| [J3](dismiss-article/journeys/mistake-and-recovery.md) | Maya dismisses something by mistake |
+| [J4](add-feed/journeys/add-a-blog.md) | Jonas adds a blog from his phone |
+| [J5](add-feed-advanced/journeys/add-protected-feed.md) | Jonas adds a protected, full-content feed (long-term) |
+| [J6](offline-reading/journeys/offline-commute.md) | Offline commute |
+| [J7](tags/journeys/tag-trail.md) | A tag leads to a useful reading trail |
+| [J8](favourites/journeys/favourites-as-shelf.md) | Favourites as a shelf, not a queue |
+| [J9](onboarding/journeys/first-five-minutes.md) | Maya's first five minutes (onboarding) |
+| [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | Sam takes control of what appears |
+
+## Flow index
+
+| Flow | Title |
+| --- | --- |
+| [F-01](sign-in/flows/app-launch-and-sso.md) | App launch & SSO sign-in |
+| [F-02](sign-out/flows/sign-out.md) | Sign out |
+| [F-03](browse-feed/flows/browse-and-refresh.md) | Browse Feed & refresh |
+| [F-04](show-read/flows/show-hide-read.md) | Show/hide read |
+| [F-05](read-article/flows/read-and-return.md) | Read article & return |
+| [F-06](mark-unread/flows/mark-unread.md) | Mark article unread |
+| [F-07](dismiss-article/flows/dismiss-and-undo.md) | Dismiss + Undo |
+| [F-08](star-article/flows/star-unstar.md) | Star / unstar |
+| [F-09](dismissed-articles/flows/dismissed-page-and-restore.md) | Dismissed page & Restore |
+| [F-10](tags/flows/tags.md) | Tags: tag chip, Tag view, Tags index |
+| [F-11](add-feed/flows/add-feed-quick.md) | Add feed: quick path (MVP) |
+| [F-12](add-feed-advanced/flows/add-feed-advanced.md) | Add feed: advanced path (long-term full parity) |
+| [F-13](session-expiry/flows/session-expiry.md) | Session expiry during use |
+| [F-14](offline-reading/flows/offline-reading.md) | Offline reading & queued actions |
+| [F-15](cross-cutting/flows/action-failure-and-rollback.md) | Action failure & rollback |
+| [F-16](customise-swipe-actions/flows/customise-swipe-actions.md) | Future: customise swipe actions |
+| [F-17](onboarding/flows/onboarding.md) | Onboarding: Welcome → first feed → success |
+| [F-18](feed-content-controls/flows/feed-controls.md) | Feed controls & First X per feed |
+| [F-19](source-view/flows/source-view-and-controls.md) | Source view & Source controls |
+| [F-20](import-feeds/flows/opml-import.md) | OPML import (optional / later) |
+
+## Journey-to-feature map
+
+| Journey | Features exercised | Requirements |
+| --- | --- | --- |
+| J1 Morning coffee | Feed, reader, swipe dismiss, swipe star, undo | FEED, GEST, DIS, FAV, READ |
+| J2 Returning after break | No counts, calm list, dismissal | FEED-01, FEED-02, DIS |
+| J3 Mistake & recovery | Undo, Dismissed page, Restore, read-state independence | DIS-02, DIS-07–09 |
+| J4 Add blog | Add feed quick flow, discovery chooser, preview, category | ADD-01–06 |
+| J5 Advanced feed | More options, full feed settings, test/preview, rules | ADD-07–10 |
+| J6 Offline commute | Offline banner, cached reading, queued actions, rollback | PLAT-02, PLAT-04, FEED-10 |
+| J7 Tag trail | Auto-tags, tag chips, Tag view, Tags sheet | TAG-01–06 |
+| J8 Favourites shelf | Favourites page, Show read default, unstar undo, dismissed exclusion | FAV-01–05, DIS-03 |
+| J9 First five minutes | Welcome, first feed, success, gesture hint, optional First X choice | ONB-01–06 |
+| J10 Taking control | Feed controls, First X per feed, Include in Feed, Source controls/view, Reset | CUR-01–11 |
+
+## Original use-case index
+
+| Use case | Flow | Key screens |
+| --- | --- | --- |
+| UC-01 Sign in | F-01 | S-01 |
+| UC-02 Sign out | F-02 | S-09 |
+| UC-03 Browse Feed | F-03 | S-03 |
+| UC-04 Show/hide read | F-04 | S-03, S-04, S-05, S-07 |
+| UC-05 Read article | F-05 | S-06 |
+| UC-06 Mark unread | F-06 | S-06, S-03 |
+| UC-07 Dismiss | F-07 | S-03, S-04, S-05, S-06, S-07 |
+| UC-08 Undo dismiss | F-07 | Snackbar on any list |
+| UC-09 Dismissed page | F-09 | S-05 |
+| UC-10 Star/unstar | F-08 | S-03, S-04, S-06 |
+| UC-11 Favourites | F-08, F-09 | S-04 |
+| UC-12 Tags | F-10 | S-07, S-08 |
+| UC-13 Add feed (quick) | F-11 | S-10–S-12, S-14 |
+| UC-14 Add feed (advanced) | F-12 | S-10–S-14 |
+| UC-15 Offline | F-14, F-15 | Cross-cutting |
+| UC-16 Session expiry | F-13 | S-02 |
+| UC-17 Custom swipe (future) | F-16 | Future settings screen |
+| UC-18 First-run onboarding | F-17 | S-17, S-18, S-10–S-14 |
+| UC-19 Shape Feed content | F-18 | S-19, S-20 |
+| UC-20 Source view access | F-19 | S-20, S-21 |
+| UC-21 OPML import (optional/later) | F-20 | S-17, S-03 |

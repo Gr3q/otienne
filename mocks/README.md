@@ -2,7 +2,7 @@
 
 Open [`index.html`](index.html) in any browser to view the static mobile mockups. It is self-contained (no build, no dependencies, no external assets).
 
-These mocks are for reviewing behavior and visual direction during the design phase. Names, copy, colours, and layout are proposals. Visual direction follows [`../docs/13-visual-design-system.md`](../docs/13-visual-design-system.md): warm low-chroma monochrome chrome, sparse provisional accents (Attention/Caution), content-only colour (favicons/images), and light/dark themes. Use the **Preview dark theme** switch at the top right to view every mock in dark mode; M-24–M-26 show representative dark screens directly.
+These mocks are for reviewing behavior and visual direction during the design phase. Names, copy, colours, and layout are proposals. Visual direction follows [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): warm low-chroma monochrome chrome, sparse provisional accents (Attention/Caution), content-only colour (favicons/images), and light/dark themes. Use the **Preview dark theme** switch at the top right to view every mock in dark mode; M-24–M-26 show representative dark screens directly.
 
 ## Mock index
 
@@ -53,10 +53,10 @@ These mocks are for reviewing behavior and visual direction during the design ph
 
 ## Review links
 
-- Open questions: [`../docs/08-open-questions.md`](../docs/08-open-questions.md)
-- Onboarding: [`../docs/09-onboarding.md`](../docs/09-onboarding.md)
-- Content controls: [`../docs/10-content-controls.md`](../docs/10-content-controls.md)
-- Interaction rules: [`../docs/06-ux-interaction-spec.md`](../docs/06-ux-interaction-spec.md)
-- Screen specifications: [`../docs/07-screen-specs.md`](../docs/07-screen-specs.md)
-- Visual design system: [`../docs/13-visual-design-system.md`](../docs/13-visual-design-system.md)
-- Research references: [`../docs/11-research-and-references.md`](../docs/11-research-and-references.md)
+- Decisions and open questions: [`../docs/decisions.md`](../docs/decisions.md)
+- Onboarding: [`../docs/experience/onboarding.md`](../docs/experience/onboarding.md)
+- Content controls: [`../docs/experience/content-controls.md`](../docs/experience/content-controls.md)
+- Interaction rules: [`../docs/experience/interaction-spec.md`](../docs/experience/interaction-spec.md)
+- Screen specifications: [`../docs/experience/screen-specs.md`](../docs/experience/screen-specs.md)
+- Visual design system: [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md)
+- Research references: [`../docs/research.md`](../docs/research.md)

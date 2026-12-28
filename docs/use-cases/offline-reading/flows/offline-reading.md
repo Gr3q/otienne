@@ -1,0 +1,24 @@
+# F-14 — Offline reading & queued actions
+
+```mermaid
+flowchart TD
+    A[Device goes offline] --> B[Show slim banner:<br/>Offline — showing saved articles]
+    B --> C[User reads cached cards / opens cached article]
+    B --> D[User swipes/acts on cards]
+    D --> E[Update UI optimistically<br/>Show subtle pending state]
+    E --> F{Undo tapped?}
+    F -- yes --> G[Undo locally; no pending action]
+    F -- no --> H[Keep action queued]
+    C --> I[Online returns]
+    H --> I
+    I --> J[Banner clears; sync queued actions]
+    J --> K{Results}
+    K -- all success --> L[Settle quietly]
+    K -- some fail --> M[Rollback affected items + explain<br/>Try again / dismiss message]
+```
+
+- Cached content shows; uncached article opens metadata with "This article isn't available offline. Try again when connected." + Open original (when online).
+- Pending indication is subtle (e.g., small cloud/pending glyph or dimmed status) and never a blocking spinner.
+- Sign-out with pending changes is covered by F-02 and OQ-13.
+
+---

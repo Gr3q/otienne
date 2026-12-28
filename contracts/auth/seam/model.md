@@ -183,10 +183,11 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 
 ### Fully local backend (future)
 
+- A local deployment supports **multiple local users from the start**; it is not a single-user mode. Every local user has a distinct opaque `userId` and isolated data, preferences, queues, sessions, and credentials.
 - Connection has no network address; all auth/session material stays on device.
-- Provider exposes `none` (default local/implicit user) and/or local user-selection/credential option(s) as that backend's UX is designed under [OQ-34](../../../docs/decisions.md).
-- `restoreSession` and `validateSession` work offline (returning an active session), with no expiry; sign-out returns `not_supported` and clears local material. Per-user isolation still applies.
-- First-user provisioning/user switching remains open under OQ-34; the contract does not introduce account creation UI.
+- The provider exposes the auth option(s) needed to reach each local user under this contract — local user-selection/credential option(s) as that backend's UX is designed under [OQ-34](../../../docs/decisions.md). If `none` is offered, it resolves to one specific implicit/default local user scope, not to a deployment-wide single user.
+- `restoreSession` and `validateSession` work offline (returning an active session), with no expiry; sign-out returns `not_supported` and clears local material for the active user scope. Per-user isolation is mandatory.
+- Local user provisioning, first-user setup, and user-switching UX remain open under OQ-34; the contract does not introduce account creation UI.
 
 ### Fully self-hosted backend (future)
 

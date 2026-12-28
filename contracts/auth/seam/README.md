@@ -29,6 +29,6 @@ Three wording clarifications are proposed for the approved [Auth seam](../../../
 2. **Redirect is a generic browser/backend handoff.** The seam says “SSO/OIDC/reverse-proxy handoff”. Future backends also use backend-hosted login pages and passkeys through a browser handoff. The session remains opaque whichever exchange the provider uses.
 3. **Auth provider is separate from the Backend adapter.** The seam says “Auth adapter” and the FreshRSS adapter README currently says the data adapter implements both seams. The contract makes explicit that each backend has a separate auth provider; the Backend adapter only consumes its session reference and reports `session_expired`.
 
-### Open question carried forward
+### Local users and open question
 
-Local-backend user provisioning and the sign-in/user-switching UX remain governed by [OQ-34](../../../docs/decisions.md). The contract supports local `none` (implicit user) and local credential/user-selection options, but does not decide the UX or account provisioning rule.
+The fully local backend must support **multiple local users from the start**, with isolated data, preferences, queues, and sessions per user. The contract supports local user-selection/credential options and, where offered, `none` as one specific implicit/default local user scope; `none` never implies the local backend is single-user. Local user provisioning and the sign-in/user-switching UX remain governed by [OQ-34](../../../docs/decisions.md). The seam wording review should make this multiple-user requirement explicit.

@@ -48,8 +48,9 @@ No numeric unread count/badge. **Thumbnails:** none Epoch 0; future optional set
 ## Navigation & list shell
 
 ### Mobile
-- Four bottom-nav destinations: **Feed, Later, Favourites, Dismissed** (icon + label; selected by filled icon + label emphasis, not colour). No count badges.
-- Top bars: Feed = title, Refresh, Show read, Feed controls, Account; Later = title, Show read, Feed controls, Account (no Refresh); Favourites same as Later; Dismissed = title, Show read, Account (no Refresh/Feed controls); Source view = compact Back, source name, Refresh, Show read, Source controls (sliders).
+- Three bottom-nav destinations: **Feed, Later, Favourites** (icon + label; selected by filled icon + label emphasis, not colour). No count badges. **Dismissed** is a secondary page opened from Account → **Dismissed articles**.
+- Top bars: Feed = title, Refresh, Show read, Feed controls, Account; Later = title, Show read, Feed controls, Account (no Refresh); Favourites same as Later; Dismissed = compact Back, title, Show read, Account (no Refresh/Feed controls; bottom nav shows origin tab selected); Source view = compact Back, source name, Refresh, Show read, Source controls (sliders).
+- Dismissed page: opened from Account → **Dismissed articles**; Back returns to the previous list preserving scroll/state.
 - Actions: Refresh ("Refresh articles"; Feed/Source only); Show read toggle (eye; pressed when on; off hides read, keeps unread/in-progress); Read later bookmark in Reader/right swipe/menu; Feed controls (sliders, opens S-19); Account (avatar/initial → menu with Help/privacy/Sign out). Narrow screens keep Show read/Feed controls/Refresh accessible; Account may collapse to overflow if needed. Desktop shows labels/tooltips.
 - Snackbar above bottom nav, inset, message + optional Undo; ~6s; doesn't block scroll; live region.
 - Restore exact list/cards/order/filters/scroll/states; no automatic refresh.
@@ -58,7 +59,7 @@ No numeric unread count/badge. **Thumbnails:** none Epoch 0; future optional set
 - Scroll anchored to card; pill only after explicit refresh while scrolled.
 
 ### Desktop / tablet
-Single centred column (~680–760px); whitespace not extra panels. Persistent top bar with left nav (Feed/Later/Favourites/Dismissed), title, Refresh (Feed/Source only), Show read, Feed controls, Account; hover/focus reveals card actions; keyboard shortcuts. Reader centred page/overlay; Back returns preserving scroll.
+Single centred column (~680–760px); whitespace not extra panels. Persistent top bar with left nav (Feed/Later/Favourites), title, Refresh (Feed/Source only), Show read, Feed controls, Account; Dismissed opens from Account → Dismissed articles; hover/focus reveals card actions; keyboard shortcuts. Reader centred page/overlay; Back returns preserving scroll.
 
 ### Touch safe areas
 Bottom nav respects safe-area inset; top bar respects status bar; sheets account for keyboard.
@@ -129,7 +130,7 @@ No browser/system shortcut conflicts; mobile keyboard support optional.
 ## Later and read later
 
 - **Action:** Reader bookmark, card overflow, right swipe. Deferring removes Feed only; preserved Source/Favourites where eligible.
-- **Later:** fourth bottom-nav destination; two sections. **Read later** = explicitly deferred non-dismissed (unread/in-progress/read), newest saved first; stays until removed even after reading/finishing. **In progress** = started-unfinished non-dismissed not deferred; most recently read first; still in Feed/eligible lists. No item in both; empty sections hidden; both empty → Later empty. Show read on; no Refresh/counts.
+- **Later:** bottom-nav destination; two sections. **Read later** = explicitly deferred non-dismissed (unread/in-progress/read), newest saved first; stays until removed even after reading/finishing. **In progress** = started-unfinished non-dismissed not deferred; most recently read first; still in Feed/eligible lists. No item in both; empty sections hidden; both empty → Later empty. Show read on; no Refresh/counts.
 - **Removing from Later:** returns Feed next explicit refresh if eligible (included/Show read/within First X); else Source/Favourites; Undo snackbar; other states unchanged.
 - **Independence:** defer doesn't mark read/change progress/star/dismiss; dismiss preserves defer/reading/progress/star; dismissed excluded from Later; restore returns Later if deferred, Feed if eligible/not deferred, Favourites if starred.
 - **Persistence:** durable per user, sync where available, offline queue.
@@ -291,7 +292,7 @@ Key microcopy table:
 
 ## Responsive & platform behavior
 
-- **Phone portrait (primary):** single column; four-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
+- **Phone portrait (primary):** single column; three-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
 - **Phone landscape/small tablet:** same column; bottom nav may become side rail if wide; readable card width.
 - **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Epoch 1 Add feed centred dialog/page; no three-pane clutter.
 - **Installable PWA:** home-screen icon, standalone window, theme-matched background; offline shell; deep links resolve signed-in or after SSO.

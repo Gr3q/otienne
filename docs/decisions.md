@@ -27,11 +27,11 @@
 
 ## OQ-04 — Dismissed scope and restoration (resolved)
 
-**Decision:** Dismissal hides article from **every** other list — Feed, Later, Favourites, Source view, future search — only Dismissed page shows it. Preserves reading state/progress/defer/star. Easy restore: immediate **Undo** + Dismissed page always Restore. Restore returns per eligibility: Feed if included/not deferred/Show read allows, Later if deferred, Favourites if starred, always Source view.
+**Decision:** Dismissal hides article from **every** other list — Feed, Later, Favourites, Source view, future search — only Dismissed page shows it. Preserves reading state/progress/defer/star. Easy restore: immediate **Undo** + Dismissed page (Account → Dismissed articles) always Restore. Restore returns per eligibility: Feed if included/not deferred/Show read allows, Later if deferred, Favourites if starred, always Source view.
 
 ## OQ-05 — Naming: Dismissed vs Hidden, Favourites vs Starred (resolved)
 
-**Decision:** Keep **Dismissed / Dismiss / Restore** and **Favourites / Star / Unstar** everywhere (tabs, snackbars, empty states, account copy). "Dismissed" pairs with Restore and avoids "Show hidden" framing; Favourites names destination, Star action.
+**Decision:** Keep **Dismissed / Dismiss / Restore** and **Favourites / Star / Unstar** everywhere (pages, snackbars, empty states, account copy). "Dismissed" pairs with Restore and avoids "Show hidden" framing; Favourites names destination, Star action.
 
 ## OQ-06 — Reading state, progress timing, and card disappearance (resolved)
 
@@ -70,7 +70,7 @@ No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
 
 ## OQ-12 — Navigation model (resolved)
 
-**Decision:** Bottom nav four destinations: **Feed / Later / Favourites / Dismissed**. Tags removed initial design (OQ-08/OQ-44); no Tag views/Tags sheet. Source view pushed page with Back and bottom nav preserving origin.
+**Decision:** Bottom nav three destinations: **Feed / Later / Favourites**. **Dismissed** is a secondary page reached from the Account menu (**Dismissed articles** row at the top). Tags removed initial design (OQ-08/OQ-44); no Tag views/Tags sheet. Source view pushed page with Back and bottom nav preserving origin; Dismissed pushed page with compact Back and origin tab selected.
 
 ## OQ-13 — Signing out with pending offline changes (resolved)
 
@@ -149,7 +149,7 @@ No Add a feed Epoch 0. Separate no-sources state defined by OQ-09.
 **Decision:** Top bars:
 - **Feed:** title · Refresh · Show read · Feed controls (sliders) · Account. No Add feed `+`.
 - **Later/Favourites:** title · Show read · Feed controls · Account. No Refresh/Add feed.
-- **Dismissed:** title · Show read · Account. No Feed controls/Add feed.
+- **Dismissed:** Back · title Dismissed · Show read · Account. No Refresh/Feed controls/Add feed. Entry: Account menu → Dismissed articles.
 - **Source view:** Back · source name · Refresh · Show read · Source controls.
 Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Reset presentation settings. No **Add a feed** row Epoch 0 (Add feed Epoch 1, OQ-09). Sliders accessible labels/tooltips; no FAB/top-bar overflow.
 
@@ -198,7 +198,7 @@ Feed controls sheet: Reading (Show read), Each feed (First X), Your sources, Res
 
 ## OQ-39 — Read later and reading progress model (resolved)
 
-**Decision:** Explicit Later queue (fourth nav tab; **Read later** + **In progress** sections; no duplicates/counts/Refresh) + three-state reading unread/in progress/read with quiet progress/resume. Track reading position only once article in progress; no percentages/numbers; later settings/visual progress/word-count metadata options toggled as defined (READ-06/OQ-36 etc). Reading progress deterministic personal state only; never recommendations/ranking/notifications/engagement. Full details requirements READ/LATER and interaction/content docs.
+**Decision:** Explicit Later queue (bottom-nav tab; **Read later** + **In progress** sections; no duplicates/counts/Refresh) + three-state reading unread/in progress/read with quiet progress/resume. Track reading position only once article in progress; no percentages/numbers; later settings/visual progress/word-count metadata options toggled as defined (READ-06/OQ-36 etc). Reading progress deterministic personal state only; never recommendations/ranking/notifications/engagement. Full details requirements READ/LATER and interaction/content docs.
 
 ## OQ-40 — Curated starter feed list (resolved: Epoch 1 direction)
 

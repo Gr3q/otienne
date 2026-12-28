@@ -14,7 +14,7 @@ flowchart TD
     D --> J[Open card -> Reader; back returns to Dismissed]
 ```
 
-1. Dismissed page: top bar title Dismissed, Show read(default on), Account; no Refresh/Feed controls/Add feed; bottom nav Dismissed selected.
+1. Dismissed page (Account menu → Dismissed articles): compact top bar Back + title Dismissed, Show read(default on), Account; no Refresh/Feed controls/Add feed; bottom nav origin selected; Back returns previous list preserving scroll/state.
 2. Content: dismissed cards newest dismissed first; same card layout; reading state/progress/defer/star visible; quiet optional Dismissed context label; Show read off hides read.
 3. Actions: left swipe contextual Restore (underlay "Restore", snackbar "Restored · Undo"); right swipe Read later/Remove from Later (card stays); overflow Read later/Star/Restore/Mark read/unread; explicit Restore button/menu always; card tap Reader; star toggles.
 4. Restore returns per eligibility: Feed next explicit refresh if included/not deferred/Show read/within First X, Later if deferred, Favourites if starred, always Source; states unchanged; Undo after restore re-dismisses.

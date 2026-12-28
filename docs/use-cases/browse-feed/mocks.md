@@ -1,7 +1,7 @@
 # Mocks — Browse the Feed calmly
 
 Frames owned by this use case: [open mock page](mocks.html).
-- **[M-02](mocks.html#M-02)** — S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; four-item nav.
+- **[M-02](mocks.html#M-02)** — S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; three-item nav.
 - **[M-16](mocks.html#M-16)** — S-03 Empty · "You're all caught up" when no unread/in-progress; Show read (no Add feed Epoch 0).
 - **[M-24](mocks.html#M-24)** — S-03 Feed dark theme · warm charcoal, reading states/progress, same monochrome logic.
 - **[M-34](mocks.html#M-34)** — S-03 Empty no sources · "No sources yet", Refresh · Feed controls; no Welcome/Add feed (Epoch 0).

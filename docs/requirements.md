@@ -86,7 +86,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Epoch 0; **P1** = def
 | DIS-04 | P0 | Durable: survives refresh, restart, reinstall/sign-in other device, publisher updates/re-publication; never resurfaces in active lists. |
 | DIS-05 | P0 | Failure (offline/server error): card returns + clear message/retry; offline applies locally/queued, banner explains sync (no per-item marker), failed queued action rolls back + message/Try again. |
 | DIS-06 | P0 | Dismiss from Reader closes to previous list, removes card there, same Undo snackbar; Undo restores card without reopening Reader. |
-| DIS-07 | P0 | Dismissed page shows all dismissed cards (subject to Show read), newest dismissed first, same card layout/actions incl. progress/read state; can star/unstar and read-later/un-defer there. |
+| DIS-07 | P0 | Dismissed page (Account menu → Dismissed articles) shows all dismissed cards (subject to Show read), newest dismissed first, same card layout/actions incl. progress/read state; can star/unstar and read-later/un-defer there. |
 | DIS-08 | P0 | Restore removes dismissed state; returns Feed next explicit refresh if eligible (included/Show read/not deferred/within First X), Later if deferred, Favourites if starred, always Source view; prior state/progress/defer/star unchanged. |
 | DIS-09 | P0 | Restore via Dismissed button/menu + contextual swipe; after restore short **Undo** re-dismisses. |
 | DIS-10 | P1 | On Dismissed, left swipe slot contextually changes Dismiss → Restore. |
@@ -136,7 +136,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Epoch 0; **P1** = def
 | --- | --- | --- |
 | LATER-01 | P0 | Read later explicit independent of reading state/progress/starred/dismissed; toggled via Reader bookmark, card overflow, right swipe; never changes other states. |
 | LATER-02 | P0 | Deferring removes from main Feed only; remains Source view/Favourites where eligible; appears Later → **Read later**. Undefer returns Feed next explicit refresh if eligible (included/Show read/within First X), else Source/Favourites. |
-| LATER-03 | P0 | **Later** fourth bottom-nav destination (Feed/Later/Favourites/Dismissed); top bar title Later, Show read (default on), Feed controls, Account; no Refresh/Add feed. Two sections: **Read later** (explicitly deferred incl. unread/in-progress/read; newest saved first) + **In progress** (started-unfinished not explicitly deferred; most recently read first). No item in both; empty sections hidden; no counts. |
+| LATER-03 | P0 | **Later** bottom-nav destination (Feed/Later/Favourites); top bar title Later, Show read (default on), Feed controls, Account; no Refresh/Add feed. Two sections: **Read later** (explicitly deferred incl. unread/in-progress/read; newest saved first) + **In progress** (started-unfinished not explicitly deferred; most recently read first). No item in both; empty sections hidden; no counts. |
 | LATER-04 | P0 | Remove from Later Undo snackbar preserves reading state/progress/star/dismiss; if dismissed remains Dismissed only; else follows Feed/Source/Favourites eligibility. |
 | LATER-05 | P0 | In-progress not explicitly deferred appears Later → In progress and remains Feed/eligible lists normal position; finishing removes In progress; if explicitly deferred stays Read later until removed. |
 | LATER-06 | P0 | Dismissed wins: never Later. Dismissing deferred/in-progress preserves states; restore returns Later if deferred, Feed if eligible/not deferred, Favourites if starred. |

@@ -53,4 +53,4 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 
 ## Visual mocks
 
-[`mocks/index.html`](../mocks/index.html) is the mock directory/legend. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own frames M-01–M-34; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/review checklist in [mocks/README.md](../mocks/README.md).
+[`mocks/index.html`](../mocks/index.html) is the mock directory/legend. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34 and M-91; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/review checklist in [mocks/README.md](../mocks/README.md).

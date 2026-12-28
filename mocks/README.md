@@ -2,12 +2,12 @@
 
 Open [`index.html`](index.html) in any browser — it is the directory and legend linking every mock page. Mock pages live with the behaviour they document: each use case owns its frames in `docs/use-cases/<use-case>/mocks.html`, and each journey has `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` with one step frame per step. Shared styles live in [`mock.css`](mock.css); no external fonts, scripts, images, CDNs, or build step, so every page opens directly from disk.
 
-Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding), M-51–M-64 and M-75–M-79 (Epoch 1 journey steps) are retained/marked deferred (OQ-09); Epoch 0 has no Add feed/onboarding, with no-sources state M-34. Names/copy/colours/layout proposals; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): warm low-chroma monochrome chrome, sparse provisional accents, content-only colour, light/dark themes. Use **Preview dark theme** on any page; shared local styles cover every frame.
+Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–M-15 (Add feed/More options), M-19–M-20 (onboarding), M-51–M-64 and M-75–M-79 (Epoch 1 journey steps) are retained/marked deferred (OQ-09); Epoch 0 has no Add feed/onboarding, with no-sources state M-34. Names/copy/colours/layout proposals; visual direction [`../docs/foundations/visual/design-system.md`](../docs/foundations/visual/design-system.md): light aged-paper tint near white / warm charcoal dark, sparse provisional accents, content-only colour, HSL tokens in `mock.css`. Use **Preview dark theme** on any page; shared local styles cover every frame.
 
 ## Mock pages
 
 - Directory/legend: [`index.html`](index.html)
-- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34)
+- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34 and M-91)
 - Journey storyboards: `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` (step frames M-35–M-90)
 
 ## Use-case mock index
@@ -15,7 +15,8 @@ Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–
 | Mock | Owner page | What it demonstrates |
 | --- | --- | --- |
 | M-01 | [UC-01 Sign in with SSO](../docs/use-cases/sign-in/mocks.html#M-01) | S-01 Sign in · SSO redirect; no local passwords/sign-up |
-| M-02 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-02) | S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; four-item nav |
+| M-91 | [UC-02 Sign out on a shared device](../docs/use-cases/sign-out/mocks.html#M-91) | S-09 Account menu · Dismissed articles row at top, Appearance, Reading settings, Help, preference/privacy notes, Sign out; three-item nav |
+| M-02 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-02) | S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; three-item nav |
 | M-16 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-16) | S-03 Empty · "You're all caught up" when no unread/in-progress; Show read (no Add feed Epoch 0) |
 | M-24 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-24) | S-03 Feed dark theme · warm charcoal, reading states/progress, same monochrome logic |
 | M-34 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-34) | S-03 Empty no sources · "No sources yet", Refresh · Feed controls; no Welcome/Add feed (Epoch 0) |
@@ -24,7 +25,7 @@ Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–
 | M-25 | [UC-05 Read an article](../docs/use-cases/read-article/mocks.html#M-25) | S-06 Reader dark theme · reading typography, bookmark/progress, controls on charcoal |
 | M-03 | [UC-07 Dismiss a card with a swipe](../docs/use-cases/dismiss-article/mocks.html#M-03) | S-03 Swipe left → **Dismiss** underlay (monochrome icon+label) |
 | M-05 | [UC-08 Undo a dismissal immediately](../docs/use-cases/undo-dismissal/mocks.html#M-05) | S-03 After dismiss · card removed + **Dismissed · Undo** |
-| M-08 | [UC-09 Browse and restore dismissed articles](../docs/use-cases/dismissed-articles/mocks.html#M-08) | S-05 Dismissed · only place dismissed cards; states preserved; Restore/Read later |
+| M-08 | [UC-09 Browse and restore dismissed articles](../docs/use-cases/dismissed-articles/mocks.html#M-08) | S-05 Dismissed · opened from Account → Dismissed articles; Back; only place dismissed cards; states preserved; Restore/Read later |
 | M-07 | [UC-11 Use Favourites](../docs/use-cases/favourites/mocks.html#M-07) | S-04 Favourites · starred non-dismissed; Show read on; unread/in-progress/read visible |
 | M-12 | [UC-13 Add a feed quickly](../docs/use-cases/add-feed/mocks.html#M-12) | S-10 Add feed · **Epoch 1 deferred** address entry |
 | M-13 | [UC-13 Add a feed quickly](../docs/use-cases/add-feed/mocks.html#M-13) | S-12 Add feed · **Epoch 1 deferred** preview sample items/editable name/More options; no category picker |
@@ -40,7 +41,7 @@ Review behavior/visual direction for design phase. **Epoch 1 deferred:** M-12–
 | M-22 | [UC-20 Find a capped or excluded article via Source view](../docs/use-cases/source-view/mocks.html#M-22) | S-20 Source controls · Include in Feed switch, Newest override, Open source view |
 | M-23 | [UC-20 Find a capped or excluded article via Source view](../docs/use-cases/source-view/mocks.html#M-23) | S-21 Source view · all eligible source items no cap; deferred stay; compact top bar |
 | M-04 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-04) | S-03 Swipe right → **Read later** underlay |
-| M-28 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-28) | S-23 Later · Read later + In progress sections; four-item nav; no counts/percentages |
+| M-28 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-28) | S-23 Later · Read later + In progress sections; three-item nav; no counts/percentages |
 | M-29 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-29) | S-06 Reader progress · in-progress resume, quiet progress line, bookmark, star, More |
 | M-30 | [UC-22 Read later and reading progress](../docs/use-cases/read-later/mocks.html#M-30) | S-03 Feed in progress · in-progress card with quiet line; finished hidden Show read off |
 | M-31 | [UC-23 Reading settings and long articles](../docs/use-cases/reading-display/mocks.html#M-31) | S-03 Card reading metadata · compact reading time + word count when content available |
@@ -117,7 +118,7 @@ Tags/auto-tagging removed initial design (OQ-08/OQ-44). No tag chips, Tag view, 
 1. **No unread counts anywhere** — top bars, nav, cards, empty states, copy, a11y names.
 2. **Reading states distinct without pressure** — unread full contrast; in-progress quiet line/label no percentage (M-06/M-29/M-30); read dimmed + Read marker; never colour alone.
 3. **States independent** — dismiss/read later/reading state/progress/star visually + behaviorally separate; dismiss/defer/star don't mark read/change progress. Chrome monochrome + sparse functional accents.
-4. **Dismissed terminal for active lists** — vanishes Feed/Favourites/Later (M-05); only Dismissed (M-08).
+4. **Dismissed terminal for active lists** — vanishes Feed/Favourites/Later (M-05); only Dismissed page (M-08), reached from Account → Dismissed articles (M-91); three-item bottom nav.
 5. **Undo immediate; Restore later** — snackbar vs Dismissed page.
 6. **Gestures have alternatives** — star button, overflow, Reader bookmark, desktop/keyboard equivalents; right swipe = Read later not Star.
 7. **Show read** — off hides read, keeps unread/in-progress; per-list state; defaults Feed/Source off, Later/Favourites/Dismissed on (OQ-02).
@@ -125,7 +126,7 @@ Tags/auto-tagging removed initial design (OQ-08/OQ-44). No tag chips, Tag view, 
 9. **System states** — offline, empty, session expiry designed.
 10. **First launch Epoch 0 & onboarding Epoch 1 (M-19–M-20)** — Epoch 0 direct Feed; no sources "No sources yet" (M-34); one-time hint remains Epoch 0 on first populated list (M-27), Help in Account; deferred onboarding minimal/skippable; journey M-75–M-79.
 11. **Content controls (M-21/M-22/M-23/M-34)** — sliders opens Feed controls; Epoch 0 Your sources no Add a feed row; no sources M-34; First X caps each source Feed contribution (First 5 example); Include in Feed excludes Feed only; Source view all eligible no cap. No hidden/unread counts; controls never change reading state/progress/later/star/dismiss; never delete; Reset only presentation settings; journey M-80–M-85.
-12. **Visual system (all mocks; M-24–M-26 dark)** — warm monochrome; filled star monochrome; favicons/article images only regular colour; Attention accent only deferred Epoch 1 onboarding primary actions; Caution only Reset/refresh error (roles adopted; hues provisional pending contrast/calm validation); light/dark same hierarchy/cues. Top-right preview switch compares themes.
+12. **Visual system (all mocks; M-24–M-26 dark)** — light aged-paper tint near white / warm charcoal monochrome; HSL tokens in `mock.css`; filled star monochrome; favicons/article images only regular colour; Attention accent only deferred Epoch 1 onboarding primary actions; Caution only Reset/refresh error (roles adopted; hues provisional pending contrast/calm validation); light/dark same hierarchy/cues. Top-right preview switch compares themes.
 13. **Refresh works without a gesture (M-02/M-23)** — visible Feed/Source Refresh; pull optional shortcut; status, zero-result "Up to date", "New articles", errors announced. Later/Favourites/Dismissed no Refresh.
 14. **Later and reading progress (M-28/M-29/M-30)** — Later Read later + In progress sections, no duplicates/counts; in-progress starts meaningful scroll, quiet line, resumes, no percentages/timers/pressure; journey M-86–M-90.
 15. **Reading comfort/metadata (M-31/M-32/M-33)** — cards compact reading time + word count when available; Reading settings Account with live preview/accessible presets/progress visibility/immersive; Contents for long articles; no countdowns/time-left claims/stats/streaks.

@@ -8,7 +8,7 @@
 
 1. Maya swipes left on a card she meant to keep; card slides away with "Dismissed · Undo".
 2. She taps Undo; card returns in place with reading state/progress/later/star unchanged.
-3. Later, if she notices a dismissal after snackbar times out, she opens Dismissed, finds it, taps Restore.
-4. Restored card returns to eligible lists with all states intact; Dismissed page always available.
+3. Later, if she notices a dismissal after snackbar times out, she opens Account → Dismissed articles, finds it, taps Restore.
+4. Restored card returns to eligible lists with all states intact; Dismissed page always available from Account → Dismissed articles.
 
 **Design implication:** Undo for immediate mistakes; Dismissed page for deliberate recovery later. Dismissing must not alter reading state, progress, read later, or star.

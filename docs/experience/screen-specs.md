@@ -15,12 +15,12 @@ flowchart LR
 
     S03 <--> S23[S-23 Later]
     S03 <--> S04[S-04 Favourites]
-    S03 <--> S05[S-05 Dismissed]
     S23 --> S06[S-06 Reader]
     S03 --> S06[S-06 Reader]
     S04 --> S06
     S05 --> S06
     S03 --> S09[S-09 Account menu / Sign out]
+    S09 --> S05[S-05 Dismissed]
     S03 --> S19[S-19 Feed controls]
     S19 --> S20[S-20 Source controls]
     S03 --> S21[S-21 Source view]
@@ -32,10 +32,10 @@ flowchart LR
     Any[Any screen] -.-> S02[S-02 Session expired dialog]
 ```
 
-**Primary navigation:** Feed · Later · Favourites · Dismissed (four-item bottom nav mobile; left/top nav desktop).
+**Primary navigation:** Feed · Later · Favourites (three-item bottom nav mobile; left/top nav desktop). **Dismissed** is a secondary page opened from Account → **Dismissed articles**.
 **Global actions in list top bar:** Show read · Feed controls · Refresh (Feed/Source only) · Account; Read later bookmark and Star in Reader.
 **Epoch 0 has no Add feed/onboarding screens.** S-10–S-15, S-17–S-18 retained below as **Epoch 1 deferred** (OQ-09; mocks M-12–M-15/M-19–M-20 deferred).
-**Reader and Source** are pushed screens; Back preserves origin state (deferred Add feed/onboarding too).
+**Reader and Source** are pushed screens; Back preserves origin state (deferred Add feed/onboarding too). **Dismissed** is a pushed secondary page with compact Back; bottom nav shows origin tab selected.
 
 ---
 
@@ -141,11 +141,11 @@ Mock: M-07.
 
 Purpose: only place dismissed cards appear; review/restore.
 
-Top bar: title Dismissed; Show read default on; Account only (no Refresh/Feed controls). Bottom nav Dismissed selected.
+Entry: Account menu → **Dismissed articles** (top row). Top bar: compact Back + title Dismissed; Show read default on; Account (no Refresh/Feed controls). Bottom nav shows origin tab selected; Back returns to the previous list preserving scroll/state.
 Content: dismissed cards newest-dismissed-first; same card layout; reading state/progress/bookmark/star remain; quiet optional "Dismissed · Field Notes" label.
 Actions: left swipe Restore (underlay icon+"Restore", leaves with "Restored · Undo"); right swipe Read later/Remove from Later (stays); overflow Read later/Star/Restore/Mark read/unread; explicit Restore button/menu always; card tap Reader; visible star toggles.
 Empty: **"Nothing dismissed"** / "Swipe left on a card you don't want to see again. You can always find it here." / **Go to Feed**. Loading/error/offline as Feed; no bulk clear.
-Mock: M-08.
+Mock: M-08; entry in M-91.
 
 ---
 
@@ -153,7 +153,7 @@ Mock: M-08.
 
 Purpose: home for saved-for-later + in-progress long reads; two sections, no counts/pressure.
 
-Entry: fourth bottom-nav tab. Top bar: title Later; Show read default on; Feed controls; Account; no Refresh.
+Entry: Later bottom-nav tab (one of three: Feed · Later · Favourites). Top bar: title Later; Show read default on; Feed controls; Account; no Refresh.
 Sections:
 - **Read later** — explicitly deferred non-dismissed (unread/in-progress/read), newest saved first; stays until removed even after read.
 - **In progress** — started-unfinished non-dismissed not deferred, most recently read first; also remains Feed where eligible.
@@ -205,6 +205,7 @@ Purpose: minimal account/identity; no settings bloat Epoch 0.
 
 Trigger: avatar/initial. Menu:
 - Read-only identity (name/username/email as provided).
+- **Dismissed articles** → S-05 (top row; Dismissed is not a bottom-nav tab).
 - **Appearance:** System (default)/Light/Dark ([design-system.md](../foundations/visual/design-system.md)).
 - **Reading settings** → S-24.
 - Quiet note *"Preferences are saved on this device."* if server prefs unavailable (OQ-33).
@@ -212,7 +213,7 @@ Trigger: avatar/initial. Menu:
 - Quiet privacy note: *"No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend."*
 - Optional "Install app" when available/not installed.
 - **Sign out** destructive.
-Sign-out dialog: "Sign out?"; "Cached articles and settings on this device will be removed. You'll need to sign in again to read." If pending changes (OQ-13): *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; loading/error if IdP sign-out fails (still clear local cache + explain). Settings stay in Account Epoch 0; future swipe/feeds later.
+Sign-out dialog: "Sign out?"; "Cached articles and settings on this device will be removed. You'll need to sign in again to read." If pending changes (OQ-13): *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; loading/error if IdP sign-out fails (still clear local cache + explain). Settings stay in Account Epoch 0; future swipe/feeds later. Mock: M-91.
 
 ---
 

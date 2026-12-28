@@ -1,4 +1,4 @@
-# Calmfeed (working title)
+# Otienne (working title)
 
 A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated backend seam.
 
@@ -8,14 +8,14 @@ Stateful behavior (reading state and progress, read later, star, dismiss/restore
 
 ## Purpose
 
-**Calmfeed is a quiet place to read the sites and writers you follow.** It turns your feeds into a quiet menu of things to look at — not a growing list of things you owe attention — and leaves you in control of what appears.
+**Otienne is a quiet place to read the sites and writers you follow.** It turns your feeds into a quiet menu of things to look at — not a growing list of things you owe attention — and leaves you in control of what appears.
 
 - **A menu, not an inbox.** Browse what's here, take what interests you, and leave the rest without it becoming a debt.
-- **You are in control, and your actions are honest signals.** Read what draws you in, save for later what you want to come back to, favourite what you love, and dismiss what isn't for you. Calmfeed never turns those actions into a ranking or personalised feed, and never removes anything from your feed for you. If you want to see less, that is your choice — nothing is hidden or filtered unless you choose it yourself.
+- **You are in control, and your actions are honest signals.** Read what draws you in, save for later what you want to come back to, favourite what you love, and dismiss what isn't for you. Otienne never turns those actions into a ranking or personalised feed, and never removes anything from your feed for you. If you want to see less, that is your choice — nothing is hidden or filtered unless you choose it yourself.
 - **No scoreboard, no rush, no interruptions.** Nothing counts what you missed, the app never sends notifications, and your feed stays exactly as you left it until you choose to refresh. Read one thing or ten, pause in the middle of a long piece and pick it up where you left off, and stop whenever you're done.
 - **Private by design.** No tracking, no ads, no engagement optimisation, and no behavioural profiling. Your feeds, reading state, and progress stay with the backend you choose.
 
-## Why Calmfeed exists
+## Why Otienne exists
 
 Reading my feeds felt like a chore — a checklist that is always growing and can never reach the end. Both FreshRSS and the apps I use made me feel that way. Opening an article to check how long it is marked it read, and a piece I paused halfway could disappear into "read" and be forgotten. I wanted to make a place, a feed I can easily call my own and shape easily, that doesn't feel like that: where I can start, pause, save, and resume without guilt. Maybe in the future I can find new things and people to read based on what I've read before.
 

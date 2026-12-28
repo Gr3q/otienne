@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The app **encapsulates and abstracts away the backend**. Every screen, flow, and feature in Calmfeed talks to the app's backend seam, never directly to a specific backend implementation. This keeps the UX consistent while allowing multiple backend implementations over time.
+The app **encapsulates and abstracts away the backend**. Every screen, flow, and feature in Otienne talks to the app's backend seam, never directly to a specific backend implementation. This keeps the UX consistent while allowing multiple backend implementations over time.
 
 The seam answers one question for every feature:
 

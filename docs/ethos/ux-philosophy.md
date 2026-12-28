@@ -6,7 +6,7 @@ UX decisions are grounded in real research or verified evidence, recorded in [Re
 
 ### Privacy by design
 
-Calmfeed does not track, profile, advertise to, or optimise engagement for the reader. Feeds, reading state, reading progress, and preferences stay with the chosen backend. This is a core promise, not a settings afterthought; it is stated plainly in the app's purpose and surfaced quietly in Help/Account rather than as a marketing deck. External article sharing is a later convenience; social feeds, comments, and shared discovery are non-goals.
+Otienne does not track, profile, advertise to, or optimise engagement for the reader. Feeds, reading state, reading progress, and preferences stay with the chosen backend. This is a core promise, not a settings afterthought; it is stated plainly in the app's purpose and surfaced quietly in Help/Account rather than as a marketing deck. External article sharing is a later convenience; social feeds, comments, and shared discovery are non-goals.
 
 ### No unread counts
 
@@ -56,7 +56,7 @@ No surprising movement. Opening a card and returning keeps your place. A card th
 
 The app sends no notifications of any kind — no push, local, OS, badge, email, or in-app alerts — and offers no notification settings. Nothing pulls the reader back to the app or suggests they should be checking it.
 
-This is also a deliberate value choice. Research supports reducing interruptions, but notification-disabling trials did not automatically reduce checking and sometimes increased FOMO or anxiety. Calmfeed keeps no notifications as a product stance and does not claim it as a proven wellbeing cure.
+This is also a deliberate value choice. Research supports reducing interruptions, but notification-disabling trials did not automatically reduce checking and sometimes increased FOMO or anxiety. Otienne keeps no notifications as a product stance and does not claim it as a proven wellbeing cure.
 
 ### Your feed stays as you left it
 

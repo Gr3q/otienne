@@ -94,7 +94,7 @@ Components:
 | --- | --- |
 | Redirecting (default) | Centered app mark/name; heading "Signing you in…"; short line "Taking you to your organisation's sign-in."; subtle progress indicator (non-blocking); no form fields. |
 | Cancelled/denied | Same minimal shell; heading "Sign-in wasn't completed"; body "You can try again whenever you're ready."; primary "Try again"; secondary "Need help?" link/text pointing to administrator. |
-| Account not authorised | "Access isn't set up for this account"; body "Your sign-in worked, but this account isn't enabled for Calmfeed yet. Contact your administrator to get access."; primary "Try again"; secondary "Sign out" (clears SSO session / tries another account). |
+| Account not authorised | "Access isn't set up for this account"; body "Your sign-in worked, but this account isn't enabled for Otienne yet. Contact your administrator to get access."; primary "Try again"; secondary "Sign out" (clears SSO session / tries another account). |
 | Network/unreachable | "Couldn't reach sign-in"; body "Check your connection and try again."; primary "Try again"; secondary optional details disclosure. |
 | Signed out (after sign-out) | Same shell; heading "You're signed out"; body "Sign in with your organisation account to continue."; primary "Sign in". |
 

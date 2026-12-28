@@ -1,8 +1,8 @@
-# AGENTS.md — Calmfeed design repository
+# AGENTS.md — Otienne design repository
 
 ## What this repository is
 
-Calmfeed (working title) is a design-first project for a calm, mobile-first feed reader experience.
+Otienne (working title) is a design-first project for a calm, mobile-first feed reader experience.
 The current context is **FreshRSS with SSO** and a backend abstraction seam; during the design phase we focus on the **app UX and the user-facing features we need**. Backend variants and encapsulation are handled through the approved Backend seam doc (`docs/foundations/technical/seams/backend.md`); broader architecture decisions are discussed only after the design is approved.
 
 - **Phase:** Design. This repository contains product and UX design documents, the approved Backend seam contract, and static UI mocks only.
@@ -58,7 +58,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 
 When changing behavior, update every affected document and mock together. Documents are ordered by dependency, not numbered; start at [`docs/README.md`](docs/README.md).
 
-- `docs/ethos/app-purpose.md` — purpose, principles, and why Calmfeed exists
+- `docs/ethos/app-purpose.md` — purpose, principles, and why Otienne exists
 - `docs/ethos/ux-philosophy.md` — UX principles
 - `docs/foundations/visual/ethos.md` — visual ethos/character
 - `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states

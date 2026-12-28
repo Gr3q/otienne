@@ -6,7 +6,7 @@ All design choices — UX, visual design, and technical architecture — must be
 
 ## Evidence quality and limits
 
-Direct research on RSS/feed readers is thin, old, or collected from self-selected RSS users and vendors. Most of the stronger evidence comes from adjacent domains: email overload, news avoidance, phone notifications, and social-media attention. That evidence is useful, but it is not proof that the same effects occur in Calmfeed.
+Direct research on RSS/feed readers is thin, old, or collected from self-selected RSS users and vendors. Most of the stronger evidence comes from adjacent domains: email overload, news avoidance, phone notifications, and social-media attention. That evidence is useful, but it is not proof that the same effects occur in Otienne.
 
 This document uses these evidence levels:
 
@@ -15,9 +15,9 @@ This document uses these evidence levels:
 - **HCI/UX guidance and expert review:** Nielsen Norman Group, Baymard, practitioner research. Useful for recurring usability findings; usually not controlled evidence.
 - **Vendor and self-selected RSS surveys:** Feeder surveys. Descriptive and directly relevant to RSS vocabulary, but skewed toward existing, technical RSS users.
 - **Essays and community discussion:** Dynomight, Lobsters, The Verge. Valuable problem framing and design arguments, not empirical proof.
-- **Our proposals:** Calmfeed's interaction model, visual direction, and values. These are design choices, not findings.
+- **Our proposals:** Otienne's interaction model, visual direction, and values. These are design choices, not findings.
 
-No user testing of Calmfeed itself has been run yet. Several core choices — no unread counts, no notifications, explicit read later + three-state reading, manual-only refresh, Dismiss as a distinct state, deferring tags — remain unvalidated with real readers.
+No user testing of Otienne itself has been run yet. Several core choices — no unread counts, no notifications, explicit read later + three-state reading, manual-only refresh, Dismiss as a distinct state, deferring tags — remain unvalidated with real readers.
 
 ---
 
@@ -76,17 +76,17 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 - **Skimming is normal.** Costera Meijer & Groot Kormelink describe checking, snacking, scanning, and monitoring; not clicking does not mean disinterest. Groot Kormelink & Costera Meijer list 30 considerations behind whether people click. Cards, excerpts, and Dismiss without opening fit this behaviour.
 - **Email triage shows more than binary read/unread.** Whittaker & Sidner and Dabbish et al. show inboxes acting as reminders and task lists, with different meanings for keep, archive, and delete. Grevet et al. found high unread counts (not inbox size) accompanied feeling overwhelmed; Dabbish & Kraut linked volume to overload; Hanrahan et al. found notifications, more than unread counts, drove attention.
 - **RSS is niche and adoption data is scarce.** Yahoo/Ipsos 2005 found about 12% aware and 4% knowingly using RSS. Tarhini & Scott found 21% (Lebanon) and 36% (UK) of students had ever used it. Google Reader peaked above 30M users and was still shut down. The modern "RSS renaissance" is evidenced mostly by vendor data, blog commentary, and GitHub repository counts, not representative surveys.
-- **Many existing RSS users value what Calmfeed removes.** Feeder 2020: 67.5% rated keeping count of unread posts positively, 28.5% called it their most important feature; notifications 44% positive, 19% most important; real-time updates 54% positive. The sample is self-selected and old, but it is the best direct RSS-user evidence available. Calmfeed may attract lapsed or casual readers while losing some incumbents.
+- **Many existing RSS users value what Otienne removes.** Feeder 2020: 67.5% rated keeping count of unread posts positively, 28.5% called it their most important feature; notifications 44% positive, 19% most important; real-time updates 54% positive. The sample is self-selected and old, but it is the best direct RSS-user evidence available. Otienne may attract lapsed or casual readers while losing some incumbents.
 - **Privacy and no-tracking are leading RSS motivations.** Feeder 2020: 69% positive on privacy; it was the top "most important" feature at 36%, ahead of unlimited sources (35%) and folders (29%). This should be visible in positioning, not only in the backend.
 - **Source discovery and feed health are real barriers.** The Verge's history says casual users were put off by finding sites to subscribe to. Feeder 2020: 61% value following sites without RSS. Feeder Q4 2026: 9.5% of followed feeds were broken; new follows included YouTube (5.1%) and newsletters (4.6%); Reddit ended public RSS access in November 2026. Add feed alone offloads much of the hardest step; OPML import is deferred to Epoch 1 if implemented.
 - **Feed volume varies enormously.** Feeder Q4 2026 telemetry: median news feed about 129 posts/week and 89.7% daily; food about 2.2/week; comics about 1.0. Per-feed caps and Source view fit this variance, though "First X" itself is untested.
-- **Two user types appear in feed-reader history.** The Verge describes Google Reader "completionists" and readers who scroll until something catches their eye. Calmfeed targets the latter.
-- **Sharing was a proven discovery loop.** Google Reader sharing "took off immediately"; TechCrunch called Twitter "a big RSS reader". Calmfeed has no sharing; that is a defensible scope choice but removes a known loop.
-- **Power-user reading quality matters for retention.** Search, full article text, offline reading, remembered in-article position, footnotes/tables, and speed are valued by existing RSS users (Dynomight; Feeder 2020). Some are deferred in Calmfeed.
+- **Two user types appear in feed-reader history.** The Verge describes Google Reader "completionists" and readers who scroll until something catches their eye. Otienne targets the latter.
+- **Sharing was a proven discovery loop.** Google Reader sharing "took off immediately"; TechCrunch called Twitter "a big RSS reader". Otienne has no sharing; that is a defensible scope choice but removes a known loop.
+- **Power-user reading quality matters for retention.** Search, full article text, offline reading, remembered in-article position, footnotes/tables, and speed are valued by existing RSS users (Dynomight; Feeder 2020). Some are deferred in Otienne.
 - **Hidden bookmark queues are rarely retrieved.** Bergman et al. (2021): only 16% of bookmarked targets were retrieved through the bookmark facility, 4% via the menu. This partially supports keeping read later visible in the feed rather than in a hidden queue.
 - **Algorithmic vs chronological is not universally settled.** Guess et al. (2023) found chronological Facebook/Instagram feeds reduced time on platform and increased exposure to political and "untrustworthy" content. YouGov 2026 found under-30s (43% vs 31%) and heavy users (44% vs 38%) more likely to prefer algorithmic feeds. This is mostly about social feeds, not subscribed feeds, but it shows "no ranking" is a value choice rather than a universal preference.
 
-**Implications for Calmfeed:**
+**Implications for Otienne:**
 
 - The calm, alert-free, skimmable reading experience is well motivated; the specific RSS audience and business tradeoff are not proven.
 - Keep counts and notifications as value choices, but acknowledge they cost some existing RSS users.
@@ -128,9 +128,9 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 - **Resumption is the supported unfinished-task mechanism.** The 2025 meta-analysis found no memory advantage for unfinished tasks (the strong Zeigarnik story did not survive), but a reliable tendency to resume interrupted tasks. Stable restore supports resumption without adding urgency.
 - **Attention-capture patterns include refresh and infinite scroll.** The 2023 taxonomy names "Casino pull-to-refresh" and infinite scroll among deceptive/attention-capture patterns; the 2025 heuristics support agency, informed usage, and customisation. Manual refresh is not automatically calm if feedback is variable or slot-like.
 - **No freshness cue creates a trust question.** With no auto-refresh and no ambient freshness, readers may not know whether content is stale or whether refresh worked. "Informed usage" argues for some honest feedback; transient action-result messages address this without adding a persistent freshness cue.
-- **Platform conventions lean the other way on badges and auto-refresh.** Apple and Material treat badges as normal for unread/critical state, and Apple HIG Progress Indicators say people expect periodic automatic refresh. Calmfeed departs deliberately from those conventions.
+- **Platform conventions lean the other way on badges and auto-refresh.** Apple and Material treat badges as normal for unread/critical state, and Apple HIG Progress Indicators say people expect periodic automatic refresh. Otienne departs deliberately from those conventions.
 
-**Implications for Calmfeed:**
+**Implications for Otienne:**
 
 - Keep no-counts and no-notifications as deliberate value choices (see [Settled value choices](#settled-value-choices) below), while acknowledging that many RSS users value counts and notifications and that research does not prove harm.
 - Keep manual-only refresh and resolve its accessibility gap with a visible Refresh control, keyboard shortcut, and status feedback (OQ-38 resolved).
@@ -160,7 +160,7 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 **Observed findings:**
 
 - **Swipe actions are unevenly discovered.** Pong & Malacria found swipe-revealed actions only moderately known; discovery came mostly from exploring (42.6%) and accidental activation (15.9%).
-- **Swipe conventions lean destructive.** Li finds contextual swipe associated with destructive actions and warns against state-dependent or nonstandard meanings, unexpected positive actions, and accidental loss. Calmfeed's right-swipe Read later and left-swipe Dismiss/Restore on different pages need testing, especially now that Star is a visible control.
+- **Swipe conventions lean destructive.** Li finds contextual swipe associated with destructive actions and warns against state-dependent or nonstandard meanings, unexpected positive actions, and accidental loss. Otienne's right-swipe Read later and left-swipe Dismiss/Restore on different pages need testing, especially now that Star is a visible control.
 - **Visible alternatives are required and useful.** WCAG 2.5.1 requires a non-path-based alternative for path-based gestures. Apple HIG says gestures must not be the only way to perform an important action.
 - **Controls are often not found or understood.** Hsu et al. found about half of participants performed no better than chance at recognising feed settings; 94% changed at least one when shown. Storms et al. found transparency without control frustrates, while control without transparency leaves impact unclear.
 - **Controls can create placebo satisfaction or self-blame.** Vaccaro et al. found control settings increased satisfaction even when randomly functioning, and users blamed themselves when expectations were violated. A cap that only applies on refresh, or a restore that returns to Source view but not Feed, risks feeling ineffective.
@@ -170,7 +170,7 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 - **Dismiss is not the same as archive to all users.** Email archives remain searchable in context; hiding dismissed items from Source, Later, and Favourites views may surprise readers or feel delete-like. Recovery currently means scrolling the Dismissed page.
 - **Skimming and triage differ from reading.** Cards, excerpts, and Dismiss without opening match observed news checking behaviour, but the "menu not inbox" metaphor itself has no direct empirical test.
 
-**Implications for Calmfeed:**
+**Implications for Otienne:**
 
 - Read later is now an explicit Later queue, and reading has three states (unread → in progress → read) with quiet resume; test whether this solves the "opened to check length, marked read"/"forgot a half-read piece" failures without adding obligation (OQ-39 resolved, OQ-42 validation).
 - Keep visible buttons/menus for every swipe; test the new mapping (right-swipe Read later, visible Star, Restore on Dismissed) and accidental triggers.
@@ -202,12 +202,12 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 - **Onboarding currently carried too much.** S-18 previously combined confirmation, a three-row gesture hint, a content-limit question, and two actions. The Welcome screen duplicated the gesture hint as a principle strip. The research supports removing the duplicates and moving help to the moment cards appear.
 - **Refresh is core, not secondary.** Pull-to-refresh has no visual affordance (Wroblewski); swiping is less discoverable (Nielsen). Progressive disclosure does not justify hiding a frequently needed action. Android's documentation requires an overflow Refresh action where pull-to-refresh is offered.
 - **Pull-to-refresh alone is an accessibility failure risk.** App-implemented pull-to-refresh with no single-pointer, non-drag alternative likely fails WCAG 2.5.7 (AA) and 2.1.1 Keyboard (A). A keyboard shortcut alone is not enough for 2.5.7.
-- **Platform conventions expect auto-refresh.** Apple HIG Progress Indicators says people expect periodic automatic refresh and "Don't make people responsible for initiating every update." Calmfeed deliberately rejects this as a product value; that raises the stakes on refresh discoverability and feedback.
+- **Platform conventions expect auto-refresh.** Apple HIG Progress Indicators says people expect periodic automatic refresh and "Don't make people responsible for initiating every update." Otienne deliberately rejects this as a product value; that raises the stakes on refresh discoverability and feedback.
 - **Silent refresh completion is undefined without status.** WCAG 4.1.3 requires status messages such as "Refreshing…", zero-result completion, and errors to be programmatically determinable.
 - **Pull-to-refresh is not automatically calm.** The attention-capture literature names "casino pull-to-refresh" as a pattern; manual refresh is calm only if feedback is finite, predictable, and unranked.
 - **Refresh scope is ambiguous on non-arrival lists.** Pull-to-refresh fits chronological lists where new items arrive (Feed, Source view), not Favourites/Later/Dismissed where refresh may appear to do nothing.
 
-**Implications for Calmfeed:**
+**Implications for Otienne:**
 
 - Simplified onboarding is now specified: Welcome has no principle strip; S-18 has confirmation, Start reading, and Add another feed; the gesture hint appears once on the first populated list and is re-findable in Help (S-22).
 - Refresh appears as a visible control in Feed and Source view; pull-to-refresh remains optional; `r` shortcut and status announcements complete the non-gesture path (OQ-38 resolved).
@@ -252,7 +252,7 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 - **Dark mode reading compensation.** Dark mode should be designed separately: off-white text on warm charcoal, no thin weights, desaturated accents, elevated surfaces by tone. Test with low-vision and astigmatism users, measuring reading speed/comprehension rather than preference.
 - **Don't animate restored content.** Animate changes, not cached content on resume; a fade on every resume risks feeling like loading.
 
-**Implications for Calmfeed:**
+**Implications for Otienne:**
 
 - Keep low-chroma warm direction, but specify neutral surfaces by measured chroma/lightness and verify 4.5:1/3:1 contrast in both themes.
 - Treat warmth as a brand choice; do not claim warm is inherently calmer.
@@ -278,12 +278,12 @@ No user testing of Calmfeed itself has been run yet. Several core choices — no
 - Ebook readers treat reading as a **long-form surface with durable personal state**: reading position sync (Librera, KOReader, Kindle), progress display options omitting pressure (Kindle can set progress to None), typography/spacing/width, reading modes, notes/highlights/bookmarks, dictionary/translation, TTS with highlighting, and table-of-contents/footnote navigation.
 - **Typography and accessibility:** Librera offers font/background/theme controls, custom CSS, day/night, tap zones, and many reading modes; KOReader is known for deep typography (margins, line spacing, fonts, hyphenation). Research supports a few well-designed **presets** (COR themes) plus accessible spacing/larger text rather than only infinite sliders. Kindle offers OpenDyslexic and font-size/page-colour/margin/layout options.
 - **Annotations and export:** Librera supports bookmarks, annotations, EPUB3 TOC; KOReader supports highlights with styles, notes, search within highlights/notes, and export plugins; Kindle has a Notebook with export/share. These are mature knowledge features, but social/popular highlights and rainbow categories add pressure or noise.
-- **Reading modes and automation:** Librera has scroll, book, and musician/auto-scroll modes; KOReader has progress statistics and reading-speed estimates. Auto-scroll and speed/RSVP modes conflict with Calmfeed's calm, non-automated attention stance; reading statistics can create guilt or goals.
+- **Reading modes and automation:** Librera has scroll, book, and musician/auto-scroll modes; KOReader has progress statistics and reading-speed estimates. Auto-scroll and speed/RSVP modes conflict with Otienne's calm, non-automated attention stance; reading statistics can create guilt or goals.
 - **Time/progress estimates:** Kindle offers Time to Read (time left in chapter/book) and can disable progress; many readers value knowing length before starting. The same information can also cause avoidance ("83 min — close it"), so presentation matters. Word count/read time as quiet metadata is a user-requested design choice, not a proven calm default.
 - **TTS and accessibility:** EBSCO/Librera/KOReader support read-aloud with adjustable speed and highlighted text; research on dyslexia and accessibility supports TTS as an alternative reading mode. Background playback and media controls need careful non-notification treatment.
 - **Link-only feeds:** Many RSS items are title + link + commentary rather than full articles; ebook readers do not face this content-source shape. Word count/read time must be omitted when no content is available (OQ-43).
 
-**Implications for Calmfeed:**
+**Implications for Otienne:**
 - Add **Reading settings** in Account with a live preview, presets, type/spacing/width, accessible option, progress visibility, and configurable immersive tap-to-toggle.
 - Use **word count and estimated reading time** as quiet card/Reader metadata when content is available, never as countdowns, time-left, goals, streaks, or statistics; omit for link-only/truncated content.
 - Add **outline (Contents)** and **footnote handling** for long articles.
@@ -314,7 +314,7 @@ These observations are about user-facing features and patterns, not technology c
 ### Readwise Reader
 
 - Separates **Feed** from **Library** with triage locations (Inbox, Later, Archive, Shortlist). New items are triaged to later/archive.
-- **Implication:** triage is valuable, but a counted inbox and mandatory queue add obligation and maintenance. Calmfeed uses explicit states instead: Dismiss (only on Dismissed), Read later (explicit Later queue with Read later + In progress), Favourites (starred shelf), and three reading states (unread, in progress, read) with quiet resume. No counted inbox.
+- **Implication:** triage is valuable, but a counted inbox and mandatory queue add obligation and maintenance. Otienne uses explicit states instead: Dismiss (only on Dismissed), Read later (explicit Later queue with Read later + In progress), Favourites (starred shelf), and three reading states (unread, in progress, read) with quiet resume. No counted inbox.
 
 ### Miniflux
 
@@ -339,14 +339,14 @@ These observations are about user-facing features and patterns, not technology c
 
 These are deliberate choices, not empirical claims. See [Decisions](decisions.md) for the canonical list.
 
-| Choice | What research says | What Calmfeed does |
+| Choice | What research says | What Otienne does |
 | --- | --- | --- |
 | **No unread counts** | Many RSS users value counts (Feeder 2020 self-selected); no direct evidence counts harm wellbeing; badge evidence mixed; dots vs numbers untested. No-count is a values choice with an audience cost. | Keep no counts anywhere. Test awareness of what's new and felt pressure. |
 | **No notifications** | Interruptions and unpredictable alerts cost attention; batching helps. But notification-off trials showed no automatic drop in checking and sometimes more FOMO/anxiety. | Keep no notifications of any kind. Do not claim a proven wellbeing cure. |
 | **Manual-only refresh** | User-initiated change fits autonomy guidance (COGA 4.9.1); platform norms and Apple HIG expect auto-refresh; pull-to-refresh alone risks WCAG 2.5.7/2.1.1 failure and hiddenness. | Keep no auto-refresh; add visible Refresh control, `r` shortcut, status feedback, optional pull-to-refresh (OQ-38 resolved). |
 | **Read later & reading progress** | Read-it-later research describes deliberate deferral as a save model; progress/resume is a valued reading feature; hidden bookmark queues are rarely retrieved. No direct test of the exact three-state + Later model yet. | Explicit Later queue + three-state reading (unread / in progress / read) + quiet resume; one-viewport start threshold to validate (OQ-42). |
 | **Warm low-chroma visuals** | Low chroma and low complexity support calm and first impressions; warm backgrounds help reading; warm hues themselves skew high-arousal and monochrome preference varies. | Keep warm low-chroma direction; treat warmth as comfort/brand choice; verify contrast and dark mode separately. |
-| **Word count & read time** | Utility reading metadata; ebook readers commonly show length/time, but estimates can invite avoidance or pressure; no direct test of Calmfeed presentation yet. | Show quiet metadata on cards when it fits and in Reader; never countdowns/time-left/reading stats; user-requested. |
+| **Word count & read time** | Utility reading metadata; ebook readers commonly show length/time, but estimates can invite avoidance or pressure; no direct test of Otienne presentation yet. | Show quiet metadata on cards when it fits and in Reader; never countdowns/time-left/reading stats; user-requested. |
 | **Reading settings** | Reading-theme research supports presets plus accessible spacing/font options; ebook readers show demand for typography control and progress visibility. | Account → Reading settings with live preview, presets, accessible font/spacing, progress visibility, immersive mode. |
 | **Automatic tags** | Tags can confuse users; algorithmic tags can be subjective/biased; same-name cross-feed coherence is unsupported. | Removed from initial design (OQ-08 resolved); deferred under OQ-44 until a research-backed presentation/editing direction exists. |
 
@@ -373,7 +373,7 @@ These are deliberate choices, not empirical claims. See [Decisions](decisions.md
 
 ## Open research questions
 
-1. Does Calmfeed's no-count/no-notification promise actually reduce felt pressure and support return after a break for current RSS users and lapsed/casual readers? Measure awareness of what's new, trust, sense of control, satisfaction, and return behaviour — not engagement.
+1. Does Otienne's no-count/no-notification promise actually reduce felt pressure and support return after a break for current RSS users and lapsed/casual readers? Measure awareness of what's new, trust, sense of control, satisfaction, and return behaviour — not engagement.
 2. Does the explicit Later queue + three-state reading model (OQ-39) work in practice? Test comprehension, accidental opening, cap interaction, retrieval, and whether In progress feels helpful rather than like a todo list. This is important to get right (OQ-42).
 3. Can people tell when content is stale or refresh worked with no ambient freshness cue? Compare no cue vs transient action feedback, and test the mobile Refresh control with keyboard, screen-reader, and motor-impaired users.
 4. What refresh status copy is clearest: "Up to date", "No new articles", or something else? Does any wording become a perceived freshness cue?

@@ -354,7 +354,7 @@ Key microcopy table:
 | --- | --- |
 | Sign-in redirect | "Signing you in…" |
 | SSO cancelled | "Sign-in wasn't completed. Try again when you're ready." |
-| SSO unauthorised | "This account isn't set up for Calmfeed yet. Contact your administrator." |
+| SSO unauthorised | "This account isn't set up for Otienne yet. Contact your administrator." |
 | Session expired | "Your session expired. Sign in again to continue." |
 | Session expired action | "Sign in" |
 | Dismiss undo | "Dismissed · Undo" |

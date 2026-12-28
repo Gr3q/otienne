@@ -1,6 +1,6 @@
 # Visual design system
 
-This document defines the visual design requirements for Calmfeed. It is **platform- and framework-agnostic**: it describes tone, colour, themes, typography, spacing, motion, and visual states without specifying design tokens, typefaces, CSS, component libraries, or implementation choices.
+This document defines the visual design requirements for Otienne. It is **platform- and framework-agnostic**: it describes tone, colour, themes, typography, spacing, motion, and visual states without specifying design tokens, typefaces, CSS, component libraries, or implementation choices.
 
 Interaction behaviour is in [UX interaction specification](../../experience/interaction-spec.md); screen layouts are in [Screen specifications](../../experience/screen-specs.md); the research supporting typography and readability is in [Research and references](../../research.md).
 

@@ -17,7 +17,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Context:** 35–50 subscriptions, checks the app for 5–10 minutes with coffee and once in the evening. Phone-first, installs the PWA to her home screen.
 - **Goal:** See what is new, read a couple of things, dismiss the noise, save the occasional gem, and close the app without feeling behind.
 - **Frustrations:** Unread counts turn reading into a chore. A flat river of posts from high-volume feeds buries personal blogs. She does not want to manage folders or filter rules.
-- **What she needs from Calmfeed:** No numbers; a quiet card list; one-swipe dismissal that sticks; a clear difference between "read", "in progress", "read later", "favourite", and "not interested".
+- **What she needs from Otienne:** No numbers; a quiet card list; one-swipe dismissal that sticks; a clear difference between "read", "in progress", "read later", "favourite", and "not interested".
 - **Success moment:** She dismisses a noisy "weekly roundup" card and it is simply gone — and never returns.
 
 ### Jonas — the heavy self-hoster
@@ -25,7 +25,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Context:** Runs FreshRSS and the identity provider; subscribes to 150+ feeds, including authenticated feeds, sites with truncated feeds, and niche sources that publish irregularly.
 - **Goal:** Keep his reading setup powerful and accurate; add and configure feeds without hunting through settings; trust that state is consistent across devices.
 - **Frustrations:** Feed settings are powerful but buried; most alternative frontends are either too slow, too bloated, or give up control to the client.
-- **What he needs from Calmfeed:** SSO that just works; a fast reader; full access to feed settings behind progressive disclosure; state that lives durably and synchronises.
+- **What he needs from Otienne:** SSO that just works; a fast reader; full access to feed settings behind progressive disclosure; state that lives durably and synchronises.
 - **Success moment:** He pastes a blog URL, sees the right feed candidate, opens *More options* to add HTTP credentials and a content selector, tests it, and adds it — without opening the old FreshRSS interface.
 
 ### Sam — the occasional reader
@@ -33,7 +33,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Context:** Opens the app once a week or after a holiday. Has 20 subscriptions that are mostly quiet.
 - **Goal:** Catch up on the few interesting things without being confronted by a backlog.
 - **Frustrations:** Seeing "238 unread" makes them close the app immediately. Articles they know they skipped keep coming back every time they open it.
-- **What she needs from Calmfeed:** No unread counts; dismissal that permanently removes things she has already judged; a simple main list that shows what is recent and interesting.
+- **What she needs from Otienne:** No unread counts; dismissal that permanently removes things she has already judged; a simple main list that shows what is recent and interesting.
 - **Success moment:** She returns after two weeks, sees a calm list of recent unread cards, dismisses a handful, reads two, and leaves without guilt.
 
 ---

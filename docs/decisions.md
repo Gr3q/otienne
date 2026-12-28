@@ -23,7 +23,7 @@ These are deliberate product choices, not claims that research proves them unive
 
 ## OQ-01 — Working title and repo name
 
-Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before code or public docs use it.
+Current: **Otienne**, repo `~/Projects/calmfeed`. Open to a better name before code or public docs use it.
 
 ## OQ-02 — Show read defaults per page (resolved)
 

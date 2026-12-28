@@ -266,13 +266,13 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 - Customisable swipe action mapping
 - Faceted rule-based content controls, suggested rules, and subscription levels
 - Additional sources and content extraction options
-- Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
+- Curated starter feed list to help new readers find good feeds (Epoch 1 optional editorial list — OQ-40 resolved)
 - Highlights/notes with export (deferred reading feature)
 - Search within articles and across saved/Later/Favourites items (future)
 - OPML import (Epoch 1 if ever implemented — OQ-23 resolved)
-- Link-only feeds handling (later direction — OQ-43)
-- Tags and auto-tagging direction (deferred pending research — OQ-44)
-- Feed health/broken-feed status and reading-quality features such as search and full-text extraction (later direction — OQ-41)
+- Link-only feeds handling (Epoch 1 exploration only — OQ-43 resolved; no Epoch 0 special handling)
+- Tags and auto-tagging direction (Epoch 1 research-first — OQ-44 resolved)
+- Feed health/broken-feed status and reading-quality features such as search and full-text extraction (Epoch 1 exploration — OQ-41 resolved)
 - External Share article action (OS share sheet / copy link; later scope)
 
 ### Out of scope

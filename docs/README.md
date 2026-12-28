@@ -27,9 +27,9 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [UX philosophy](ethos/ux-philosophy.md) | UX ethos/principles |
 | [Visual ethos](foundations/visual/ethos.md) | Visual character |
 | [Visual design system](foundations/visual/design-system.md) | VIS-01–23 |
-| [Themes](foundations/visual/themes/README.md) | Light/dark token values (later) |
-| [Tokens](foundations/visual/tokens/README.md) | Colour/typography/layout/motion roles (later) |
-| [Components](foundations/visual/components/README.md) | Component catalogue/states (later) |
+| [Themes](foundations/visual/themes/README.md) | Light/dark DTCG theme token values |
+| [Tokens](foundations/visual/tokens/README.md) | DTCG token structure, naming, roles, resolver |
+| [Components](foundations/visual/components/README.md) | Component catalogue: anatomy, states, tokens, accessibility |
 | [Technical ethos](foundations/technical/ethos.md) | Technical philosophy and engineering practice |
 | [Seams](foundations/technical/seams/README.md) | Future-facing boundaries; approved [Backend seam](foundations/technical/seams/backend.md) |
 

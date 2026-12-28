@@ -1,0 +1,21 @@
+{
+  "motion": {
+    "duration": {
+      "micro": {
+        "$type": "duration",
+        "$description": "Micro feedback (pressed states, small fades). Provisional upper value of the VIS-17 guidance range (100-150 ms); pending motion validation.",
+        "$value": { "value": 150, "unit": "ms" }
+      },
+      "standard": {
+        "$type": "duration",
+        "$description": "Standard transitions (cards, tabs, star fill, progress line). Provisional upper value of the VIS-17 guidance range (180-240 ms); pending motion validation.",
+        "$value": { "value": 240, "unit": "ms" }
+      },
+      "large": {
+        "$type": "duration",
+        "$description": "Large surfaces (sheets, dialogs, pushed screens). Provisional upper bound of the VIS-17 guidance (up to 300 ms); pending motion validation.",
+        "$value": { "value": 300, "unit": "ms" }
+      }
+    }
+  }
+}

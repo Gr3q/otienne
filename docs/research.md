@@ -137,6 +137,14 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** adopted as engineering direction in [Technical ethos](foundations/technical/ethos.md); it is philosophy, not proof, so concrete architecture and technical choices still need evidence.
 
+## Design tokens and design-system tooling
+
+**Sources:** Design Tokens Community Group *Design Tokens Format Module 2025.10*, *Color Module 2025.10*, and *Resolver Module 2025.10* (Final Community Group Reports, 28 October 2025); W3C Design Tokens Community Group announcement; `@storybook/html` npm package and Storybook docs (Web components/HTML frameworks); Pattern Lab repository and site; Fractal repository; Penpot `.penpot` file format docs and Git integration feature request #10943; Tokens Studio remote storage docs.
+
+**Observed:** DTCG 2025.10 is the first stable version of the vendor-neutral design-token format: JSON token files with `$type`/`$value`/`$description`, aliases; supported color spaces include sRGB, HSL, OKLCH and others, with an optional 6-digit `hex` fallback; the Resolver module models contextual values (such as light/dark themes) with sets, modifiers, and resolution order. Token compilers and tooling exist around the format (for example Style Dictionary). Plain HTML has no native component/include mechanism; component workbenches for HTML/CSS (Storybook for HTML and similar) require Node and a build/dev server. Pattern Lab is archived and no longer actively maintained (May 2026); Fractal's repository is archived. Design tools are not git-native for UI designs: Penpot exports a ZIP + JSON `.penpot` file, but its community notes git cannot produce meaningful diffs/merges for it, and a Git integration feature request is open. Tokens Studio can sync token JSON with Git providers, with Git sync on paid plans.
+
+**Implications:** document Otienne tokens in DTCG 2025.10 format using HSL colour components (matching the mock styles, no hex fallback) and the Resolver module for light/dark themes; keep the design corpus canonical and drive implementation from approved designs, never the reverse. Adopt no design-system workbench or build pipeline yet: the corpus stays static, mocks stay openable from disk, and future viewer/token-pipeline options are tracked in OQ-43.
+
 ## Open research questions
 
 1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
@@ -285,3 +293,15 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://cool.culturalheritage.org/coolaic/sg/bpg/annual/v12/bp12-11.html
 - https://cool.culturalheritage.org/coolaic/sg/bpg/annual/v26/bpga26-21.pdf
 - https://grugbrain.dev/
+- https://www.designtokens.org/tr/2025.10/format/
+- https://www.designtokens.org/tr/2025.10/color/
+- https://www.designtokens.org/tr/2025.10/resolver/
+- https://www.w3.org/community/design-tokens/2025/10/28/design-tokens-specification-reaches-first-stable-version/
+- https://www.npmjs.com/package/@storybook/html
+- https://storybook.js.org/docs/get-started/frameworks/web-components-vite
+- https://patternlab.io/
+- https://github.com/pattern-lab/patternlab-node
+- https://github.com/frctl/fractal/
+- https://help.penpot.app/user-guide/export-import/penpot-file-format
+- https://github.com/penpot/penpot/issues/10943
+- https://docs.tokens.studio/token-storage/remote/

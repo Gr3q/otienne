@@ -1,0 +1,208 @@
+{
+  "color": {
+    "background": {
+      "screen": {
+        "$type": "color",
+        "$description": "App screen background; the base field behind lists and sheets.",
+        "$value": { "colorSpace": "hsl", "components": [36, 10, 10] }
+      },
+      "surface": {
+        "$type": "color",
+        "$description": "Raised surface for cards, fields, and controls.",
+        "$value": { "colorSpace": "hsl", "components": [34, 10, 13] }
+      },
+      "soft": {
+        "$type": "color",
+        "$description": "Soft surface for chips, selected states, icon wells, and secondary buttons.",
+        "$value": { "colorSpace": "hsl", "components": [33, 11, 16] }
+      },
+      "sunken": {
+        "$type": "color",
+        "$description": "Sunken surface for finished/read cards.",
+        "$value": { "colorSpace": "hsl", "components": [30, 10, 12] }
+      }
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$description": "Primary ink for titles and primary text.",
+        "$value": { "colorSpace": "hsl", "components": [38, 30, 93] }
+      },
+      "body": {
+        "$type": "color",
+        "$description": "Reading body ink; slightly softer than primary.",
+        "$value": { "colorSpace": "hsl", "components": [37, 21, 83] }
+      },
+      "control": {
+        "$type": "color",
+        "$description": "Control and label ink between primary and muted.",
+        "$value": { "colorSpace": "hsl", "components": [38, 18, 79] }
+      },
+      "muted": {
+        "$type": "color",
+        "$description": "Muted text for metadata, secondary copy, and read-state titles.",
+        "$value": { "colorSpace": "hsl", "components": [36, 11, 65] }
+      },
+      "faint": {
+        "$type": "color",
+        "$description": "Faintest legible text for placeholders, separators, and tertiary metadata.",
+        "$value": { "colorSpace": "hsl", "components": [36, 9, 55] }
+      }
+    },
+    "border": {
+      "default": {
+        "$type": "color",
+        "$description": "Hairline borders and dividers.",
+        "$value": { "colorSpace": "hsl", "components": [36, 10, 19] }
+      },
+      "strong": {
+        "$type": "color",
+        "$description": "Stronger borders for inputs, controls, and emphasised outlines.",
+        "$value": { "colorSpace": "hsl", "components": [32, 10, 26] }
+      }
+    },
+    "focus": {
+      "ring": {
+        "$type": "color",
+        "$description": "Visible focus ring colour.",
+        "$value": { "colorSpace": "hsl", "components": [38, 30, 93] }
+      },
+      "halo": {
+        "$type": "color",
+        "$description": "Translucent focus halo around inputs and focused surfaces.",
+        "$value": { "colorSpace": "hsl", "components": [38, 30, 93], "alpha": 0.22 }
+      }
+    },
+    "scrim": {
+      "dialog": {
+        "$type": "color",
+        "$description": "Translucent neutral scrim behind sheets and dialogs.",
+        "$value": { "colorSpace": "hsl", "components": [30, 14, 3], "alpha": 0.64 }
+      }
+    },
+    "snackbar": {
+      "background": {
+        "$type": "color",
+        "$description": "Snackbar surface.",
+        "$value": { "colorSpace": "hsl", "components": [33, 12, 18] }
+      },
+      "foreground": {
+        "$type": "color",
+        "$description": "Snackbar message text.",
+        "$value": { "colorSpace": "hsl", "components": [38, 35, 94] }
+      },
+      "action": {
+        "$type": "color",
+        "$description": "Snackbar action ink (Undo).",
+        "$value": { "colorSpace": "hsl", "components": [0, 0, 100] }
+      }
+    },
+    "underlay": {
+      "background": {
+        "$type": "color",
+        "$description": "Monochrome swipe underlay surface; action is distinguished by icon, label, and side.",
+        "$value": { "colorSpace": "hsl", "components": [32, 10, 26] }
+      },
+      "foreground": {
+        "$type": "color",
+        "$description": "Swipe underlay label and icon ink.",
+        "$value": { "colorSpace": "hsl", "components": [38, 30, 93] }
+      }
+    },
+    "accent": {
+      "attention": {
+        "background": {
+          "$type": "color",
+          "$description": "Provisional Attention accent fill for rare nudges; requires AA contrast and calm validation.",
+          "$value": { "colorSpace": "hsl", "components": [40, 49, 64] }
+        },
+        "foreground": {
+          "$type": "color",
+          "$description": "Text/icon on the provisional Attention accent.",
+          "$value": { "colorSpace": "hsl", "components": [36, 10, 10] }
+        },
+        "text": {
+          "$type": "color",
+          "$description": "Provisional Attention accent text on dark surfaces.",
+          "$value": { "colorSpace": "hsl", "components": [40, 51, 69] }
+        },
+        "soft": {
+          "$type": "color",
+          "$description": "Provisional Attention soft tint.",
+          "$value": { "colorSpace": "hsl", "components": [38, 28, 16] }
+        }
+      },
+      "caution": {
+        "background": {
+          "$type": "color",
+          "$description": "Provisional Caution accent fill for destructive operations and errors; requires AA contrast and calm validation.",
+          "$value": { "colorSpace": "hsl", "components": [12, 41, 68] }
+        },
+        "foreground": {
+          "$type": "color",
+          "$description": "Text/icon on the provisional Caution accent.",
+          "$value": { "colorSpace": "hsl", "components": [36, 10, 10] }
+        },
+        "text": {
+          "$type": "color",
+          "$description": "Provisional Caution accent text on dark surfaces.",
+          "$value": { "colorSpace": "hsl", "components": [11, 47, 74] }
+        },
+        "soft": {
+          "$type": "color",
+          "$description": "Provisional Caution soft tint.",
+          "$value": { "colorSpace": "hsl", "components": [11, 24, 18] }
+        },
+        "border": {
+          "$type": "color",
+          "$description": "Provisional Caution tint border.",
+          "$value": { "colorSpace": "hsl", "components": [11, 26, 28] }
+        }
+      }
+    }
+  },
+  "shadow": {
+    "card": {
+      "$type": "shadow",
+      "$description": "Resting card elevation; two soft layers.",
+      "$value": [
+        {
+          "color": { "colorSpace": "hsl", "components": [0, 0, 0], "alpha": 0.35 },
+          "offsetX": { "value": 0, "unit": "px" },
+          "offsetY": { "value": 1, "unit": "px" },
+          "blur": { "value": 2, "unit": "px" },
+          "spread": { "value": 0, "unit": "px" }
+        },
+        {
+          "color": { "colorSpace": "hsl", "components": [0, 0, 0], "alpha": 0.28 },
+          "offsetX": { "value": 0, "unit": "px" },
+          "offsetY": { "value": 8, "unit": "px" },
+          "blur": { "value": 24, "unit": "px" },
+          "spread": { "value": 0, "unit": "px" }
+        }
+      ]
+    },
+    "sheet": {
+      "$type": "shadow",
+      "$description": "Bottom sheet elevation.",
+      "$value": {
+        "color": { "colorSpace": "hsl", "components": [0, 0, 0], "alpha": 0.45 },
+        "offsetX": { "value": 0, "unit": "px" },
+        "offsetY": { "value": -12, "unit": "px" },
+        "blur": { "value": 40, "unit": "px" },
+        "spread": { "value": 0, "unit": "px" }
+      }
+    },
+    "dialog": {
+      "$type": "shadow",
+      "$description": "Dialog elevation.",
+      "$value": {
+        "color": { "colorSpace": "hsl", "components": [0, 0, 0], "alpha": 0.5 },
+        "offsetX": { "value": 0, "unit": "px" },
+        "offsetY": { "value": 22, "unit": "px" },
+        "blur": { "value": 60, "unit": "px" },
+        "spread": { "value": 0, "unit": "px" }
+      }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "$description": "Font family stacks. The reading face is the serif direction; final faces are validated for sustained mobile reading.",
+      "reading": {
+        "$description": "Reading text face direction (default serif).",
+        "$value": ["Georgia", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "serif"]
+      },
+      "ui": {
+        "$description": "UI sans-serif face for navigation, labels, controls, and metadata.",
+        "$value": ["ui-sans-serif", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"]
+      }
+    }
+  },
+  "typography": {
+    "$type": "typography",
+    "$description": "Illustrative type roles derived from the mock styles; final faces and sizes are validated later. Letter spacing is recorded in px at each role's font size. Text-transform, line clamping, and alignment are component rules, not token values.",
+    "title": {
+      "display": {
+        "$description": "Display heading for calm first-run/onboarding framing (Post-Version 0 deferred).",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 30, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.75, "unit": "px" },
+          "lineHeight": 1.08
+        }
+      },
+      "reader": {
+        "$description": "Article title in the Reader.",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 28, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.7, "unit": "px" },
+          "lineHeight": 1.15
+        }
+      },
+      "screen": {
+        "$description": "In-screen heading for empty, source, and confirmation surfaces.",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 26, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.52, "unit": "px" },
+          "lineHeight": 1.15
+        }
+      },
+      "sheet": {
+        "$description": "Bottom sheet title.",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 22, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.44, "unit": "px" },
+          "lineHeight": 1.2
+        }
+      },
+      "dialog": {
+        "$description": "Dialog title.",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 21, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.315, "unit": "px" },
+          "lineHeight": 1.2
+        }
+      },
+      "topbar": {
+        "$description": "Page title in the top bar.",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 20, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.3, "unit": "px" },
+          "lineHeight": 1.1
+        }
+      },
+      "card": {
+        "$description": "Article title on a list card.",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 16.5, "unit": "px" },
+          "fontWeight": 500,
+          "letterSpacing": { "value": -0.198, "unit": "px" },
+          "lineHeight": 1.28
+        }
+      }
+    },
+    "body": {
+      "reader": {
+        "$description": "Article body text in the Reader (baseline before Reading settings adjustments).",
+        "$value": {
+          "fontFamily": "{font.family.reading}",
+          "fontSize": { "value": 14.5, "unit": "px" },
+          "fontWeight": 400,
+          "letterSpacing": { "value": 0, "unit": "px" },
+          "lineHeight": 1.62
+        }
+      },
+      "ui": {
+        "$description": "Standard UI copy for messages, helpers, and explanatory text.",
+        "$value": {
+          "fontFamily": "{font.family.ui}",
+          "fontSize": { "value": 13, "unit": "px" },
+          "fontWeight": 400,
+          "letterSpacing": { "value": 0, "unit": "px" },
+          "lineHeight": 1.55
+        }
+      },
+      "excerpt": {
+        "$description": "Card excerpt text (clamped to two lines by the card component).",
+        "$value": {
+          "fontFamily": "{font.family.ui}",
+          "fontSize": { "value": 12, "unit": "px" },
+          "fontWeight": 400,
+          "letterSpacing": { "value": 0, "unit": "px" },
+          "lineHeight": 1.45
+        }
+      }
+    },
+    "meta": {
+      "$description": "Card and Reader metadata such as source, time, and reading metadata.",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": { "value": 11, "unit": "px" },
+        "fontWeight": 400,
+        "letterSpacing": { "value": 0, "unit": "px" },
+        "lineHeight": 1.2
+      }
+    },
+    "label": {
+      "$description": "Form labels and small control labels.",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": { "value": 11, "unit": "px" },
+        "fontWeight": 700,
+        "letterSpacing": { "value": 0.22, "unit": "px" },
+        "lineHeight": 1.2
+      }
+    },
+    "button": {
+      "$description": "Button label text.",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": { "value": 13.5, "unit": "px" },
+        "fontWeight": 650,
+        "letterSpacing": { "value": 0.07, "unit": "px" },
+        "lineHeight": 1.2
+      }
+    }
+  }
+}

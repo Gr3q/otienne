@@ -1,0 +1,36 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "name": "Otienne visual design tokens",
+  "version": "2025.10",
+  "description": "Otienne visual design tokens: theme-independent typography, layout, and motion sets plus light/dark theme colours and shadows.",
+  "sets": {
+    "typography": {
+      "description": "Font families and illustrative type roles",
+      "sources": [{ "$ref": "typography.tokens.json" }]
+    },
+    "layout": {
+      "description": "Target sizes, radii, and focus dimensions",
+      "sources": [{ "$ref": "layout.tokens.json" }]
+    },
+    "motion": {
+      "description": "Provisional motion durations",
+      "sources": [{ "$ref": "motion.tokens.json" }]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "description": "Appearance theme values",
+      "contexts": {
+        "light": [{ "$ref": "../themes/light.tokens.json" }],
+        "dark": [{ "$ref": "../themes/dark.tokens.json" }]
+      },
+      "default": "light"
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/typography" },
+    { "$ref": "#/sets/layout" },
+    { "$ref": "#/sets/motion" },
+    { "$ref": "#/modifiers/theme" }
+  ]
+}

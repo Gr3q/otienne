@@ -12,6 +12,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+otienne-freshrss-auth = { path = "../../../backends/implementations/freshrss/auth" }
+otienne-reader-core = { path = "../core" }
 tauri = { version = "2", features = [] }
 
 [lints]

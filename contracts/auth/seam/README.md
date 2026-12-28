@@ -27,7 +27,7 @@ Three wording clarifications are proposed for the approved [Auth seam](../../../
 
 1. **Credentials are backend-defined credential fields.** The seam currently says “username/password or API password”. Future providers also use token-only credentials, API keys, app passwords, and optional continuation challenges (for example MFA). The required semantics are: ordered, labelled fields with a `secret` flag, supplied by the provider; no fixed field count or names.
 2. **Redirect is a generic browser/backend handoff.** The seam says “SSO/OIDC/reverse-proxy handoff”. Future backends also use backend-hosted login pages and passkeys through a browser handoff. The session remains opaque whichever exchange the provider uses.
-3. **Auth provider is separate from the Backend adapter.** The seam says “Auth adapter” and the FreshRSS adapter README currently says the data adapter implements both seams. The contract makes explicit that each backend has a separate auth provider; the Backend adapter only consumes its session reference and reports `session_expired`.
+3. **Auth provider is separate from the Backend adapter.** The seam says “Auth adapter”, which can blur whether auth lives in the Backend adapter. The contract makes explicit that each backend has a separate auth provider; the Backend adapter only consumes its session reference and reports `session_expired`.
 
 ### Local users and open question
 

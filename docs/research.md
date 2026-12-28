@@ -66,11 +66,15 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 ## Backend authentication and FreshRSS access modes
 
-**Sources:** FreshRSS Admin manual *Access control* (form, HTTP, external/reverse-proxy, OIDC, no authentication); FreshRSS User manual *Mobile access* (API access + per-user API password); FreshRSS Developer manual *Google Reader compatible API implementation* (client login with username + API password).
+**Sources:** FreshRSS Admin manual *Access control* (form, HTTP, external/reverse-proxy, OIDC, no authentication); FreshRSS User manual *Mobile access* (API access + per-user API password); FreshRSS Developer manual *Google Reader compatible API implementation* (client login with username + API password); FreshRSS source `p/api/greader.php`, `p/api/.htaccess`, and `Docker/FreshRSS.Apache.conf`; local FreshRSS 1.31.0 Docker prototype observation.
 
 **Observed:** FreshRSS offers three access-control modes: Form authentication (standard HTML form), HTTP Authentication (web-server credentials; reverse proxies can pass `REMOTE_USER`/`Remote-User`/`X-WebAuth-User`, and OIDC runs through HTTP authentication with a trusted proxy), and No Authentication (available but unsafe if the server is reachable). Mobile/native clients use FreshRSS's API access: the user enables API access and sets an API password in Profile; clients sign in with API address, username, and API password, separate from the main password.
 
 **Implications:** connect to a reader by backend type and server address; sign-in is backend-directed with three UI modes — redirect (SSO/OIDC/reverse proxy), credentials (username + password or API password, with backend-supplied labels/help), and none (no sign-in step). FreshRSS maps all its access-control modes and API password behind the approved [Auth seam](foundations/technical/seams/auth.md); future backends use the same seam and may offer multiple options per deployment. No SSO-only or passwordless assumption; account creation and password reset stay with the backend.
+
+**FreshRSS API auth finding (prototype):** FreshRSS authenticates Google Reader API requests only through `Authorization: GoogleLogin auth=<user>/<hash>`, where the hash derives from the per-user API password (`p/api/.htaccess` maps that header to `REMOTE_USER`; the Docker reference config applies HTTP/OIDC auth to `p/i`, not the API directory). In a local FreshRSS 1.31.0 Docker check, a valid web form-login session cookie received `401` on `/api/greader.php/reader/api/0/user-info`; `ClientLogin` with the API password succeeded; a no-auth instance also returned `401` on that API without API auth.
+
+**Implication:** FreshRSS web access-control mode (form, HTTP/OIDC, or none) does not by itself authorize reader API data; the API password remains required for API access. A redirect/SSO web session needs a separate data path (web-session endpoints or the optional extension) before it can replace API-password credentials. This qualifies the FreshRSS redirect/SSO expectation behind the Auth seam and is tracked in [OQ-44](decisions.md); the prototype currently uses API-password credentials where the API is available and maps a no-auth web deployment to `none`.
 
 ## Other self-hosted RSS backends and auth patterns
 
@@ -308,6 +312,9 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html
 - https://freshrss.github.io/FreshRSS/en/developers/03_Backend/05_Extensions.html
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/misc.php
+- https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php
+- https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/.htaccess
+- https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf
 - https://miniflux.app/docs/api.html
 - https://github.com/miniflux/v2/blob/main/docs/configuration.md
 - https://miniflux.app/docs/howto.html

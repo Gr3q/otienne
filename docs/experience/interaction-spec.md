@@ -37,11 +37,11 @@ Reading has three states (unread → in progress → read); read later explicit,
 
 ## Card anatomy
 
-1. **Source line:** optional favicon + source name button (opens Source view) + relative publication time (e.g. "2h ago"; exact localised time in Reader meta, exposed on card via accessible label/optional desktop hover-focus tooltip; no long-press requirement) + compact reading metadata when content available/space fits (e.g. "6 min · 1.2k words"). Source truncates first; if still tight, keep reading time on card and both in Reader. Source button separate accessible target/label, no nested clash with star/overflow.
-2. **Title:** max 3 lines; serif/high-legibility; unread full contrast; read muted.
-3. **Optional excerpt:** max 2 lines, muted; may be omitted by feed.
-5. **State/controls:** Read check/label near metadata (not colour alone); always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, Mark as read/unread. Desktop hover/focus also reveals Dismiss/Read later/Star.
-6. **Progress:** in-progress cards show thin quiet line (bottom/under metadata) + accessible "In progress"; no percentages/numbers/time.
+1. **Source line:** optional favicon + source name button (opens Source view) + relative publication time (e.g. "2h ago"; exact localised time in Reader meta, exposed on card via accessible label/optional desktop hover-focus tooltip; no long-press requirement). Source truncates first; source button separate accessible target/label, no nested clash with star/overflow. Deferred bookmark glyph and Read marker (on read) sit on this line.
+2. **Title:** max 3 lines (clamped with ellipsis); long unbroken words wrap inside the card; serif/high-legibility; unread full contrast; read muted.
+3. **Optional excerpt:** max 2 lines (clamped with ellipsis); long unbroken words wrap inside the card; muted; may be omitted by feed.
+4. **State/controls:** always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, Mark as read/unread; Restore on Dismissed; desktop hover/focus also reveals Dismiss/Read later/Star.
+5. **Reading footer:** below the excerpt (or title when there is no excerpt), when present — thin quiet progress line for in-progress cards followed by a quiet row with "In progress" label and/or compact reading metadata ("6 min · 1.2k words") when content is available. The "In progress" label remains visible when Show reading progress hides visual progress lines; never percentages, timers, countdowns, or time-left.
 
 No numeric unread count/badge. **Thumbnails:** none Version 0; future optional setting; don't require them. **Density:** comfortable; card tap opens Reader; interactive children stop propagation; keyboard focusable with visible ring.
 
@@ -278,7 +278,7 @@ Key microcopy table:
 
 ## Accessibility requirements
 
-- **Focus:** visible focus ring ≥2px high contrast; logical tab order skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (Feed/Source controls) trap focus, Escape closes, return to opener. Source-name buttons in cards labelled "Open source view: <source>" and don't trigger Reader.
+- **Focus:** visible inset focus treatment in both themes (2px ring with inner contrast gap on controls; focus border plus inset halo on fields; never clipped at edges); logical tab order skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (Feed/Source controls) trap focus, Escape closes, return to opener. Source-name buttons in cards labelled "Open source view: <source>" and don't trigger Reader.
 - **Controls:** Show read, bookmark, Feed controls, First X selectors, Include switches, custom numeric input keyboard operable with roles/labels/errors announced; single-choice semantics; no unread/hidden/progress-percentage counts in accessible names; reduced motion honored on list change.
 - **Reading settings:** keyboard/screen-reader operable, labelled values/announced changes, accessible preview label; supports WCAG text-spacing/resize; typeface includes accessibility option; progress/immersive clear toggles.
 - **Outline/footnotes:** Contents sheet traps/returns focus; headings buttons; selection scrolls; note views return focus/position; no counts.
@@ -299,7 +299,7 @@ Key microcopy table:
 
 - **Phone portrait (primary):** single column; three-item bottom nav; top actions; full-width cards 16px side margins; sheets full-height/full-width.
 - **Phone landscape/small tablet:** same column; bottom nav may become side rail if wide; readable card width.
-- **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
+- **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; pointer cursor on interactive controls; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
 - **Installable app:** desktop app window and mobile home-screen icon, theme-matched background; bundled offline shell; deep links resolve signed-in or after backend sign-in.
 - **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
 - **System back:** Reader → previous screen preserved; Post-Version 0 Add feed/onboarding same; Android root Feed exits.

@@ -13,7 +13,7 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 - **Feed** — newest-first non-dismissed, non-deferred eligible cards; Show read defaults off; Refresh is the only refresh entry point; Feed nav selected; source-name opens Source view; capped items never mutate state.
 - **Favourites** — starred non-dismissed cards; Show read defaults on; unstar removes with Undo; no Refresh.
 - **Later** — explicitly deferred (`Read later`) plus started-unfinished non-deferred (`In progress`), most recently saved/read first; no counts or percentages; no Refresh.
-- **Dismissed** — pushed secondary page from Account; compact Back + Dismissed title; Show read defaults on; optional quiet Dismissed label; Restore button and left-swipe Restore; origin tab remains selected; no Refresh or Feed controls.
+- **Dismissed** — pushed secondary page from Account; compact Back + Dismissed title; Show read defaults on; no per-card Dismissed label; Restore button and left-swipe Restore; origin tab remains selected; no Refresh or Feed controls.
 - **Source view** — pushed compact Back + source name; all eligible non-dismissed source cards with no First X cap; Show read defaults off; quiet limit/excluded note with Change/Include; Refresh and Source controls; origin tab selected.
 
 ## Loading skeleton

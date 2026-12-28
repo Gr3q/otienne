@@ -7,11 +7,9 @@
 <link rel="stylesheet" href="../../../mocks/mock.css">
 </head>
 <body>
-
 <input type="checkbox" id="theme-toggle" class="theme-toggle" aria-label="Preview dark theme">
 <div class="stage">
 <label class="theme-switch" for="theme-toggle"><span class="theme-switch-mark" aria-hidden="true"></span><span class="theme-switch-text"></span></label>
-
 <!-- reusable icons -->
 <svg class="sprite" aria-hidden="true">
   <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.2C9.7 3.7 6.9 3.5 4.5 4.4v13.3c2.4-.9 5.2-.7 7.5.8m0-13.3c2.3-1.5 5.1-1.7 7.5-.8v13.3c-2.4-.9-5.2-.7-7.5.8m0-13.3v13.3"/></symbol>
@@ -33,7 +31,6 @@
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4 4 0 0 0 .8-7.9A5.6 5.6 0 0 0 7 9.6a4.5 4.5 0 0 0 .5 8.9z"/><path d="M4 4l16 16"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/></symbol>
 </svg>
-
 <header class="page-header">
   <p class="eyebrow">Version 0 · UC-11 use-case mocks</p>
   <h1>UC-11 — Use Favourites — mocks</h1>
@@ -47,7 +44,6 @@
     <li>No unread counts anywhere</li>
   </ul>
 </header>
-
 <main class="gallery">
   <figure id="M-07" class="mock">
     <div class="phone"><div class="phone-screen">
@@ -63,28 +59,29 @@
       <div class="app-body">
         <article class="card starred">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span>
             <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
         </article>
-  
         <article class="card starred">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="source"><span class="favicon fav-gold">SJ</span><span class="source-name">Studio Journal</span></span>
             <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="progress-line"><span style="width:38%"></span></div>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:38%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span></div>
+          </div>
         </article>
-  
         <article class="card starred is-read">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
             <span class="meta-dot">·</span><span class="meta-time">Mon</span>
             <span class="read-marker"><svg class="icon"><use href="#i-check"/></svg>Read</span>
             <span class="card-actions"><span class="icon-btn star-btn"><svg class="icon"><use href="#i-star"/></svg></span></span>

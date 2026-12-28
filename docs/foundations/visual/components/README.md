@@ -30,12 +30,14 @@ Every catalogue entry has a canonical HTML state design in [`mocks.html`](mocks.
 
 ## Conventions
 
+- **Base reset:** `mock.css` starts with a global base reset (border-box sizing, zero default margins/padding/borders, unstyled headings/lists/controls, base UI sans-serif and line-height), mirroring the app assumption. Components declare their own typography, spacing, list markers, and control styles rather than relying on browser defaults.
 - **Source of truth:** these rules and the state designs in [`mocks.html`](mocks.html) live in the design corpus. Use-case and journey mocks show scenarios; component state boards show every variant/state. Link to canonical frames/boards rather than duplicating markup.
 - **State ownership:** empty states and list loading/error are states of [card-list](blocks/card-list.md); Reader loading, unavailable, and error states are states of [reader-content](blocks/reader-content.md). Do not create standalone empty-state or skeleton components. Deferred Add feed discovery empty copy belongs to the Post-Version 0 Add feed flow when catalogued.
 - **Tokens:** components reference token paths from [tokens](../tokens/README.md) and [themes](../themes/README.md) rather than copying values. Current token values are illustrative and provisional where flagged.
 - **States:** every interactive component defines rest, hover (pointer), pressed, focus, selected, disabled, pending, and error where applicable; state meaning never relies on colour alone (VIS-05, VIS-21). Static boards use state classes alongside real pseudo-states.
+- **Cursor & selection:** interactive controls use a pointer cursor on pointer devices even though the product is mobile-first; disabled controls use not-allowed and pending controls use progress. Interactive control labels are not text-selectable; article/card content and form fields stay selectable.
 - **Targets:** interactive targets are at least 44×44px (VIS-12, A11Y-01). Some static mocks draw compact 28–32px visual glyph boxes; the hit area must still meet the minimum, noted in each component spec.
-- **Focus:** visible focus ring at least 2px with offset or halo in both themes (`focus.ring`, `focus.halo`, `focus.ring.width`, `focus.halo.width`).
+- **Focus:** visible inset focus treatment in both themes: a 2px ring with an inner contrast gap on controls, and a focus border plus inset halo on fields (`focus.ring`, `focus.halo`, `focus.ring.width`, `focus.halo.width`), so it never clips at control, sheet, scroll-container, or screen edges.
 - **Motion:** use provisional `motion.duration.*` tiers; reduced motion replaces movement with instant or short fades (VIS-20); no ambient or looping animation (VIS-19).
 - **Content rules:** no unread counts, badges, or progress percentages anywhere; dismiss, read later, starred, reading state, and progress stay independent; no notifications or automatic refresh; calm, plain copy.
 - **Accessibility:** labels, keyboard operation, focus order, live regions, focus trap and return for overlays, screen-reader names, 200% text scaling, reduced motion.

@@ -53,7 +53,7 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved; OQ-44
 5. **Undo is immediate; Restore is later** — snackbar vs Dismissed page.
 6. **Gestures have alternatives** — star button, overflow menu, Reader bookmark, and desktop/keyboard equivalents are present; right swipe toggles Read later, not Star.
 7. **Show read**: off hides finished/read and keeps unread + in-progress; each list keeps its own state; defaults off on Feed and Source view, on for Later/Favourites/Dismissed (OQ-02 resolved).
-8. **Add feed**: the common path is URL → preview → add; all advanced FreshRSS options live behind More options (M-13/M-14).
+8. **Add feed (M-21, M-12–M-15)**: entry is Feed controls → Your sources → Add a feed or empty-state CTA; no top-bar + in Epoch 0. Common path is URL → preview → add; advanced options live behind More options (M-13/M-14).
 10. **System states** — offline, empty, and session expiry are designed, not left to browser defaults.
 11. **Onboarding (M-19, M-20, M-27)** — minimal and visual: Welcome (no principle strip) → first feed → confirmation + Start reading. No carousel or forced tour; the one-time gesture hint appears on the first populated list (M-27), and First X lives in Feed controls.
 12. **Content controls (M-21, M-22, M-23)** — top-bar sliders opens Feed controls. First X per feed caps each source's Feed contribution (First 5 example), Include in Feed excludes a source from Feed only, and Source view shows everything eligible from a source without a cap. No counts of hidden/unread items are shown. The controls never change reading state, progress, read later, star, or dismiss, and never delete articles; Reset only resets presentation settings.

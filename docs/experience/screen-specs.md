@@ -78,7 +78,7 @@ flowchart LR
 ```
 
 Components:
-- **Top bar:** page title; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed and Source view only); **Feed controls** (sliders icon; Feed, Later, and Favourites); Add feed button; Account avatar.
+- **Top bar:** page title; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed and Source view only); **Feed controls** (sliders icon; Feed, Later, and Favourites); Account avatar. No Add feed button (Add a feed lives in Feed controls → Your sources and empty states).
 - **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, star button, overflow button, read marker / quiet progress line for in-progress items, small bookmark glyph when deferred.
 - **Snackbar:** bottom above nav; message + Undo action; live region.
 - **New articles pill:** top-center below top bar, appears only when an explicit refresh finds new cards while scrolled down; text only, no number.
@@ -129,7 +129,7 @@ Components:
 
 **Purpose:** Calm, newest-first menu of non-dismissed, non-deferred articles from included source feeds (shaped by Show read and First X per feed). No unread counts.
 
-**Top bar:** title "Feed"; Refresh; Show read toggle; Feed controls (sliders); Add feed (+); Account menu.
+**Top bar:** title "Feed"; Refresh; Show read toggle; Feed controls (sliders); Account menu.
 **Bottom nav:** Feed (selected), Later, Favourites, Dismissed.
 
 **Card content:**
@@ -167,7 +167,7 @@ Components:
 - Tap overflow = bottom sheet menu.
 - Tap Show read = toggle read visibility immediately.
 - Tap Feed controls (sliders) = open S-19.
-- Tap + = open S-10 Add feed.
+- Add a feed is available in S-19 Feed controls → Your sources (and in Feed empty states).
 - Tap avatar = S-09 Account menu.
 - Tap Refresh = explicit refresh (also available by pulling down at the top on touch, `r` on desktop, or Refresh in empty states).
 
@@ -179,7 +179,7 @@ Components:
 
 **Purpose:** Library of starred, non-dismissed articles. Same card list shell as Feed; no unread counts.
 
-- Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Add feed; Account. No Refresh control: favourites change through reader actions and state sync, not new arrivals.
+- Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Account. No Refresh or Add feed control: favourites change through reader actions and state sync, not new arrivals.
 - Bottom nav: Favourites selected.
 - Content: starred, non-dismissed cards, newest first. Reading state and progress shown; Show read defaults on; deferred cards remain visible here (starred and deferred).
 - Swipe left = Dismiss (card leaves with Undo; hidden from Favourites and all active lists).
@@ -197,7 +197,7 @@ Components:
 
 **Purpose:** The only place dismissed cards appear; lets the reader review and restore them.
 
-- Top bar title "Dismissed"; Show read toggle (default **on**); Add feed; Account. No Refresh control: dismissed cards come from reader actions and state sync, not new arrivals.
+- Top bar title "Dismissed"; Show read toggle (default **on**); Account. No Refresh/Feed controls/Add feed control: dismissed cards come from reader actions and state sync, not new arrivals.
 - Bottom nav: Dismissed selected.
 - Content: dismissed cards, newest dismissed first. Same card layout: source, time, title, excerpt, star button, overflow. Reading state, progress line, read-later bookmark glyph, and star state remain visible. A subtle "Dismissed" context label may appear in the meta line (e.g., "Dismissed · Field Notes") to remind that these are hidden elsewhere; keep quiet.
 - Actions:
@@ -218,7 +218,7 @@ Components:
 **Purpose:** One home for articles saved for later and long reads still in progress. Two separate sections, no counts, no pressure.
 
 - **Entry:** fourth bottom-nav destination **Later** (Feed / Later / Favourites / Dismissed).
-- **Top bar:** title "Later"; Show read toggle (default **on**); Feed controls (sliders); Add feed; Account. No Refresh control (Later changes through reader actions and state sync).
+- **Top bar:** title "Later"; Show read toggle (default **on**); Feed controls (sliders); Account. No Refresh control (Later changes through reader actions and state sync).
 - **Layout:** single calm card list with two sections:
   - **Read later** — explicitly deferred, non-dismissed articles (unread, in progress, or read); newest saved first. Read later items remain here until explicitly removed, even after being read.
   - **In progress** — started, unfinished, non-dismissed articles that are not explicitly deferred; most recently read first. These also remain in Feed and other eligible lists in their normal position.
@@ -324,7 +324,7 @@ Components:
 
 ## S-10 — Add feed: address entry
 
-**Purpose:** Start a feed subscription with the lowest-friction input.
+**Purpose:** Start a feed subscription with the lowest-friction input. Reached from Feed controls → Your sources → Add a feed, empty states, and onboarding.
 
 - Presentation: full-screen page/sheet on mobile ("Add a feed" with Close/Back on left); centred modal/page on desktop.
 - Content:
@@ -587,7 +587,7 @@ Follow same progressive disclosure and plain-language rules.
   - First 10 — The newest 10 articles from each source
   - Custom… — opens numeric input "Articles per source"; validate whole number 1–100; error "Enter a whole number from 1 to 100, or choose All."; save when valid.
   - No count of hidden/unread items anywhere.
-- **Your sources:** search field "Find a source" (shown when list long); rows with source name and plain summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), no counts; tapping row opens S-20 Source controls (with an option to open Source view). If no sources: "No sources yet. Add a feed to get started."
+- **Your sources:** search field "Find a source" (shown when list long); rows with source name and plain summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), no counts; tapping row opens S-20 Source controls (with an option to open Source view). An **Add a feed** row opens S-10 Add feed. If no sources: "No sources yet. Add a feed to get started."
 - **Reset presentation settings:** text action; confirmation dialog as copy in [Content controls](content-controls.md): resets Include in Feed and limits/overrides; does not touch reading state, progress, read later, star, dismiss, or onboarding.
 - **Behavior:** changes apply immediately and persist; on close Feed updates calmly with optional toast "Feed limit updated" (no count). If save fails: revert setting with clear message.
 - **Accessibility:** sections announced by headings; controls roles; custom input numeric with validation linked/announced; source rows are buttons; no counts in accessible names.

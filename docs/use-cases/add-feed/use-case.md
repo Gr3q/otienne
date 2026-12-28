@@ -3,7 +3,7 @@
 - **Actor:** Reader
 - **Goal:** Subscribe to a website's feed in under a minute.
 - **Preconditions:** Signed in.
-- **Trigger:** Taps "+" in top bar (or Add feed in an empty state).
+- **Trigger:** Chooses **Feed controls → Your sources → Add a feed**, or Add feed in an empty state/onboarding.
 - **Main scenario:**
   1. Reader enters or pastes a site/feed address and confirms.
   2. App shows "Looking for a feed…".

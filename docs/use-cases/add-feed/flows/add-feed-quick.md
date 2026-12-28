@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-    A[Tap + / Add feed CTA] --> B[S-10 Enter website or feed address]
+    A[Feed controls → Your sources → Add a feed / empty-state Add a feed CTA] --> B[S-10 Enter website or feed address]
     B --> C{URL valid?}
     C -- no --> D[Inline validation message; stay on S-10]
     C -- yes --> E[Loading: Looking for a feed…]

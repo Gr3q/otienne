@@ -158,9 +158,15 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** Tapping the source name/favicon on any card opens Source view (the rest of the card opens Reader). Source view can also be opened from Feed controls → Your sources. It shows all non-dismissed eligible cards from that source, newest first, no First X cap, Show read default off (toggle available), and quiet notes when a limit or exclusion applies. Confirm default Show read and entry points.
 
-## OQ-31 — Feed controls surface in the top bar
+## OQ-31 — Feed controls surface in the top bar (resolved)
 
-**Proposed:** Add a sliders icon for **Feed controls** to the list top bar between Show read and Tags. At 390px the row is: title · Show read pill · sliders · tag · + · avatar (fits; See M-21 and updated mocks). The sheet contains Reading, Each feed, Your sources, and Reset. Alternatives: combine Tags under the same sheet, move Add feed into a FAB, or use an overflow for lower-priority icons. Confirm the density.
+**Decision:** Top bars:
+- **Feed:** title · Refresh icon · Show read pill · Feed controls (sliders) · Account. No Add feed `+` in the top bar.
+- **Later / Favourites:** title · Show read pill · Feed controls (sliders) · Account. No Refresh, no Add feed.
+- **Dismissed:** title · Show read pill · Account. No Feed controls, no Add feed.
+- **Source view:** Back · source name · Refresh · Show read · Source controls (sliders).
+
+Feed controls sheet contains Reading (Show read), Each feed (First X), Your sources, and Reset presentation settings. **Add a feed** is a row in Feed controls → Your sources (also available from empty-state Add a feed CTAs and onboarding/Add another feed). Sliders are icon buttons with accessible labels/tooltips; no FAB or top-bar overflow needed.
 
 ## OQ-32 — Future content-control priorities
 
@@ -281,7 +287,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-27 | Resolved: presets All/1/3/5/10/Custom 1–100; cap applies Feed only |
 | OQ-28 | Resolved: Include in Feed excludes from Feed only; still in Favourites/Later/Source view/Feed controls |
 | OQ-29 | Resolved: no immediate cap backfill on dismiss/defer/finish; recompute on refresh/limit change |
-| OQ-31 | Sliders icon in top bar opens Feed controls sheet |
+| OQ-31 | Resolved: sliders opens Feed controls; top-bar + removed; Add a feed lives in Feed controls → Your sources + empty states |
 | OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |

@@ -72,19 +72,18 @@ Mobile card, top to bottom:
 - **Bottom navigation:** four destinations — **Feed**, **Later**, **Favourites**, **Dismissed**. Each has an icon and text label. No count badges ever.
   - The selected destination is indicated by filled icon + label emphasis, not colour alone (also position/weight).
 - **Top bar (list pages):**
-  - Feed: page title, Refresh, Show read, Feed controls (sliders), Add feed, Account.
-  - Later: page title, Show read, Feed controls (sliders), Add feed, Account. No Refresh.
-  - Favourites: page title, Show read, Feed controls (sliders), Add feed, Account. No Refresh.
-  - Dismissed: page title, Show read, Add feed, Account. No Refresh.
+  - Feed: page title, Refresh, Show read, Feed controls (sliders), Account.
+  - Later: page title, Show read, Feed controls (sliders), Account. No Refresh.
+  - Favourites: page title, Show read, Feed controls (sliders), Account. No Refresh.
+  - Dismissed: page title, Show read, Account. No Refresh.
   - Source view: compact top bar with Back, source name, Refresh, Show read, and sliders (Source controls) only; other navigation lives in the bottom nav/Feed.
   - Actions:
     - **Refresh** (circular-arrow icon; accessible label "Refresh articles"; on Feed and Source view only).
     - **Show read** toggle (eye icon; accessible label "Show read"; visually pressed when on; off hides read/finished, keeps unread and in-progress).
     - **Read later** (bookmark toggle in Reader; right swipe/menu on cards).
     - **Feed controls** (sliders icon; accessible label "Feed controls"; opens S-19).
-    - **Add feed** button (`+`; opens Add feed).
     - **Account** button (avatar/initial; opens Account menu with Help, privacy note, and Sign out).
-  - On narrow screens, keep Show read, Feed controls, and Refresh directly accessible where offered; Add feed and Account may collapse into a top-right overflow if truly needed. Desktop shows the same actions with labels/tooltips.
+  - On narrow screens, keep Show read, Feed controls, and Refresh directly accessible where offered; Account may collapse into a top-right overflow if truly needed. Desktop shows the same actions with labels/tooltips.
 - **Snackbar:** appears above bottom navigation, full-width inset, with message + optional Undo action; auto-dismiss ~6s; does not block scrolling; accessible live region.
 - **Restore:** opening or resuming restores the list exactly as left — same cards, order, filters, scroll position, and states; no automatic refresh.
 - **Refresh:** explicit refresh is available on Feed and Source view via the top-bar Refresh control, pull-to-refresh at the top (optional touch shortcut), keyboard shortcut `r` (desktop), and Refresh in contextual empty states. Later, Favourites, and Dismissed have no refresh action. There is no refresh on launch, resume, reconnect, or in the background.
@@ -94,7 +93,7 @@ Mobile card, top to bottom:
 ### Desktop / tablet
 
 - Single centred column (max reading width ~680–760 px) for lists; wider viewport uses whitespace, not extra panels. This avoids doing too much.
-- Persistent top bar with left navigation (Feed / Later / Favourites / Dismissed), title, Refresh (on Feed/Source only), Show read toggle, Feed controls, Add feed, Account. Hover/focus reveals card action buttons; keyboard shortcuts active.
+- Persistent top bar with left navigation (Feed / Later / Favourites / Dismissed), title, Refresh (on Feed/Source only), Show read toggle, Feed controls, Account. Hover/focus reveals card action buttons; keyboard shortcuts active.
 - Reader opens as a centred page/overlay; Back returns with scroll preserved.
 
 ### Touch safe areas
@@ -327,7 +326,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 ## Add feed interaction details
 
-- Entry: `+` button in top bar; empty-state CTA; long-term Settings/Feeds.
+- Entry: **Feed controls → Your sources → Add a feed**; empty-state Add a feed CTA; Welcome/onboarding first-feed and Add another paths; long-term Settings/Feeds. No top-bar `+` in Epoch 0.
 - Full-screen sheet/page on mobile (slide up), modal/page on desktop.
 - Focus moves to URL field on open; keyboard "Go/Enter" submits; Escape/close prompts discard if user entered data or changed advanced options.
 - Paste helper: field supports native paste; if clipboard access is available and contains a URL, offer a small inline "Paste" suggestion button (never read clipboard without user action).

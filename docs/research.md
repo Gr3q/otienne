@@ -121,6 +121,14 @@ Deliberate choices, not empirical claims; canonical list in [Decisions](decision
 | Visual customisation during onboarding | Reject — later settings if needed |
 | Counted inbox / mandatory read-later queue | Reject — no unread counts; Later optional explicit not mandatory |
 
+## Technical ethos and engineering practice
+
+**Sources:** "The Grug Brained Developer" (grugbrain.dev; practitioner essay, not empirical research).
+
+**Observed:** complexity as the primary enemy; saying no; waiting for natural cut points before abstracting; Chesterton's fence; pragmatic testing between unit and end-to-end (integration tests at stable cut points, a small curated end-to-end suite, regression test before bug fix); profiling real workloads before optimising; caller-first layered APIs.
+
+**Implications:** adopted as engineering direction in [Technical ethos](foundations/technical/ethos.md); it is philosophy, not proof, so concrete architecture and technical choices still need evidence.
+
 ## Open research questions
 
 1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
@@ -265,3 +273,4 @@ Deliberate choices, not empirical claims; canonical list in [Decisions](decision
 - https://feedly.com/blog/new-features/posts/feedly-ai-and-mute-filters
 - https://cool.culturalheritage.org/coolaic/sg/bpg/annual/v12/bp12-11.html
 - https://cool.culturalheritage.org/coolaic/sg/bpg/annual/v26/bpga26-21.pdf
+- https://grugbrain.dev/

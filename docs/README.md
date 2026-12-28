@@ -28,7 +28,7 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [Themes](foundations/visual/themes/README.md) | Light/dark token values (later) |
 | [Tokens](foundations/visual/tokens/README.md) | Colour/typography/layout/motion roles (later) |
 | [Components](foundations/visual/components/README.md) | Component catalogue/states (later) |
-| [Technical ethos](foundations/technical/ethos.md) | Technical philosophy (reserved) |
+| [Technical ethos](foundations/technical/ethos.md) | Technical philosophy and engineering practice |
 | [Seams](foundations/technical/seams/README.md) | Future-facing boundaries; approved [Backend seam](foundations/technical/seams/backend.md) |
 
 ## Behaviour and experience

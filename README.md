@@ -41,7 +41,7 @@ Deliberate value choices, not universal findings — especially no unread counts
 
 - [Documentation map](docs/README.md) — dependency order and reading path
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
-- [Visual foundations](docs/foundations/visual/ethos.md) and [Technical foundations](docs/foundations/technical/seams/README.md)
+- [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
 - [Roadmap](docs/roadmap.md) — Epoch 0 and Epoch 1 deferred work
 - [Decisions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)

@@ -142,11 +142,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** Epoch 0 global default is **All (no limit)**, so nothing is hidden without explicit reader choice. First X is set in Feed controls (OQ-21 resolved). **Epoch 1 investigation:** whether Feed controls and Source view are visible/discoverable enough for readers with high-volume feeds; revisit the default only if evidence shows the control is not found and the firehose problem persists.
 
-## OQ-27 — First X presets and scope
+## OQ-27 — First X presets and scope (resolved)
 
-**Proposed:** Presets All / First 1 / First 3 / First 5 / First 10 / Custom positive whole number (minimum 1; sensible upper bound to validate, no zero). Applies to **Feed only**, after Dismissed, Read later, and Show read filtering; Later, Favourites, Dismissed, and Source views show all eligible items without this cap.
-
-**Questions:** Are these the right presets? Should other lists honour per-feed limits, or is Feed-only correct? Should custom have a max (e.g., 50/100)?
+**Decision:** Presets are **All / First 1 / First 3 / First 5 / First 10 / Custom**, with Custom accepting a whole number **1–100** (no zero; "All" is the clearer choice above 100). It applies to **Feed only**, after Dismissed, Read later, and Show read filtering; Later, Favourites, Dismissed, and Source view show all eligible items without this cap. Per-source overrides use the same presets/custom.
 
 ## OQ-28 — Include in Feed semantics
 
@@ -282,7 +280,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-24 | Resolved: Welcome exit says "Skip for now" |
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
 | OQ-26 | Resolved for Epoch 0: First X default All in Feed controls; Epoch 1 investigates control/Source visibility |
-| OQ-27 | Presets 1/3/5/10/Custom; cap applies Feed only |
+| OQ-27 | Resolved: presets All/1/3/5/10/Custom 1–100; cap applies Feed only |
 | OQ-28 | Include in Feed excludes from Feed only; still in Tags/Favourites/Source |
 | OQ-29 | No immediate cap backfill on dismiss/defer/finish; recompute on refresh |
 | OQ-31 | Sliders icon in top bar opens Feed controls sheet |

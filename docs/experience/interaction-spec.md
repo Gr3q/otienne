@@ -213,7 +213,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 - **Feed controls** (S-19) is opened from the sliders icon in list top bars. It contains:
   - Reading: Show read (synchronized with the top-bar toggle; off hides finished articles and keeps unread and in-progress).
-  - Each feed: global **Newest per feed** selector — All (default), First 1, First 3, First 5, First 10, Custom positive whole number.
+  - Each feed: global **Newest per feed** selector — All (default), First 1, First 3, First 5, First 10, Custom whole number 1–100.
   - Your sources: searchable list showing each source's summary (included/excluded, limit) → Source controls (S-20). Tapping a source name/favicon on any card opens **Source view** (S-21).
   - Reset presentation settings (confirmation; resets include/limits only, never reading state, progress, read later, star, or dismissed).
 - **First X per feed** caps each source's contribution to Feed only, applied after Dismissed, Read later, and Show read filtering. Capped items are never marked read, deferred, or dismissed and remain available in Source view, Favourites if starred, and controls. Recalculated on initial Feed load and explicit refresh, never on app open/resume — no immediate backfill while dismissing, deferring, or finishing in the same session. No counts of hidden/omitted items are shown.

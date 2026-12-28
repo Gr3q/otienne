@@ -43,7 +43,7 @@ Six layers determine what appears in each list:
 | **Read later / Remove from Later** | Per article | Deferred / not | Later → Read later; excludes from Feed only; bookmark/menu/right-swipe | P0 |
 | **Star / Unstar** | Per article | Starred / not | Favourites membership; visible star button/menu; no default swipe | P0 |
 | **Show read** (hide finished/read when off) | Per list page | On / off. Defaults: Feed off, Source view off; Later on, Favourites on, Dismissed on | Matching list pages (see [Precedence rules](#precedence-rules)) | P0 |
-| **First X per feed** | Global default + per-source override | **All (no limit)** default; presets First 1, First 3, First 5, First 10, Custom positive whole number; per-source: Use default / All / number | Main Feed only (see [First X per feed](#first-x-per-feed)) | P0 design |
+| **First X per feed** | Global default + per-source override | **All (no limit)** default; presets First 1, First 3, First 5, First 10, Custom 1–100; per-source: Use default / All / number | Main Feed only (see [First X per feed](#first-x-per-feed)) | P0 design |
 | **Include in Feed** | Per source | On by default; off excludes source from Feed only | Main Feed only | P0 design |
 | **Feed controls** | Central sheet | Reading, Each feed, Your sources, Reset presentation settings | All controls | P0 design |
 | **Source controls** | Per source | Include in Feed; First X override; Open source view | Per source | P0 design |
@@ -87,7 +87,7 @@ Six layers determine what appears in each list:
 - **No counts:** Never display how many articles are omitted. The Source view can explain the rule in plain language: *"Feed shows the newest 5 from this source."* with a Change action.
 - **When it recomputes:** The limit is applied on initial Feed load and explicit refresh, not on app open or resume. Dismissing, deferring, or finishing a card does **not** immediately pull in the next capped card from that source; the list stays calm and predictable for the current session. Opening an article (in progress) does not remove it from Feed. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet is closed, with a brief confirmation (e.g., "Feed limit updated") and no counts.
 - **Default:** **All (no limit).** Nothing is hidden from the Feed unless the reader chooses a limit. Onboarding does not ask; the reader can change it in Feed controls (OQ-21 resolved).
-- **Presets & custom:** First 1, First 3, First 5, First 10, All, Custom. Custom accepts a positive whole number (validate; no zero — use Include in Feed = off to exclude a source, or limit 1 minimum). Invalid/empty input shows inline help and does not save. Presets are discussed in OQ-27.
+- **Presets & custom:** First 1, First 3, First 5, First 10, All, Custom. Custom accepts a whole number 1–100 (no zero; use All above 100). Invalid/empty input shows inline help and does not save. Presets resolved in OQ-27.
 - **Per-source override:** Each source inherits the global limit (`Default — First 5`) unless overridden: `All` (no limit for this source), or a specific number. Reset to default restores inheritance.
 - **No effect on other lists:** Favourites, Dismissed page, and Source views show all eligible items regardless of the limit. This keeps saved/library content complete and makes omitted items easy to find.
 
@@ -177,7 +177,7 @@ Central sheet for what appears in Feed and sources.
 | Newest per feed helper | "Limits how many of the newest eligible articles each source adds to Feed. Older articles stay unread and are always available from the source." |
 | Limit options | "All — Show every article from each source" / "First 1 — The newest article from each source" / "First 3" / "First 5" / "First 10" / "Custom…" |
 | Custom label | "Articles per source" (numeric input) |
-| Custom invalid | "Enter a whole number of 1 or more." |
+| Custom invalid | "Enter a whole number from 1 to 100, or choose All." |
 | Your sources title | "Your sources" |
 | Source search placeholder | "Find a source" |
 | Source row summary | "First 5 · Included" / "All · Included" / "Not in Feed" / "Default (First 5)" |

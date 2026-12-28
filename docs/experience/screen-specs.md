@@ -585,7 +585,7 @@ Follow same progressive disclosure and plain-language rules.
   - First 3 — The newest 3 articles from each source
   - First 5 — The newest 5 articles from each source
   - First 10 — The newest 10 articles from each source
-  - Custom… — opens numeric input "Articles per source"; validate positive whole number; error "Enter a whole number of 1 or more."; save when valid.
+  - Custom… — opens numeric input "Articles per source"; validate whole number 1–100; error "Enter a whole number from 1 to 100, or choose All."; save when valid.
   - No count of hidden/unread items anywhere.
 - **Your sources:** search field "Find a source" (shown when list long); rows with source name and plain summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), no counts; tapping row opens S-20 Source controls (with an option to open Source view). If no sources: "No sources yet. Add a feed to get started."
 - **Reset presentation settings:** text action; confirmation dialog as copy in [Content controls](content-controls.md): resets Include in Feed and limits/overrides; does not touch reading state, progress, read later, star, dismiss, or onboarding.

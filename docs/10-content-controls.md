@@ -2,7 +2,7 @@
 
 > **Direction:** User choice over shown content is paramount. The reader decides what appears. Nothing is hidden silently, nothing is deleted except a deliberate dismissal, and every state change is recoverable or reversible.
 
-This document defines the app's content controls and their precedence. It focuses purely on user experience. Stateful settings and article states are expected to behave consistently across sessions and devices like the rest of the app.
+This document defines the app's content controls and their precedence. It focuses purely on user experience. Stateful settings and article states are per-user and durable; preferences sync across devices when server-side user preferences are available, otherwise they are stored locally per user on the device (see [12-backend-seam.md](12-backend-seam.md)).
 
 ---
 
@@ -64,7 +64,7 @@ Five layers determine what appears in each list:
   - Dismissed page: on (show all).
   - Source view: off (only unread; read items visible by toggling Show read).
 - **Behavior:** Toggling updates the current list immediately without a full reload. Scroll anchors to the nearest remaining card when hiding read cards. Read state is never modified by the toggle. Dismissed cards are never shown because of this toggle.
-- **Persistence:** Remembered per page per reader; consistent across sessions/devices.
+- **Persistence:** Remembered per page per reader across sessions; synced across devices when server-side preferences are available, otherwise local per user on the device (12-backend-seam.md).
 - **Empty states:** When hiding read leaves nothing, show the calm "Nothing new right now" state with a Show read action (or "No articles with this tag right now" in Tag view).
 
 ### 3.2 First X per feed

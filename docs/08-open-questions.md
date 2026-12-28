@@ -186,6 +186,16 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Directions proposed in 10-content-controls.md §6:** Tier 2 faceted per-feed rules from feed data with transparent previews and suggestions; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. Which of these should be designed next after the first release is reviewed?
 
+## OQ-33 — Communicating device-only preferences without the FreshRSS extension
+
+**Context:** FreshRSS stores app user preferences server-side only when the optional extension is installed; otherwise preferences stay local per user on the device. OQ-33 is also referenced in 12-backend-seam.md.
+
+**Proposed:** All features keep working without the extension; preferences are stored locally per user on the device. In Account/Settings show a quiet, plain note: *"Preferences are saved on this device."* When the extension is active (or on self-hosted backend), show/sync them server-side with no noisy badge. Confirm whether this needs any indicator at all or should stay silent unless preferences fail to save.
+
+## OQ-34 — Sign-in and user switching for future local/self-hosted backends
+
+**Proposed:** Every backend has users from the start. FreshRSS-first uses SSO (AUTH-01). The sign-in, local user creation/switching, and session UX for the future fully local and fully self-hosted backends will be designed when those backends enter scope; current screens and state remain per-user ready.
+
 ---
 
 ## Summary of assumptions waiting on confirmation
@@ -212,3 +222,4 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-28 | Include in Feed excludes from Feed only; still in Tags/Favourites/Source |
 | OQ-29 | No immediate cap backfill on dismiss/read; recompute on refresh |
 | OQ-31 | Sliders icon in top bar opens Feed controls sheet |
+| OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |

@@ -174,7 +174,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 - Behavior:
   - Toggling on reveals read cards immediately in timestamp order, dimmed with Read marker.
   - Toggling off removes read cards immediately; scroll anchors to nearest remaining card so the view does not jump abruptly to top.
-  - Remembered per page across sessions; consistent across devices.
+  - Remembered per page across sessions; synced across devices when server-side user preferences are available, otherwise local per user on the device (12-backend-seam.md).
   - Defaults: Feed and Tag views and Source view = off (Only unread); Favourites and Dismissed = on (Show read).
 - Dismissed cards are never brought back by Show read outside Dismissed page.
 - If toggling yields no cards, show the relevant empty state (e.g., Feed off with no unread: "You're all caught up. Nothing new right now." with action "Show read" to flip it on).

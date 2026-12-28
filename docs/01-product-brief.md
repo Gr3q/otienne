@@ -57,9 +57,9 @@ There is no separate read-later flag. To keep something for later, do not open i
 
 Tags are assigned automatically. They appear on cards and in the reader. Tapping a tag opens a Tag view: the same card list, filtered to that tag, across all sources. The same tag name means the same concept everywhere. Users are never required to tag, file, or maintain a taxonomy.
 
-### 6. State is shared and durable
+### 6. State is durable, per-user and honest about sync
 
-Read, starred, dismissed, tags, and view preferences behave consistently across devices and sessions. Actions give immediate feedback, survive refreshes, and are not tied to a single browser or temporary local storage. A mistake can be undone immediately; a dismissal can be restored from the Dismissed page later.
+Read, starred, dismissed, tags, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/tag state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, onboarding choices) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [12-backend-seam.md](12-backend-seam.md).
 
 ### 7. Calm interaction
 
@@ -143,7 +143,7 @@ The first experience is calm, visual, and brief: a single Welcome screen, the no
 - A dedicated read-later queue
 - Algorithmic ranking, recommendations, or engagement optimisation
 - Comments, social features, sharing feeds, or notifications (unless explicitly added later)
-- Account creation, password management, or user administration inside the app (administrators use FreshRSS and the identity provider)
+- Account creation, password management, or user administration inside the app for the FreshRSS-first release (administrators use FreshRSS and the identity provider). Every backend has users from the start; sign-in UX for future local/self-hosted backends is designed with those backends.
 
 ## Success criteria
 
@@ -161,8 +161,9 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 
 ## Assumptions
 
-- SSO identity and accounts are managed externally by the administrator; the app never creates accounts.
+- The app encapsulates/abstracts the backend behind the approved Backend seam ([12-backend-seam.md](12-backend-seam.md)). FreshRSS with SSO is first; an optional FreshRSS extension stores user preferences server-side. Future fully local and fully self-hosted backends implement the same seam.
+- Every backend has users from the start, just like FreshRSS. For the FreshRSS-first release, identity and accounts are managed externally by the administrator via SSO; the app never creates accounts. Future backend sign-in UX is designed later.
 - Automatic tagging assigns tags to articles; how tags are generated is not part of the reader's UX contract. The reader never has to file or tag manually.
-- All state in this design (read, starred, dismissed, tags, content controls, onboarding choices) behaves consistently across sessions and devices. Features that say "persisted" or "synced" mean that user-visible behavior.
-- The FreshRSS backend with SSO is the current product context. It does not constrain the UX design; how the backend supports the approved design is discussed after design approval.
+- All state in this design (read, starred, dismissed, tags, content controls, onboarding choices) is durable per user. Preferences sync across sessions and devices when server-side user preferences are available; otherwise they are stored locally per user on the device (OQ-33). Features that say "persisted" or "synced" describe this user-visible behavior.
+- Backend choices do not drive the UX design; the UX defines the capabilities the Backend seam must support.
 - All screens are mobile-first; desktop and tablet are adaptations of the same model.

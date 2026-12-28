@@ -308,7 +308,8 @@ Components:
 
 - Trigger: avatar/initial button in top bar.
 - Menu items:
-  - Signed-in identity display (name/username/email as provided by SSO; read-only).
+  - Signed-in identity display (name/username/email as provided by sign-in; read-only).
+  - If server-side preferences are unavailable (e.g., FreshRSS without the optional extension), a quiet note may appear: *"Preferences are saved on this device."* (OQ-33).
   - "Install app" hint/action when not installed and install is available (optional).
   - "Keyboard shortcuts" (desktop) / help link (optional).
   - **Sign out** (destructive style at bottom).

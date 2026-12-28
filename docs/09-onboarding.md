@@ -2,7 +2,7 @@
 
 > **Priority:** Onboarding is part of the product's first impression and is treated as a first-class design surface. It must feel calm, visual, effortless, and respectful. The reader should reach value quickly and never be forced through a tutorial or personalization gauntlet.
 
-Technology and backend capabilities are out of scope here; this describes the experience and the features we need. Onboarding choices are part of the reader's account-level state, so they are consistent across sessions and devices like the rest of the app.
+Technology and implementation are out of scope here; this describes the experience and the features we need. Onboarding choices are part of the reader's account-level state: per user, durable, and synced across devices when the backend provides server-side user preferences; otherwise they are stored locally per user on the device (see [12-backend-seam.md](12-backend-seam.md)).
 
 ---
 
@@ -159,7 +159,7 @@ Design intent (keep it simple; no implementation detail here):
 | Reader goes offline during onboarding | If Welcome/S-18 already loaded, content remains viewable; Add feed network errors show normal retry; Maybe later remains available; empty Feed shows offline banner. |
 | Session expires on Welcome/S-18/Add feed | Preserve step/input; use S-02; return to same step after sign-in. |
 | Reader installs PWA after onboarding | Install hint appears in Account menu/help, not as an onboarding blocker. |
-| Re-authenticating or signing in on a second device | If account already completed/ skipped onboarding, go straight to Feed/empty state; onboarding decisions and Feed controls are account-level and persist. |
+| Re-authenticating or signing in on a second device | Onboarding decisions and Feed controls are account-level and persist per user; they follow the reader across devices when server-side user preferences are available, otherwise remain local to each device. Onboarding is not repeated on an account that already completed/skipped it. |
 
 ---
 

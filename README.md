@@ -1,10 +1,10 @@
 # Calmfeed (working title)
 
-A calm, mobile-first PWA reader for FreshRSS.
+A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated backend seam.
 
-> **Status: design phase.** This repository contains product and UX design only, focused purely on the app experience and the features we need. Backend capabilities, encapsulation, and architecture are deliberately not discussed until the design is approved.
+> **Status: design phase.** This repository contains product and UX design, the approved Backend seam, and static UI mocks. We are focused on the app experience and the features we need; implementation choices are not made until the design is approved.
 
-All stateful behavior described here (read, star, dismiss, restore, automatic tags, content controls, onboarding choices, add feed, SSO) is expected to work consistently across sessions and devices. How that is built is intentionally out of scope for this step.
+Stateful behavior (read, star, dismiss/restore, automatic tags, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/12-backend-seam.md`](docs/12-backend-seam.md)).
 
 ## The idea in one paragraph
 
@@ -38,6 +38,7 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 | [docs/09-onboarding.md](docs/09-onboarding.md) | First-run, first-feed, gesture hints, optional first-feed limit choice |
 | [docs/10-content-controls.md](docs/10-content-controls.md) | Show read, First X per feed, source inclusion, Source view, precedence |
 | [docs/11-research-and-references.md](docs/11-research-and-references.md) | Research sources and design implications |
+| [docs/12-backend-seam.md](docs/12-backend-seam.md) | Approved Backend seam: encapsulated backend, backend variants, users from the start |
 | [mocks/index.html](mocks/index.html) | Visual UI mocks (open in a browser) |
 
 ## User-facing feature set in scope
@@ -77,6 +78,6 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 1. Open `mocks/index.html` in a browser for the visual direction and screen set.
 2. Read `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, and `docs/10-content-controls.md` for the behavioral rules.
 3. Walk through `docs/04-user-journeys.md` and `docs/05-user-flows.md` to check the experience over time.
-4. Review `docs/08-open-questions.md` and leave decisions there.
+4. Review `docs/08-open-questions.md`, `docs/12-backend-seam.md`, and leave decisions there.
 
 All names, copy, and visual styling are proposals for review.

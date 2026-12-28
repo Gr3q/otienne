@@ -567,7 +567,7 @@ flowchart TD
 | 7 | **Reset presentation settings** | Confirmation: "Reset Feed controls? Sources will be included again, and per-source and newest-per-feed limits return to All. Dismissed articles, stars, and read progress won't change." Cancel/Reset. |
 | 8 | Closes sheet | Changes apply to Feed; brief toast "Feed limit updated" when a limit changed; focus returns to sliders icon; scroll anchored; no counts. If saving fails, setting reverts with explanation. |
 
-**Behavior notes:** changes are per-reader and persist across sessions/devices. Dismissing or reading cards does not backfill capped cards during the session — recalculation happens on next Feed load/refresh (CUR-05). Feed-only limit does not change Favourites, Dismissed, Tag views, or Source views. Empty Feed state when no sources included: *"No sources are included in Feed"* + **Open Feed controls**.
+**Behavior notes:** changes are per-reader and persist across sessions; they sync across devices when server-side user preferences are available (otherwise local per user on the device — see 12-backend-seam.md). Dismissing or reading cards does not backfill capped cards during the session — recalculation happens on next Feed load/refresh (CUR-05). Feed-only limit does not change Favourites, Dismissed, Tag views, or Source views. Empty Feed state when no sources included: *"No sources are included in Feed"* + **Open Feed controls**.
 
 ---
 

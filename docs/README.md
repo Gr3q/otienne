@@ -50,7 +50,6 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [Requirements](requirements.md) | IDs, acceptance, traceability, scope, assumptions |
 | [Research](research.md) | Sources, implications |
 | [Decisions](decisions.md) | Open questions/decisions |
-| [Roadmap](roadmap.md) | Version 0 / Post-Version 0 |
 | [Glossary](glossary.md) | Vocabulary |
 
 ## Visual mocks

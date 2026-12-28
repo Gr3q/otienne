@@ -43,43 +43,46 @@ Deliberate value choices, not universal findings — especially no unread counts
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
-- [Roadmap](docs/roadmap.md) — Version 0 and Post-Version 0 deferred work
+- [Roadmap](#roadmap) — Version 0 approved work and deferred Post-Version 0 work
 - [Decisions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
 
 ## Roadmap
 
-Detailed scope and deferred work live in [docs/roadmap.md](docs/roadmap.md).
+Approved Version 0 work and deferred Post-Version 0 ideas. Follow the use-case links for behavior and details; open validation questions live in [decisions](docs/decisions.md).
 
 ### Version 0 — approved work
 
-- [ ] SSO sign-in/sign-out.
-- [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account.
-- [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state.
-- [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls.
-- [ ] Swipe left dismiss; swipe right read later; visible star button/menu (future-customisable slots).
-- [ ] Dismissed hidden from all active lists; Dismissed page with restore.
-- [ ] Later page: Read later + In progress sections; quiet progress/resume; no counts.
-- [ ] Favourites page.
-- [ ] Reader: resume, quiet progress, word count/reading time, outline, footnote handling, configurable immersive mode.
-- [ ] Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode.
+- [ ] SSO sign-in/sign-out, session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
+- [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
+- [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-04](docs/use-cases/show-read/use-case.md), [UC-05](docs/use-cases/read-article/use-case.md), [UC-06](docs/use-cases/mark-unread/use-case.md).
+- [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls — [UC-19](docs/use-cases/feed-content-controls/use-case.md), [UC-20](docs/use-cases/source-view/use-case.md).
+- [ ] Swipe left dismiss; swipe right read later; visible star button/menu (future-customisable slots) — [UC-07](docs/use-cases/dismiss-article/use-case.md), [UC-08](docs/use-cases/undo-dismissal/use-case.md), [UC-10](docs/use-cases/star-article/use-case.md), [UC-22](docs/use-cases/read-later/use-case.md).
+- [ ] Dismissed hidden from all active lists; Dismissed page with restore — [UC-07](docs/use-cases/dismiss-article/use-case.md), [UC-09](docs/use-cases/dismissed-articles/use-case.md).
+- [ ] Later page: Read later + In progress sections; quiet progress/resume; no counts — [UC-22](docs/use-cases/read-later/use-case.md).
+- [ ] Favourites page — [UC-11](docs/use-cases/favourites/use-case.md).
+- [ ] Reader: resume, quiet progress, word count/reading time, outline, footnote handling, configurable immersive mode — [UC-05](docs/use-cases/read-article/use-case.md), [UC-22](docs/use-cases/read-later/use-case.md), [UC-23](docs/use-cases/reading-display/use-case.md).
+- [ ] Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode — [UC-23](docs/use-cases/reading-display/use-case.md).
 
 ### Post-Version 0 — deferred for now
 
 May move later; not approved work items yet.
 
-- Add feed quick path + first-run onboarding (Welcome → first feed → success); URL discovery → preview → editable name → add; category picker dropped from quick path.
-- Full add-feed/feed-settings behind More options, feed editing/management/categories/unsubscribe.
+- Add feed quick path + first-run onboarding (Welcome → first feed → success); URL discovery → preview → editable name → add; category picker dropped from quick path — [UC-13](docs/use-cases/add-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
+- Full add-feed/feed-settings behind More options, feed editing/management/categories/unsubscribe — [UC-14](docs/use-cases/add-feed-advanced/use-case.md).
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
-- Customisable swipe action mapping.
+- Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Curated starter feed list (Post-Version 0 optional editorial list — OQ-40 resolved).
-- Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (Post-Version 0 exploration — OQ-41 resolved).
+- Optional FreshRSS extension for server-side preference sync + migration (OQ-33 resolved).
+- Curated starter feed list (optional editorial list — OQ-40 resolved).
+- Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration — OQ-41 resolved).
+- Feed controls/Source view discoverability and First X default revisit (OQ-26; revisit only if evidence shows the control is not visible enough).
+- Read aloud/TTS, dictionary/translation, and other ebook-reader candidates (exploratory only).
 - External Share article action (OS share sheet/copy link; later scope).
 - Highlights/notes with export; search within/across saved articles.
 - Optional card thumbnails (Version 0 cards stay text-first).
-- OPML import (Post-Version 0 if ever — OQ-23 resolved).
-- Link-only feed exploration (Post-Version 0 only; no Version 0 special handling — OQ-43).
-- Tags/auto-tagging direction (Post-Version 0 research-first — OQ-44 resolved).
+- OPML import (if ever — OQ-23 resolved) — [UC-21](docs/use-cases/import-feeds/use-case.md).
+- Link-only feed exploration only; no Version 0 special handling — OQ-43 resolved.
+- Tags/auto-tagging direction (research-first — OQ-44 resolved).
 
 ### Explicit non-goals
 

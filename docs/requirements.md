@@ -1,6 +1,6 @@
 # Requirements & acceptance criteria
 
-IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = deferred (Post-Version 0 for now); **P2** = future idea. See [Roadmap](roadmap.md); Post-Version 0 may move later. Screen/flow IDs: [screen-specs](experience/screen-specs.md), [use-cases](use-cases/README.md); VIS IDs: [design-system](foundations/visual/design-system.md).
+IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = deferred (Post-Version 0 for now); **P2** = future idea. See the [README roadmap](../README.md#roadmap); Post-Version 0 may move later. Screen/flow IDs: [screen-specs](experience/screen-specs.md), [use-cases](use-cases/README.md); VIS IDs: [design-system](foundations/visual/design-system.md).
 
 ---
 

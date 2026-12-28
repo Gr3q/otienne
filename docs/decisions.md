@@ -130,9 +130,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** OPML import is deferred to **Epoch 1, if ever implemented**. Epoch 0 shows no **Import feeds** action on Welcome or empty Feed and does not require OPML capability from the backend. The existing import-flow specs remain as deferred design notes only.
 
-## OQ-24 — Welcome exit wording
+## OQ-24 — Welcome exit wording (resolved)
 
-**Proposed:** **"Skip for now"** as the Welcome exit link, a softer alternative to "Skip". Alternative: "Skip for now". Both lead to the empty Feed and mark onboarding skipped; no nagging on return.
+**Decision:** Welcome exit link says **"Skip for now"**. It marks onboarding skipped and lands on the empty Feed with Add a feed; Welcome is never shown again automatically. No nagging on return.
 
 ## OQ-25 — Label: "Show read" vs "Only unread" (resolved)
 
@@ -281,7 +281,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
 | OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
 | OQ-23 | Resolved: OPML import deferred to Epoch 1 if ever implemented; no Epoch 0 Import feeds action |
-| OQ-24 | Welcome exit says "Skip for now" (alternative "Skip for now") |
+| OQ-24 | Resolved: Welcome exit says "Skip for now" |
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
 | OQ-26 | First X global default All; set in Feed controls (not onboarding) |
 | OQ-27 | Presets 1/3/5/10/Custom; cap applies Feed only |

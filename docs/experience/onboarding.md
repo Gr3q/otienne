@@ -197,7 +197,7 @@ We will evaluate the onboarding design against:
 Tracked in [Decisions and open questions](../decisions.md):
 
 - **OQ-23** — Resolved: OPML import deferred to Epoch 1 if ever implemented; Epoch 0 has no Import feeds action.
-- **OQ-24** — Exit wording: "Skip for now" vs "Skip for now" on Welcome.
+- **OQ-24** — Resolved: Welcome exit wording is **"Skip for now"**.
 - **OQ-40** — Later, whether to offer a curated starter feed list to reduce the "where do I find feeds?" barrier.
 
 Resolved: **OQ-21** (no First X question in onboarding; lives in Feed controls) and **OQ-22** (one dismissible hint on the first populated list, re-findable in Help).

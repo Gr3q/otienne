@@ -151,9 +151,14 @@ No Add a feed action in Epoch 0. The separate no-sources empty state is defined 
 
 **Decision:** First X applies on initial Feed load and explicit refresh. Dismissing, deferring to Later, or finishing a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. Opening/in-progress does not remove a card from Feed. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the controls sheet closes, with a brief "Feed limit updated" toast. No immediate backfill.
 
-## OQ-30 — Source view entry, defaults, and access
+## OQ-30 — Source view entry, defaults, and access (resolved)
 
-**Proposed:** Tapping the source name/favicon on any card opens Source view (the rest of the card opens Reader). Source view can also be opened from Feed controls → Your sources. It shows all non-dismissed eligible cards from that source, newest first, no First X cap, Show read default off (toggle available), and quiet notes when a limit or exclusion applies. Confirm default Show read and entry points.
+**Decision:** Keep the current model for now (revisit if a clearer entry emerges during review):
+- Tapping the **source name/favicon** on any card opens Source view; the rest of the card opens Reader. Source view is also reachable from **Feed controls → Your sources** (Source controls → Open source view); card overflow/accessible action can offer it too.
+- Shows all non-dismissed eligible cards from that source, newest first, **no First X cap**.
+- **Show read default off** (unread and in-progress stay visible; toggle available).
+- Quiet inline notes for active limits ("Feed shows the newest 5 from this source. You're seeing everything here." + Change) and exclusions ("Not included in Feed" + Include).
+- Back returns to origin and scroll state.
 
 ## OQ-31 — Feed controls surface in the top bar (resolved)
 
@@ -288,6 +293,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-10 | Resolved: keep "You're all caught up / Nothing new right now" heading; Show read action; no Add feed |
 | OQ-14 | Resolved: no per-item pending marker; offline banner explains queued sync; failures roll back with Try again; Undo local |
 | OQ-17 | Resolved: relative time on cards, exact date/time in Reader and accessible label; Show read doesn't change ordering; format setting later |
+| OQ-30 | Resolved (for now): source name/favicon and Feed controls open Source view; no First X cap; Show read default off; limit/exclusion notes with actions |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |

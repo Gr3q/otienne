@@ -21,6 +21,15 @@ The current context is **FreshRSS** with its supported sign-in methods and appro
 - **Backends:** the Version 0 FreshRSS adapter is the Rust `otienne-freshrss-adapter` crate in `backends/implementations/freshrss/adapter`; the optional FreshRSS extension in Post-Version 0 is PHP. Future backend implementations keep their own tooling until chosen.
 - **Design corpus:** stays stack-agnostic; DTCG tokens flow to app CSS through a build step tracked in [OQ-43](docs/decisions.md). Static mocks remain hand-authored and openable from disk with no build step.
 
+## Grounding in real docs and standard implementations
+
+Mandatory for every implementation task.
+
+- **Read the official docs for our version before writing integration code.** Verify APIs, config options, and conventions against the library/framework's official documentation (versioned docs site, official README/guides/manual); docs for the same major version as the project are fine. Fall back to installed source/types (`node_modules`, Cargo registry cache, `cargo doc`) only when the official docs do not cover the API or differ from our version. Never write an API from memory or model priors. If docs cannot be checked, say so explicitly and do not present the result as verified.
+- **Search for standard implementations before writing custom code.** For a standard need (HTTP/auth flows, cookies, URL/HTML/feed parsing, serialization, storage, tests, build/tooling config, Svelte/Tauri integration), check existing dependencies, framework-built-in mechanisms, and maintained crates.io/Cargo or npm/pnpm packages. Use the established documented implementation when it fits the stack and constraints; do not invent a helper for something the ecosystem or standard library already solves.
+- **Prefer open standards.** For formats, protocols, data models, storage, and integrations, use established open standards and standard formats/APIs wherever possible instead of custom or vendor-specific ones. Deviate only when a standard does not fit for a concrete reason, and state that reason.
+- **Flag compatibility mismatches instead of rejecting them.** Check whether a package or pattern supports the pinned toolchain (Tauri 2, Svelte 5/SvelteKit 3, TypeScript 7.1+, pnpm, Rust edition 2024, workspace lints). If it does not, raise the mismatch with the user; do not silently discard an otherwise suitable option or work around it. Any new dependency still needs a reason per `maintenance.md`.
+
 ## Conventions — MANDATORY READ-GATE
 
 **STOP. This is a hard precondition, not a suggestion.** Before your **first edit or write** to a file in this repo (or your first PR/issue action), you **MUST** have opened (with the Read tool) every convention in `.agents/conventions/` that maps to that file. Reading `AGENTS.md` is **not** a substitute for reading the convention file itself — the summaries below are pointers, not the content.
@@ -144,7 +153,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 ## Workflow for agents
 
 1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
-2. Understand the requested change and its impact across the design corpus and implementation.
+2. Understand the requested change and its impact across the design corpus and implementation; for implementation work, confirm APIs against installed docs/types and check Cargo/npm for standard implementations before writing custom code.
 3. Update docs, mocks, implementation, tests, and open questions consistently (see checklist above).
 4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, implementation checks when code exists, `git diff` review.
 5. Commit with a clear message and report what changed plus any unresolved OQs.

@@ -20,6 +20,8 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 
 ## Core promises
 
+Several promises below are deliberate value choices rather than universal research findings — especially no unread counts and no notifications. [Research](docs/research.md) records what the evidence supports, what it challenges, and where the choice is personal.
+
 - **No unread counts anywhere.** No numbers on tabs, feeds, tags, title bars, icons, or anywhere else.
 - **You choose what appears.** Only unread / Show read, First X per feed, source inclusion, Source view, Dismiss, and Star are all explicit user choices.
 - **No autonomous decisions.** Only your actions change your feed or attention — no ranking, auto-hiding, removal, or learned filtering on our side.
@@ -27,9 +29,9 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards. Restoring is explicit.
 - **Read later is simply leaving something unread.** There is no read-later queue to maintain.
 - **Tags arrive automatically.** Tags are shown calmly as metadata, can be tapped to see a tag-filtered list across feeds, and never require manual filing.
-- **Onboarding is calm by design.** A short, visual, skippable first-run experience: add a first feed, see the gestures once, optionally choose how much appears per feed.
+- **Onboarding is calm by design.** A short, visual, skippable first-run experience: add a first feed and start reading. A quiet gesture hint appears when cards first appear and stays available in Help.
 - **Feels instant and predictable.** One swipe or one click, clear feedback, undo where it matters, no surprise movement while reading.
-- **Accessible by default.** Every gesture has a visible button and keyboard equivalent.
+- **Accessible by default.** Every gesture has a visible button and keyboard equivalent, and refresh works without a gesture.
 - **No notifications, ever.** Nothing pushes, pings, badges, or emails you back.
 - **Your feed stays as you left it.** Reopening restores the same list and place; new articles arrive only when you refresh.
 
@@ -46,7 +48,7 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 **In the first release**
 
 - Single sign-on sign-in and sign-out
-- Calm, visual, skippable onboarding: Welcome → first feed → gesture hint + optional First X choice
+- Calm, visual, skippable onboarding: Welcome → first feed → confirmation and Start reading
 - Main Feed with cards, no unread counts, Show read / Only unread control
 - User content controls: **First X per feed** (global default + per-source overrides), **Include in Feed** per source, **Source view**, **Feed controls** and **Source controls**
 - Swipe left to dismiss; swipe right to star/favourite (future-customisable slots)
@@ -65,6 +67,7 @@ Reading my feeds felt like a chore — a checklist that is always growing and ca
 - Richer tag management and manual corrections
 - Feed management/editing
 - Faceted rule-based content controls and subscription levels (see [Content controls](docs/experience/content-controls.md))
+- Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
 
 **Explicit non-goals**
 

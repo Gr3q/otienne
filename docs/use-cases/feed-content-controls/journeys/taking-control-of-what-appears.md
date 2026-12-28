@@ -29,5 +29,5 @@
 | J6 Offline commute | Offline banner, cached reading, queued actions, rollback | PLAT-02, PLAT-04, FEED-10 |
 | J7 Tag trail | Auto-tags, tag chips, Tag view, Tags sheet | TAG-01–06 |
 | J8 Favourites shelf | Favourites page, Show read default, unstar undo, dismissed exclusion | FAV-01–05, DIS-03 |
-| J9 First five minutes | Welcome, first feed, success, gesture hint, optional First X choice | ONB-01–06 |
+| J9 First five minutes | Welcome, first feed, success, Start reading; first-list gesture hint | ONB-01–09 |
 | J10 Taking control | Feed controls, First X per feed, Include in Feed, Source controls/view, Reset | CUR-01–11 |

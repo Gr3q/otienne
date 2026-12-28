@@ -20,4 +20,4 @@
 | **Include in Feed** | Per-source toggle that removes a source's articles from Feed only, without unsubscribing or muting it. |
 | **Feed controls** | The sheet where Show read, First X per feed, Include in Feed, and source overrides are managed. |
 | **Auto-tag** | A tag assigned automatically to an article; the reader never has to file manually. |
-| **Onboarding** | The first-run experience: Welcome, first feed, optional content preference, and gesture hint. |
+| **Onboarding** | The first-run experience: Welcome, first feed, confirmation, and Start reading. The gesture hint appears later on the first populated list and can be re-found in Help; content limits live in Feed controls. |

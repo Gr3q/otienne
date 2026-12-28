@@ -68,23 +68,28 @@ Mobile card, top to bottom:
 - **Bottom navigation:** three destinations — **Feed**, **Favourites**, **Dismissed**. Each has an icon and text label. No count badges ever.
   - The selected destination is indicated by filled icon + label emphasis, not colour alone (also position/weight).
 - **Top bar (list pages):**
-  - Feed, Favourites, Dismissed, Tag view: page title, Show read, Feed controls (sliders), Tags, Add feed, Account. Source view uses a compact top bar: Back, source name, Show read, and sliders (Source controls) only; other navigation lives in the bottom nav/Feed.
-  - Right actions:
+  - Feed: page title, Refresh, Show read, Feed controls (sliders), Tags, Add feed, Account.
+  - Favourites and Dismissed: page title, Show read, Feed controls (sliders; Favourites only), Tags, Add feed, Account. No Refresh control.
+  - Tag view: Back, `#tag` title, Refresh, Show read, Tags, Add feed, Account.
+  - Source view: compact top bar with Back, source name, Refresh, Show read, and sliders (Source controls) only; other navigation lives in the bottom nav/Feed.
+  - Actions:
+    - **Refresh** (circular-arrow icon; accessible label "Refresh articles"; on Feed, Tag view, and Source view only).
     - **Show read** toggle (eye icon; accessible label "Show read"; visually pressed when on).
     - **Feed controls** (sliders icon; accessible label "Feed controls"; opens S-19).
     - **Tags** button (tag icon; opens Tags sheet).
     - **Add feed** button (`+`; opens Add feed).
-    - **Account** button (avatar/initial; opens Account menu, minimal Settings/Sign out).
-  - On narrow screens, keep Show read and Feed controls directly accessible; Tags, Add feed, and Account may collapse into a top-right overflow if truly needed, but the mock's compact row fits at 390 px. Desktop shows all with labels/tooltips.
+    - **Account** button (avatar/initial; opens Account menu with Help and Sign out).
+  - On narrow screens, keep Show read, Feed controls, and Refresh directly accessible where offered; Tags, Add feed, and Account may collapse into a top-right overflow if truly needed, but the mock's compact row fits at 390 px. Desktop shows the same actions with labels/tooltips.
 - **Snackbar:** appears above bottom navigation, full-width inset, with message + optional Undo action; auto-dismiss ~6s; does not block scrolling; accessible live region.
 - **Restore:** opening or resuming restores the list exactly as left — same cards, order, filters, scroll position, and states; no automatic refresh.
-- **Pull-to-refresh:** pull-to-refresh at the top of any list is the only refresh action for now; the indicator is calm (no count). No refresh on launch/resume/background and no visible refresh icon; accessible/non-gesture alternative pending research (OQ-38).
+- **Refresh:** explicit refresh is available on Feed, Tag view, and Source view via the top-bar Refresh control, pull-to-refresh at the top (optional touch shortcut), keyboard shortcut `r` (desktop), and Refresh in contextual empty states. Favourites and Dismissed have no refresh action. There is no refresh on launch, resume, reconnect, or in the background.
+- **Refresh feedback:** while refreshing, existing cards stay and the Refresh control shows a busy state; announce *"Refreshing…"*. New cards at the top insert calmly; if scrolled away, keep position and show the text-only *"New articles"* pill (no number) which scrolls to top when tapped. If no new cards arrive, show a transient *"Up to date"* status. Failures show *"Couldn't refresh. Showing saved articles."* with Try again. Action-result feedback is allowed; ambient freshness cues (last-updated timestamps, "new since last visit", app-icon dots) are not.
 - **Scroll behaviour:** scroll anchored to card; new articles pill at top only after an explicit refresh while scrolled away.
 
 ### Desktop / tablet
 
 - Single centred column (max reading width ~680–760 px) for lists; wider viewport uses whitespace, not extra panels. This avoids doing too much.
-- Persistent top bar with left navigation (Feed / Favourites / Dismissed), title, Show read toggle, Feed controls, Tags, Add feed, Account. Hover/focus reveals card action buttons; keyboard shortcuts active.
+- Persistent top bar with left navigation (Feed / Favourites / Dismissed), title, Refresh (on Feed/Tag/Source only), Show read toggle, Feed controls, Tags, Add feed, Account. Hover/focus reveals card action buttons; keyboard shortcuts active.
 - Reader opens as a centred page/overlay; Back returns with scroll preserved.
 
 ### Touch safe areas
@@ -149,10 +154,11 @@ For accessibility, keyboard, and users who dislike gestures, every card has:
 | `Enter` / `o` | Focused card | Open Reader |
 | `s` | Focused card / Reader | Toggle star |
 | `d` | Focused card | Dismiss (Restore on Dismissed) |
+| `r` | Feed, Tag view, Source view | Refresh articles |
 | `u` | Focused card / Reader | Toggle read/unread |
 | `Esc` | Reader / sheet / dialog | Close and return focus |
 | `Tab` / `Shift+Tab` | Everywhere | Standard focus order |
-| `?` | Global (desktop) | Show shortcut help (optional, can be a small dialog) |
+| `?` | Global (desktop) | Open Help (gestures, refresh, keyboard shortcuts) |
 
 Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard support is optional.
 
@@ -196,8 +202,9 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 ### Onboarding surfaces (summary)
 
 - First-run onboarding is Welcome (S-17) → normal Add feed → First-feed success (S-18). Existing readers with sources skip it; skipped/completed onboarding never repeats automatically.
-- Welcome is one calm, visual screen with the value headline, three principles, and Add your first feed / optional Import feeds / Maybe later.
-- First-feed success shows the confirmation, one-time visual gesture hint (not an overlay/tour), optional **How much from each feed?** choice (Everything default, First 5, First 10), and Start reading / Add another feed.
+- Welcome is one calm, visual screen with the value headline and Add your first feed / optional Import feeds / Maybe later. No principle strip.
+- First-feed success shows the confirmation and Start reading / Add another feed. No gesture hint or content-limit question.
+- A single quiet, dismissible inline gesture hint appears on the first populated list where cards are visible: *"Swipe left to dismiss, right to star — or use the buttons on every card."* It is shown once per account and can be re-found in Help.
 - All onboarding copy, behavior, states, and accessibility are specified in [Onboarding](onboarding.md).
 
 ---
@@ -225,6 +232,17 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 - Snackbars for removals with Undo: *"Dismissed · Undo"*, *"Restored · Undo"*, *"Removed from favourites · Undo"*; visible ~6s. Announce via screen-reader live region. Tap Undo before timeout; snackbar disappears on navigation (except if action still applies? Keep simple: Undo visible only on the screen where action happened; Dismissed page always has Restore).
 - Snackbars never stack more than one; a new removal replaces the older snackbar (older undo can no longer be used via snackbar; recovery still possible via Dismissed for dismissal/restore— note for unstar, user can re-star). 
 - Inline errors persist near the failed control; toasts explain failures briefly.
+
+### Refresh feedback
+
+- Applies only to explicit refresh on Feed, Tag view, and Source view.
+- **While refreshing:** existing content stays; the Refresh control shows a busy state and ignores repeat triggers; a polite live region announces *"Refreshing…"*.
+- **New cards at top:** insert calmly without moving the reader away from their place; announce *"New articles"*.
+- **New cards while scrolled away:** keep position and show the text-only *"New articles"* pill (no number); tapping it scrolls to top and reveals them; announce *"New articles"*.
+- **No new cards:** show a transient quiet status *"Up to date"* for about 2–3 seconds and announce it through the same polite live region. It is not stored as a timestamp or freshness marker.
+- **Failure:** with cached cards, show the persistent inline banner *"Couldn't refresh. Showing saved articles."* + **Try again**; without cache, show the normal error state. Announce the outcome.
+- **Offline:** keep the offline banner and cached cards; an attempted refresh does not clear content and explains that it couldn't refresh.
+- **Action-result feedback vs freshness cue:** status shown only as the result of an explicit refresh is feedback and is allowed. Ambient or persistent freshness information — "last updated" timestamps, "new since your last visit" markers, app-icon dots/badges, automatic freshness text — is a freshness cue and is not allowed.
 
 ### Empty states
 
@@ -309,9 +327,12 @@ Key microcopy table:
 | Dismiss failure | "Couldn't dismiss that. Try again." |
 | Star failure | "Couldn't save that. Try again." |
 | Offline banner | "Offline — showing saved articles" |
+| Refresh loading | "Refreshing…" (polite status, no count) |
+| Refresh zero-result | "Up to date" (transient status, no timestamp) |
 | Refresh error with cache | "Couldn't refresh. Showing saved articles." |
 | Uncached offline reader | "This article isn't available offline. Try again when you're connected." |
 | New articles pill | "New articles" (no number) |
+| First populated-list gesture hint | "Swipe left to dismiss, right to star — or use the buttons on every card." (dismissible; recallable in Help) |
 | Feed empty (unread) | "You're all caught up" / "Nothing new right now. Take a break, or look back at what you've read." |
 | Feed no sources included | "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." |
 | Feed waiting for first articles | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after you refresh." |
@@ -340,12 +361,12 @@ Key microcopy table:
 - **Focus:** visible focus ring (≥2 px, high contrast); logical tab order: skip link → top bar → list controls → cards/actions → bottom nav. Sheets/dialogs (including Feed controls and Source controls) trap focus; Escape closes; focus returns to opener. Source name buttons within cards have their own accessible labels ("Open source view: <source>") and do not trigger the Reader.
 - **Controls:** Show read, Feed controls, First X per feed selectors, Include in Feed switches, and custom numeric input are keyboard-operable with accessible roles, labels, and error associations; errors are announced; lists have single-choice semantics; no unread or hidden-item counts in accessible names. Reduced motion honored when list membership changes after controls close.
 - **Screen readers:** cards expose article title, source, time, read/unread state, starred state, tags as text/buttons; actions have unique labels including article title. Dismiss/restore/star/unstar/undo announce via polite live region. Where platform supports custom accessibility actions on a card, expose Dismiss/Restore and Star/Unstar so swipe is not required.
-- **Gestures:** no functionality requires a swipe; overflow menu and visible buttons provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls. Pull-to-refresh currently has no visible non-gesture alternative; this is pending research (OQ-38).
+- **Gestures:** no functionality requires a swipe; overflow menu and visible buttons provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls. Refresh has a visible non-gesture control, desktop `r` shortcut, and accessible status announcements; pull-to-refresh is an optional touch shortcut.
 - **Touch targets:** minimum 44×44 px with spacing; star button, overflow, chips, bottom nav items.
 - **Colour/contrast:** WCAG AA minimum for text and UI in both light and dark themes; read/unread and on/off states use weight/icon/label plus tone; chrome is monochrome with at most sparse functional accents (see [Visual design system](../foundations/visual/design-system.md)).
 - **Motion:** respect prefers-reduced-motion; no autoplay/animated GIFs; list animations short and subtle.
 - **Text scaling:** layouts tolerate 200% text scaling without clipping critical controls; titles wrap; no fixed-height text containers that truncate actions.
-- **Keyboard shortcuts:** documented in a help sheet reachable via `?` (desktop) and Account menu; no keyboard trap.
+- **Help:** a durable **Help** item in the Account menu (and `?` on desktop) explains gestures, refresh (Refresh control, pull-to-refresh, `r`), and keyboard shortcuts; no keyboard trap.
 - **Media:** article images have alt text from source when available; missing images don't break layout.
 - **Forms:** labels always visible (not placeholder-only); errors linked with aria-describedby; required vs optional clear; helper text associated.
 

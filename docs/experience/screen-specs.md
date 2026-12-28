@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 **Primary navigation:** Feed · Favourites · Dismissed (bottom navigation on mobile; left/top navigation on desktop).
-**Global actions in list top bar:** Show read toggle · Feed controls (sliders) · Tags sheet · Add feed (`+`) · Account menu.
+**Global actions in list top bar:** Show read toggle · Feed controls (sliders) · Refresh (Feed, Tag view, Source view only) · Tags sheet · Add feed (`+`) · Account menu.
 **Reader/Tag/Source/Add feed/Onboarding** are pushed screens with Back returning to preserved origin state.
 
 ---
@@ -78,11 +78,12 @@ flowchart LR
 ```
 
 Components:
-- **Top bar:** page title; in Tag view a Back button and `#tag`; in Source view a Back button and source name; Show read toggle; **Feed controls** (sliders icon); Tags icon button; Add feed button; Account avatar.
+- **Top bar:** page title; in Tag view a Back button and `#tag`; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed, Tag view, Source view only); **Feed controls** (sliders icon; Feed and Favourites); Tags icon button; Add feed button; Account avatar.
 - **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, tag chips, star button, overflow button, read marker.
 - **Snackbar:** bottom above nav; message + Undo action; live region.
 - **New articles pill:** top-center below top bar, appears only when an explicit refresh finds new cards while scrolled down; text only, no number.
 - **Offline/refresh banner:** slim strip below top bar; offline banner is automatic; refresh-failure banner has Try again.
+- **Refresh status:** transient status ("Refreshing…", "Up to date") below the top bar or in a live region; text only, no counts or timestamps.
 - **Empty/error/loading states:** replace card list; keep top bar and bottom nav available.
 - **Swipe underlay:** card translation reveals icon+label; see interaction spec.
 
@@ -131,7 +132,7 @@ Components:
 
 **Purpose:** Calm, newest-first menu of non-dismissed articles from included source feeds (shaped by Show read and First X per feed). No unread counts.
 
-**Top bar:** title "Feed"; Show read toggle; Feed controls (sliders); Tags button; Add feed (+); Account menu.
+**Top bar:** title "Feed"; Refresh; Show read toggle; Feed controls (sliders); Tags button; Add feed (+); Account menu.
 **Bottom nav:** Feed (selected), Favourites, Dismissed.
 
 **Card content:**
@@ -159,7 +160,8 @@ Components:
 | Error — no cache | "Couldn't load your feed."; copy "Check your connection and try again."; **Try again**. |
 | Error — with cache | Inline banner "Couldn't refresh. Showing saved articles." + Try again. |
 | Offline | Slim banner "Offline — showing saved articles"; cached cards; pending actions indicated subtly. |
-| Refresh loading | Pull-to-refresh indicator only; no top-bar refresh control; existing content stays. |
+| Refresh loading | Refresh control busy; existing content stays; "Refreshing…" announced. |
+| Refresh result | New cards at top or "New articles" pill while scrolled; zero new cards shows transient "Up to date". |
 
 **Interactions:**
 - Tap source name/favicon = open Source view (S-21).
@@ -173,9 +175,9 @@ Components:
 - Tap Tags = open S-08.
 - Tap + = open S-10 Add feed.
 - Tap avatar = S-09 Account menu.
-- Pull down at top = explicit refresh (only refresh action for now; OQ-38).
+- Tap Refresh = explicit refresh (also available by pulling down at the top on touch, `r` on desktop, or Refresh in empty states).
 
-**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme).
+**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme), `M-27` (first populated list hint).
 
 ---
 
@@ -183,7 +185,7 @@ Components:
 
 **Purpose:** Library of starred, non-dismissed articles. Same card list shell as Feed; no unread counts.
 
-- Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Tags; Add feed; Account.
+- Top bar title "Favourites"; Show read toggle (default **on**); Feed controls (sliders); Tags; Add feed; Account. No Refresh control: favourites change through reader actions and state sync, not new arrivals.
 - Bottom nav: Favourites selected.
 - Content: starred, non-dismissed cards, newest first. Read state shown; Show read toggle controls read visibility (default on).
 - Swipe left = Dismiss (card leaves with Undo; hidden from Favourites and all active lists).
@@ -200,7 +202,7 @@ Components:
 
 **Purpose:** The only place dismissed cards appear; lets the reader review and restore them.
 
-- Top bar title "Dismissed"; Show read toggle (default **on**); Tags; Add feed; Account.
+- Top bar title "Dismissed"; Show read toggle (default **on**); Tags; Add feed; Account. No Refresh control: dismissed cards come from reader actions and state sync, not new arrivals.
 - Bottom nav: Dismissed selected.
 - Content: dismissed cards, newest dismissed first (or newest published; specify: newest dismissed first so recent triage is easy to review). Same card layout: source, time, title, excerpt, tags, star button, overflow. Read state styling and star state remain visible. A subtle "Dismissed" context label may appear in the meta line (e.g., "Dismissed · Field Notes") to remind that these are hidden elsewhere; keep quiet.
 - Actions:
@@ -271,12 +273,12 @@ Components:
 **Purpose:** Cross-feed list of non-dismissed articles carrying a tag.
 
 - Same list shell as Feed.
-- Top bar: **Back** arrow + title `#tagname` (tag name, no unread count); Show read toggle (default off); Tags button; Add feed; Account.
+- Top bar: **Back** arrow + title `#tagname` (tag name, no unread count); Refresh; Show read toggle (default off); Tags button; Add feed; Account. No Feed controls (Feed-only controls remain in Feed/Source view).
 - Bottom nav: whichever primary section the user came from remains selected (or none if opened from Reader; Back returns to origin). To keep navigation predictable: bottom nav remains visible with Feed/Favourites/Dismissed; if opened from Reader, Back returns to Reader; if from Feed/tags sheet, Back returns to previous screen.
 - Content: non-dismissed cards with that tag across all source feeds, newest first. Same card layout, swipe left = Dismiss, swipe right = Star/Unstar; read state/toggle show read.
 - Dismissed cards never appear here; dismissing here removes from all active lists and shows Undo.
 - Empty state: heading `#tagname`; copy "No articles with this tag right now." If Show read off and read articles with the tag exist, add "Some read articles are hidden." and Show read action. Secondary Back.
-- Loading/error/offline as Feed.
+- Loading/error/offline as Feed; Refresh on the tag list behaves like Feed refresh.
 
 **Mock:** `M-11` (and tag chips visible everywhere).
 
@@ -312,8 +314,8 @@ Components:
   - Signed-in identity display (name/username/email as provided by sign-in; read-only).
   - **Appearance:** System (default) / Light / Dark (OQ-37; [Visual design system](../foundations/visual/design-system.md)).
   - If server-side preferences are unavailable (e.g., FreshRSS without the optional extension), a quiet note may appear: *"Preferences are saved on this device."* (OQ-33).
+  - **Help** — gestures, Refresh controls (including `r`), and keyboard shortcuts; also opens with `?` on desktop.
   - "Install app" hint/action when not installed and install is available (optional).
-  - "Keyboard shortcuts" (desktop) / help link (optional).
   - **Sign out** (destructive style at bottom).
 - Sign-out confirmation dialog:
   - Title "Sign out?"
@@ -496,10 +498,6 @@ Follow same progressive disclosure and plain-language rules.
 │    a swipe to clear the noise, and a     │
 │    place for what you love.              │
 │                                          │
-│   ✓ No unread counts                     │
-│   ← Swipe left to dismiss                │
-│   → Swipe right to star                  │
-│                                          │
 │   ┌──────────────────────────────────┐   │
 │   │       Add your first feed        │   │
 │   └──────────────────────────────────┘   │
@@ -509,10 +507,10 @@ Follow same progressive disclosure and plain-language rules.
 └──────────────────────────────────────────┘
 ```
 
-- **Content:** brand mark/illustration; heading **"A quieter way to read"**; support line **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; three-point principle strip with icons and labels; primary **Add your first feed**; secondary **Import feeds** (only when OPML import is in scope; OQ-23); exit link **Maybe later** (wording OQ-24).
+- **Content:** brand mark/illustration; heading **"A quieter way to read"**; support line **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; secondary **Import feeds** (only when OPML import is in scope; OQ-23); exit link **Maybe later** (wording OQ-24). No principle strip; gesture help waits until cards are visible.
 - **No** form fields, theme picker, notification prompt, account links, or sign-up.
 - **Motion:** gentle fade/entrance; reduced motion snaps instantly. Decorative mark has aria-hidden; text carries meaning.
-- **Accessibility:** heading focus on appear; primary action prominent in focus order; touch targets ≥44 px; contrast AA; principle strip readable as text; exit link reachable.
+- **Accessibility:** heading focus on appear; primary action prominent in focus order; touch targets ≥44 px; contrast AA; exit link reachable.
 - **States:** default; transition out (to Add feed, Import, Maybe later). Offline/auth/error states are handled by S-01/S-02/Add feed, never by blocking Welcome with a dead end.
 - **Mock:** `M-19`.
 
@@ -520,9 +518,9 @@ Follow same progressive disclosure and plain-language rules.
 
 ## S-18 — Onboarding: first-feed success
 
-**Purpose:** Confirm the first feed, teach the only unfamiliar gestures once, and offer one optional content choice. Informational page — not an overlay or tutorial tour.
+**Purpose:** Confirm the first feed calmly and get out of the way. No tutorial, gesture hint, or settings question.
 
-**Layout (scrollable single column on small screens):**
+**Layout (centred single column; scrolls on small screens):**
 
 ```
 ┌──────────────────────────────────────────┐
@@ -535,27 +533,6 @@ Follow same progressive disclosure and plain-language rules.
 │            when you refresh.             │
 │                                          │
 │   ┌──────────────────────────────────┐   │
-│   │ ←  Swipe left to dismiss what     │   │
-│   │    you don't want to see          │   │
-│   │ →  Swipe right to star what       │   │
-│   │    you love                       │   │
-│   │ 👆 Tap a card to read             │   │
-│   │ You can always use the buttons    │   │
-│   │ on each card instead.             │   │
-│   └──────────────────────────────────┘   │
-│                                          │
-│        How much from each feed?          │
-│   Choose how much of each feed appears   │
-│   in your Feed. Older articles stay      │
-│   unread and are always available from   │
-│   the source.                            │
-│   (•) Everything                         │
-│   ( ) First 5 per feed                   │
-│   ( ) First 10 per feed                  │
-│   You can change this anytime in         │
-│   Feed controls.                         │
-│                                          │
-│   ┌──────────────────────────────────┐   │
 │   │          Start reading           │   │
 │   └──────────────────────────────────┘   │
 │              Add another feed            │
@@ -564,18 +541,17 @@ Follow same progressive disclosure and plain-language rules.
 
 - **Content & states:**
   - Confirmation: monochrome check mark; heading **"Your first feed is in."**; feed title (fallback to domain if needed); **"New articles will appear in your Feed when you refresh."** If items already exist, optionally **"It's already got something for you."**
-  - Gesture hint block: three visual rows (swipe left dismiss / swipe right star / tap to read) plus note **"You can always use the buttons on each card instead."** One-time informational; never blocks navigation. Reduced motion: static icons.
-  - Optional content choice: heading **"How much from each feed?"**; helper text; radios **Everything** (default), **First 5 per feed**, **First 10 per feed**; footnote **"You can change this anytime in Feed controls."** Selecting updates the global First X setting (CUR-02).
-  - Actions: primary **Start reading** → Feed; secondary **Add another feed** → S-10, then returns to S-18 for new feed; close/back not required except system back? Treat as terminal onboarding step; Back from "Add another" returns to S-18.
-- **Accessibility:** heading focus; radio group labelled; errors/selection announced; gesture hint text reads naturally; no auto-dismissing or timed motion; scrollable at 200% text scaling.
-- **Edge states:** no articles yet → after Start reading, Feed shows "Your feed is ready" empty state (no automatic refresh); offline → hint/content still visible; failed feed never reaches S-18.
+  - Actions: primary **Start reading** → Feed; secondary **Add another feed** → S-10, then returns to S-18 for the new feed.
+  - No gesture hint, tour, or content-limit question. The gesture hint appears once on the first populated list; First X per feed lives in Feed controls.
+- **Accessibility:** heading focus; buttons have clear labels; no auto-dismissing or timed motion; scrollable at 200% text scaling.
+- **Edge states:** no articles yet → after Start reading, Feed shows "Your feed is ready" empty state (no automatic refresh); the gesture hint appears when cards first become visible. Offline → confirmation remains visible; failed feed never reaches S-18.
 - **Mock:** `M-20`.
 
 ---
 
 ## S-19 — Feed controls sheet
 
-**Purpose:** One calm place for the reader to control what appears in Feed: read visibility, how many newest articles each source adds, which sources are included, and opening source-level controls.
+**Purpose:** One calm place for the reader to control what appears in Feed: read visibility, how many newest articles each source adds, which sources are included, and opening source-level controls. This is where **How much from each feed?** lives (not onboarding).
 
 **Presentation:** Bottom sheet on mobile (drag handle, ~85% height, scrollable), centred dialog/side panel on desktop. Traps focus; Escape/close returns focus to sliders icon.
 
@@ -666,12 +642,12 @@ Follow same progressive disclosure and plain-language rules.
 
 **Purpose:** Show all non-dismissed eligible articles from one source so capped or excluded items are always reachable; entry to Source controls.
 
-**Layout:** Same list shell as Feed, with a compact top bar: Back + source name as title, Show read toggle, sliders icon (Source controls). Bottom nav remains with origin section selected.
+**Layout:** Same list shell as Feed, with a compact top bar: Back + source name as title, Refresh, Show read toggle, sliders icon (Source controls). Bottom nav remains with origin section selected.
 
 ```
 ┌──────────────────────────────────────────┐
 │ 9:41                                  •  │
-│ [←] Field Notes   [○ Show read] [⚙]      │
+│ [←] Field Notes  [↻] [○ Show read] [⚙]   │
 │  Feed shows the newest 5 from this source.│
 │  You're seeing everything here.  [Change]│
 │                                          │
@@ -689,6 +665,20 @@ Follow same progressive disclosure and plain-language rules.
   - If a First X limit is active for this source: quiet inline note *"Feed shows the newest 5 from this source. You're seeing everything here."* + **Change** → S-20.
   - If the source is excluded from Feed: note *"Not included in Feed"* + **Include** action (turns Include in Feed on; confirmation note disappears).
   - Notes use plain setting values, never counts of hidden/unread items.
-- **Behavior:** opening a card marks read; returning preserves scroll. Dismiss removes from every active list and Source view with Undo; restore returns per eligibility. Back returns to origin (Feed/Favourites/Dismissed/Tag/Reader/Feed controls).
+- **Behavior:** opening a card marks read; returning preserves scroll. Refresh fetches new articles for this source and applies current controls. Dismiss removes from every active list and Source view with Undo; restore returns per eligibility. Back returns to origin (Feed/Favourites/Dismissed/Tag/Reader/Feed controls).
 - **Accessibility:** titled heading "Source view: Field Notes" or heading + back; notes are text with action buttons; list same semantics as Feed; focus returns to source name button on Back.
 - **Mock:** `M-23`.
+
+---
+
+## S-22 — Help
+
+**Purpose:** Durable place to re-find gestures, refresh controls, and keyboard shortcuts without adding tutorial overlays.
+
+- **Entry:** **Help** in the Account menu (S-09); `?` shortcut opens it on desktop.
+- **Presentation:** bottom sheet/dialog on mobile; centred dialog on desktop. Focus moves to the heading, traps inside, and returns to the opener on close/Escape.
+- **Content:**
+  - **Gestures:** swipe left to dismiss (Restore on Dismissed); swipe right to star/unstar; tap to read. Every action has a visible button/menu alternative.
+  - **Refresh:** Refresh control in Feed, Tag view, and Source view; pull-to-refresh on touch as a shortcut; `r` on desktop. New articles appear only after an explicit refresh.
+  - **Keyboard shortcuts:** the full desktop shortcut list.
+- **Accessibility:** headings and lists use real semantics; no animated demo required; text-only explanation works without motion; no counts or freshness cues.

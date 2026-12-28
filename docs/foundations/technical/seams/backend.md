@@ -159,7 +159,7 @@ All preferences are per user. The seam exposes read/write with validation and re
 
 ### Refresh & change propagation
 
-- The app refreshes lists/articles only when the reader explicitly pulls to refresh (or triggers a contextual refresh action where shown); there is no automatic content fetch on launch, resume, reconnect, or in the background. There is no notification capability and no freshness cue.
+- The app refreshes lists/articles only when the reader explicitly refreshes (Refresh control, pull-to-refresh, keyboard shortcut, or a contextual Refresh action shown on Feed, Tag view, or Source view); there is no automatic content fetch on launch, resume, reconnect, or in the background. There is no notification capability and no freshness cue; transient refresh-result status is allowed.
 - After an explicit refresh, the backend returns updated data without requiring a page reload; the UI preserves scroll and calm update behavior ("New articles" pill, no counts).
 - User state changes (read/star/dismiss, preferences) may reconcile quietly per the seam; syncing state never fetches or inserts new articles.
 - Backend operations can return partial success where meaningful (e.g., import, feed add); errors are structured enough for plain-language UI.

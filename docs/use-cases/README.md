@@ -67,7 +67,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | [UC-15](offline-reading/use-case.md) Lose connection while reading | [J6](offline-reading/journeys/offline-commute.md) | [F-14](offline-reading/flows/offline-reading.md), [F-15](cross-cutting/flows/action-failure-and-rollback.md) | [M-17](offline-reading/mocks.md) |
 | [UC-16](session-expiry/use-case.md) Session expires mid-task | — | [F-13](session-expiry/flows/session-expiry.md) | [M-18](session-expiry/mocks.md) |
 | [UC-17](customise-swipe-actions/use-case.md) Customise swipe actions (future) | — | [F-16](customise-swipe-actions/flows/customise-swipe-actions.md) | — |
-| [UC-18](onboarding/use-case.md) First-run onboarding | [J9](onboarding/journeys/first-five-minutes.md) | [F-17](onboarding/flows/onboarding.md) | [M-19](onboarding/mocks.md), [M-20](onboarding/mocks.md) |
+| [UC-18](onboarding/use-case.md) First-run onboarding | [J9](onboarding/journeys/first-five-minutes.md) | [F-17](onboarding/flows/onboarding.md) | [M-19](onboarding/mocks.md), [M-20](onboarding/mocks.md), [M-27](onboarding/mocks.md) |
 | [UC-19](feed-content-controls/use-case.md) Use controls to shape Feed content | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-18](feed-content-controls/flows/feed-controls.md) | [M-21](feed-content-controls/mocks.md), [M-26](feed-content-controls/mocks.md) |
 | [UC-20](source-view/use-case.md) Find a capped or excluded article via Source view | [J10](feed-content-controls/journeys/taking-control-of-what-appears.md) | [F-19](source-view/flows/source-view-and-controls.md) | [M-22](source-view/mocks.md), [M-23](source-view/mocks.md) |
 | [UC-21](import-feeds/use-case.md) Import feeds during onboarding (optional/later) | [J9](onboarding/journeys/first-five-minutes.md) | [F-20](import-feeds/flows/opml-import.md) | — |
@@ -124,7 +124,7 @@ Each use case is written from the reader's point of view. Main success scenarios
 | J6 Offline commute | Offline banner, cached reading, queued actions, rollback | PLAT-02, PLAT-04, FEED-10 |
 | J7 Tag trail | Auto-tags, tag chips, Tag view, Tags sheet | TAG-01–06 |
 | J8 Favourites shelf | Favourites page, Show read default, unstar undo, dismissed exclusion | FAV-01–05, DIS-03 |
-| J9 First five minutes | Welcome, first feed, success, gesture hint, optional First X choice | ONB-01–06 |
+| J9 First five minutes | Welcome, first feed, success, Start reading; first-list gesture hint | ONB-01–09 |
 | J10 Taking control | Feed controls, First X per feed, Include in Feed, Source controls/view, Reset | CUR-01–11 |
 
 ## Original use-case index

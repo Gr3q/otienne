@@ -8,6 +8,8 @@ UX decisions are grounded in real research or verified evidence, recorded in [Re
 
 No numeric unread counts anywhere in the product: not in navigation, page titles, tag lists, browser/app icons, widgets, or messages. Read state is shown quietly on each card through contrast and a subtle read marker. The only count-like thing allowed is a non-unread-count utility such as the number of characters in a field; avoid numbers elsewhere when a plain state works.
 
+This is a deliberate value choice rooted in personal experience, not an empirical claim that counts harm everyone. Existing RSS-user surveys show many readers value unread counts; badge research is mixed, and there is no direct study of unread counts in feed readers. See [Research](../research.md).
+
 ### Menu, not homework
 
 The Feed is a browsable list of recent, non-dismissed cards. It is ordered newest first and is predictable. There is no score, no personalised ranking, and no pressure to clear everything. The end of the list is a natural stopping point.
@@ -42,6 +44,8 @@ No surprising movement. Opening a card and returning keeps your place. A card th
 
 The app sends no notifications of any kind — no push, local, OS, badge, email, or in-app alerts — and offers no notification settings. Nothing pulls the reader back to the app or suggests they should be checking it.
 
+This is also a deliberate value choice. Research supports reducing interruptions, but notification-disabling trials did not automatically reduce checking and sometimes increased FOMO or anxiety. Calmfeed keeps no notifications as a product stance and does not claim it as a proven wellbeing cure.
+
 ### Your feed stays as you left it
 
 Opening or resuming the app restores the last view exactly: same cards, order, filters, scroll position, and card states. There is no automatic content refresh on open, resume, reconnect, or in the background, and no freshness cue. New articles arrive only when the reader explicitly refreshes. State changes the reader makes on another device may reconcile quietly, but never fetch or insert new content.
@@ -64,4 +68,4 @@ Controls are transparent, reversible, and never delete or mark articles by thems
 
 ### Onboarding is part of the product
 
-The first experience is calm, visual, and brief: a single Welcome screen, the normal Add feed flow, then one First-feed-success page with a quiet gesture hint and an optional "How much from each feed?" choice. No mandatory carousel, no feature-promotion deck, no theme questionnaire, no wall of settings. It can be skipped with a visible "Maybe later" and returning readers with feeds skip it entirely. See [Onboarding](../experience/onboarding.md).
+The first experience is calm, visual, and brief: a single Welcome screen, the normal Add feed flow, then a First-feed-success page with confirmation and Start reading. A quiet, dismissible gesture hint appears the first time cards are visible and can be re-found in Help; there is no content-limit question or tutorial. First X per feed lives in Feed controls. No mandatory carousel, no feature-promotion deck, no theme questionnaire, no wall of settings. It can be skipped with a visible "Maybe later" and returning readers with feeds skip it entirely. See [Onboarding](../experience/onboarding.md).

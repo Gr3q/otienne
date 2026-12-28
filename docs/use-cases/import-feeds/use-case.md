@@ -7,7 +7,7 @@
 - **Main scenario:**
   1. File picker opens for an OPML file; cancel returns to previous screen.
   2. "Importing your feeds…" processing state; on success, confirmation "Your feeds were imported" with **Start reading**.
-  3. Landing in Feed shows imported sources (or the onboarding gesture hint if this is the first experience; no counts).
+  3. Landing in Feed shows imported sources; if this is the first populated list and the one-time gesture hint has not been shown, the quiet inline hint appears at the top (no counts).
 - **Extensions:**
   - *Empty/invalid file:* "We couldn't find any feeds in that file." with Try another file / Add a feed manually.
   - *Partial errors:* plain-language list of sources that could not be imported with Continue/Retry; successful feeds remain imported.

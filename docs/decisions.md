@@ -4,6 +4,18 @@ Each item has a current proposal so the docs are internally consistent. Mark dec
 
 ---
 
+## Settled value choices
+
+These are deliberate product choices, not claims that research proves them universally. Sources and tradeoffs are in [Research](research.md).
+
+| Choice | Status | Evidence note |
+| --- | --- | --- |
+| No unread counts | Kept as a personal/value choice | Direct RSS-user surveys show many readers value unread counts; no direct study shows counts harm wellbeing, and badge evidence is mixed. |
+| No notifications | Kept as a personal/value choice | Evidence supports reducing interruptions, but notification-disabling trials did not automatically reduce checking and sometimes increased FOMO or anxiety. |
+| Manual-only refresh | Kept; accessibility gap fixed | No automatic refresh. A non-gesture Refresh control and status feedback are now specified in OQ-38. |
+| Warm low-chroma visual direction | Kept as a comfort/brand choice | Low chroma and light tones are better backed than warmth itself; warm colours skew high-arousal in emotion-association research. |
+| Read later is unread | Under review | Read-it-later research challenges conflation with unread; see OQ-39. |
+
 ## OQ-01 — Working title and repo name
 
 Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before code or public docs use it.
@@ -104,7 +116,7 @@ Check whether pending markers should be a small icon, reduced opacity, or no mar
 
 ## OQ-16 — Refresh behavior and auto-refresh (resolved)
 
-**Decision:** No automatic content refresh of any kind. Opening or resuming the app restores the same feed exactly as left; only explicit pull-to-refresh fetches new articles. No freshness cue is shown. If an explicit refresh finds new articles while scrolled down, show a text-only "New articles" pill (no number) that scrolls to top; no numbers anywhere.
+**Decision:** No automatic content refresh of any kind. Opening or resuming the app restores the same feed exactly as left; only explicit reader refresh fetches new articles. No freshness cue is shown. If an explicit refresh finds new articles while scrolled down, show a text-only "New articles" pill (no number) that scrolls to top; no numbers anywhere. Refresh control, scope, and status feedback are defined in OQ-38.
 
 ## OQ-17 — Time display
 
@@ -126,15 +138,13 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** Categories are selectable/creatable when adding a feed for FreshRSS compatibility, but the first release does not include a category navigation or feed browser in Calmfeed; feed editing/unsubscribing (S-15) comes later. Confirm this is acceptable or whether category filtering should be in the first release.
 
-## OQ-21 — Onboarding: optional First X per feed choice
+## OQ-21 — Onboarding: optional First X per feed choice (resolved)
 
-**Proposed:** First-feed success (S-18) includes one optional content choice: **"How much from each feed?"** with **Everything** selected by default, plus First 5 per feed and First 10 per feed. Choosing a value sets the global First X per feed control; the helper explains older articles stay unread and available from the source, and that it can be changed in Feed controls.
+**Decision:** No content-limit question appears in onboarding. First-feed success (S-18) stays confirmation plus Start reading; **How much from each feed?** lives in Feed controls (S-19) and is available when the reader wants it. The global default remains All (OQ-26).
 
-**Alternative:** Omit it from onboarding entirely and only offer First X per feed in Feed controls. (Current proposal gives user choice early, without forcing it or hiding content by default.)
+## OQ-22 — Gesture hint placement (resolved)
 
-## OQ-22 — Existing-reader gesture hint
-
-**Proposed:** Readers who already have feeds skip onboarding completely. On their first Feed open, show at most one quiet, dismissible inline hint at the top of Feed: *"Swipe left to dismiss, right to star — or use the buttons on every card."* Alternative: no hint at all; rely on visible star/overflow buttons and Help.
+**Decision:** No gesture hint on S-18 and no Welcome principle strip. A single quiet, dismissible inline hint appears on the first populated card list where cards are visible: *"Swipe left to dismiss, right to star — or use the buttons on every card."* It is shown once per account, never as a modal, and can be re-found in Help. Existing readers with feeds see it only on their first populated list if it has not been shown yet.
 
 ## OQ-23 — OPML import in onboarding
 
@@ -210,11 +220,33 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** Add **Appearance: System / Light / Dark** to Account/Settings. System is the default and follows the OS setting live; the reader's override is stored per user and syncs with other preferences when available. No theme question appears during onboarding. Confirm placement and wording.
 
-## OQ-38 — Refresh control accessibility and research
+## OQ-38 — Refresh control accessibility and status feedback (resolved)
 
-**Context:** Current decision is manual-only refresh with pull-to-refresh as the only refresh control; no visible refresh icon or persistent button for now. Pull-to-refresh needs a non-gesture/accessibility alternative eventually, especially for keyboard, desktop, screen-reader, and assistive-technology users.
+**Decision:** Refresh is manual and explicit, available only on lists where new items can arrive: **Feed**, **Tag view**, and **Source view**. Favourites and Dismissed do not offer refresh.
 
-**Proposed:** Keep pull-to-refresh only for now (plus the existing Refresh action in contextual empty states where shown), with no freshness cue. Research refresh affordances and accessible alternatives before adding a persistent control. Revisit after research.
+- **Non-gesture path:** a visible **Refresh** control in the list top bar with accessible label "Refresh articles" (desktop shows a tooltip/label), plus the desktop keyboard shortcut `r`. Pull-to-refresh remains an optional touch shortcut, and contextual empty states keep their existing **Refresh** action.
+- **While refreshing:** existing cards stay; the control shows a busy state and ignores repeat triggers; a polite live region announces *"Refreshing…"*.
+- **Result:** new cards at the top insert calmly; if scrolled away from the top, keep position and show the text-only *"New articles"* pill (no number), which scrolls to top and reveals them. Both are announced. If no new cards arrive, show a transient quiet *"Up to date"* status (visible briefly and announced).
+- **Failure:** with cached cards, show the persistent inline banner *"Couldn't refresh. Showing saved articles."* with **Try again**; without cache, show the normal error state. Failures are announced.
+- **Action-result feedback vs freshness cue:** transient status shown only as the result of an explicit refresh is feedback and is allowed. Ambient or persistent freshness information — last-updated timestamps, "new since last visit" markers, app-icon dots/badges, or automatic freshness text — is not allowed. Status messages are never stored as list metadata.
+- **Placement follow-up:** test the mobile top-bar control with keyboard, screen-reader, and motor-impaired users. If Tag/Source top bars are too dense, move Refresh into a clearly labelled overflow menu with the same keyboard, screen-reader, and status behavior.
+
+## OQ-39 — Read later model
+
+**Context:** Research on read-it-later tools and email triage challenges "read later = unread": deliberate deferral is a save mental model with its own retrieval problems; opening an article accidentally marks it read and removes it from Feed on the next explicit refresh when Show read is off; and First X per feed can hide unread items from Feed. Keeping read later as unread avoids a separate queue and matches evidence that hidden bookmark queues are rarely retrieved.
+
+**Options under discussion:**
+- Keep "read later = unread" and add safety nets: a visible **Keep unread** / undo path around accidental opening, clear explanation of First X caps, and an easy **Mark unread** action. Preserves the no-queue ethos.
+- Add an explicit **Defer / Read later** state or view. More faithful to deferral research, but adds another queue to maintain and conflicts with the current non-goal.
+- Treat **Star / Favourites** as the only save state and make its relationship to reading explicit.
+
+**Decision pending.** Current docs still describe read later = unread.
+
+---
+
+## OQ-40 — Curated starter feed list
+
+**Direction:** Later, offer a curated list of good RSS feeds people can choose from in Add feed/onboarding to reduce the "where do I find feeds?" barrier. Not in the first release. Requires decisions on curation, freshness, categories, and neutrality; URL entry and OPML remain the first-release paths.
 
 ---
 
@@ -231,8 +263,8 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-12 | Three bottom-nav tabs; Tags sheet + pushed Tag view |
 | OQ-13 | Sign-out warns about pending offline changes |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
-| OQ-21 | First-feed success offers optional First X choice (Everything default) |
-| OQ-22 | No modal tutorial for existing readers; at most one quiet inline hint |
+| OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
+| OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
 | OQ-23 | OPML import offered on Welcome/empty Feed if in scope |
 | OQ-24 | Welcome exit says "Maybe later" (alternative "Skip for now") |
 | OQ-25 | Single Show read control; "Only unread" = Show read off |
@@ -245,4 +277,6 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |
-| OQ-38 | Refresh is pull-to-refresh only for now; no visible refresh icon; accessible alternative pending research |
+| OQ-38 | Resolved: Refresh control on Feed/Tag/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Favourites/Dismissed |
+| OQ-39 | Under discussion: read later = unread vs explicit defer state |
+| OQ-40 | Later direction: curated starter feed list in Add feed/onboarding |

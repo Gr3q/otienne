@@ -14,5 +14,5 @@
   - *2a. No articles match the current view:* calm empty state with guidance ("No new articles", Show read, Add feed as appropriate).
   - *3a. Loading fails:* error message with Try again and cached content if available.
   - *3b. Offline:* cached cards shown with an offline banner; actions queue. Reconnect syncs queued actions only; no new content is fetched.
-  - *4a. Explicit refresh:* pull-to-refresh fetches new articles and applies current controls; no freshness cue.
+  - *4a. Explicit refresh:* the Refresh control, pull-to-refresh, or `r` fetches new articles and applies current controls; no freshness cue, only transient action-result status. Favourites and Dismissed have no refresh.
 - **Postconditions:** Reader can scan available articles; no numeric unread state is introduced.

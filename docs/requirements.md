@@ -37,7 +37,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | FEED-05 | P0 | Read and unread cards are distinguishable without colour alone: unread titles use full contrast and normal weight; read cards are visibly muted and carry a subtle "Read" indicator/check. The read style must remain legible. |
 | FEED-06 | P0 | Initial load with no saved Feed view uses skeleton cards, not a blocking spinner. If a saved Feed view exists, it is restored immediately with no refresh. |
 | FEED-07 | P0 | Lists load progressively while scrolling. A visible retry/error state replaces a silently failed list. Empty states explain what is empty and offer a relevant next action. |
-| FEED-08 | P0 | Refreshing is exclusively manual (pull-to-refresh on any list); there is no automatic content refresh on launch, resume, reconnect, or in the background, and no visible refresh icon in the top bar for now (OQ-38). An explicit refresh fetches new articles and applies current content controls; no freshness cue is shown. If new cards arrive while scrolled down, keep position and show a text-only "New articles" indicator (no number) that scrolls to the top when tapped; at the top, new cards settle in calmly. |
+| FEED-08 | P0 | Refreshing is explicit and manual, available only on Feed, Tag view, and Source view (lists where new items can arrive): a visible Refresh control in the list top bar (accessible label "Refresh articles"), pull-to-refresh as an optional touch shortcut, keyboard shortcut `r` on desktop, and contextual Refresh actions in empty states. Favourites and Dismissed offer no refresh. There is no automatic content refresh on launch, resume, reconnect, or in the background. While refreshing, existing cards stay, the control shows a busy state, and a polite live region announces "Refreshing…". An explicit refresh fetches new articles and applies current content controls; if new cards arrive while scrolled down, keep position and show a text-only "New articles" indicator (no number) that scrolls to the top when tapped; at the top, new cards settle in calmly. Zero-result completion shows a transient "Up to date" status; errors show "Couldn't refresh. Showing saved articles." with Try again. Transient action-result status is allowed; ambient freshness cues and timestamps are not. |
 | FEED-09 | P0 | Scroll position is preserved when opening an article and returning, switching tabs, or toggling Show read where possible (the card being read stays anchored). |
 | FEED-10 | P0 | Opening or resuming the app restores the last Feed view exactly as left — same cards, order, filters, scroll position, and card states — with no automatic refresh, insertion, removal, or reordering. State changes from another device may reconcile quietly but never fetch or insert new content. No freshness cue is shown. |
 | FEED-11 | P0 | No automation over the reader's feed or attention: the app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. Automatic tags, state and preference sync, offline queued-action replay, OS-following System theme, and scroll-based loading are infrastructure and never make autonomous feed/attention decisions. |
@@ -161,18 +161,19 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | ID | Priority | Requirement |
 | --- | --- | --- |
 | ONB-01 | P0 | Onboarding runs on the first authenticated session when the reader has no source feeds and onboarding is neither completed nor skipped. Readers with source feeds skip onboarding entirely and land on Feed. A skipped or completed onboarding is never shown again automatically. |
-| ONB-02 | P0 | Welcome (S-17) is one calm, visual screen: a short value headline and support line, a three-point principle strip (No unread counts / Swipe left to dismiss / Swipe right to star), one primary action **Add your first feed**, an optional **Import feeds** secondary action when OPML import is in scope, and a visible **Maybe later** exit. It contains no form fields, no theme/settings questionnaire, no feature-promotion carousel, and no sign-up. |
+| ONB-02 | P0 | Welcome (S-17) is one calm, visual screen: a short value headline and support line, one primary action **Add your first feed**, an optional **Import feeds** secondary action when OPML import is in scope, and a visible **Maybe later** exit. It contains no principle strip, form fields, theme/settings questionnaire, feature-promotion carousel, or sign-up. |
 | ONB-03 | P0 | **Add your first feed** reuses the normal Add feed flow (F-11). Discovery/validation errors stay inline; the reader can back out or choose Maybe later at any point without being trapped. On successful first add, show First-feed success (S-18). |
-| ONB-04 | P0 | First-feed success (S-18) confirms the feed calmly and includes: a one-time, non-blocking visual gesture hint (swipe left to dismiss, swipe right to star, tap to read; note that card buttons are always available), an optional **How much from each feed?** choice with Everything (default), First 5 per feed, First 10 per feed, and actions **Start reading** (primary) and **Add another feed**. The hint is informational on the page, not an overlay/tour. |
-| ONB-05 | P0 | Onboarding choices (completion/skipped, optional per-feed limit) are account-level and persistent per user; they sync across devices when the backend supports server-side user preferences, otherwise they are stored locally per user on the device. After skipping, the reader lands on the normal empty Feed with a persistent Add a feed action; later adding a first feed shows only a normal success confirmation (no full onboarding replay). |
-| ONB-06 | P0 | Onboarding is fully accessible: heading focus on screen change, clear button labels, 44px targets, readable contrast, text description of the gesture hint, and reduced-motion transitions. |
+| ONB-04 | P0 | First-feed success (S-18) confirms the feed calmly and offers actions **Start reading** (primary) and **Add another feed** (secondary). It contains no gesture hint, tutorial, or content-limit question; First X per feed lives in Feed controls. A quiet, dismissible gesture hint appears the first time cards are visible on a list. |
+| ONB-05 | P0 | Onboarding state (completion/skipped) and whether the one-time gesture hint has been dismissed are account-level and persistent per user; they sync across devices when the backend supports server-side user preferences, otherwise they are stored locally per user on the device. After skipping, the reader lands on the normal empty Feed with a persistent Add a feed action; later adding a first feed shows only a normal success confirmation (no full onboarding replay). |
+| ONB-06 | P0 | Onboarding is fully accessible: heading focus on screen change, clear button labels, 44px targets, readable contrast, and reduced-motion transitions. The first-card-list gesture hint is readable text, dismissible, and announced without trapping focus. |
 | ONB-07 | P1 | OPML import may be offered as an alternate onboarding path from Welcome and the empty Feed: file picker for an OPML file, processing state, success/partial-error result with plain-language explanations, continue/retry, and no dead ends. If not in a release, the Import feeds option is omitted. |
 | ONB-08 | P0 | If a session expires or connectivity drops during onboarding, the current step and any entered address/input are preserved and restored after re-authentication/retry. Maybe later remains available. |
+| ONB-09 | P0 | Help is a durable item in the Account menu (and `?` on desktop) with gesture guidance, refresh controls, and keyboard shortcuts. The one-time gesture hint is shown once on the first populated list, is dismissible, and can be recalled from Help. |
 
 **Acceptance criteria (ONB-04, ONB-05):**
 
-- Given a first-time reader with no feeds, when they add their first feed, then they see the confirmation, a one-time gesture hint, and the optional "How much from each feed?" choice with Everything selected by default.
-- Given a reader with existing feeds, when they sign in, then they go straight to Feed with no Welcome screen or tour overlay.
+- Given a first-time reader with no feeds, when they add their first feed, then they see the confirmation with Start reading and Add another feed, with no gesture hint or limit question.
+- Given a reader with existing feeds, when they sign in, then they go straight to Feed with no Welcome screen or tour overlay; if cards are visible and the gesture hint has not been shown, a single dismissible inline hint appears.
 - Given a reader chooses Maybe later on Welcome, when they return later, then no Welcome nags them again; Feed shows its empty state with Add a feed.
 
 ---
@@ -187,7 +188,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | CUR-04 | P0 | Per-source override: each source inherits the global First X value (`Use default (<value>)`) or overrides with All or a specific number. Overrides persist; Reset presentation settings restores inheritance. |
 | CUR-05 | P0 | The First X window is recomputed on initial Feed load and explicit refresh, not on app open/resume and not immediately when a card is dismissed/read: dismissing or reading a card does not pull in the next capped card during the same session. Changing the setting updates Feed when controls close with brief feedback and no counts. |
 | CUR-06 | P0 | **Include in Feed** per source: on by default. Off excludes the source's articles from the main Feed only. It does not unsubscribe, mute, mark read, or hide the source from Tag views, Favourites, Source view, or Feed controls. All sources off → Feed empty state with **Open Feed controls**. |
-| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in list top bars. It contains Reading (Only unread / Show read synchronized with the top-bar toggle), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls), and Reset presentation settings. Changes apply immediately; no unread counts or hidden-item counts appear. |
+| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in the Feed and Favourites top bars (Tag view and Source view keep their own focused controls). It contains Reading (Only unread / Show read synchronized with the top-bar toggle), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls), and Reset presentation settings. Changes apply immediately; no unread counts or hidden-item counts appear. |
 | CUR-08 | P0 | **Source controls** (S-20) for one source: Include in Feed toggle, Newest per feed selector (use default / All / presets / Custom), Open source view, with plain-language helpers. No counts. |
 | CUR-09 | P0 | **Source view** (S-21): opened by tapping a source name/favicon on any card or from Feed controls → source. Shows non-dismissed cards from that source, newest first, with **no First X cap** and Show read default off (toggle available); same card layout and actions as Feed. Shows a quiet note if the source is excluded from Feed or has a Feed limit, with a Change/Include action. Back returns to origin. |
 | CUR-10 | P0 | Presentation controls (Show read, First X, Include in Feed, overrides) persist per reader across sessions; they sync across devices when server-side user preferences are available (FreshRSS with the optional extension, or the future self-hosted backend) and are stored locally per user on the device otherwise. **Reset presentation settings** (confirmed) resets Include in Feed to on and limits/overrides to All/default; it never changes dismissed, starred, read, tags, or onboarding state. |
@@ -212,6 +213,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | A11Y-03 | P0 | Keyboard navigation reaches every control in a logical order; focus is visible. Dialogs/sheets trap focus and return it on close. Escape closes sheets/menus. |
 | A11Y-04 | P0 | Text and UI colours meet WCAG AA contrast. Read/unread and actions are not conveyed by colour alone. Text respects system scaling. |
 | A11Y-05 | P0 | Reduced motion preferences shorten or remove non-essential animation. |
+| A11Y-06 | P0 | Refresh is operable without a gesture on Feed, Tag view, and Source view via the visible Refresh control and desktop `r` shortcut; refresh status, zero-result completion, "New articles", and errors are exposed in a polite live region. Pull-to-refresh is optional. |
 | PLAT-01 | P0 | The app is an installable PWA with a standalone display and offline shell. It never displays unread counts in the document title, app icon, badges, or anywhere else. |
 | PLAT-02 | P0 | Cached cards are readable offline. State-changing actions made offline show a pending state and reconcile when back online; repeated taps never duplicate an action. |
 | PLAT-03 | P0 | Mobile-first responsive layout with safe-area support; desktop/tablet shows a centred reading-width column with hover/focus actions and keyboard shortcuts. RTL layouts mirror direction while preserving logical action slots. |
@@ -225,7 +227,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 ### First release (MVP)
 
 - SSO sign-in, session renewal, sign-out
-- Calm, visual, skippable onboarding: Welcome → first feed → First-feed success with gesture hint and optional First X per feed choice
+- Calm, visual, skippable onboarding: Welcome → first feed → First-feed success and Start reading; one-time gesture hint on the first populated list
 - Main Feed: card list, newest first, no unread counts, Show read / Only unread
 - Content controls: First X per feed (global default + per-source overrides, default All), Include in Feed per source, Feed controls sheet, Source controls, Source view
 - Card gestures: swipe left to dismiss, swipe right to star/unstar; visible alternatives and keyboard shortcuts
@@ -250,6 +252,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 - Manual tag correction and tag management
 - Faceted rule-based content controls, suggested rules, and subscription levels
 - Additional sources and content extraction options
+- Curated starter feed list to help new readers find good feeds (later direction — OQ-40)
 
 ### Out of scope
 
@@ -298,7 +301,7 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 | READ-01–06 | F-05, F-06 | S-06 | M-09 |
 | TAG-01–07 | F-10 | S-07, S-08 | M-10, M-11 |
 | ADD-01–10 | F-11, F-12 | S-10–S-14 | M-12–M-15 |
-| ONB-01–08 | F-17 | S-17, S-18, S-10 | M-19, M-20 |
+| ONB-01–09 | F-17 | S-17, S-18, S-10 | M-19, M-20, M-27 |
 | CUR-01–12 | F-18, F-19 | S-19, S-20, S-21 | M-21, M-22, M-23 |
 | A11Y / PLAT | Cross-cutting | All | Annotations in `mocks/README.md` |
 | VIS-01–23 | Cross-cutting | All | All mocks in light and dark (M-24–M-26 dark examples) |

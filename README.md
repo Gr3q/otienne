@@ -46,22 +46,26 @@ Deliberate value choices, not universal findings — especially no unread counts
 - [Roadmap](docs/roadmap.md) — Version 0 and Post-Version 0 deferred work
 - [Decisions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
 
-## User-facing feature set in scope
+## Roadmap
 
-**Version 0 — initial app**
+Detailed scope and deferred work live in [docs/roadmap.md](docs/roadmap.md).
 
-- SSO sign-in/sign-out.
-- Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account.
-- Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state.
-- Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls.
-- Swipe left dismiss; swipe right read later; visible star button/menu (future-customisable slots).
-- Dismissed hidden from all active lists; Dismissed page with restore.
-- Later page: Read later + In progress sections; quiet progress/resume; no counts.
-- Favourites page.
-- Reader: resume, quiet progress, word count/reading time, outline, footnote handling, configurable immersive mode.
-- Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode.
+### Version 0 — approved work
 
-**Post-Version 0 — deferred for now** (see [Roadmap](docs/roadmap.md); may move later)
+- [ ] SSO sign-in/sign-out.
+- [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account.
+- [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state.
+- [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls.
+- [ ] Swipe left dismiss; swipe right read later; visible star button/menu (future-customisable slots).
+- [ ] Dismissed hidden from all active lists; Dismissed page with restore.
+- [ ] Later page: Read later + In progress sections; quiet progress/resume; no counts.
+- [ ] Favourites page.
+- [ ] Reader: resume, quiet progress, word count/reading time, outline, footnote handling, configurable immersive mode.
+- [ ] Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode.
+
+### Post-Version 0 — deferred for now
+
+May move later; not approved work items yet.
 
 - Add feed quick path + first-run onboarding (Welcome → first feed → success); URL discovery → preview → editable name → add; category picker dropped from quick path.
 - Full add-feed/feed-settings behind More options, feed editing/management/categories/unsubscribe.
@@ -77,7 +81,7 @@ Deliberate value choices, not universal findings — especially no unread counts
 - Link-only feed exploration (Post-Version 0 only; no Version 0 special handling — OQ-43).
 - Tags/auto-tagging direction (Post-Version 0 research-first — OQ-44 resolved).
 
-**Explicit non-goals**
+### Explicit non-goals
 
 - Unread counts or any "inbox zero" mechanic.
 - Algorithmic ranking, progress-based recommendations, engagement-driven optimisation.

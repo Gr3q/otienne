@@ -1,6 +1,6 @@
 # 06 — UX interaction specification
 
-This document defines behavior, gestures, state, feedback, and language. Visual screen layouts are in [07-screen-specs.md](07-screen-specs.md) and [mocks/index.html](../mocks/index.html).
+This document defines behavior, gestures, state, feedback, and language. Visual design requirements (colour, themes, typography, motion) are in [13-visual-design-system.md](13-visual-design-system.md); screen layouts are in [07-screen-specs.md](07-screen-specs.md) and [mocks/index.html](../mocks/index.html).
 
 ---
 
@@ -108,7 +108,7 @@ Mobile card, top to bottom:
 
 1. **Intent detection:** Only when horizontal movement dominates vertical (e.g., horizontal delta > vertical delta before a small movement threshold). Vertical intent scrolls the list and never triggers a swipe. Diagonal gestures resolve to the dominant axis.
 2. **Follow:** Card translates horizontally with the finger (damped slightly near extremes); no simultaneous vertical drag.
-3. **Underlay:** Revealed area shows action background colour + icon + label (e.g., ✕ icon + "Dismiss", star icon + "Star"/"Unstar", restore icon + "Restore"). Icon and text ensure colour is not the only cue. Colours: Dismiss = muted terracotta (#A65D4E family)/soft tint; Star = warm gold (#C58B2D family)/soft tint; Restore = sage (#5C6F5A family). No alarming pure red.
+3. **Underlay:** Revealed area is a monochrome neutral tone with both an icon and a text label (e.g., ✕ icon + "Dismiss", star icon + "Star"/"Unstar", restore icon + "Restore"). Icon, label, and swipe direction distinguish the action; no action relies on hue. See [13-visual-design-system.md](13-visual-design-system.md).
 4. **Threshold:** Commit when dragged past ~40% of card width (or a fast flick past a smaller threshold). While below threshold, releasing snaps the card back with no state change.
 5. **Haptic:** optional light haptic tick when crossing the commit threshold. Respect system settings.
 6. **One card at a time:** starting a swipe cancels any other card's in-progress gesture. Scroll locks during an active horizontal swipe.
@@ -160,7 +160,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 ## 6. Read state behavior
 
 - **Mark read on open:** Opening an article in the Reader marks it read as soon as the Reader opens. If the save fails, revert to unread and show a gentle message (F-15).
-- **Visual difference:** Unread cards use full-contrast title; read cards use muted title (~60% opacity or theme equivalent) and a subtle **Read** marker (small check + label in metadata). Never rely on colour alone. No unread dot is required; the Read marker plus contrast is sufficient.
+- **Visual difference:** Unread cards use full-contrast title; read cards use a muted tone (still meeting AA contrast) and a subtle **Read** marker (small check + label in metadata). Never rely on colour alone. No unread dot is required; the Read marker plus contrast is sufficient.
 - **Returning to list:** The card the reader just read remains in its position (now read-styled) until the next natural list refresh/navigation, even if Show read is off. This avoids disorienting disappearance under the reader's eye.
 - **Toggling read manually:** Card menu allows Mark as read/unread; Reader More allows Mark as unread (and Mark as read if currently unread). Changes update immediately; on next load Show read decides membership.
 - **Read later:** Simply leave unread. No extra "keep unread" flag exists.
@@ -341,7 +341,7 @@ Key microcopy table:
 - **Screen readers:** cards expose article title, source, time, read/unread state, starred state, tags as text/buttons; actions have unique labels including article title. Dismiss/restore/star/unstar/undo announce via polite live region. Where platform supports custom accessibility actions on a card, expose Dismiss/Restore and Star/Unstar so swipe is not required.
 - **Gestures:** no functionality requires a swipe; overflow menu and visible buttons provide parity. Avoid path-based gestures; swipes are simple straight-line gestures with alternative controls.
 - **Touch targets:** minimum 44×44 px with spacing; star button, overflow, chips, bottom nav items.
-- **Colour/contrast:** WCAG AA minimum for text and UI; read/unread and on/off states use weight/icon/label plus colour; test light/dark/sepia themes if added later.
+- **Colour/contrast:** WCAG AA minimum for text and UI in both light and dark themes; read/unread and on/off states use weight/icon/label plus tone; chrome is monochrome with at most sparse functional accents (see [13-visual-design-system.md](13-visual-design-system.md)).
 - **Motion:** respect prefers-reduced-motion; no autoplay/animated GIFs; list animations short and subtle.
 - **Text scaling:** layouts tolerate 200% text scaling without clipping critical controls; titles wrap; no fixed-height text containers that truncate actions.
 - **Keyboard shortcuts:** documented in a help sheet reachable via `?` (desktop) and Account menu; no keyboard trap.

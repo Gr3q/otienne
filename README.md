@@ -39,7 +39,8 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 | [docs/10-content-controls.md](docs/10-content-controls.md) | Show read, First X per feed, source inclusion, Source view, precedence |
 | [docs/11-research-and-references.md](docs/11-research-and-references.md) | Research sources and design implications |
 | [docs/12-backend-seam.md](docs/12-backend-seam.md) | Approved Backend seam: encapsulated backend, backend variants, users from the start |
-| [mocks/index.html](mocks/index.html) | Visual UI mocks (open in a browser) |
+| [docs/13-visual-design-system.md](docs/13-visual-design-system.md) | Platform-agnostic visual system: monochrome tone, accents, light/dark, typography, motion |
+| [mocks/index.html](mocks/index.html) | Visual UI mocks in light and dark (open in a browser) |
 
 ## User-facing feature set in scope
 
@@ -75,8 +76,8 @@ Most feed readers feel like an ever-growing inbox. Calmfeed removes unread count
 
 ## How to review
 
-1. Open `mocks/index.html` in a browser for the visual direction and screen set.
-2. Read `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, and `docs/10-content-controls.md` for the behavioral rules.
+1. Open `mocks/index.html` in a browser for the visual direction and screen set; use the **Preview dark theme** switch to review all screens in dark mode (or compare M-24–M-26 directly).
+2. Read `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, and `docs/10-content-controls.md` for the behavioral rules; read `docs/13-visual-design-system.md` for the visual system.
 3. Walk through `docs/04-user-journeys.md` and `docs/05-user-flows.md` to check the experience over time.
 4. Review `docs/08-open-questions.md`, `docs/12-backend-seam.md`, and leave decisions there.
 

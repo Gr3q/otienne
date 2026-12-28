@@ -166,4 +166,5 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 - Automatic tagging assigns tags to articles; how tags are generated is not part of the reader's UX contract. The reader never has to file or tag manually.
 - All state in this design (read, starred, dismissed, tags, content controls, onboarding choices) is durable per user. Preferences sync across sessions and devices when server-side user preferences are available; otherwise they are stored locally per user on the device (OQ-33). Features that say "persisted" or "synced" describe this user-visible behavior.
 - Backend choices do not drive the UX design; the UX defines the capabilities the Backend seam must support.
+- Visual direction is calm and nearly monochrome: warm low-chroma grays, content colour only from images/favicons, at most sparse functional accents, light/dark/system theme support, and continuous motion that respects reduced motion. See [13-visual-design-system.md](13-visual-design-system.md).
 - All screens are mobile-first; desktop and tablet are adaptations of the same model.

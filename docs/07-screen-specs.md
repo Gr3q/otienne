@@ -1,6 +1,6 @@
 # 07 — Screen specifications & information architecture
 
-Visual mocks for all designed screens live in [mocks/index.html](../mocks/index.html). This document specifies each screen's purpose, structure, content, states, and behavior. Interaction details are in [06-ux-interaction-spec.md](06-ux-interaction-spec.md). Content controls are detailed in [10-content-controls.md](10-content-controls.md); onboarding in [09-onboarding.md](09-onboarding.md).
+Visual mocks for all designed screens live in [mocks/index.html](../mocks/index.html). This document specifies each screen's purpose, structure, content, states, and behavior. Interaction details are in [06-ux-interaction-spec.md](06-ux-interaction-spec.md); colour, themes, typography, and motion are in [13-visual-design-system.md](13-visual-design-system.md). Content controls are detailed in [10-content-controls.md](10-content-controls.md); onboarding in [09-onboarding.md](09-onboarding.md).
 
 ---
 
@@ -139,7 +139,7 @@ Components:
 - Title (max 3 lines; unread full contrast; read muted + Read marker).
 - Optional excerpt (max 2 lines).
 - Up to two tag chips.
-- Star button top-right: outline when not starred, filled gold when starred. Always tappable.
+- Star button top-right: outline when not starred, filled when starred (monochrome). Always tappable.
 - Overflow `⋯` top-right: Star/Unstar, Dismiss, Mark read/unread.
 
 **States:**
@@ -174,7 +174,7 @@ Components:
 - Tap + = open S-10 Add feed.
 - Tap avatar = S-09 Account menu.
 
-**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls).
+**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme).
 
 ---
 
@@ -203,7 +203,7 @@ Components:
 - Bottom nav: Dismissed selected.
 - Content: dismissed cards, newest dismissed first (or newest published; specify: newest dismissed first so recent triage is easy to review). Same card layout: source, time, title, excerpt, tags, star button, overflow. Read state styling and star state remain visible. A subtle "Dismissed" context label may appear in the meta line (e.g., "Dismissed · Field Notes") to remind that these are hidden elsewhere; keep quiet.
 - Actions:
-  - Swipe left (contextual) = **Restore** (underlay "Restore", sage colour); card leaves Dismissed with *"Restored · Undo"* snackbar.
+  - Swipe left (contextual) = **Restore** (monochrome underlay with icon + "Restore"); card leaves Dismissed with *"Restored · Undo"* snackbar.
   - Swipe right = Star/Unstar (card stays on Dismissed; icon updates).
   - Overflow menu: Star/Unstar, Restore, Mark read/unread.
   - Card tap opens Reader; opening marks read (affects visibility with Show read on Dismissed).
@@ -246,8 +246,8 @@ Components:
 
 - **Top bar:** Back arrow (left); Star button (right); More `⋯` (right).
 - **Meta:** source feed name, exact publication date/time (localised; relative for <24h optionally with full date accessible), all tag chips.
-- **Title:** prominent serif/readable heading.
-- **Body:** readable typography (max measure ~65–72 chars), responsive images (max-width 100%), code blocks scroll horizontally, quotes/lists/tables/figures styled, safe external links. Content is read-only (no edit).
+- **Title:** prominent readable heading in the content face.
+- **Body:** readable typography (content face; measure roughly 50–75 chars, never above 80; see [13-visual-design-system.md](13-visual-design-system.md)), responsive images (max-width 100%), code blocks scroll horizontally, quotes/lists/tables/figures styled, safe external links. Content is read-only (no edit).
 - **Open original:** clear secondary link; opens outside app in browser; present at bottom at minimum, optionally also in meta.
 - **More menu:** Mark as unread/read, Dismiss, Open original.
 - **States:**
@@ -261,7 +261,7 @@ Components:
 - **Dismiss from reader:** closes Reader, removes card from underlying list, snackbar Undo restores card without reopening reader.
 - **Tag tap:** opens S-07 Tag view; Back returns to Reader.
 
-**Mock:** `M-09`.
+**Mocks:** `M-09` (light), `M-25` (dark).
 
 ---
 
@@ -309,6 +309,7 @@ Components:
 - Trigger: avatar/initial button in top bar.
 - Menu items:
   - Signed-in identity display (name/username/email as provided by sign-in; read-only).
+  - **Appearance:** System (default) / Light / Dark (OQ-37; [13-visual-design-system.md](13-visual-design-system.md)).
   - If server-side preferences are unavailable (e.g., FreshRSS without the optional extension), a quiet note may appear: *"Preferences are saved on this device."* (OQ-33).
   - "Install app" hint/action when not installed and install is available (optional).
   - "Keyboard shortcuts" (desktop) / help link (optional).
@@ -435,7 +436,7 @@ Components:
 > If this is the reader's **first feed during onboarding**, show S-18 First-feed success instead of this screen. S-14 is the normal success screen for additional feeds or when onboarding was skipped.
 
 - Content (centered or in-sheet):
-  - Success icon (calm sage check)
+  - Success icon (calm monochrome check)
   - Heading "Feed added"
   - Detail: feed title + "Added to <Category>" (or "Added to Uncategorised")
   - If advanced options set: subtle line "Your custom options were saved."
@@ -463,7 +464,7 @@ Placeholder scope so future flows stay consistent with patterns above. Reached f
 
 Also placeholder; first release keeps account/sign-out in S-09. Later settings can live as a simple page:
 - Account (identity, sign out)
-- Appearance (theme, text size, reduce motion — respecting system defaults)
+- Appearance (System / Light / Dark; text size and reduced motion follow system defaults — see [13-visual-design-system.md](13-visual-design-system.md))
 - Reading (default Show read toggles per page; open behaviour defaults already fixed)
 - Feed controls (link to S-19; Show read, First X per feed, Include in Feed, Your sources)
 - Swipe actions (F-16)
@@ -561,7 +562,7 @@ Follow same progressive disclosure and plain-language rules.
 ```
 
 - **Content & states:**
-  - Confirmation: sage check mark; heading **"Your first feed is in."**; feed title (fallback to domain if needed); **"Articles will appear in your Feed as they arrive."** If items already exist, optionally **"It's already got something for you."**
+  - Confirmation: monochrome check mark; heading **"Your first feed is in."**; feed title (fallback to domain if needed); **"Articles will appear in your Feed as they arrive."** If items already exist, optionally **"It's already got something for you."**
   - Gesture hint block: three visual rows (swipe left dismiss / swipe right star / tap to read) plus note **"You can always use the buttons on each card instead."** One-time informational; never blocks navigation. Reduced motion: static icons.
   - Optional content choice: heading **"How much from each feed?"**; helper text; radios **Everything** (default), **First 5 per feed**, **First 10 per feed**; footnote **"You can change this anytime in Feed controls."** Selecting updates the global First X setting (CUR-02).
   - Actions: primary **Start reading** → Feed; secondary **Add another feed** → S-10, then returns to S-18 for new feed; close/back not required except system back? Treat as terminal onboarding step; Back from "Add another" returns to S-18.
@@ -619,7 +620,7 @@ Follow same progressive disclosure and plain-language rules.
 - **Reset presentation settings:** text action; confirmation dialog as copy in 10-content-controls §4: resets Include in Feed and limits/overrides; does not touch read/star/dismiss/tags/onboarding.
 - **Behavior:** changes apply immediately and persist; on close Feed updates calmly with optional toast "Feed limit updated" (no count). If save fails: revert setting with clear message.
 - **Accessibility:** sections announced by headings; controls roles; custom input numeric with validation linked/announced; source rows are buttons; no counts in accessible names.
-- **Mock:** `M-21`.
+- **Mocks:** `M-21` (light), `M-26` (dark).
 
 ---
 

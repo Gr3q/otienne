@@ -2,7 +2,7 @@
 
 Requirement IDs are referenced by flows and screen specs. Priorities: **P0** = required for first release; **P1** = designed now, later release; **P2** = future idea.
 
-Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07-screen-specs.md) and [05-user-flows.md](05-user-flows.md).
+Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07-screen-specs.md) and [05-user-flows.md](05-user-flows.md). Visual-system requirements (`VIS-xx`) are defined in [13-visual-design-system.md](13-visual-design-system.md).
 
 ---
 
@@ -61,7 +61,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07
 | --- | --- | --- |
 | GEST-01 | P0 | On touch screens, cards support horizontal swipe gestures. Default mapping: swipe left = Dismiss (or Restore on the Dismissed page); swipe right = Star / Unstar. In right-to-left layouts, the visual directions mirror while the actions stay in the same logical slots. |
 | GEST-02 | P0 | A swipe begins only after horizontal movement clearly dominates vertical movement. Once started, the card follows the finger horizontally; vertical scrolling takes over if the gesture was vertical. Only one card can be mid-swipe at a time. |
-| GEST-03 | P0 | While swiping, a coloured action underlay with both an icon and a text label is revealed. Releasing before the threshold returns the card to rest with no state change. Releasing past the threshold commits the action with a short, calm animation and optional haptic signal. |
+| GEST-03 | P0 | While swiping, a monochrome action underlay with both an icon and a text label is revealed. Releasing before the threshold returns the card to rest with no state change. Releasing past the threshold commits the action with a short, calm animation and optional haptic signal. |
 | GEST-04 | P0 | Every swipe action has at least one non-gesture equivalent: the card's visible star button, overflow menu (Dismiss/Restore, Star/Unstar, Mark read/unread), and on desktop hover/focus action buttons plus keyboard shortcuts. |
 | GEST-05 | P0 | Gestures respect reduced-motion preferences: movement is shortened or replaced with a simple fade/instant state change, while the action stays clear. |
 | GEST-06 | P1 | Swipe actions are built on two action slots (leading/trailing or left/right) whose assigned actions can become configurable in a future settings screen without changing card behavior. |
@@ -232,3 +232,4 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [07-screen-specs.md](07
 | ONB-01–08 | F-17 | S-17, S-18, S-10 | M-19, M-20 |
 | CUR-01–12 | F-18, F-19 | S-19, S-20, S-21 | M-21, M-22, M-23 |
 | A11Y / PLAT | Cross-cutting | All | Annotations in `mocks/README.md` |
+| VIS-01–23 | Cross-cutting | All | All mocks in light and dark (M-24–M-26 dark examples) |

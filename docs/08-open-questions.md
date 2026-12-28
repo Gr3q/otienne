@@ -196,6 +196,22 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Proposed:** Every backend has users from the start. FreshRSS-first uses SSO (AUTH-01). The sign-in, local user creation/switching, and session UX for the future fully local and fully self-hosted backends will be designed when those backends enter scope; current screens and state remain per-user ready.
 
+## OQ-35 — Accent roles, colours, and frequency
+
+**Context:** Chrome is monochrome. Up to two sparse functional accents are proposed in [13-visual-design-system.md](13-visual-design-system.md): **Caution** (destructive operations, errors/warnings) and **Attention** (a rare nudge in a flow, or a transient emphasis such as "New articles").
+
+**Proposed:** Adopt both roles, applied only to small elements (icon, label, hairline border, soft tint), never large surfaces or body text; at most one accented element per screen; always paired with icon/text/shape. Mocks provisionally use a muted clay for Caution and a muted ochre for Attention (onboarding primary actions, Reset presentation settings, refresh-error banner). Exact hues should be validated for calmness and AA contrast before adoption.
+
+**Questions:** Are both accent roles wanted? Should Caution cover all destructive confirmations only, and Attention be used for onboarding nudges and "New articles" only? What colour research should support the chosen hues?
+
+## OQ-36 — Article content typeface direction
+
+**Proposed:** Sans-serif for all interface text; article titles and reading body use a distinct, highly readable text face (serif direction shown in the mocks), selected and tested for sustained reading. Research does not establish a consistent serif-vs-sans legibility advantage; line length, size, leading, and contrast requirements carry the legibility guarantee (VIS-09–VIS-11). Confirm the serif reading direction; the specific typeface is chosen later and tested in light/dark and at mobile sizes.
+
+## OQ-37 — Appearance setting placement and behaviour
+
+**Proposed:** Add **Appearance: System / Light / Dark** to Account/Settings. System is the default and follows the OS setting live; the reader's override is stored per user and syncs with other preferences when available. No theme question appears during onboarding. Confirm placement and wording.
+
 ---
 
 ## Summary of assumptions waiting on confirmation
@@ -223,3 +239,6 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-29 | No immediate cap backfill on dismiss/read; recompute on refresh |
 | OQ-31 | Sliders icon in top bar opens Feed controls sheet |
 | OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |
+| OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
+| OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
+| OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |

@@ -25,7 +25,6 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 - **Read later is simply unread.** Do not add a separate read-later queue or state.
 - **Read, starred, dismissed are independent.** Preserve state on restore/dismiss; no accidental side effects.
 - **State is durable, per-user, and sync-aware.** All stateful features are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract. See `docs/12-backend-seam.md`.
-- **FreshRSS-first authentication is SSO only.** No local account creation, password, or signup screens for the FreshRSS release. Every backend has users from the start; sign-in and user-switching UX for future local/self-hosted backends will be designed later.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
 
@@ -38,6 +37,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 | Prefix | Meaning | Source of truth |
 | --- | --- | --- |
 | `FEED`, `DISM`, `FAV`, `READ`, `TAG`, `ADD`, `ONB`, `CUR`, `GEST`, `AUTH`, `A11Y`, `PLAT` | Requirement groups | `docs/02-requirements.md` |
+| `VIS` | Visual-design requirements (platform-agnostic) | `docs/13-visual-design-system.md` |
 | `UC-xx` | Use cases | `docs/03-personas-use-cases.md` |
 | `Jx` | User journeys | `docs/04-user-journeys.md` |
 | `F-xx` | User flows | `docs/05-user-flows.md` |
@@ -60,6 +60,7 @@ When changing behavior, update every affected document and mock together:
 - `docs/10-content-controls.md` — controls/precedence if shown-content rules change
 - `docs/11-research-and-references.md` — research sources and design implications
 - `docs/12-backend-seam.md` — the approved backend abstraction seam (only add here when the user confirms backend-seam changes)
+- `docs/13-visual-design-system.md` — colour, themes, typography, spacing, motion, and visual states if the visual system changes
 - `docs/08-open-questions.md` — add or resolve decisions
 - `mocks/index.html` + `mocks/README.md` — visual mock + mock index
 - `README.md` — document map and scope
@@ -91,7 +92,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ## Workflow for agents
 
-1. Read `README.md`, `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, `docs/10-content-controls.md`, `docs/12-backend-seam.md`, and `docs/08-open-questions.md`.
+1. Read `README.md`, `docs/01-product-brief.md`, `docs/06-ux-interaction-spec.md`, `docs/09-onboarding.md`, `docs/10-content-controls.md`, `docs/12-backend-seam.md`, `docs/13-visual-design-system.md`, and `docs/08-open-questions.md`.
 2. Understand the requested change and its impact across the design corpus.
 3. Update docs, mocks, and open questions consistently (see checklist above).
 4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, `git diff` review.

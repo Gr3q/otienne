@@ -101,7 +101,30 @@ These observations are about user-facing features and patterns, not technology c
 
 ---
 
-## 4. Synthesis: what we adopt, adapt, and reject
+## 4. Typography, readability, and theme research
+
+**Sources:**
+- Jakob Nielsen, *Serif vs. Sans-Serif Fonts for HD Screens*, Nielsen Norman Group (2012) — https://www.nngroup.com/articles/serif-vs-sans-serif-fonts-hd-screens/
+- Edward Scott, *Readability: The Optimal Line Length*, Baymard Institute (2022) — https://baymard.com/research-articles/line-length-readability
+- W3C WAI, *Understanding SC 1.4.8: Visual Presentation*, WCAG 2.2 — https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html
+- W3C WAI, *Understanding SC 1.4.3: Contrast (Minimum)*, WCAG 2.2 — https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+- W3C WAI, *Understanding SC 2.3.3: Animation from Interactions*, WCAG 2.2 — https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
+
+**Observed guidance:**
+- **Serif vs sans-serif legibility is inconclusive.** Nielsen (2012) notes legibility research does not establish a clear reading-speed advantage either way; with high-density screens, the choice can be made on brand/mood, while avoiding too many font families and overly decorative faces. That makes a clean sans for UI plus a distinct, readable content face a reasonable direction rather than a proven category rule.
+- **Measure and spacing drive readability.** Baymard reports optimal body line length around 50–75 characters (never above 80) and notes that both too-wide and too-narrow lines hurt reading. WCAG 1.4.8 quantifies a maximum width of 80 characters (40 for CJK), non-justified text, generous line/paragraph spacing, and 200% text resize without horizontal scrolling.
+- **Contrast has a floor.** WCAG AA requires 4.5:1 for normal text and 3:1 for large text/UI; muted read states must still remain legible in both themes.
+- **Motion must not be required.** WCAG 2.3.3 requires a way to disable non-essential motion triggered by interaction; reduced motion should replace movement with instant/short fades while preserving direct manipulation.
+
+**How we apply it (see [13-visual-design-system.md](13-visual-design-system.md)):**
+- Sans-serif for interface chrome; a distinct, highly readable text face for article titles and reading (serif direction in mocks; final face is OQ-36).
+- Explicit line-length, leading, paragraph, left-alignment, and 200%-resize requirements (VIS-11) instead of assuming a typeface category guarantees readability.
+- WCAG AA contrast and non-colour state cues in both light and dark themes (VIS-02, VIS-05, VIS-08).
+- A motion grammar with short, calm, interruptible transitions and a reduced-motion mode that preserves task parity (VIS-16–VIS-20).
+
+---
+
+## 5. Synthesis: what we adopt, adapt, and reject
 
 | Pattern | Decision |
 | --- | --- |
@@ -120,7 +143,7 @@ These observations are about user-facing features and patterns, not technology c
 
 ---
 
-## 5. Open research questions (for later validation)
+## 6. Open research questions (for later validation)
 
 1. Does the minimal onboarding (Welcome → first feed → optional limit choice) feel complete and premium, or do readers need a tiny "what to expect" line earlier? User testing needed.
 2. What should the onboarding default for First X per feed be — Everything (current proposal) vs a calm default like First 5? (OQ-21/OQ-26.)
@@ -129,15 +152,22 @@ These observations are about user-facing features and patterns, not technology c
 5. Which gesture hint format works best for first-time and existing readers? (One-time inline card vs contextual hint on first swipe-able card vs help link.)
 6. Are tag chips on cards useful at two max, or too many/too few? Do readers want manual tag correction?
 7. Which rule-builder facets (authors, recurring titles, length, reading time, domains, tags) prove useful in practice, and how should suggestions be surfaced?
+8. Which hues, if any, have credible evidence for feeling calm or directing attention without harshness, and do Calmfeed's Caution and Attention accents need colour at all? (OQ-35.)
+9. Which reading typeface performs best for sustained legibility in light and dark at mobile sizes? (OQ-36.)
 
 ---
 
-## 6. Source links
+## 7. Source links
 
 - https://dynomight.net/feed-readers/
 - https://lobste.rs/s/0tev1o/feed_readers_have_design_issues
 - https://www.nngroup.com/articles/mobile-app-onboarding/
 - https://www.nngroup.com/articles/onboarding-tutorials/
+- https://www.nngroup.com/articles/serif-vs-sans-serif-fonts-hd-screens/
+- https://baymard.com/research-articles/line-length-readability
+- https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html
+- https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+- https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
 - https://www.freshrss.org/ (features and documentation: user queries, filtering, labels, feed settings, "Phantom Obligation" release notes)
 - https://capyreader.com/ and https://jocmp.com/2026/02/08/simple-unread-badges/
 - https://feedflow.dev/faq

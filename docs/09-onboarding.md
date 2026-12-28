@@ -90,7 +90,7 @@ Reuses the normal Add feed flow (F-11) in an onboarding frame:
 Layout (single calm page; scrolls on small screens):
 
 1. **Confirmation**
-   - Calm check mark in sage.
+   - Calm monochrome check mark.
    - Heading: **"Your first feed is in."**
    - Detail: feed title (e.g., **"Field Notes"**), line **"Articles will appear in your Feed as they arrive."**
    - If articles are already available, optionally show one sentence **"It's already got something for you."** (no counts). If none yet, keep the calm "Articles will appear…" line.
@@ -165,12 +165,12 @@ Design intent (keep it simple; no implementation detail here):
 
 ## 6. Presentation guidelines (visual + motion + tone)
 
-- **Layout:** single column, generous margins (24–28 px on mobile), one clear heading, at most one primary action per screen. Avoid dense cards; no progress bars with numerical steps; optional subtle step dots only where a multi-step flow genuinely exists (currently none needed beyond Add feed's natural flow).
-- **Illustration/iconography:** calm, simple brand mark/line icons; no stock photos, no confetti, no emoji-heavy celebration. Illustration supports meaning (e.g., book/leaf mark).
-- **Typography:** serif display heading, clear sans body; readable contrast; no all-caps shouting.
-- **Motion:** gentle fade/slide transitions; respect reduced motion; no auto-playing loops; no motion-only meaning.
+- **Layout & theme:** single column, generous margins (24–28 px on mobile), one clear heading, at most one primary action per screen; works in both light and dark modes and follows the reader's theme setting. Avoid dense cards; no progress bars with numerical steps; optional subtle step dots only where a multi-step flow genuinely exists (currently none needed beyond Add feed's natural flow).
+- **Illustration/iconography:** calm, simple monochrome brand mark/line icons; no stock photos, no confetti, no emoji-heavy celebration. Illustration supports meaning (e.g., book/leaf mark).
+- **Typography:** readable content face for headings, clear sans for interface text; readable contrast; no all-caps shouting.
+- **Motion:** gentle fade/slide transitions; respect reduced motion; no auto-playing loops; no motion-only meaning. Full visual and motion requirements: [13-visual-design-system.md](13-visual-design-system.md).
 - **Tone:** warm, plain, confident, never salesy or guilt-inducing. Avoid "Get started in 3 easy steps!", "Don't miss out!", "Finish setting up!" nagging.
-- **Buttons:** one primary filled sage button; secondary is outlined or text; exit links are visible, not hidden behind tiny icons. Touch targets ≥44 px.
+- **Buttons:** one primary filled button (monochrome; Attention accent only if adopted for flow nudges — OQ-35); secondary is outlined or text; exit links are visible, not hidden behind tiny icons. Touch targets ≥44 px.
 - **Progress:** no blocking progress indicators; where a step takes time (looking up a feed, importing), use inline activity and allow cancel/back where safe.
 - **Accessibility:** focus moves to heading on screen change; buttons have clear labels; gesture hint rows read as text; illustrations decorative are aria-hidden; dynamic errors announced.
 

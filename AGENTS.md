@@ -10,6 +10,27 @@ The current context is **FreshRSS with SSO** and a backend abstraction seam; dur
 - **Do not add new technical seams or architecture documents** beyond the approved Backend seam (`docs/foundations/technical/seams/backend.md`). Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos.
 - **The design must be reviewed and approved before any implementation.**
 
+## Conventions — MANDATORY READ-GATE
+
+**STOP. This is a hard precondition, not a suggestion.** Before your **first edit or write** to a file in this repo (or your first PR/issue action), you **MUST** have opened (with the Read tool) every convention in `.agents/conventions/` that maps to that file. Reading `AGENTS.md` is **not** a substitute for reading the convention file itself — the summaries below are pointers, not the content.
+
+If you are about to edit a matching file and have **not** read its convention in this session: **stop, read it in full, then edit.** Do not rely on prior knowledge or on these one-line summaries.
+
+| If you touch… | You MUST have read first |
+| --- | --- |
+| **anything** — always, before any other convention | [maintenance.md](.agents/conventions/maintenance.md) |
+| any mock page, `mocks/mock.css`, or `mocks/index.html` | [testing.md](.agents/conventions/testing.md) |
+| adding or changing a check, validation process, or behaviour that needs verification | [maintenance.md](.agents/conventions/maintenance.md), then [testing.md](.agents/conventions/testing.md) |
+| creating or updating a PR | [conventional-commits.md](.agents/conventions/conventional-commits.md) |
+
+One-line summaries of what each covers (pointers only — read the file):
+
+- **maintenance.md** — read always: checks guide or block; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; solve today's problem; prefer documented/researched approaches over custom ones; seams follow the design and roadmap.
+- **testing.md** — check order for docs and mocks, fallback reasons, where checks live, no coverage targets, UI matches the design corpus.
+- **conventional-commits.md** — PR titles use Conventional Commits; `feat`/`fix` only for user-facing changes.
+
+The design rules and validation checklist in this file still apply alongside these conventions.
+
 ## Direction (user-set, highest priority)
 
 1. **Calm reading experience** — quiet, predictable, no guilt mechanics.
@@ -111,7 +132,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ## Workflow for agents
 
-1. Read `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
+1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
 2. Understand the requested change and its impact across the design corpus.
 3. Update docs, mocks, and open questions consistently (see checklist above).
 4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, `git diff` review.

@@ -14,5 +14,5 @@
   - *1a. Drag released below threshold:* card returns to rest; nothing changes.
   - *3a. Reader taps Undo:* card returns to its original position with its previous state.
   - *2a. Reader started from Reader menu:* Reader closes to the list where the card is removed; same Undo toast.
-  - *Offline/failure:* card is removed optimistically with pending state; if the change cannot be saved, it returns with an error and can be retried.
+  - *Offline/failure:* card is removed optimistically and queued; the offline banner explains that changes will sync when back online. If the change cannot be saved, it returns with an error + Try again.
 - **Postconditions:** Article is dismissed, durable and synced; accessible only via Dismissed page after Undo expires.

@@ -45,6 +45,6 @@ flowchart TD
 | Refresh result — no new cards | Transient status "Up to date"; no timestamp stored. |
 | Refresh error with cache | Inline banner at top: "Couldn't refresh. Showing saved articles." Action: Try again |
 | Load-more error | Row at bottom: "Couldn't load more." Action: Try again |
-| Offline | Persistent slim banner: "Offline — showing saved articles" |
+| Offline | Persistent slim banner: "Offline — showing saved articles. Changes will sync when you're back online." |
 
 ---

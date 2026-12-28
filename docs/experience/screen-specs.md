@@ -72,7 +72,7 @@ Components:
 - **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, star button, overflow button, read marker / quiet progress line for in-progress items, small bookmark glyph when deferred.
 - **Snackbar:** bottom above nav; message + Undo action; live region.
 - **New articles pill:** top-center below top bar, appears only when an explicit refresh finds new cards while scrolled down; text only, no number.
-- **Offline/refresh banner:** slim strip below top bar; offline banner is automatic; refresh-failure banner has Try again.
+- **Offline/refresh banner:** slim strip below top bar; offline banner is automatic and explains that queued changes will sync when back online; refresh-failure banner has Try again.
 - **Refresh status:** transient status ("Refreshing…", "Up to date") below the top bar or in a live region; text only, no counts or timestamps.
 - **Empty/error/loading states:** replace card list; keep top bar and bottom nav available.
 - **Swipe underlay:** card translation reveals icon+label; see interaction spec.
@@ -145,7 +145,7 @@ Components:
 | Empty — waiting for first articles | Heading "Your feed is ready"; copy "Nothing has arrived yet. New articles will show up here after you refresh."; actions **Refresh** (primary), View Feed controls (text). |
 | Error — no cache | "Couldn't load your feed."; copy "Check your connection and try again."; **Try again**. |
 | Error — with cache | Inline banner "Couldn't refresh. Showing saved articles." + Try again. |
-| Offline | Slim banner "Offline — showing saved articles"; cached cards; pending actions indicated subtly. |
+| Offline | Slim banner "Offline — showing saved articles. Changes will sync when you're back online."; cached cards; no per-item pending markers; queued changes sync silently on reconnect and roll back with message + Try again if saving fails. |
 | Refresh loading | Refresh control busy; existing content stays; "Refreshing…" announced. |
 | Refresh result | New cards at top or "New articles" pill while scrolled; zero new cards shows transient "Up to date". |
 

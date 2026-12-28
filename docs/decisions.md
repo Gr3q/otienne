@@ -87,11 +87,9 @@ No Add a feed action in Epoch 0. The separate no-sources empty state is defined 
 
 **Decision:** If changes are still queued, sign-out confirmation explicitly lists what has not synced yet so the reader can make an informed choice. The dialog groups pending changes by type and names the affected article or preference (e.g., "Reading progress · <title>", "Read later · <title>", "Dismissed · <title>", "Favourite · <title>", "Reading settings · Text size"); the list is scrollable if long, with no unread counts or numeric badges. Copy: *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* Two choices: **Keep me signed in** (safe default focus; cancels sign-out and keeps queued changes so they can sync later) and **Sign out anyway** (discards queued changes, clears local cache, signs out). No silent loss and no forced block. If nothing is pending, the normal sign-out confirmation appears.
 
-## OQ-14 — Visible pending/rollback behavior offline
+## OQ-14 — Visible pending/rollback behavior offline (resolved)
 
-**Proposed:** Offline actions apply locally with a subtle pending marker; when back online they sync silently. If a queued action fails to save, the card reverts and an explanatory message with Try again appears. Undo cancels a pending action locally.
-
-Check whether pending markers should be a small icon, reduced opacity, or no marker at all unless something fails. Calmness vs honesty trade-off.
+**Decision:** **No per-item pending marker** in normal offline use. Offline actions apply locally immediately; the slim offline banner explains the state and promise: *"Offline — showing saved articles. Changes will sync when you're back online."* On reconnect, queued actions sync silently. If a queued action fails to save, the affected card/state reverts with a plain-language explanation and **Try again**. Undo cancels a pending action locally. No reduced-opacity cue (ambiguous with read dimming), no pending counts or badges. Offline and rollback messages are announced via a polite live region.
 
 ## OQ-15 — Card visuals: thumbnails, excerpts, density (resolved)
 
@@ -290,6 +288,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-07 | Resolved: Favourites Show read on; unstar Undo snackbar; quiet Read marker on read cards |
 | OQ-09 | Resolved: entire Add feed flow moves to Epoch 1 (category picker dropped from quick path; designs retained); Epoch 0 no Add feed/onboarding, no-sources empty state; feed-derived direct filtering included in Epoch 1 direction |
 | OQ-10 | Resolved: keep "You're all caught up / Nothing new right now" heading; Show read action; no Add feed |
+| OQ-14 | Resolved: no per-item pending marker; offline banner explains queued sync; failures roll back with Try again; Undo local |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |

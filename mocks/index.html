@@ -420,6 +420,7 @@
     margin: 0 14px 8px; padding: 7px 10px;
     border-radius: 11px; font-size: 11px; font-weight: 600;
     display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex-wrap: wrap; text-align: center; line-height: 1.35;
   }
   .banner.offline { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--line); }
   .banner.refresh { background: var(--accent-caution-soft); color: var(--accent-caution-text); border: 1px solid var(--accent-caution-border); }
@@ -1465,7 +1466,7 @@
           <span class="avatar">M</span>
         </div>
       </div>
-      <div class="banner offline"><svg class="icon small"><use href="#i-offline"/></svg>Offline — showing saved articles</div>
+      <div class="banner offline"><svg class="icon small"><use href="#i-offline"/></svg>Offline — showing saved articles. Changes will sync when you're back online.</div>
       <div class="app-body" style="padding-top:2px;">
         <article class="card">
           <div class="card-top">
@@ -1506,7 +1507,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-17</span><strong>Offline state</strong>
-      <p>Cached cards remain readable; a slim non-blocking banner explains. Reading state, progress, read later, star, dismiss, and restore apply immediately with a subtle pending state and sync when back online. If a queued action fails, the affected state reverts with an explanation and retry.</p>
+      <p>Cached cards remain readable; a slim non-blocking banner explains that changes sync when back online. Reading state, progress, read later, star, dismiss, and restore apply immediately with no per-item pending marker and sync silently on reconnect. If a queued action fails, the affected state reverts with an explanation and Try again; Undo cancels a pending action locally.</p>
     </figcaption>
   </figure>
 

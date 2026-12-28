@@ -311,12 +311,12 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 - **No cache & load fails:** centered state *"Couldn't load your feed."* + "Check your connection and try again." + Try again.
 - **Article fails to open content:** Reader shows metadata + *"This article couldn't be loaded."* + Retry + Open original.
 - **Action fails:** rollback + brief toast *"Couldn't save that change. Try again."* (specific: dismiss/star).
-- **Offline:** banner *"Offline — showing saved articles"*; no blocking modal.
+- **Offline:** banner *"Offline — showing saved articles. Changes will sync when you're back online."*; no blocking modal.
 
 ### Offline & pending
 
 - Banner is slim, non-blocking, at top below top bar; clears automatically on reconnect.
-- Actions queued offline update UI immediately; a subtle pending marker (small cloud queue icon or reduced opacity on action icon with accessible label "Pending sync") shows. No counts of pending items unless needed? Could show plain "Pending sync" text; avoid numbers.
+- Actions queued offline update UI immediately with **no per-item pending marker**; the offline banner explains that changes will sync when back online. No pending counts, badges, or reduced-opacity cues (opacity is ambiguous with read dimming). On failure, the affected state rolls back with a plain message + Try again; both offline and rollback states are announced via polite live region.
 - On reconnect, queued actions sync in order; failures roll back with notice (F-15). Reconnect does not fetch new articles or refresh any list.
 - Opening uncached article offline: metadata + notice; no blank screen.
 
@@ -366,7 +366,7 @@ Key microcopy table:
 | Star failure | "Couldn't save that. Try again." |
 | Read later failure | "Couldn't save that to Later. Try again." |
 | Progress save failure | "Couldn't save your place. Try again." |
-| Offline banner | "Offline — showing saved articles" |
+| Offline banner | "Offline — showing saved articles. Changes will sync when you're back online." |
 | Refresh loading | "Refreshing…" (polite status, no count) |
 | Later sections | "Read later" / "In progress" |
 | Later bookmark | "Read later" / "Remove from Later" |
@@ -404,7 +404,6 @@ Key microcopy table:
 | Already following | "You're already following this feed." |
 | Add success | "Feed added" |
 | Add advanced disclosure | "More options" |
-| Pending sync label | "Pending sync" |
 
 ---
 

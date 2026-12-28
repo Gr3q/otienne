@@ -16,7 +16,7 @@ flowchart TD
     J -- timeout/navigate --> L[Durable save confirmed]
     L --> M{Save result}
     M -- success --> N[Absent from Feed, Later, Favourites, Source;<br/>present on Dismissed]
-    M -- offline --> O[Pending state; sync later]
+    M -- offline --> O[Apply locally; queue; sync later (banner explains)]
     M -- failure --> P[Rollback card/state + error message<br/>Try again or dismiss?]
     P --> Q[Card returns with state restored]
 ```

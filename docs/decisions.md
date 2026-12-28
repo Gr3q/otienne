@@ -239,9 +239,16 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 ---
 
-## OQ-41 — Feed health and reading-quality features (later direction)
+## OQ-41 — Feed health and reading-quality features (resolved: Epoch 1 exploration bucket)
 
-**Direction:** First release stays focused on URL entry and reading for subscribed feeds; OPML import is deferred to Epoch 1 if implemented. Reading typography/layout settings, word count/read time, immersive mode, outline, and footnote handling are now in the first-release reading direction. Later, investigate broken-feed health/status, highlights/notes with export (deferred), search within articles and across saved/Later/Favourites items, full-text extraction, and tables/faster reading. Reading-position memory is part of the first-release reading-progress design.
+**Decision:** Confirm this as an **Epoch 1 exploration bucket** — nothing in it is committed to Epoch 0 and no order is fixed. Items:
+- **Feed health / broken-feed status** — quiet visibility in Your sources / Source controls; manual retry via Refresh; no notifications/alerts.
+- **Highlights and notes with export** — deferred feature; no social/popular-highlight layer.
+- **Search** — within articles and across saved / Later / Favourites; user-initiated, no search analytics/tracking.
+- **Full-text extraction** — advanced feed/content option, aligned with deferred advanced Add feed.
+- **Tables / faster reading and other reading-quality candidates** — exploratory only.
+
+**Guardrails:** All later implementation stays user-initiated and calm: no alerts, ranking, or progress-based recommendations. Epoch 0 already includes reading typography/layout settings, word count/read time, immersive mode, outline/Contents, footnote handling, and reading-position memory.
 
 ---
 
@@ -301,7 +308,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-38 | Resolved: Refresh control on Feed/Source top bars; pull-to-refresh optional; `r` shortcut; status feedback; no refresh on Later/Favourites/Dismissed |
 | OQ-39 | Resolved: explicit Later queue + three-state reading + quiet progress/resume |
 | OQ-40 | Resolved: Epoch 1 optional editorial curated starter feed list in Add feed/Your sources; no counts/ads/tracking |
-| OQ-41 | Later direction: feed health and reading-quality features (search, full text, footnotes) |
+| OQ-41 | Resolved: Epoch 1 exploration bucket (feed health, highlights/export, search, full text, tables/faster reading); no alerts/ranking |
 | OQ-42 | Important validation: one-viewport scroll threshold and finish detection calibration |
 | OQ-43 | Later direction: link-only feeds (title/commentary + external link, optional extraction) |
 | OQ-44 | Deferred: tags/auto-tagging direction removed from initial design |

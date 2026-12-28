@@ -36,7 +36,7 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Optional FreshRSS extension for server-side preference sync + migration** — OQ-33 resolved for Epoch 1; migrate Epoch 0 local preferences with conflict choice/fallback rules, omit the device-local note when active, no noisy badge.
 - **OPML import (if ever implemented)** — OQ-23 resolved; no Epoch 0 Import feeds button or backend requirement.
 - **Curated starter feed list** — OQ-40 resolved as Epoch 1 exploration: optional editorial, non-personalised, no counts/ads/tracking, inside Add feed/Your sources; curation details researched in Epoch 1.
-- **Feed health and reading-quality features** — OQ-41: broken-feed status, full-text extraction, tables, search-related retention work; reading-position memory itself is already in Epoch 0.
+- **Feed health and reading-quality features** — OQ-41 Epoch 1 exploration bucket: broken-feed status (quiet, manual retry, no alerts), full-text extraction, tables, search-related retention work; user-initiated/calm only, no alerts/ranking/progress recommendations. Reading-position memory/outline/footnotes are already Epoch 0.
 - **Link-only feeds** — OQ-43: title/commentary + external link, optional extraction, no guessed read time.
 - **External Share article action** — OS share sheet / copy link; social feeds, comments, and shared discovery remain non-goals.
 - **Full add-feed/feed-settings coverage** behind More options, editing existing feeds, feed management/unsubscribe (S-13–S-15, ADD-07–10).

@@ -1,9 +1,7 @@
-# FreshRSS backend
+# FreshRSS backend (extension-only)
 
-FreshRSS implementations of the approved seams:
+FreshRSS-specific backend implementation is planned as extension-only and is currently unimplemented. In Version 0, plain FreshRSS's standard GReader API works through the [GReader backend](../greader/README.md); no FreshRSS-specific code is required for Version 0 reading.
 
-- [`auth/`](auth/README.md) — FreshRSS auth provider for the Auth seam; independent of the Backend adapter.
-- [`adapter/`](adapter/README.md) — Version 0 FreshRSS Backend adapter; works without any extension.
-- [`extension/`](extension/README.md) — optional FreshRSS extension.
+- [`extension/`](extension/README.md) — optional FreshRSS extension path for server-side preferences, FreshRSS SSO/redirect sign-in, and future FreshRSS-specific endpoints (Post-Version 0, unimplemented).
 
-No FreshRSS auth details leave this backend folder. The auth provider is the Rust `otienne-freshrss-auth` crate; the Backend adapter is `otienne-freshrss-adapter`. The optional extension is PHP when Post-Version 0 work begins.
+Migration between the GReader backend and the future FreshRSS extension backend, including local state/preferences, is deferred and not yet designed.

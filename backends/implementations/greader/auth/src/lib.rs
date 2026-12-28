@@ -11,21 +11,21 @@ use reqwest::StatusCode;
 use reqwest::blocking::Client;
 use serde::Deserialize;
 
-const BACKEND_KIND: &str = "freshrss";
+const BACKEND_KIND: &str = "greader";
 const USERNAME_FIELD: &str = "username";
 const API_PASSWORD_FIELD: &str = "api_password";
-const API_OPTION_ID: &str = "freshrss-api-password";
+const API_OPTION_ID: &str = "greader-api-password";
 
 #[derive(Debug, Clone)]
 struct ConnectionState {
-    base_url: String,
+    api_base: String,
 }
 
 #[derive(Debug, Clone)]
 struct StoredSession {
     connection_id: ConnectionId,
     identity: UserIdentity,
-    base_url: String,
+    api_base: String,
     token: String,
     created: u64,
 }
@@ -37,7 +37,7 @@ enum AttemptState {
     },
 }
 
-pub struct FreshRssAuthProvider {
+pub struct GreaderAuthProvider {
     client: Client,
     connections: HashMap<ConnectionId, ConnectionState>,
     attempts: HashMap<AttemptId, AttemptState>,
@@ -46,7 +46,7 @@ pub struct FreshRssAuthProvider {
     created: u64,
 }
 
-impl FreshRssAuthProvider {
+impl GreaderAuthProvider {
     /// Creates a provider with in-memory session storage.
     ///
     /// # Errors
@@ -74,8 +74,8 @@ impl FreshRssAuthProvider {
         format!("{prefix}-{}-{}", self.created, self.sequence)
     }
 
-    fn fetch_identity(&self, base_url: &str, auth_token: &str) -> Result<UserIdentity, AuthError> {
-        let url = format!("{base_url}/api/greader.php/reader/api/0/user-info");
+    fn fetch_identity(&self, api_base: &str, auth_token: &str) -> Result<UserIdentity, AuthError> {
+        let url = format!("{api_base}/reader/api/0/user-info");
         let response = self
             .client
             .get(url)
@@ -107,7 +107,7 @@ impl FreshRssAuthProvider {
     fn store_session(
         &mut self,
         connection_id: ConnectionId,
-        base_url: String,
+        api_base: String,
         identity: UserIdentity,
         token: String,
     ) -> Result<Session, AuthError> {
@@ -115,7 +115,7 @@ impl FreshRssAuthProvider {
         let stored = StoredSession {
             connection_id: connection_id.clone(),
             identity: identity.clone(),
-            base_url,
+            api_base,
             token,
             created: now_nanos(),
         };
@@ -146,7 +146,7 @@ impl FreshRssAuthProvider {
     }
 }
 
-impl AuthProvider for FreshRssAuthProvider {
+impl AuthProvider for GreaderAuthProvider {
     fn describe_connection(&mut self, draft: ConnectionDraft) -> Result<Connection, AuthError> {
         if draft.backend_kind != BACKEND_KIND {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
@@ -155,12 +155,11 @@ impl AuthProvider for FreshRssAuthProvider {
             .server_address
             .as_deref()
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Unreachable))?;
-        let base_url = normalize_base_url(raw_address)?;
+        let (display_address, api_base) = normalize_address(raw_address)?;
 
-        let api_url = format!("{base_url}/api/greader.php");
         let response = self
             .client
-            .get(&api_url)
+            .get(&api_base)
             .send()
             .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
         match response.status() {
@@ -177,16 +176,12 @@ impl AuthProvider for FreshRssAuthProvider {
             _ => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
         }
 
-        let id = ConnectionId(format!("{BACKEND_KIND}:{base_url}"));
-        self.connections.insert(
-            id.clone(),
-            ConnectionState {
-                base_url: base_url.clone(),
-            },
-        );
+        let id = ConnectionId(format!("{BACKEND_KIND}:{api_base}"));
+        self.connections
+            .insert(id.clone(), ConnectionState { api_base });
         Ok(Connection {
             id,
-            display_address: base_url,
+            display_address,
             auth_options: vec![api_password_option()],
         })
     }
@@ -241,10 +236,7 @@ impl AuthProvider for FreshRssAuthProvider {
             .map(String::as_str)
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
 
-        let login_url = format!(
-            "{}/api/greader.php/accounts/ClientLogin",
-            connection.base_url
-        );
+        let login_url = format!("{}/accounts/ClientLogin", connection.api_base);
         let response = self
             .client
             .post(login_url)
@@ -266,9 +258,9 @@ impl AuthProvider for FreshRssAuthProvider {
             .map_err(|_| AuthError::new(AuthErrorCategory::NetworkFailure))?;
         let auth_token =
             parse_auth_token(&body).ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
-        let identity = self.fetch_identity(&connection.base_url, &auth_token)?;
+        let identity = self.fetch_identity(&connection.api_base, &auth_token)?;
         let session =
-            self.store_session(connection_id, connection.base_url, identity, auth_token)?;
+            self.store_session(connection_id, connection.api_base, identity, auth_token)?;
         Ok(AuthStep::Completed { session })
     }
 
@@ -314,7 +306,7 @@ impl AuthProvider for FreshRssAuthProvider {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         };
         let result = self
-            .fetch_identity(&stored.base_url, &stored.token)
+            .fetch_identity(&stored.api_base, &stored.token)
             .map_err(|error| match error.category {
                 AuthErrorCategory::InvalidCredentials => {
                     AuthError::new(AuthErrorCategory::SessionExpired)
@@ -368,7 +360,7 @@ fn now_nanos() -> u64 {
         })
 }
 
-fn normalize_base_url(raw: &str) -> Result<String, AuthError> {
+fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err(AuthError::new(AuthErrorCategory::Unreachable));
@@ -385,7 +377,16 @@ fn normalize_base_url(raw: &str) -> Result<String, AuthError> {
     while normalized.ends_with('/') {
         normalized.pop();
     }
-    Ok(normalized)
+    let path = url.path().to_ascii_lowercase();
+    let is_endpoint = std::path::Path::new(&path)
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("php"));
+    let api_base = if is_endpoint {
+        normalized.clone()
+    } else {
+        format!("{normalized}/api/greader.php")
+    };
+    Ok((normalized, api_base))
 }
 
 fn parse_auth_token(body: &str) -> Option<String> {
@@ -409,10 +410,7 @@ fn api_password_fields() -> Vec<CredentialField> {
         CredentialField {
             id: API_PASSWORD_FIELD.to_string(),
             label: "API password".to_string(),
-            help: Some(
-                "Enable API access in FreshRSS and use the API password from your Profile."
-                    .to_string(),
-            ),
+            help: Some("Enable API access in your reader and use its GReader API password from your profile.".to_string()),
             secret: true,
         },
     ]
@@ -423,7 +421,7 @@ fn api_password_option() -> AuthOption {
         id: OptionId(API_OPTION_ID.to_string()),
         kind: AuthOptionKind::Credentials,
         label: "Sign in with API password".to_string(),
-        help: Some("Use your FreshRSS username and API password.".to_string()),
+        help: Some("Use your reader's username and GReader API password.".to_string()),
         credential_fields: api_password_fields(),
     }
 }
@@ -437,15 +435,15 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread;
 
-    struct FakeFreshRss {
+    struct FakeGreader {
         base_url: String,
         expired: Arc<AtomicBool>,
     }
 
-    impl FakeFreshRss {
+    impl FakeGreader {
         fn start() -> Self {
-            let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake FreshRSS");
-            let address = listener.local_addr().expect("fake FreshRSS address");
+            let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake GReader");
+            let address = listener.local_addr().expect("fake GReader address");
             let expired = Arc::new(AtomicBool::new(false));
             let worker_expired = Arc::clone(&expired);
             thread::spawn(move || {
@@ -549,7 +547,7 @@ mod tests {
             .collect()
     }
 
-    fn draft(model: &FakeFreshRss) -> ConnectionDraft {
+    fn draft(model: &FakeGreader) -> ConnectionDraft {
         ConnectionDraft {
             backend_kind: BACKEND_KIND.to_string(),
             server_address: Some(model.base_url.clone()),
@@ -565,8 +563,8 @@ mod tests {
 
     #[test]
     fn credentials_sign_in_restore_validate_and_sign_out() {
-        let model = FakeFreshRss::start();
-        let mut provider = FreshRssAuthProvider::new().expect("provider");
+        let model = FakeGreader::start();
+        let mut provider = GreaderAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
             .expect("describe");
@@ -607,8 +605,8 @@ mod tests {
 
     #[test]
     fn invalid_credentials_are_rejected_without_session() {
-        let model = FakeFreshRss::start();
-        let mut provider = FreshRssAuthProvider::new().expect("provider");
+        let model = FakeGreader::start();
+        let mut provider = GreaderAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
             .expect("describe");
@@ -633,8 +631,8 @@ mod tests {
 
     #[test]
     fn session_expiry_maps_to_session_expired_and_clears_stored_session() {
-        let model = FakeFreshRss::start();
-        let mut provider = FreshRssAuthProvider::new().expect("provider");
+        let model = FakeGreader::start();
+        let mut provider = GreaderAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
             .expect("describe");
@@ -664,8 +662,8 @@ mod tests {
 
     #[test]
     fn cancel_is_idempotent_and_ends_attempt() {
-        let model = FakeFreshRss::start();
-        let mut provider = FreshRssAuthProvider::new().expect("provider");
+        let model = FakeGreader::start();
+        let mut provider = GreaderAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
             .expect("describe");
@@ -690,8 +688,8 @@ mod tests {
 
     #[test]
     fn stale_option_is_reported() {
-        let model = FakeFreshRss::start();
-        let mut provider = FreshRssAuthProvider::new().expect("provider");
+        let model = FakeGreader::start();
+        let mut provider = GreaderAuthProvider::new().expect("provider");
         let connection = provider
             .describe_connection(draft(&model))
             .expect("describe");

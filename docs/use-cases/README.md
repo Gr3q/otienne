@@ -20,10 +20,10 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Success moment:** dismisses noisy "weekly roundup"; gone and never returns.
 
 ### Jonas — the heavy self-hoster
-- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche.
+- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; FreshRSS extension/SSO is later.
 - **Goal:** Keep setup powerful/accurate; configure feeds without hunting; trust state consistent across devices.
 - **Frustrations:** Feed settings powerful but buried; alternatives slow/bloated/give up control.
-- **Needs:** API-password sign-in that works regardless of FreshRSS web access mode (SSO, HTTP, form, or no-auth); fast reader; full feed settings behind progressive disclosure; durable synced state; SSO/redirect later for extension/self-hosted.
+- **Needs:** GReader API-password sign-in that works with plain FreshRSS regardless of its web access mode; fast reader; full feed settings behind progressive disclosure; durable synced state; FreshRSS-specific SSO/redirect later through the extension backend or self-hosted backend.
 - **Success moment (Post-Version 0):** pastes blog URL, sees right candidate, More options credentials/content selector, tests, adds without old FreshRSS UI.
 
 ### Sam — the occasional reader
@@ -38,7 +38,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 ## Actors
 
 - **Reader** — authenticated person using app.
-- **Administrator** — manages FreshRSS/IdP; no role inside reader UI.
+- **Administrator** — manages the reader server/IdP; no role inside reader UI.
 - **System** — background capabilities: backend connection/sign-in, state sync, fetching new articles.
 
 ---

@@ -173,11 +173,11 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 
 ## 4. Variant mappings
 
-### FreshRSS (Version 0)
+### GReader (Version 0)
 
-- **Version 0 credentials:** provider exposes one credentials option with backend-supplied labels/help for username + FreshRSS API password (the user enables API access and sets the password in FreshRSS Profile). FreshRSS web access-control modes (Form, HTTP including reverse-proxy SSO/OIDC, and No Authentication) govern its web interface and do not authenticate its reader APIs, so they do not add redirect or none options in Version 0. A no-auth web deployment still uses API-password credentials for reader access.
-- **SSO/redirect (Post-Version 0 extension):** FreshRSS SSO/redirect sign-in stays inside the FreshRSS provider behind this contract if the optional extension later adds an endpoint/session path for it; the extension enforces FreshRSS access rules itself. Version 0 works without the extension.
-- **Expiry/sign-out:** provider maps rejected sessions to `session_expired`; FreshRSS API-password authentication has no remote sign-out endpoint, so sign-out clears local session material and reports `not_supported`; an extension session path may end remotely where supported.
+- **Version 0 credentials:** provider exposes one credentials option with backend-supplied labels/help for username + GReader API password (`ClientLogin`, e.g. plain FreshRSS API access with API password from Profile). GReader API authentication is independent of any server web access-control mode (Form, HTTP/SSO/OIDC, No Authentication), so those modes do not add redirect or none options in Version 0. A GReader-compatible server may supply its own credential labels/help.
+- **Expiry/sign-out:** provider maps rejected sessions to `session_expired`; GReader API-password authentication has no remote sign-out endpoint, so sign-out clears local session material and reports `not_supported`.
+- **FreshRSS extension (Post-Version 0, unimplemented):** FreshRSS-specific behavior is extension-only. If the extension later adds an endpoint/session path for FreshRSS SSO/redirect, FreshRSS authentication stays inside the FreshRSS provider behind this contract and the extension enforces FreshRSS access rules itself. Migration from GReader/plain FreshRSS is deferred.
 - **No implementation prescription:** discovery/probing and session transport remain provider details; the contract does not prescribe transport.
 
 ### Fully local backend (future)

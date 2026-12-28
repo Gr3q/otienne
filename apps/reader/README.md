@@ -1,6 +1,6 @@
 # Otienne reader app
 
-Provisional client stack: **Tauri 2** desktop/mobile shell with a **Rust** core, and a **SvelteKit 3** client-only SPA using **Svelte 5** (runes) and **TypeScript 7.1 or newer** (minimum 7.1; currently resolved `7.1.2`), built with Vite and managed with pnpm. The [Auth seam](../../docs/foundations/technical/seams/auth.md) contract and FreshRSS auth provider prototype exist; the app shell remains blank with no product screens yet.
+Provisional client stack: **Tauri 2** desktop/mobile shell with a **Rust** core, and a **SvelteKit 3** client-only SPA using **Svelte 5** (runes) and **TypeScript 7.1 or newer** (minimum 7.1; currently resolved `7.1.2`), built with Vite and managed with pnpm. The [Auth seam](../../docs/foundations/technical/seams/auth.md) contract and GReader auth provider prototype exist; the app shell remains blank with no product screens yet.
 
 ## Rules
 

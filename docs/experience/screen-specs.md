@@ -87,7 +87,7 @@ Purpose: connect to a reader backend and complete its sign-in method with clear 
 
 | State | Layout & content |
 | --- | --- |
-| Connect (no backend configured) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: FreshRSS; future backends added when supported); **Server address** field ("https://…"; helper "The address you use to open your reader."); primary **Continue**; no account creation |
+| Connect (no backend configured) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: GReader; connects to plain FreshRSS standard API and GReader-compatible servers; future backends added when supported); **Server address** field ("https://…"; helper "The address you use to open your reader."); primary **Continue**; no account creation |
 | Checking / no authentication | Brief "Connecting…"; for no-auth backends opens Feed directly with no form; backend still scopes the user |
 | Redirecting | Centred mark/name; "Signing you in…"; "Taking you to your reader's sign-in. You'll come straight back here."; subtle non-blocking progress; no fields |
 | Credentials | "Sign in to your reader"; backend-supplied credential labels and plain-language help; username/password fields; password show/hide; password-manager-friendly; primary **Sign in**; no sign-up or password reset in app |
@@ -248,7 +248,7 @@ Mock: M-13 (preview, no category).
 
 ## S-13 — Add feed: More options (advanced, long-term — Post-Version 0 deferred)
 
-Purpose: full FreshRSS add-feed parity behind progressive disclosure, plain language, safe defaults.
+Purpose: full reader add-feed parity behind progressive disclosure, plain language, safe defaults.
 Presentation: expanded under S-12 or pushed screen with sticky Add feed + section nav; mobile single column; desktop centred accordions. Header Back + "More options"; note "Leave anything unchanged to use the default."
 Sections collapsed by default with custom one-line summary:
 1. **Feed details:** name, website/feed address, category (advanced; management OQ-20), visibility ("Show in your main feed" on/off or plain visibility levels), importance ("Mark as important" optional + helper).

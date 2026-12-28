@@ -1,15 +1,15 @@
 # UC-01 — Connect to a reader and sign in
 - **Actor:** Reader
 - **Goal:** Connect to their reader service and enter using its supported sign-in method.
-- **Preconditions:** Reader service (FreshRSS first; future backends use the same contract) reachable; reader has the credentials/identity/access its backend requires.
+- **Preconditions:** Reader service reachable; reader has the credentials/identity/access its backend requires. Version 0 uses the GReader backend (plain FreshRSS standard API and GReader-compatible servers); future backends use the same contract.
 - **Trigger:** Open app without a configured backend connection or active session.
 - **Main scenario:**
-  1. If no backend is configured: S-01 Connect — choose service (Version 0: FreshRSS) and enter server address → Continue.
+  1. If no backend is configured: S-01 Connect — choose service (Version 0: GReader) and enter server address → Continue.
   2. App asks the backend how to sign in:
      - *Redirect:* brief "Signing you in…" → redirect to the reader/identity provider; authenticate/MFA as required.
-     - *Credentials:* S-01 credential form → enter username and password/API password (FreshRSS API access uses the API password from Profile) → Sign in.
+     - *Credentials:* S-01 credential form → enter username and password/API password (GReader API access; plain FreshRSS uses its API password from Profile) → Sign in.
      - *None:* brief connecting → proceed directly.
-     - In Version 0, FreshRSS reports the credentials option (API password) regardless of its web access mode; redirect and none apply to future backends and the optional FreshRSS extension path.
+     - In Version 0, the GReader backend reports the credentials option (GReader API password) regardless of the server web access mode; plain FreshRSS connects through GReader; redirect and none apply to future backends and the FreshRSS extension backend.
   3. Return to Feed (or originally requested page) with articles.
 - **Extensions:**
   - *Already signed in:* skip connect/sign-in, open Feed.

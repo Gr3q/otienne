@@ -29,8 +29,8 @@ If one option is available, the app proceeds with it. If a deployment offers sev
 The auth provider is the seam's own adapter for one backend. It is separate from the Backend adapter, which consumes the established session and handles no credentials or sign-in flow.
 
 - Translating a backend's auth mechanism(s) into seam operations: start/cancel, redirect handoff, credential submission, session establish/restore/renew, expiry detection, and sign-out.
-- Keeping backend-specific auth details inside the provider; FreshRSS access-control modes never reach other backends or UI.
-- Exposing every auth option a backend deployment supports through the same seam; where a current backend version/scope deliberately uses one mechanism (FreshRSS Version 0 API-password credentials), the provider exposes that mechanism only.
+- Keeping backend-specific auth details inside the provider; server-specific auth/access-control modes never reach other backends or UI.
+- Exposing every auth option a backend deployment supports through the same seam; where a current backend version/scope deliberately uses one mechanism (GReader Version 0 API-password credentials), the provider exposes that mechanism only.
 
 ### App owns
 - Backend connection selection (backend type + server address) and local stored connection/session state.
@@ -59,11 +59,11 @@ Plain-language structured error categories map to UI next steps: unreachable/ret
 ### Privacy & security
 Credentials and redirect exchanges are used only to establish the session; they are never sent to third-party tracking/analytics/profiling or other backends and are not shown beyond the auth flow. Auth state stays scoped per user and connection. Authentication never adds unread counts, notifications, automatic refresh, or feed changes; it responds only to reader actions and session validity.
 
-## FreshRSS
-- **Version 0 reader access uses API-password credentials.** FreshRSS's standard reader APIs (Google Reader and Fever) authenticate with a per-user API password; its web access-control modes (Form Authentication, HTTP Authentication including reverse-proxy SSO/OIDC, and No Authentication) govern the web interface and do not authenticate reader API requests. The FreshRSS auth provider therefore exposes backend-supplied username + API-password credential fields (with help to enable API access and set the API password in Profile) for reader data in every web access-control mode. FreshRSS web mode is backend configuration, not an app auth option: Version 0 exposes no redirect or none option for FreshRSS, and a no-auth web deployment still uses API-password credentials for reader access.
-- **SSO/redirect for FreshRSS is kept for the optional extension (Post-Version 0).** Version 0 works without the extension. If the extension later adds server-side endpoints for Otienne, FreshRSS authentication (including SSO/redirect sign-in) stays inside the FreshRSS auth provider behind this seam; the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport. The same Auth seam and redirect option support this path.
-- Session expiry and sign-out follow F-01/F-02/F-13. FreshRSS API-password authentication has no remote sign-out endpoint: sign-out clears local credentials/session material and ends a backend session where the extension/session path supports it.
-- No FreshRSS-specific auth labels, modes, identifiers, or concepts leak into UI or other backends.
+## GReader (Version 0)
+- **Version 0 reader access uses GReader API-password credentials.** The generic GReader backend authenticates through the GReader API (`ClientLogin`/API password), exposed as backend-supplied credential fields with labels and plain-language help. Plain FreshRSS works through its standard GReader API (enable API access and set the API password in Profile); other GReader-compatible servers may supply their own credential labels/help. Server web access-control modes (Form, HTTP/SSO/OIDC, No Authentication) govern the server's web interface, do not authenticate GReader API requests, and are not app auth options: Version 0 exposes no redirect or `none` option for the GReader backend.
+- **Session expiry and sign-out:** rejected GReader sessions map to `session_expired`; GReader API authentication has no remote sign-out endpoint, so sign-out clears local credentials/session material and reports `not_supported`.
+- **FreshRSS extension (Post-Version 0, unimplemented):** FreshRSS-specific behavior is extension-only and not yet implemented. If the optional FreshRSS extension later adds endpoints for Otienne, FreshRSS authentication (including SSO/redirect sign-in) stays inside the FreshRSS auth provider behind this seam; the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport. Migration between plain FreshRSS via GReader and the extension backend is deferred.
+- No GReader/FreshRSS-specific auth labels, modes, identifiers, or concepts leak into UI or other backends beyond provider-supplied labels/help.
 
 ## Future backend notes
 

@@ -1,6 +1,6 @@
 use std::sync::{Mutex, MutexGuard};
 
-use otienne_freshrss_auth::FreshRssAuthProvider;
+use otienne_greader_auth::GreaderAuthProvider;
 use otienne_reader_core::{
     AttemptId, AuthError, AuthErrorCategory, AuthProvider, AuthStep, Connection, ConnectionDraft,
     ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
@@ -8,8 +8,8 @@ use otienne_reader_core::{
 use tauri::{Manager, State};
 
 fn lock_provider(
-    state: &Mutex<FreshRssAuthProvider>,
-) -> Result<MutexGuard<'_, FreshRssAuthProvider>, AuthError> {
+    state: &Mutex<GreaderAuthProvider>,
+) -> Result<MutexGuard<'_, GreaderAuthProvider>, AuthError> {
     state
         .lock()
         .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
@@ -18,7 +18,7 @@ fn lock_provider(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_describe_connection(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     backend_kind: String,
     server_address: Option<String>,
 ) -> Result<Connection, AuthError> {
@@ -31,7 +31,7 @@ fn auth_describe_connection(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_begin(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     connection_id: String,
     option_id: String,
 ) -> Result<AuthStep, AuthError> {
@@ -41,7 +41,7 @@ fn auth_begin(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_submit_credentials(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     attempt_id: String,
     values: CredentialValues,
 ) -> Result<AuthStep, AuthError> {
@@ -51,7 +51,7 @@ fn auth_submit_credentials(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_submit_redirect_result(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     attempt_id: String,
     result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
@@ -61,7 +61,7 @@ fn auth_submit_redirect_result(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_cancel(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     attempt_id: String,
 ) -> Result<AuthStep, AuthError> {
     lock_provider(state.inner())?.cancel_auth(&AttemptId(attempt_id))
@@ -70,7 +70,7 @@ fn auth_cancel(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_restore_session(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     connection_id: String,
 ) -> Result<Option<Session>, AuthError> {
     lock_provider(state.inner())?.restore_session(&ConnectionId(connection_id))
@@ -79,7 +79,7 @@ fn auth_restore_session(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_validate_session(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     session: Session,
 ) -> Result<Session, AuthError> {
     lock_provider(state.inner())?.validate_session(&session)
@@ -88,7 +88,7 @@ fn auth_validate_session(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 fn auth_sign_out(
-    state: State<'_, Mutex<FreshRssAuthProvider>>,
+    state: State<'_, Mutex<GreaderAuthProvider>>,
     session: Session,
 ) -> Result<SignOutOutcome, AuthError> {
     Ok(lock_provider(state.inner())?.sign_out(&session))
@@ -103,7 +103,7 @@ fn auth_sign_out(
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .setup(|app| {
-            let provider = FreshRssAuthProvider::new().map_err(std::io::Error::other)?;
+            let provider = GreaderAuthProvider::new().map_err(std::io::Error::other)?;
             app.manage(Mutex::new(provider));
             Ok(())
         })

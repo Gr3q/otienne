@@ -37,7 +37,7 @@
 <header class="page-header">
   <p class="eyebrow">Version 0 · UC-01 use-case mocks</p>
   <h1>UC-01 — Connect to a reader and sign in — mocks</h1>
-  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Backend-directed sign-in uses redirect, credentials, or no-auth; no FreshRSS-specific auth UI.</p>
+  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Backend-directed sign-in uses redirect, credentials, or no-auth; no server-specific auth UI.</p>
   <nav class="page-links" aria-label="Mock navigation"><a href="../../../mocks/index.html">Mock directory</a> <span class="sep">·</span> <a href="use-case.md">Use case</a> <span class="sep">·</span> <a href="mocks.md">Mock notes</a></nav>
   <ul class="legend">
     <li><span class="dot ink"></span> Monochrome chrome (warm grays)</li>
@@ -76,7 +76,7 @@
         </div>
         <div class="form-field">
           <span class="label">Service</span>
-          <div class="select-row"><span>FreshRSS</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
+          <div class="select-row"><span>GReader</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
           <p class="helper">More reader services appear here as they are supported.</p>
         </div>
         <div class="form-field">
@@ -89,7 +89,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-92</span><strong>Connect to your reader</strong>
-      <p>S-01 Connect state when no backend is configured. Service is FreshRSS in Version 0; future backends extend the same selector. Server address is checked before the backend reports its sign-in method. No account creation or private content.</p>
+      <p>S-01 Connect state when no backend is configured. Service is GReader in Version 0; it connects to plain FreshRSS standard API and GReader-compatible servers. Future backends extend the same selector. Server address is checked before the backend reports its sign-in method. No account creation or private content.</p>
     </figcaption>
   </figure>
   <figure id="M-93" class="mock">
@@ -116,7 +116,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-93</span><strong>Sign in — credentials</strong>
-      <p>Used when the backend reports credential sign-in. Credential labels and helper copy are backend-supplied; the app renders a consistent form with visible labels, password show/hide, autofill/password-manager support, and no sign-up or password reset. For FreshRSS, API access uses the API password from Profile.</p>
+      <p>Used when the backend reports credential sign-in. Credential labels and helper copy are backend-supplied; the app renders a consistent form with visible labels, password show/hide, autofill/password-manager support, and no sign-up or password reset. For GReader (including plain FreshRSS), use the API password from the reader profile; FreshRSS users must enable API access.</p>
     </figcaption>
   </figure>
   <figure id="M-94" class="mock">

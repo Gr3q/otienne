@@ -3,8 +3,8 @@ resolver = "3"
 members = [
     "apps/reader/core",
     "apps/reader/src-tauri",
-    "backends/implementations/freshrss/adapter",
-    "backends/implementations/freshrss/auth",
+    "backends/implementations/greader/adapter",
+    "backends/implementations/greader/auth",
 ]
 
 [workspace.lints.rust]

@@ -15,7 +15,7 @@ The Auth seam is a boundary of its own. It is **not part of a Backend adapter**.
 - **Platform layer** — only performs the generic handoff/callback plumbing requested by a provider. It contains no backend-specific auth logic.
 - **Backend/identity side** — owns accounts, access-control configuration, credential validation, redirect/exchange, sessions, and ending backend sessions where supported.
 
-The three approved backend variants are covered by the same contract: FreshRSS (Version 0), fully local (future), and fully self-hosted (future). Other self-hosted RSS servers were surveyed to check that the contract is flexible enough for future providers; they are not approved backend variants and no adapters for them are planned.
+The approved backend variants are covered by the same contract: GReader (Version 0; works with plain FreshRSS standard API and GReader-compatible servers), FreshRSS extension-only backend (Post-Version 0, unimplemented), fully local (future), and fully self-hosted (future). Other self-hosted RSS servers were surveyed to check that the contract is flexible enough for future providers; they are not approved backend variants and no adapters for them are planned.
 
 ## Status
 
@@ -23,7 +23,7 @@ This contract elaborates the approved seam for implementation. It stays semantic
 
 ### Seam alignment
 
-The approved [Auth seam](../../../docs/foundations/technical/seams/auth.md) now matches this contract: credentials are backend-defined fields (including API passwords, tokens/API keys, app passwords, and optional continuation challenges), redirect is a generic browser/backend handoff (SSO/OIDC/reverse proxy/passkey), the auth provider is separate from the Backend adapter, the fully local backend supports multiple local users, and FreshRSS Version 0 uses API-password credentials regardless of web access-control mode. FreshRSS SSO/redirect remains a Post-Version 0 extension path and a first-class option for the fully self-hosted backend.
+The approved [Auth seam](../../../docs/foundations/technical/seams/auth.md) now matches this contract: credentials are backend-defined fields (including API passwords, tokens/API keys, app passwords, and optional continuation challenges), redirect is a generic browser/backend handoff (SSO/OIDC/reverse proxy/passkey), the auth provider is separate from the Backend adapter, the fully local backend supports multiple local users, and the GReader backend (Version 0) uses GReader API-password credentials regardless of a server's web access-control mode. FreshRSS extension-only auth (including SSO/redirect) remains a Post-Version 0 path, and redirect is a first-class option for the fully self-hosted backend.
 
 ### Local users and open question
 

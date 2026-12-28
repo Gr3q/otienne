@@ -1,10 +1,10 @@
 # Backends
 
-Backend implementations and the shared app-side adapter, separate from the [contracts](../contracts/README.md) and the [frontend app](../apps/reader/README.md). The Version 0 FreshRSS adapter is a Rust crate in the root Cargo workspace; other backend implementations carry their own language/tooling once chosen. Nothing here assumes one language or package manager.
+Backend implementations and the shared app-side adapter, separate from the [contracts](../contracts/README.md) and the [frontend app](../apps/reader/README.md). The Version 0 GReader backend crates (auth provider and Backend adapter placeholder) are Rust crates in the root Cargo workspace; other backend implementations carry their own language/tooling once chosen. Nothing here assumes one language or package manager.
 
 | Path | Role |
 | --- | --- |
 | [`http/`](http/README.md) | Shared seam adapter over the OpenAPI wire contract |
-| [`implementations/`](implementations/README.md) | The backend variants: local, FreshRSS, self-hosted |
+| [`implementations/`](implementations/README.md) | The backend variants: GReader, FreshRSS extension-only (unimplemented), local, self-hosted |
 
-No backend code exists yet; implementation begins with the auth boundary.
+The GReader auth provider prototype exists; Backend adapters and other variants remain placeholders.

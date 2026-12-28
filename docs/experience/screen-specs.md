@@ -315,7 +315,7 @@ Components:
 - Sign-out confirmation dialog:
   - Title "Sign out?"
   - Body "Cached articles and settings on this device will be removed. You'll need to sign in again to read."
-  - If pending offline changes exist: add "1 change hasn't synced yet. Sign out anyway?" or block until sync choice (OQ-13).
+  - If pending offline changes exist (OQ-13): show *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* followed by an explicit scrollable list grouped by type, naming the affected article/preference (e.g., "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"). No unread counts or numeric badges. Buttons: **Keep me signed in** (safe default) and **Sign out anyway**. No forced block.
   - Buttons: Cancel; **Sign out** (destructive).
 - Behavior per F-02/AUTH-05/06. Loading state while signing out; error if identity provider sign-out fails (still clear local cache; explain).
 - **Settings:** First release keeps settings inside this menu / minimal; no separate settings screen needed except future swipe customization and feed management.

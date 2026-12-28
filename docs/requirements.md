@@ -15,6 +15,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | AUTH-03 | P0 | If sign-in is cancelled, denied, or the account is not authorised for the reader, the app shows a plain-language explanation with the next step (try again / contact administrator), not a raw error. |
 | AUTH-04 | P0 | If the session expires while using the app, the user is asked to sign in again in place. The current page, open article, scroll position, and any unsaved add-feed input are preserved where possible. |
 | AUTH-05 | P0 | Sign-out is available from the account menu behind a confirmation explaining that cached content on this device will be removed. After sign-out the app returns to the signed-out state and the identity provider signs the user out. |
+| AUTH-08 | P0 | If queued changes have not synced when the reader chooses Sign out, the confirmation explicitly lists what has not synced (grouped by change type with affected article or preference names; no unread counts or numeric badges; scrollable if long) and offers **Keep me signed in** or **Sign out anyway**. Sign out anyway discards queued changes and clears local cache; no silent loss and no forced block. |
 | AUTH-06 | P0 | On a shared device, signing out clears cached articles and app state so the next person cannot see the previous user's content. |
 | AUTH-07 | P0 | Launching the app offline with a previously valid session shows cached content with an offline indicator. If the session cannot be validated once online, the normal session-expired flow (AUTH-04) applies. |
 
@@ -311,7 +312,7 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 
 | Requirement group | Primary flows | Primary screens | Mocks |
 | --- | --- | --- | --- |
-| AUTH-01–07 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18 |
+| AUTH-01–08 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18 |
 | FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-21 | M-02, M-05, M-06, M-07, M-16, M-27 |
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |

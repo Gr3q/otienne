@@ -82,11 +82,9 @@ Check tone: is "You're all caught up" too close to inbox-zero language? Alternat
 
 **Decision:** Bottom nav has four destinations: **Feed / Later / Favourites / Dismissed**. Tags are removed from the initial design (OQ-08 resolved; OQ-44); no Tag views or Tags sheet exist in initial navigation. Source view remains a pushed page with Back and bottom nav preserving origin.
 
-## OQ-13 — Signing out with pending offline changes
+## OQ-13 — Signing out with pending offline changes (resolved)
 
-**Proposed:** If offline changes are queued, sign-out confirmation reports that pending changes haven't synced and offers **Sign out anyway** (which discards them) or **Keep me signed in** (stay so they can sync later). No silent loss, no forced block.
-
-Confirm exact behavior; OQ-13 is referenced by F-02.
+**Decision:** If changes are still queued, sign-out confirmation explicitly lists what has not synced yet so the reader can make an informed choice. The dialog groups pending changes by type and names the affected article or preference (e.g., "Reading progress · <title>", "Read later · <title>", "Dismissed · <title>", "Favourite · <title>", "Reading settings · Text size"); the list is scrollable if long, with no unread counts or numeric badges. Copy: *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* Two choices: **Keep me signed in** (safe default focus; cancels sign-out and keeps queued changes so they can sync later) and **Sign out anyway** (discards queued changes, clears local cache, signs out). No silent loss and no forced block. If nothing is pending, the normal sign-out confirmation appears.
 
 ## OQ-14 — Visible pending/rollback behavior offline
 
@@ -280,7 +278,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |
 | OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; no Tags destination in initial design |
-| OQ-13 | Sign-out warns about pending offline changes |
+| OQ-13 | Resolved: sign-out lists unsynced changes explicitly; Keep me signed in / Sign out anyway; no forced block |
 | OQ-15 | Text-first cards without thumbnails; 2-line excerpt |
 | OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
 | OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |

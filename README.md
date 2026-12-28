@@ -76,7 +76,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 ### Prerequisites
 
 - **Rust** stable toolchain with edition 2024 support (Rust 1.85 or newer), including `rustfmt` and `clippy`. Install via [rustup](https://rustup.rs/).
-- **Node.js** 22.17 or newer and **pnpm** 12.29. Install pnpm via [pnpm's installation guide](https://pnpm.io/installation).
+- **Node.js** 26 or newer and **pnpm** 12.29. Install pnpm via [pnpm's installation guide](https://pnpm.io/installation).
 - **Tauri 2 system prerequisites** for your OS: [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 - Optional: Chromium for rendering and reviewing static mocks.
 
@@ -91,11 +91,12 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The current app shell is blank tooling only; no authentication or product screens exist yet. Mobile targets are not configured yet.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app shell remains blank tooling aside from the design-system UI components; no authentication or product screens exist yet. Mobile targets are not configured yet.
 
 Useful frontend commands, also from `apps/reader/`:
 
-- `pnpm dev` — SvelteKit/Vite frontend dev server only
+- `pnpm dev` — SvelteKit/Vite frontend dev server only; open `http://localhost:1420/components` for the unlinked design-system component preview
+- `pnpm test` — Vitest component tests
 - `pnpm build` — build the static SPA into `build/`
 - `pnpm tauri build` — build a release desktop app bundle
 
@@ -107,6 +108,7 @@ From `apps/reader/`:
 pnpm format:check
 pnpm lint
 pnpm check
+pnpm test
 pnpm build
 ```
 

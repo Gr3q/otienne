@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.17.0"
+    "node": ">=26.0.0"
   },
   "packageManager": "pnpm@12.29.0",
   "scripts": {
@@ -17,23 +17,49 @@
     "format:check": "prettier --check .",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
+    "prebuild": "pnpm run tokens",
+    "precheck": "pnpm run tokens",
+    "predev": "pnpm run tokens",
     "prepare": "svelte-kit sync || echo ''",
+    "pretest": "pnpm run tokens",
+    "pretest:watch": "pnpm run tokens",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "tokens": "terrazzo build"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "4.0.2",
     "@sveltejs/kit": "3.7.0",
     "@sveltejs/ts-content-mapper": "0.2.2",
     "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tailwindcss/vite": "4.3.5",
     "@tauri-apps/cli": "2.13.1",
+    "@terrazzo/cli": "2.11.0",
+    "@terrazzo/parser": "2.11.0",
+    "@terrazzo/plugin-css": "2.11.0",
+    "@terrazzo/plugin-tailwind": "2.11.0",
+    "@terrazzo/token-tools": "2.11.0",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/svelte": "5.4.2",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "26.6.12",
+    "jsdom": "31.3.0",
     "oxlint": "1.100.0",
     "prettier": "3.10.3",
     "prettier-plugin-svelte": "4.2.0",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
+    "tailwindcss": "4.3.5",
     "tsrs": "7.1.0",
     "typescript": "^7.1.2",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@floating-ui/dom": "1.8.1",
+    "class-variance-authority": "0.7.1",
+    "tailwind-merge": "3.7.3"
   }
 }

@@ -1,0 +1,104 @@
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
+import IconButton from './icon-button.svelte';
+
+test('IconButton renders an icon-only button with a tooltip and accessible name', () => {
+  render(IconButton, { icon: 'refresh', label: 'Refresh articles' });
+
+  const button = screen.getByRole('button', { name: 'Refresh articles' });
+  expect(button).toHaveAttribute('type', 'button');
+  expect(button).not.toHaveAttribute('aria-pressed');
+  expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  expect(button).toHaveAccessibleDescription('Refresh articles');
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Refresh articles');
+  expect(screen.getByRole('tooltip')).toHaveAttribute('data-open', 'false');
+});
+
+test('IconButton tooltip opens on hover, positions, and closes on leave', async () => {
+  render(IconButton, { icon: 'back', label: 'Back' });
+  const button = screen.getByRole('button', { name: 'Back' }),
+    tooltip = screen.getByRole('tooltip'),
+    user = userEvent.setup();
+
+  await user.hover(button);
+  expect(tooltip).toHaveAttribute('data-open', 'true');
+  await waitFor(() => {
+    expect(tooltip.style.top).not.toBe('0px');
+  });
+
+  await user.unhover(button);
+  expect(tooltip).toHaveAttribute('data-open', 'false');
+});
+
+test('IconButton tooltip opens on keyboard focus and dismisses with Escape', async () => {
+  render(IconButton, { icon: 'back', label: 'Back' });
+  const button = screen.getByRole('button', { name: 'Back' }),
+    tooltip = screen.getByRole('tooltip'),
+    user = userEvent.setup();
+
+  await user.tab();
+  expect(button).toHaveFocus();
+  expect(tooltip).toHaveAttribute('data-open', 'true');
+
+  await user.keyboard('{Escape}');
+  expect(tooltip).toHaveAttribute('data-open', 'false');
+});
+
+test('IconButton pressed state is announced for stable-label toggles', () => {
+  render(IconButton, { icon: 'star', label: 'Star article', pressed: true });
+
+  const button = screen.getByRole('button', { name: 'Star article' });
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(button.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+});
+
+test('IconButton selected state changes the icon shape without changing label semantics', () => {
+  render(IconButton, { icon: 'star', label: 'Unstar article', selected: true });
+
+  const button = screen.getByRole('button', { name: 'Unstar article' });
+  expect(button).not.toHaveAttribute('aria-pressed');
+  expect(button.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+});
+
+test('IconButton calls the click callback and supports keyboard activation', async () => {
+  const onclick = vi.fn();
+  render(IconButton, { icon: 'back', label: 'Back', onclick });
+
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
+  screen.getByRole('button', { name: 'Back' }).focus();
+  await userEvent.setup().keyboard('{Enter}');
+
+  expect(onclick.mock.calls.length).toBeGreaterThan(1);
+});
+
+test('IconButton disabled prevents activation', async () => {
+  const onclick = vi.fn();
+  render(IconButton, { disabled: true, icon: 'sliders', label: 'Feed controls', onclick });
+
+  expect(screen.getByRole('button', { name: 'Feed controls' })).toBeDisabled();
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Feed controls' }));
+  expect(onclick).not.toHaveBeenCalled();
+});
+
+test('IconButton pending shows activity, announces busy, and prevents repeat activation', async () => {
+  const onclick = vi.fn();
+  render(IconButton, { icon: 'refresh', label: 'Refreshing', onclick, pending: true });
+
+  expect(screen.getByRole('button', { name: 'Refreshing' })).toHaveAttribute('aria-busy', 'true');
+  expect(
+    screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
+  ).toHaveAttribute('aria-hidden', 'true');
+  expect(screen.getByRole('button', { name: 'Refreshing' }).querySelector('svg')).toBeNull();
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Refreshing' }));
+  expect(onclick).not.toHaveBeenCalled();
+});
+
+test.for(['standard', 'small', 'xsmall'] as const)(
+  'IconButton renders the %s glyph size',
+  (size) => {
+    render(IconButton, { icon: 'eye', label: 'Show read', size });
+
+    expect(screen.getByRole('button', { name: 'Show read' }).querySelector('svg')).not.toBeNull();
+  },
+);

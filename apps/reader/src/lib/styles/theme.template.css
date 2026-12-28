@@ -1,0 +1,18 @@
+@theme static {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  @tz (theme: "light");
+}
+
+:root[data-theme='dark'] {
+  @tz (theme: "dark");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @tz (theme: "dark");
+  }
+}

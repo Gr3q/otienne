@@ -4,6 +4,7 @@ node_modules
 /.svelte-kit
 /build
 /src-tauri/target
+/src/lib/styles/tokens.generated.css
 
 # OS
 .DS_Store

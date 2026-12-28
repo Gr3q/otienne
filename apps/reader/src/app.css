@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+@import './lib/styles/tokens.generated.css';
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+    }
+  }
+
+  html {
+    background-color: var(--color-background-screen);
+    color: var(--color-text-primary);
+    font-family: var(--font-ui);
+    line-height: 1.5;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-background-screen);
+    color: var(--color-text-primary);
+  }
+}

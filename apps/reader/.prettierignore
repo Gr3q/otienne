@@ -4,3 +4,4 @@ build
 pnpm-lock.yaml
 src-tauri/target
 src-tauri/gen
+src/lib/styles/tokens.generated.css

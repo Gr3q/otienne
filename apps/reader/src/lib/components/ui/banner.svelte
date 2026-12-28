@@ -1,0 +1,64 @@
+<script lang="ts">
+  import { cva } from 'class-variance-authority';
+  import Icon from '../icon.svelte';
+  import cn from '../../utils/cn';
+
+  interface Props {
+    variant?: 'offline' | 'error' | 'info';
+    message: string;
+    actionLabel?: string;
+    onaction?: () => void;
+    class?: string;
+  }
+
+  const bannerVariants = cva('font-ui text-meta leading-[1.35]', {
+    defaultVariants: { variant: 'offline' },
+    variants: {
+      variant: {
+        error:
+          'flex flex-wrap items-center justify-center gap-1.5 rounded-small border border-accent-caution-border bg-accent-caution-soft px-2.5 py-[7px] text-center font-[600] text-accent-caution-text',
+        info: 'flex items-center gap-2 rounded-control border border-border-default bg-background-surface px-2.5 py-2 text-left text-text-control',
+        offline:
+          'flex flex-wrap items-center justify-center gap-1.5 rounded-small border border-border-default bg-background-soft px-2.5 py-[7px] text-center font-[600] text-text-muted',
+      },
+    },
+  });
+
+  let { variant = 'offline', message, actionLabel, onaction, class: className }: Props = $props();
+</script>
+
+<div
+  role={variant === 'info' ? undefined : 'status'}
+  class={cn(bannerVariants({ variant }), className)}
+>
+  {#if variant === 'offline'}
+    <Icon name="offline" size="small" />
+  {/if}
+  <span class={variant === 'info' ? 'min-w-0 flex-1' : ''}>{message}</span>
+  {#if actionLabel}
+    <button
+      type="button"
+      class={cn(
+        'banner-action relative inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-1 font-[700] underline underline-offset-2 focus-visible:outline-none',
+        variant === 'info' ? 'ml-auto' : '',
+      )}
+      onclick={() => {
+        onaction?.();
+      }}
+    >
+      {actionLabel}
+    </button>
+  {/if}
+</div>
+
+<style>
+  .banner-action::before {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+
+  .banner-action:focus-visible {
+    box-shadow: inset 0 0 0 var(--focus-ring-width) var(--color-focus-ring);
+  }
+</style>

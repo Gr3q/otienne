@@ -1,6 +1,6 @@
 # Tokens
 
-Structured visual design tokens in [DTCG 2025.10](https://www.designtokens.org/tr/2025.10/) format (Format, Color, and Resolver modules). These files are the token definitions of the design corpus; components and screens consume them, and approved designs are implemented from this corpus. `mocks/mock.css` mirrors the same illustrative values as CSS custom properties for the static mocks; there is no build step or generator yet (tracked in [OQ-43](../../../decisions.md)).
+Structured visual design tokens in [DTCG 2025.10](https://www.designtokens.org/tr/2025.10/) format (Format, Color, and Resolver modules). These files are the token definitions of the design corpus; components and screens consume them, and approved designs are implemented from this corpus. The app generates its Tailwind v4 theme CSS from the resolver and theme files via Terrazzo during its build; `mocks/mock.css` still mirrors the same illustrative values by hand for the static mocks (sync tracked in [OQ-43](../../../decisions.md)).
 
 ## Files
 
@@ -28,6 +28,6 @@ Structured visual design tokens in [DTCG 2025.10](https://www.designtokens.org/t
 
 ## Mock mapping and exclusions
 
-`mocks/mock.css` is the illustrative stylesheet for the static mocks. It mirrors these values by hand until a token pipeline is implemented ([OQ-43](../../../decisions.md)); where the two disagree, these token files and the design corpus are canonical and the mock needs updating.
+`mocks/mock.css` is the illustrative stylesheet for the static mocks. It mirrors these values by hand for the static mocks; the app consumes these files directly via Terrazzo ([OQ-43](../../../decisions.md)). Where the two disagree, these token files and the design corpus are canonical and the mock needs updating.
 
 Mock presentation chrome and sample content are **not** design tokens: mock page/header/gallery/legend/directory styles, the theme preview switch, the phone bezel and status bar (`--page`, `--phone`, `--shadow-phone` and similar), the illustrative favicon palettes (`--fav-*`) that stand in for user content, and the unused `--scrim` preview value in `mock.css`. The mocks remain visual references; content colour is user content, never chrome.

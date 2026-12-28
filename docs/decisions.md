@@ -172,11 +172,11 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 **Directions proposed in [Content controls](experience/content-controls.md):** Tier 2 faceted per-feed rules from feed data with transparent previews and suggestions; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. Which of these should be designed next after the first release is reviewed?
 
-## OQ-33 — Communicating device-only preferences without the FreshRSS extension
+## OQ-33 — Preferences storage and FreshRSS extension (resolved)
 
-**Context:** FreshRSS stores app user preferences server-side only when the optional extension is installed; otherwise preferences stay local per user on the device. OQ-33 is also referenced in the [Backend seam](foundations/technical/seams/backend.md).
+**Decision:** **Epoch 0** ships without requiring the optional FreshRSS extension; preferences are stored locally per user on the device (per-user, durable). In Account/Settings show the quiet note *"Preferences are saved on this device."* when preferences are device-local; no badge, banner, or onboarding warning. Normal error feedback applies if saving fails.
 
-**Proposed:** All features keep working without the extension; preferences are stored locally per user on the device. In Account/Settings show a quiet, plain note: *"Preferences are saved on this device."* When the extension is active (or on self-hosted backend), show/sync them server-side with no noisy badge. Confirm whether this needs any indicator at all or should stay silent unless preferences fail to save.
+**Epoch 1** will include the optional FreshRSS extension for server-side preference sync. Design preferences to be sync-capable now: when the extension is active (or on a server-side backend), preferences sync server-side with no noisy badge and the device-local note is omitted. Epoch 1 work should implement the extension with this model in mind.
 
 ## OQ-34 — Sign-in and user switching for future local/self-hosted backends
 
@@ -288,7 +288,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-28 | Resolved: Include in Feed excludes from Feed only; still in Favourites/Later/Source view/Feed controls |
 | OQ-29 | Resolved: no immediate cap backfill on dismiss/defer/finish; recompute on refresh/limit change |
 | OQ-31 | Resolved: sliders opens Feed controls; top-bar + removed; Add a feed lives in Feed controls → Your sources + empty states |
-| OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |
+| OQ-33 | Resolved: Epoch 0 local-only preferences + quiet "saved on this device" note; Epoch 1 optional FreshRSS extension for server-side sync |
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |
 | OQ-36 | Sans UI; distinct readable text face (serif direction) for article titles/reading |
 | OQ-37 | Appearance: System / Light / Dark in Account/Settings; System default follows OS live |

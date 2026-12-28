@@ -15,6 +15,7 @@ Epochs are ordering buckets, not dates or commitments. **Epoch 0** is the initia
 - **Content controls:** First X per feed (global + per-source overrides, default All), Include in Feed, Feed controls, Source controls/view, Reset presentation settings (CUR).
 - **Add feed (quick path):** URL → discovery → preview → category → add; quick success; error states (ADD-01–06). Advanced More options is deferred to Epoch 1.
 - **Accessibility, platform, privacy:** WCAG AA contrast, keyboard/screen-reader coverage, 44px targets, reduced motion, installable PWA shell, offline cache and queued actions; privacy by design (no tracking, no ads, no engagement optimisation); no notifications; no automatic refresh (A11Y, PLAT, FEED-10/11).
+- **Preferences storage:** per-user durable preferences stored locally on the device in Epoch 0 (FreshRSS without the optional extension); quiet *"Preferences are saved on this device."* note in Account/Settings.
 
 ### Pending scope before Epoch 0 is final
 
@@ -32,6 +33,7 @@ All items below are deferred; they may move to later epochs and are not ordered 
 - **Highlights and notes with export** — deferred reading knowledge feature; no social or popular-highlight layer.
 - **Search** — within articles and across saved/Later/Favourites items.
 - **Read aloud / TTS, dictionary/translation, and other ebook-reader candidates** — exploratory only; not committed.
+- **Optional FreshRSS extension for server-side preference sync** — OQ-33 resolved for Epoch 1; implement with sync-capable preferences already designed, omit the device-local note when active, no noisy badge.
 - **OPML import (if ever implemented)** — OQ-23 resolved; no Epoch 0 Import feeds button or backend requirement.
 - **Curated starter feed list** — OQ-40; later source discovery.
 - **Feed health and reading-quality features** — OQ-41: broken-feed status, full-text extraction, tables, search-related retention work; reading-position memory itself is already in Epoch 0.

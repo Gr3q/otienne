@@ -20,7 +20,7 @@ The app must work with all of these backends through the same seam:
 
 | Backend | Status | Description | Users | Server-side user preferences |
 | --- | --- | --- | --- | --- |
-| **FreshRSS** | First / current | FreshRSS provides feeds, articles, read/starred state etc.; app-only states such as reading progress, read later, and dismissed are mapped behind the adapter. Tags/labels are not surfaced in the initial design (OQ-44). The app connects through the FreshRSS adapter. | Users come from FreshRSS + SSO identity provider from the start. | **Optional FreshRSS extension** stores app user preferences server-side. Without the extension, preferences are kept locally per user on the device. |
+| **FreshRSS** | First / current | FreshRSS provides feeds, articles, read/starred state etc.; app-only states such as reading progress, read later, and dismissed are mapped behind the adapter. Tags/labels are not surfaced in the initial design (OQ-44). The app connects through the FreshRSS adapter. | Users come from FreshRSS + SSO identity provider from the start. | **Epoch 0:** preferences stored locally per user on device (no extension required). **Epoch 1:** optional FreshRSS extension for server-side preference sync. |
 | **Fully local backend** | Future | Runs entirely on the device; no server required. Feeds/articles/user state live locally. | Users exist from the start; each user has isolated state on the device. | Local per user on the device (no cross-device sync). |
 | **Fully self-hosted backend** | Future | A standalone self-hosted service behind the same seam. | Users exist from the start; per-user accounts and state. | Server-side per user. |
 
@@ -119,7 +119,7 @@ All preferences are per user. The seam exposes read/write with validation and re
 - Future: custom swipe action mapping, other display preferences.
 - **Capability flag:** whether preferences are stored server-side (sync across devices) or device-local per user.
   - FreshRSS **with optional extension**: server-side per user → sync across devices.
-  - FreshRSS without extension: local per user per device → no cross-device preference sync; app remains fully functional.
+  - FreshRSS without extension (Epoch 0): local per user per device → no cross-device preference sync; app remains fully functional. Optional extension for server-side sync is Epoch 1 work.
   - Local backend: local per user on device.
   - Self-hosted backend: server-side per user.
 - **Reset presentation settings**: resets Include in Feed and First X/overrides only; never reading state, progress, read later, star, dismissed, or onboarding state.
@@ -162,7 +162,7 @@ Tags are not part of the initial design (OQ-08 resolved; OQ-44). The initial sea
 
 - **Users & auth:** FreshRSS users + organisation SSO identity provider. Session expiry and sign-out follow existing app flows (F-01/F-02/F-13).
 - **Core data:** feeds, articles, reading state (mapped where backend supports it), reading progress, read later, starred, and source settings (labels/tags are deferred under OQ-44) come from or are represented behind the FreshRSS adapter. Word count/read-time metadata is derived from article content; no words are invented when content is unavailable. App-only state mapping is an implementation detail decided later; the seam guarantees the specified behavior.
-- **Optional extension:** stores the app's user preferences server-side per FreshRSS user. When installed, preferences (and preference-like app settings defined above) behave as account-level and sync across devices. When absent, the app still works with the FreshRSS backend; preferences fall back to local per-user storage on the device, and the app communicates that state calmly (see OQ-33).
+- **Optional extension:** Epoch 0 works without it and stores preferences locally per user on the device; Account/Settings shows the quiet *"Preferences are saved on this device."* note. Epoch 1 adds the optional FreshRSS extension to store preferences server-side per user; when active, preferences behave as account-level and sync across devices with no noisy badge and no local-device note (OQ-33 resolved).
 - **App-only state mapping:** how app-specific durable state (for example, dismissed state, read-later, reading progress, and three-state reading) is represented in FreshRSS is an implementation detail decided later, behind the adapter. The seam guarantees the behavior in [Seam capabilities](#seam-capabilities); FreshRSS must satisfy it for the features in scope.
 - **FreshRSS implementation details do not leak:** no screen may assume FreshRSS-specific labels, categories, unread counters, or IDs; all semantics stay in the adapter.
 

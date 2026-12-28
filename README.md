@@ -1,4 +1,4 @@
-# Otienne (working title)
+# Otienne
 
 A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated backend seam.
 

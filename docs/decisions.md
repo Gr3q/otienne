@@ -21,9 +21,9 @@ These are deliberate product choices, not claims that research proves them unive
 | Word count & read time | Decided | Shown as quiet reading metadata on cards (compact, when it fits and content is available) and in Reader; never as countdowns, time-left claims, streaks, or reading statistics. |
 | Reading display | Decided | Reader typography/layout settings live in Account with a live preview; includes accessible type/spacing presets, progress visibility, and configurable tap-to-toggle immersive mode. |
 
-## OQ-01 — Working title and repo name
+## OQ-01 — Working title and repo name (resolved)
 
-Current: **Otienne**, repo `~/Projects/calmfeed`. Open to a better name before code or public docs use it.
+**Decision:** Product name is **Otienne**, coined from Latin *ōtium* ("leisure, free time; peace, quiet, repose, ease"; [Wiktionary](https://en.wiktionary.org/wiki/otium)). It replaces the working title Calmfeed. The local repository folder remains `~/Projects/calmfeed` for now; rename the git repo/remote when practical. Naming was checked informally for app/software clashes (no exact app/software found for Otienne); formal trademark and app-store checks remain for later. Change the spelling only if it collides in a formal check.
 
 ## OQ-02 — Show read defaults per page (resolved)
 
@@ -284,6 +284,7 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 
 | # | Assumption currently baked into docs |
 | --- | --- |
+| OQ-01 | Resolved: product name **Otienne** (from Latin *otium*); local repo folder stays `~/Projects/calmfeed` for now |
 | OQ-02 | Resolved: each list has its own Show read state/default; Feed and Source view off, Later/Favourites/Dismissed on |
 | OQ-03 | Resolved: left = Dismiss/Restore; right = Read later / Remove from Later; Star visible |
 | OQ-04 | Resolved: Dismissed hides from every other list; reading state, progress, defer, and star preserved; Undo + Dismissed restore |

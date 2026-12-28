@@ -53,24 +53,26 @@ Current: **Calmfeed**, repo `~/Projects/calmfeed`. Open to a better name before 
 
 **Decision:** Tags are removed from the initial design and first release. No automatic-tag UI, tag chips on cards, Reader tags, Tag views, Tags sheet, tag search, or tag editing appear in the initial screens, flows, requirements, or mocks. Follow-up direction is deferred under OQ-44 until there is a clear research-backed direction for presentation and editing.
 
-## OQ-09 — Add feed: what is MVP vs long-term?
+## OQ-09 — Add feed: what is MVP vs long-term? (resolved: Add feed moved to Epoch 1)
 
-**Proposed MVP:** URL entry → discovery (one/many/none/duplicate/error) → preview (title, site, address, description, sample items) → editable name + category grab/create → Add → success. Advanced options documented as S-13 for later parity.
+**Decision:** The **entire Add feed flow moves to Epoch 1** — quick add and advanced add, plus onboarding's first-feed steps (S-10–S-15, S-17–S-18, F-11, F-12, F-17, ADD-01–10, ONB onboarding steps). Epoch 0 has no Add feed entry points and assumes sources already exist on the reader's backend; accounts with no sources land on the empty Feed state:
+- Heading **"No sources yet"**
+- Copy *"Feeds available to your account will appear here after you refresh."*
+- Actions **Refresh** (primary) and **Feed controls** (text).
+- No Add feed CTA, no top-bar `+`, no Welcome/S-18 in Epoch 0.
 
-**Questions:**
-- Is basic category selection part of the first add-feed release, or should even that be deferred?
-- Should the preview include sample article titles? (Proposed yes, 1–3, for confidence.)
-- Long-term "More options" section list in S-13: anything missing or too much for the first advanced release?
-- Should editing existing feeds share this flow immediately when advanced options ship, or be a later step?
+**Retained deferred designs:** keep the mocks and designs in `docs/use-cases/add-feed/`, `docs/use-cases/add-feed-advanced/`, and `docs/use-cases/onboarding/` plus S-10–S-15/S-17/S-18 and M-12–M-15/M-19/M-20 as Epoch 1 proposals. For the deferred quick path: URL → discovery → preview (title, site, feed address, description, 1–3 sample recent article titles) → editable feed name → Add → success. **Category picker is removed from the quick path** (categories/feed management remain future work under OQ-20). Sample titles stay in preview. Advanced **More options**/S-13 remains Epoch 1 parity work.
+
+**Direct feed filtering (Epoch 1 direction):** include filtering as part of Epoch 1 feed-add/content-control work: inspect the feed's own items and surface concrete, selectable filtering options (e.g., authors, feed categories/tags, recurring title phrases, link domains) with plain-language rules and preview instead of raw query syntax — "like FreshRSS filter actions, but better". Rules are created only by explicit reader action, visible/editable/reversible, and apply only on explicit refresh; filtered-out article semantics and action model (avoiding silent auto-dismiss) are designed with CUR-12 in Epoch 1.
 
 ## OQ-10 — Empty state wording
 
 **Proposed Feed empty (Show read off, no unread):**
 > **You're all caught up**  
 > Nothing new right now. Take a break, or look back at what you've read.
-> [Show read] [Add a feed]
+> [Show read]
 
-Check tone: is "You're all caught up" too close to inbox-zero language? Alternative: "Nothing new right now" as heading, with the rest as body. Pick what feels calmest and least guilt-adjacent.
+Check tone: is "You're all caught up" too close to inbox-zero language? Alternative: "Nothing new right now" as heading, with the rest as body. Pick what feels calmest and least guilt-adjacent. (The separate no-sources empty state is defined by OQ-09 and offers Refresh / Feed controls, not Add a feed.)
 
 ## OQ-11 — Dismissing from the Reader (resolved)
 
@@ -106,7 +108,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-18 — PWA share target for Add feed
 
-**Proposed for later:** Register the installed PWA as a share target so sharing a URL from the browser lands directly on Add feed with the address prefilled. Not required for first add-feed release. Confirm if you want it earlier.
+**Proposed for later:** Register the installed PWA as a share target so sharing a URL from the browser lands directly on Add feed with the address prefilled. Add feed is Epoch 1 (OQ-09 resolved); this stays a later Epoch 1 decision, not Epoch 0.
 
 ## OQ-19 — Automatic tagging controls (deferred with tags)
 
@@ -114,15 +116,15 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-20 — Feed management and categories
 
-**Proposed:** Categories are selectable/creatable when adding a feed for FreshRSS compatibility, but the first release does not include a category navigation or feed browser in Calmfeed; feed editing/unsubscribing (S-15) comes later. Confirm this is acceptable or whether category filtering should be in the first release.
+**Proposed:** Add feed/feed management, including categories, is deferred to Epoch 1 (OQ-09 resolved). The category picker is removed from the deferred quick add path. Epoch 0 has no category navigation, feed browser, editing, or unsubscribing. Confirm the Epoch 1 category/feed-management scope later.
 
 ## OQ-21 — Onboarding: optional First X per feed choice (resolved)
 
-**Decision:** No content-limit question appears in onboarding. First-feed success (S-18) stays confirmation plus Start reading; **How much from each feed?** lives in Feed controls (S-19) and is available when the reader wants it. The global default remains All (OQ-26).
+**Decision (deferred with onboarding to Epoch 1):** No content-limit question appears in onboarding. When onboarding/Add feed ship in Epoch 1, first-feed success (S-18) stays confirmation plus Start reading; **How much from each feed?** lives in Feed controls (S-19) and is available when the reader wants it. The global default remains All (OQ-26).
 
 ## OQ-22 — Gesture hint placement (resolved)
 
-**Decision:** No gesture hint on S-18 and no Welcome principle strip. A single quiet, dismissible inline hint appears on the first populated card list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account, never as a modal, and can be re-found in Help. Existing readers with feeds see it only on their first populated list if it has not been shown yet.
+**Decision:** No gesture hint on S-18 (deferred with onboarding to Epoch 1) and no Welcome principle strip. A single quiet, dismissible inline hint appears on the first populated card list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account, never as a modal, and can be re-found in Help. Existing readers with feeds see it only on their first populated list if it has not been shown yet. This hint remains Epoch 0 behavior.
 
 ## OQ-23 — OPML import in onboarding (resolved: deferred to Epoch 1)
 
@@ -130,7 +132,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 ## OQ-24 — Welcome exit wording (resolved)
 
-**Decision:** Welcome exit link says **"Skip for now"**. It marks onboarding skipped and lands on the empty Feed with Add a feed; Welcome is never shown again automatically. No nagging on return.
+**Decision (deferred with onboarding to Epoch 1):** Welcome exit link says **"Skip for now"**. It marks onboarding skipped and lands on the empty Feed; Welcome is never shown again automatically. No nagging on return. In Epoch 0 there is no Welcome screen; accounts go straight to Feed/the no-sources empty state.
 
 ## OQ-25 — Label: "Show read" vs "Only unread" (resolved)
 
@@ -164,11 +166,11 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 - **Dismissed:** title · Show read pill · Account. No Feed controls, no Add feed.
 - **Source view:** Back · source name · Refresh · Show read · Source controls (sliders).
 
-Feed controls sheet contains Reading (Show read), Each feed (First X), Your sources, and Reset presentation settings. **Add a feed** is a row in Feed controls → Your sources (also available from empty-state Add a feed CTAs and onboarding/Add another feed). Sliders are icon buttons with accessible labels/tooltips; no FAB or top-bar overflow needed.
+Feed controls sheet contains Reading (Show read), Each feed (First X), Your sources, and Reset presentation settings. In Epoch 0 there is no **Add a feed** row; Add feed moved to Epoch 1 (OQ-09 resolved; its entry points return with that deferred flow). Sliders are icon buttons with accessible labels/tooltips; no FAB or top-bar overflow needed.
 
 ## OQ-32 — Future content-control priorities
 
-**Directions proposed in [Content controls](experience/content-controls.md):** Tier 2 faceted per-feed rules from feed data with transparent previews and suggestions; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. Which of these should be designed next after the first release is reviewed?
+**Directions proposed in [Content controls](experience/content-controls.md):** Tier 2 feed-derived direct filtering and faceted per-feed rules from feed data (authors, feed categories/tags, recurring title phrases, link domains, length, cadence) with plain-language rules, previews, and suggested rules — no raw query syntax needed; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. OQ-09 adds direct feed filtering as part of Epoch 1 feed-add/content-control work. Which of these should be designed next after the first release is reviewed?
 
 ## OQ-33 — Preferences storage and FreshRSS extension (resolved)
 
@@ -283,22 +285,25 @@ Feed controls sheet contains Reading (Show read), Each feed (First X), Your sour
 | OQ-02 | Resolved: each list has its own Show read state/default; Feed and Source view off, Later/Favourites/Dismissed on |
 | OQ-03 | Resolved: left = Dismiss/Restore; right = Read later / Remove from Later; Star visible |
 | OQ-04 | Resolved: Dismissed hides from every other list; reading state, progress, defer, and star preserved; Undo + Dismissed restore |
+| OQ-05 | Resolved: keep Dismissed / Dismiss / Restore and Favourites / Star / Unstar |
+| OQ-07 | Resolved: Favourites Show read on; unstar Undo snackbar; quiet Read marker on read cards |
+| OQ-09 | Resolved: entire Add feed flow moves to Epoch 1 (category picker dropped from quick path; designs retained); Epoch 0 no Add feed/onboarding, no-sources empty state; feed-derived direct filtering included in Epoch 1 direction |
 | OQ-06 | Resolved: unread → in progress → read; resume position; progress bar on started items |
 | OQ-08 | Resolved: tags removed from initial design; follow-up under OQ-44 |
 | OQ-11 | Resolved: Dismiss from Reader closes back to list + Undo; states preserved; does not reopen Reader |
 | OQ-12 | Resolved: Feed / Later / Favourites / Dismissed; no Tags destination in initial design |
 | OQ-13 | Resolved: sign-out lists unsynced changes explicitly; Keep me signed in / Sign out anyway; no forced block |
 | OQ-15 | Resolved: text-first cards, no thumbnails in Epoch 0, 2-line excerpt; optional thumbnails tracked in Epoch 1 |
-| OQ-21 | Resolved: no limit choice in onboarding; First X lives in Feed controls |
-| OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help |
+| OQ-21 | Resolved (deferred with onboarding to Epoch 1): no limit choice in onboarding; First X lives in Feed controls |
+| OQ-22 | Resolved: one dismissible inline hint on first populated list; re-find in Help (remains Epoch 0) |
 | OQ-23 | Resolved: OPML import deferred to Epoch 1 if ever implemented; no Epoch 0 Import feeds action |
-| OQ-24 | Resolved: Welcome exit says "Skip for now" |
+| OQ-24 | Resolved (deferred with onboarding to Epoch 1): Welcome exit says "Skip for now" |
 | OQ-25 | Resolved: Show read off hides read/finished; unread + in progress stay |
 | OQ-26 | Resolved for Epoch 0: First X default All in Feed controls; Epoch 1 investigates control/Source visibility |
 | OQ-27 | Resolved: presets All/1/3/5/10/Custom 1–100; cap applies Feed only |
 | OQ-28 | Resolved: Include in Feed excludes from Feed only; still in Favourites/Later/Source view/Feed controls |
 | OQ-29 | Resolved: no immediate cap backfill on dismiss/defer/finish; recompute on refresh/limit change |
-| OQ-31 | Resolved: sliders opens Feed controls; top-bar + removed; Add a feed lives in Feed controls → Your sources + empty states |
+| OQ-31 | Resolved: sliders opens Feed controls; no top-bar +; no Add a feed row/empty-state CTA in Epoch 0 (Add feed moved to Epoch 1) |
 | OQ-33 | Resolved: Epoch 0 local-only preferences + quiet note; Epoch 1 optional FreshRSS extension with explicit local→server migration and conflict/fallback rules |
 | OQ-35 | Resolved: both sparse accents (Caution, Attention); muted clay/ochre provisional pending contrast/calm validation |
 | OQ-36 | Resolved: Sans UI; default serif-direction reading face; Reading settings offer serif/sans/accessibility choices; final faces tested later |

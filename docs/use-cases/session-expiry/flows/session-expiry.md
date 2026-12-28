@@ -15,6 +15,6 @@ flowchart TD
 ```
 
 - Cached content remains visible while the dialog is dismissed; any new sync action re-opens the prompt.
-- Add-feed form input is preserved and restored after re-authentication (ADD-09).
+- In Epoch 1, Add-feed form input is also preserved and restored after re-authentication (ADD-09); Epoch 0 preserves any unsaved form input.
 
 ---

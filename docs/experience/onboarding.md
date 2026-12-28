@@ -1,5 +1,9 @@
 # Onboarding
 
+> **Status: deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding (Welcome → first feed → First-feed success) and the Add feed flow moved to **Epoch 1**. The detailed design below is retained as the Epoch 1 proposal.
+>
+> **Epoch 0 behavior:** no Welcome screen and no onboarding flow. Accounts open directly to Feed. An account with no sources sees Feed's **"No sources yet"** empty state — *"Feeds available to your account will appear here after you refresh."* with **Refresh** (primary) and **Feed controls** (text). The one-time dismissible gesture hint on the first populated list and **Help** in Account remain in Epoch 0.
+
 > **Priority:** Onboarding is part of the product's first impression and is treated as a first-class design surface. It must feel calm, visual, effortless, and respectful. The reader should reach value quickly and never be forced through a tutorial or personalization gauntlet.
 
 Technology and implementation are out of scope here; this describes the experience and the features we need. Onboarding state and the one-time gesture-hint state are part of the reader's account-level state: per user, durable, and synced across devices when the backend provides server-side user preferences; otherwise they are stored locally per user on the device (see [Backend seam](../foundations/technical/seams/backend.md)).
@@ -198,6 +202,6 @@ Tracked in [Decisions and open questions](../decisions.md):
 
 - **OQ-23** — Resolved: OPML import deferred to Epoch 1 if ever implemented; Epoch 0 has no Import feeds action.
 - **OQ-24** — Resolved: Welcome exit wording is **"Skip for now"**.
-- **OQ-40** — Later, whether to offer a curated starter feed list to reduce the "where do I find feeds?" barrier.
+- **OQ-40** — Resolved: Epoch 1 optional editorial curated starter feed list (no counts/ads/tracking).
 
 Resolved: **OQ-21** (no First X question in onboarding; lives in Feed controls) and **OQ-22** (one dismissible hint on the first populated list, re-findable in Help).

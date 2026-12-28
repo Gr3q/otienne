@@ -20,7 +20,7 @@ Interaction behaviour is in [UX interaction specification](../../experience/inte
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-04 | P0 | Up to two low-chroma functional accent roles are reserved for rare moments, never decoration or routine chrome:<br>**Caution** — destructive operations and error/warning emphasis (for example Reset presentation settings, sign-out confirmation, destructive confirmations in later releases, refresh-failure banner).<br>**Attention** — a rare nudge in a flow or a transient emphasis (for example the onboarding primary action, a one-time hint, the "New articles" indicator).<br>Accents apply only to small elements (icon, label, hairline border, soft tint, compact marker), never large surfaces or body text. At most one accented element appears on a screen. Every accent use is paired with text, icon, or shape so meaning never depends on hue. Primary buttons outside rare nudges stay monochrome. Both accent roles are adopted (OQ-35 resolved); exact hues remain provisional and must pass AA contrast (4.5:1 text / 3:1 UI) and calmness validation before locking. |
+| VIS-04 | P0 | Up to two low-chroma functional accent roles are reserved for rare moments, never decoration or routine chrome:<br>**Caution** — destructive operations and error/warning emphasis (for example Reset presentation settings, sign-out confirmation, destructive confirmations in later releases, refresh-failure banner).<br>**Attention** — a rare nudge in a flow or a transient emphasis (for example the Epoch 1 onboarding primary action, a one-time hint, the "New articles" indicator).<br>Accents apply only to small elements (icon, label, hairline border, soft tint, compact marker), never large surfaces or body text. At most one accented element appears on a screen. Every accent use is paired with text, icon, or shape so meaning never depends on hue. Primary buttons outside rare nudges stay monochrome. Both accent roles are adopted (OQ-35 resolved); exact hues remain provisional and must pass AA contrast (4.5:1 text / 3:1 UI) and calmness validation before locking. |
 
 ### Non-colour state cues
 
@@ -100,7 +100,7 @@ Motion exists to show **continuity and cause-and-effect**, not to decorate or de
 
 ## Review notes and mock coverage
 
-- Accent roles are adopted (OQ-35 resolved); candidate hues remain provisional pending contrast/calm validation. The mocks show a muted ochre Attention accent (onboarding primary actions only) and a muted clay Caution accent (Reset presentation settings and refresh-error banner only); everything else is warm monochrome.
+- Accent roles are adopted (OQ-35 resolved); candidate hues remain provisional pending contrast/calm validation. The mocks show a muted ochre Attention accent (Epoch 1 deferred onboarding primary actions only) and a muted clay Caution accent (Reset presentation settings and refresh-error banner only); everything else is warm monochrome.
 - Content typeface direction is pending confirmation (OQ-36); mocks illustrate the serif reading direction.
 - Visual mocks are in [mocks/index.html](../../../mocks/index.html). A **Preview dark theme** switch at the top of the gallery switches every mock between light and dark. Representative dark frames are M-24 (Feed), M-25 (Reader), and M-26 (Feed controls).
 - Theme toggle placement and the exact wording in Account/Settings are proposed as **Appearance: System / Light / Dark**.

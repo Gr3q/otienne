@@ -221,13 +221,11 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 - **No unread counts or hidden-item counts** appear in any control, helper, summary, or toast. Plain setting values ("First 5") are allowed.
 - Full rules, precedence, copy, and acceptance criteria: [Content controls](content-controls.md).
 
-### Onboarding surfaces (summary)
+### First launch & onboarding (summary)
 
-- First-run onboarding is Welcome (S-17) → normal Add feed → First-feed success (S-18). Existing readers with sources skip it; skipped/completed onboarding never repeats automatically.
-- Welcome is one calm, visual screen with the value headline and Add your first feed / Skip for now. No principle strip. No OPML/Import feeds in Epoch 0 (deferred to Epoch 1 if implemented, OQ-23 resolved).
-- First-feed success shows the confirmation and Start reading / Add another feed. No gesture hint or content-limit question.
-- A single quiet, dismissible inline gesture hint appears on the first populated list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account and can be re-found in Help.
-- All onboarding copy, behavior, states, and accessibility are specified in [Onboarding](onboarding.md).
+- **Epoch 0 has no first-run onboarding and no Add feed flow** (OQ-09 resolved; both moved to Epoch 1). Accounts open directly to Feed; an account with no sources sees the **"No sources yet"** empty Feed state (Refresh / Feed controls) and no Welcome screen.
+- **Deferred to Epoch 1:** Welcome (S-17) → Add feed → First-feed success (S-18), and their copy, states, and accessibility (kept in [Onboarding](onboarding.md)).
+- **Still in Epoch 0:** a single quiet, dismissible inline gesture hint appears on the first populated list where cards are visible: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* It is shown once per account, never as a modal, and can be re-found in Help.
 
 ---
 
@@ -238,7 +236,7 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 - **Controls:**
   - Reading presets: **Compact / Open / Relaxed** (quick combinations of size, spacing, and width; fine controls remain editable).
   - Text size, line spacing, page width/measure (keeps readable measure; respect system scaling).
-  - Reading typeface (including an accessibility-oriented option; final faces pending OQ-36 testing).
+  - Reading typeface (including an accessibility-oriented option; default serif-direction face; final specific faces tested later — OQ-36 resolved).
   - **Show reading progress**: on/off. Off hides visual progress lines on cards and in Reader; the In progress state, Later → In progress, and resume position remain.
   - **Immersive reading**: **Tap page to show/hide controls** (default) or **Off**.
   - Reset reading settings.
@@ -287,23 +285,23 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 | Context | Heading | Copy | Actions |
 | --- | --- | --- | --- |
-| Feed, Show read off, no unread or in-progress | "You're all caught up" | "Nothing new right now. Take a break, or look back at what you've read." | **Show read** · Add a feed |
-| Feed, Show read on, truly empty | "No articles yet" | "When your feeds publish something, it will show up here." | Add a feed |
-| Feed, no feeds at all | "Nothing here yet" | "Add your first feed to start building a calm reading list." | **Add a feed** |
+| Feed, Show read off, no unread or in-progress | "You're all caught up" | "Nothing new right now. Take a break, or look back at what you've read." | **Show read** |
+| Feed, Show read on, truly empty | "No articles yet" | "When your feeds publish something, it will show up here." | **Refresh** |
+| Feed, no sources at all | "No sources yet" | "Feeds available to your account will appear here after you refresh." | **Refresh** · Feed controls |
 | Feed, no sources included | "No sources are included in Feed" | "Turn a source back on in Feed controls to see its articles here." | **Open Feed controls** |
 | Feed, waiting for first articles | "Your feed is ready" | "Nothing has arrived yet. New articles will show up here after you refresh." | **Refresh** · View Feed controls |
 | Favourites empty | "No favourites yet" | "Tap the star on any card to keep something here." | **Go to Feed** |
 | Later empty | "Nothing in Later yet" | "Open an article to start it, or swipe right on a card to save it for later." | **Go to Feed** |
 | Dismissed empty | "Nothing dismissed" | "Swipe left on a card you don't want to see again. You can always find it here." | **Go to Feed** |
 | Source view empty | source name | "No articles from this source right now." (If Show read off and read items exist: Show read action) | **Show read** if applicable; Back |
-| Discovery no feeds | "No feed found" | guidance + bullets | **Edit address** · Try again |
+| Discovery no feeds (Epoch 1 deferred) | "No feed found" | guidance + bullets | **Edit address** · Try again |
 
 ### Loading states
 
 - Lists: 3–5 skeleton cards matching real card dimensions only when no saved view exists; no spinner takeover; a saved view is restored exactly as left.
 - Reader: skeleton title/body lines; cached content immediate if available.
-- Add feed discovery: inline loading text "Looking for a feed…" with subtle activity indicator; allows Cancel.
-- Add feed submit: button becomes loading ("Adding…"), disabled to prevent duplicate; form stays visible.
+- Add feed discovery (Epoch 1 deferred): inline loading text "Looking for a feed…" with subtle activity indicator; allows Cancel.
+- Add feed submit (Epoch 1 deferred): button becomes loading ("Adding…"), disabled to prevent duplicate; form stays visible.
 - Never show a full-screen spinner blocking navigation.
 
 ### Error states
@@ -324,19 +322,21 @@ Shortcuts do not conflict with browser/system shortcuts; on mobile keyboard supp
 
 ---
 
-## Add feed interaction details
+## Add feed interaction details (Epoch 1 — deferred)
 
-- Entry: **Feed controls → Your sources → Add a feed**; empty-state Add a feed CTA; Welcome/onboarding first-feed and Add another paths; long-term Settings/Feeds. No top-bar `+` in Epoch 0.
+> Add feed and onboarding moved to Epoch 1 (OQ-09 resolved). The details below are retained as deferred design; Epoch 0 has no Add feed entry points.
+
+- Entry (Epoch 1): **Feed controls → Your sources → Add a feed**; empty-state Add a feed CTA; Welcome/onboarding first-feed and Add another paths; long-term Settings/Feeds. No top-bar `+`.
 - Full-screen sheet/page on mobile (slide up), modal/page on desktop.
 - Focus moves to URL field on open; keyboard "Go/Enter" submits; Escape/close prompts discard if user entered data or changed advanced options.
 - Paste helper: field supports native paste; if clipboard access is available and contains a URL, offer a small inline "Paste" suggestion button (never read clipboard without user action).
 - Address handling: trim spaces; accept URL with or without scheme; normalize display; reject empty/malformed inline.
 - Multiple candidates: single-select list; preserve scroll and selection; back returns to address with text retained.
-- Preview details editable name and category picker with inline "+ New category…" row; creating a category selects it; empty category name blocked with inline error.
-- "More options" disclosure uses chevron + summary chips/count? No numeric counts; use small text status e.g., "Defaults" vs "Custom settings". Avoid counts if possible.
+- Preview details: editable feed name only; the quick path has no category picker (dropped, OQ-09).
+- "More options" disclosure uses chevron and a small text summary ("Defaults" vs "Custom settings"); no counts. Epoch 1 advanced options include feed-derived filtering options (CUR-12).
 - Advanced sections are accordions; collapsed by default except do not auto-expand all; field groups with helper text; inline validation on blur/submit; error summary near primary button when invalid.
 - Form preservation: values persist through errors and session re-auth; Cancel/back with dirty data asks *"Discard this feed?"* [Keep editing] [Discard].
-- Success: clear confirmation; "Add another" resets URL field and keeps chosen category (nice efficiency); "Done" returns to previous page (Feed or list).
+- Success: clear confirmation; "Add another" resets the URL field; "Done" returns to previous page (Feed or list).
 - Duplicate: clearly state it; actions Done / Go to Feed; no changes made.
 
 ---
@@ -385,6 +385,7 @@ Key microcopy table:
 | New articles pill | "New articles" (no number) |
 | First populated-list gesture hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." (dismissible; recallable in Help) |
 | Feed empty (unread) | "You're all caught up" / "Nothing new right now. Take a break, or look back at what you've read." |
+| Feed no sources | "No sources yet" / "Feeds available to your account will appear here after you refresh." (Refresh · Feed controls) |
 | Feed no sources included | "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." |
 | Feed waiting for first articles | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after you refresh." |
 | Feed controls entry / sheet title | "Feed controls" |
@@ -393,9 +394,9 @@ Key microcopy table:
 | Source view cap note | "Feed shows the newest 5 from this source. You're seeing everything here." |
 | Source view excluded note | "Not included in Feed" |
 | Reset presentation settings | "Reset presentation settings" / "Reset Feed controls?" |
-| Onboarding copy | See [Onboarding](onboarding.md) and [Content controls](content-controls.md) for full control/onboarding strings |
-| Add feed title | "Add a feed" |
-| Add feed helper | "Paste a website address and we'll look for its feed, or paste the feed address directly." |
+| Onboarding copy (Epoch 1 deferred) | See [Onboarding](onboarding.md) and [Content controls](content-controls.md) for full deferred control/onboarding strings |
+| Add feed title (Epoch 1 deferred) | "Add a feed" |
+| Add feed helper (Epoch 1 deferred) | "Paste a website address and we'll look for its feed, or paste the feed address directly." |
 | Discovery loading | "Looking for a feed…" |
 | Multiple candidates heading | "We found more than one feed" |
 | Candidate subtext | "Choose the one you want to follow." |
@@ -430,9 +431,9 @@ Key microcopy table:
 
 - **Phone portrait (primary):** single column; four-item bottom nav; top bar actions; full-width cards with 16 px side margins; sheets full-height/full-width.
 - **Phone landscape / small tablet:** same single column; bottom nav may become side rail if wide enough; max card width keeps lines readable.
-- **Desktop/tablet landscape:** centred max-width column; top navigation; hover/focus card buttons; keyboard shortcuts; Add feed opens centred dialog or page. No three-pane clutter.
+- **Desktop/tablet landscape:** centred max-width column; top navigation; hover/focus card buttons; keyboard shortcuts; Epoch 1 Add feed opens a centred dialog or page. No three-pane clutter.
 - **Installable PWA:** home-screen icon, standalone window, theme colour matching app background; offline shell; deep links open correct screen when signed in (or after SSO).
 - **RTL:** mirror swipe directions and layout; keep logical action slots (leading = Star, trailing = Dismiss/Restore); icons/text mirror as appropriate.
-- **System back:** from Reader/Add feed returns to previous screen with preserved state; Android back on root Feed exits app.
+- **System back:** from Reader returns to previous screen with preserved state (Epoch 1 Add feed/onboarding follow the same rule); Android back on root Feed exits app.
 - **Safe areas:** top/bottom insets; bottom nav and snackbar above gesture bar.
 - **No notifications exist. No unread counts or progress percentages appear in browser tab title, app icon, share previews, or accessibility labels. Word count and estimated reading time are allowed reading metadata, never countdowns or pressure. Reading progress never triggers notifications, recommendations, or ranking.**

@@ -171,6 +171,8 @@
     align-items: flex-start;
   }
   figure.mock { margin: 0; width: 390px; }
+  figure.mock.deferred { opacity: .9; }
+  .deferred-badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--surface-soft); border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; margin-bottom: 6px; }
   figcaption {
     margin-top: 16px; padding: 0 4px;
   }
@@ -779,9 +781,10 @@
   <p class="eyebrow">Design phase · visual review</p>
   <h1>Calmfeed — UI mocks</h1>
   <p class="lede">
-    Static mobile mockups for the first review. They illustrate the calm, count-free reading experience, swipe triage,
-    favourites and dismissed views, automatic , single sign-on, the add-feed flow, onboarding (Welcome → first feed),
-    and content controls such as First X per feed, Include in Feed, and Source view. Visual direction is warm monochrome
+    Static mobile mockups for the design review. They illustrate the calm, count-free reading experience, swipe triage,
+    favourites and dismissed views, single sign-on, Later and reading progress, reading settings, and content controls
+    such as First X per feed, Include in Feed, and Source view. Add-feed and onboarding mocks (M-12–M-15, M-19, M-20)
+    are retained and marked <strong>Epoch 1 — deferred</strong> (OQ-09 resolved). Visual direction is warm monochrome
     chrome with content colour and two sparse provisional accent roles; use the top-right switch to preview every screen
     in dark mode, or compare M-24–M-26. No implementation choices are implied.
   </p>
@@ -1256,7 +1259,7 @@
 
 
   <!-- M-12 ADD FEED URL -->
-  <figure class="mock">
+  <figure class="mock deferred">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
       <div class="top-bar">
@@ -1283,13 +1286,15 @@
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-12</span><strong>Add feed — address entry</strong>
+      <span class="id">M-12</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — address entry</strong>
       <p>Entry field is focused on open. Accepts a website address or direct feed address with or without scheme; validates inline; Enter/Continue shows "Looking for a feed…". Cancel with typed data asks before discarding. Clipboard paste is user-initiated.</p>
     </figcaption>
   </figure>
 
   <!-- M-13 ADD FEED PREVIEW -->
-  <figure class="mock">
+  <figure class="mock deferred">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
       <div class="top-bar">
@@ -1317,15 +1322,6 @@
           <div class="input" style="min-height:42px;">Field Notes</div>
         </div>
 
-        <div class="form-field">
-          <label class="label">Category</label>
-          <div class="select-row">
-            <span>Uncategorised</span>
-            <span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span>
-          </div>
-          <span class="inline-link">+ New category…</span>
-        </div>
-
         <div class="more-row">
           <span>More options</span>
           <span class="summary">Defaults</span>
@@ -1338,13 +1334,15 @@
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-13</span><strong>Add feed — preview &amp; details</strong>
-      <p>Preview shows detected title, site, feed address, description, and 1–3 recent article titles so the reader can confirm it is the right feed. Name is editable, category can be chosen or created inline. "More options" stays collapsed for the common path and expands to full FreshRSS feed options.</p>
+      <span class="id">M-13</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — preview &amp; details</strong>
+      <p>Preview shows detected title, site, feed address, description, and 1–3 recent article titles so the reader can confirm it is the right feed. Name is editable; no category picker in the quick path. "More options" stays collapsed and expands to full feed options when built in Epoch 1.</p>
     </figcaption>
   </figure>
 
   <!-- M-14 ADD FEED ADVANCED -->
-  <figure class="mock">
+  <figure class="mock deferred">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
       <div class="top-bar">
@@ -1381,7 +1379,7 @@
           <div class="section-head"><span>Content &amp; cleanup</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
         </div>
         <div class="section-card" style="padding:9px 11px;">
-          <div class="section-head"><span>Rules &amp; </span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
+          <div class="section-head"><span>Rules &amp; filters</span><span class="summary">Defaults</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
         </div>
 
         <div style="margin-top:auto;display:flex;gap:8px;">
@@ -1391,19 +1389,21 @@
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-14</span><strong>Add feed — More options (long-term parity)</strong>
-      <p>Progressive disclosure: every section is collapsed by default and summarises whether it has custom settings. Expanded example shows Access &amp; fetching with inline "Test access" result. Sections cover Details, Access &amp; fetching, Refresh &amp; archiving, Content &amp; cleanup, Rules &amp;  — all FreshRSS add-feed/feed-settings capabilities.</p>
+      <span class="id">M-14</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — More options (long-term parity)</strong>
+      <p>Progressive disclosure: every section is collapsed by default and summarises whether it has custom settings. Expanded example shows Access &amp; fetching with inline "Test access" result. Sections cover Details, Access &amp; fetching, Refresh &amp; archiving, Content &amp; cleanup, Rules &amp; filters — feed-settings capabilities for Epoch 1. Feed-derived direct filtering is a separate Epoch 1 direction (CUR-12).</p>
     </figcaption>
   </figure>
 
   <!-- M-15 SUCCESS -->
-  <figure class="mock">
+  <figure class="mock deferred">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
       <div class="success-wrap">
         <div class="success-mark"><svg class="icon"><use href="#i-check"/></svg></div>
         <h2 class="success-title">Feed added</h2>
-        <p class="success-detail"><strong>Field Notes</strong><br>Added to Reading</p>
+        <p class="success-detail"><strong>Field Notes</strong></p>
         <div class="success-actions">
           <span class="btn btn-primary btn-full">Done</span>
           <span class="btn btn-secondary btn-full">Add another</span>
@@ -1411,8 +1411,10 @@
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-15</span><strong>Add feed — success</strong>
-      <p>Confirms the feed and category. Done returns to the invoking screen; Add another clears the address but remembers the category. No counts. Failures never reach this state — they stay on the form with values preserved and inline errors.</p>
+      <span class="id">M-15</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Add feed — success</strong>
+      <p>Confirms the feed. Done returns to the invoking screen; Add another clears the address. No category picker in the quick path. No counts. Failures never reach this state — they stay on the form with values preserved and inline errors.</p>
     </figcaption>
   </figure>
 
@@ -1435,7 +1437,6 @@
         <p class="empty-copy">Nothing new right now. Take a break, or look back at what you've read.</p>
         <div class="empty-actions">
           <span class="btn btn-primary btn-full">Show read</span>
-          <span class="btn btn-ghost btn-full">Add a feed</span>
         </div>
       </div>
       <nav class="bottom-nav">
@@ -1447,7 +1448,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-16</span><strong>Empty Feed — nothing new</strong>
-      <p>Shown when Show read is off and there are no unread or in-progress, non-dismissed, non-deferred cards. Calm copy with no guilt and no counts, offering Show read to see finished history or Add a feed. (OQ-10 checks the heading.)</p>
+      <p>Shown when Show read is off and there are no unread or in-progress, non-dismissed, non-deferred cards. Calm copy with no guilt and no counts, offering Show read to see finished history. No Add a feed action in Epoch 0 (M-34 covers no sources). (OQ-10 checks the heading.)</p>
     </figcaption>
   </figure>
 
@@ -1552,12 +1553,12 @@
     </div></div>
     <figcaption>
       <span class="id">M-18</span><strong>Session expired dialog</strong>
-      <p>Shown over the preserved screen when a session expires. Sign in returns to the exact page, open article, scroll position, and add-feed input after SSO. Not now keeps cached content visible read-only; the next sync action prompts again.</p>
+      <p>Shown over the preserved screen when a session expires. Sign in returns to the exact page, open article, scroll position, and unsaved form input after SSO (Epoch 1 add-feed form when available). Not now keeps cached content visible read-only; the next sync action prompts again.</p>
     </figcaption>
   </figure>
 
   <!-- M-19 ONBOARDING WELCOME -->
-  <figure class="mock">
+  <figure class="mock deferred">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
       <div class="onboarding-body">
@@ -1569,13 +1570,15 @@
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-19</span><strong>Onboarding — Welcome</strong>
-      <p>One calm, visual screen after SSO when the reader has no feeds. No principle strip or feature carousel; one clear primary action and a visible Skip for now exit. OPML import is deferred to Epoch 1 if implemented, so no Import feeds action appears in Epoch 0. Gesture help waits until cards are visible. No theme questions or settings form.</p>
+      <span class="id">M-19</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Onboarding — Welcome</strong>
+      <p>One calm, visual screen after SSO when the reader has no feeds. No principle strip or feature carousel; one clear primary action and a visible Skip for now exit. Deferred to Epoch 1 with onboarding and Add feed; Epoch 0 has no Welcome screen. OPML import remains deferred if ever implemented. Gesture help waits until cards are visible. No theme questions or settings form.</p>
     </figcaption>
   </figure>
 
   <!-- M-20 ONBOARDING FIRST FEED SUCCESS -->
-  <figure class="mock">
+  <figure class="mock deferred">
     <div class="phone"><div class="phone-screen">
       <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
       <div class="onboarding-body success">
@@ -1587,8 +1590,10 @@
       </div>
     </div></div>
     <figcaption>
-      <span class="id">M-20</span><strong>Onboarding — first-feed success</strong>
-      <p>Confirmation for the first feed with Start reading and Add another feed only. No gesture hint, tour, or content-limit question; First X lives in Feed controls, and the gesture hint appears once on the first populated list. No counts. If no articles have arrived yet, Feed shows "Your feed is ready".</p>
+      <span class="id">M-20</span>
+      <span class="deferred-badge">Epoch 1 — deferred</span>
+      <strong>Onboarding — first-feed success</strong>
+      <p>Deferred to Epoch 1 with onboarding and Add feed. Confirmation for the first feed with Start reading and Add another feed only. No gesture hint, tour, or content-limit question; First X lives in Feed controls, and the gesture hint appears once on the first populated list (M-27, still Epoch 0). No counts. If no articles have arrived yet, Feed shows "Your feed is ready".</p>
     </figcaption>
   </figure>
 
@@ -1644,7 +1649,6 @@
             <div class="source-row"><span class="favicon fav-sage">FN</span><span class="src-name">Field Notes</span><span class="src-sum">First 5 · Included</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
             <div class="source-row"><span class="favicon fav-slate">QW</span><span class="src-name">The Quiet Web</span><span class="src-sum">Default (All)</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
             <div class="source-row"><span class="favicon fav-clay">CR</span><span class="src-name">Common Room</span><span class="src-sum">Not in Feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-            <div class="source-row"><span class="favicon" style="background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);">+</span><span class="src-name">Add a feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
           </div>
 
           <span class="reset-link">Reset presentation settings</span>
@@ -1653,7 +1657,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-21</span><strong>Feed controls sheet</strong>
-      <p>Opened from the sliders icon. Show read off hides finished articles and keeps unread + in-progress; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never reading state, progress, read later, star, dismiss, or .</p>
+      <p>Opened from the sliders icon. Show read off hides finished articles and keeps unread + in-progress; Each feed sets the global Newest per feed limit (shown First 5); Your sources lists each source's summary with no counts and opens Source controls. Reset presentation settings affects only inclusion/limits, never reading state, progress, read later, star, dismiss, onboarding (Epoch 1), or the gesture hint. No Add a feed row in Epoch 0 (Add feed moved to Epoch 1).</p>
     </figcaption>
   </figure>
 
@@ -1865,7 +1869,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-25</span><strong>Dark theme — Reader</strong>
-      <p>Reading typography in dark mode: warm near-white text on charcoal, calm rule and  tones, no inverted images, same title/body hierarchy. Bookmark shows Read later saved state; progress and resume follow the same quiet monochrome treatment. Content typeface direction is pending OQ-36.</p>
+      <p>Reading typography in dark mode: warm near-white text on charcoal, calm rule and  tones, no inverted images, same title/body hierarchy. Bookmark shows Read later saved state; progress and resume follow the same quiet monochrome treatment. Default reading face uses the serif direction (OQ-36 resolved).</p>
     </figcaption>
   </figure>
 
@@ -1921,7 +1925,6 @@
             <div class="source-row"><span class="favicon fav-sage">FN</span><span class="src-name">Field Notes</span><span class="src-sum">First 5 · Included</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
             <div class="source-row"><span class="favicon fav-slate">QW</span><span class="src-name">The Quiet Web</span><span class="src-sum">Default (All)</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
             <div class="source-row"><span class="favicon fav-clay">CR</span><span class="src-name">Common Room</span><span class="src-sum">Not in Feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
-            <div class="source-row"><span class="favicon" style="background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);">+</span><span class="src-name">Add a feed</span><span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span></div>
           </div>
 
           <span class="reset-link">Reset presentation settings</span>
@@ -2278,6 +2281,41 @@
     <figcaption>
       <span class="id">M-33</span><strong>Reader — Contents</strong>
       <p>More → Contents appears when the article has multiple headings. The quiet sheet lists headings; selecting one scrolls there and marks the current section. No counts. Footnote links use a readable note view or jump with a clear return-to-position control.</p>
+    </figcaption>
+  </figure>
+
+  <!-- M-34 EMPTY NO SOURCES -->
+  <figure class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="top-bar">
+        <h1 class="page-title">Feed</h1>
+        <div class="top-actions">
+          <span class="toggle-pill"><svg class="icon xsmall"><use href="#i-eye"/></svg>Show read</span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-refresh"/></svg></span>
+          <span class="icon-btn subtle"><svg class="icon"><use href="#i-sliders"/></svg></span>
+          <span class="avatar">M</span>
+        </div>
+      </div>
+      <div class="app-body center">
+        <div class="empty-art"><svg class="icon"><use href="#i-feed"/></svg></div>
+        <h2 class="empty-title">No sources yet</h2>
+        <p class="empty-copy">Feeds available to your account will appear here after you refresh.</p>
+        <div class="empty-actions">
+          <span class="btn btn-primary btn-full">Refresh</span>
+          <span class="btn btn-ghost btn-full">Feed controls</span>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <span class="nav-item active"><span class="nav-icon"><svg class="icon"><use href="#i-feed"/></svg></span>Feed</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-bookmark"/></svg></span>Later</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-star"/></svg></span>Favourites</span>
+        <span class="nav-item"><span class="nav-icon"><svg class="icon"><use href="#i-dismissed"/></svg></span>Dismissed</span>
+      </nav>
+    </div></div>
+    <figcaption>
+      <span class="id">M-34</span><strong>Empty Feed — no sources</strong>
+      <p>Epoch 0: accounts with no sources land here directly — no Welcome screen and no Add feed entry point (OQ-09 resolved; Add feed and onboarding are Epoch 1 deferred). Refresh checks for sources/articles already on the backend; Feed controls shows Your sources with "No sources yet." No counts.</p>
     </figcaption>
   </figure>
 

@@ -38,7 +38,7 @@ Every design choice — UX, visual design, technical architecture, and seams —
 | [Use cases, personas, journeys, flows](use-cases/README.md) | Index; each use case has its own folder with `use-case.md`, `mocks.md`, and optional `journeys/` and `flows/` |
 | [Interaction specification](experience/interaction-spec.md) | Gestures, card states, feedback, offline/error behaviour, accessibility |
 | [Screen specifications](experience/screen-specs.md) | Information architecture and screen-by-screen specifications |
-| [Onboarding](experience/onboarding.md) | First-run, first-feed, first populated-list gesture hint, Help |
+| [Onboarding](experience/onboarding.md) | Epoch 0 first-list gesture hint and Help; deferred Epoch 1 first-run/first-feed design |
 | [Content controls](experience/content-controls.md) | Show read, First X per feed, source inclusion, Source view, Later, precedence |
 
 ## Cross-cutting

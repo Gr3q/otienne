@@ -1,8 +1,11 @@
-# F-11 — Add feed: quick path (MVP)
+# F-11 — Add feed: quick path (Epoch 1 — deferred)
+
+> **Deferred to Epoch 1 (OQ-09 resolved).** The entire Add feed flow moved to Epoch 1; Epoch 0 has no Add feed entry points. Design retained for Epoch 1.
+
 
 ```mermaid
 flowchart TD
-    A[Feed controls → Your sources → Add a feed / empty-state Add a feed CTA] --> B[S-10 Enter website or feed address]
+    A[Epoch 1: Feed controls → Your sources → Add a feed / empty-state CTA] --> B[S-10 Enter website or feed address]
     B --> C{URL valid?}
     C -- no --> D[Inline validation message; stay on S-10]
     C -- yes --> E[Loading: Looking for a feed…]
@@ -41,7 +44,7 @@ flowchart TD
 
 **S-12 Preview & details**
 - Preview card: feed title, website, feed address, description (if provided), and a "Recent articles" mini-list (1–3 titles) to build confidence.
-- Editable name field (prefilled with detected title). Category picker (defaults Uncategorised; includes "+ New category…" inline; creation adds it and keeps it selected).
+- Editable name field (prefilled with detected title). No category picker in the quick path (dropped, OQ-09).
 - "More options" disclosure (collapsed by default) → S-13/F-12.
 - Primary: Add feed. Secondary/back: Back (returns to S-10 with address if no edits, or confirms discard if edited? See below).
 - Notice: submitting does not navigate away until result; loading state "Adding…" disables Add button and prevents double-submit.
@@ -54,7 +57,7 @@ flowchart TD
 - Network failure: "We couldn't reach that site." + Try again / Edit address; keep input.
 
 **S-14 Success**
-- "Feed added" with feed title and category; actions: Done (returns to previous page/Feed) and Add another (returns to S-10 fresh, remembers category for convenience).
+- "Feed added" with feed title; actions: Done (returns to previous page/Feed) and Add another (returns to S-10 fresh).
 - No modal blocking; no unread count added.
 
 ---

@@ -1,5 +1,8 @@
 # F-12 — Add feed: advanced path (long-term full parity)
 
+> **Deferred to Epoch 1 (OQ-09 resolved).** Advanced Add feed / feed settings moved to Epoch 1; design retained for Epoch 1.
+
+
 Reached from S-12 "More options" → S-13. The user may jump into any section; unchanged options remain at defaults. The same form pattern is reused for editing an existing feed.
 
 ```mermaid
@@ -45,9 +48,10 @@ flowchart TD
    - Conditions for retrieval (which articles to fetch fully)
    - Fetch-specific cookies/user agent if different
 5. **Rules**
-   - Simple filters for incoming articles: condition (keyword/title/author/expression builder helper) → action (mark read, star, auto-dismiss/hide from Feed? — future; not all actions may exist in first advanced release; tag actions are deferred under OQ-44)
-   - Preview matches from existing articles + optional apply-to-existing (confirmation required)
-   - Note: fuller faceted rule builder is a separate future feature; this section provides full parity basics here.
+   - Feed-derived direct filtering (CUR-12): extract concrete filter options from the feed's items (authors, feed categories/tags, recurring title phrases, link domains, etc.) and present plain-language rules — not raw FreshRSS query syntax — with a preview of matching items
+   - Simple filters for incoming articles: condition builder + action (visibility from Feed; auto-mark read only if explicit and previewed; never silent auto-dismiss — Dismissed stays an explicit reader state; tag actions deferred under OQ-44)
+   - Rules apply on explicit refresh only, are visible, editable, and reversible; optional apply-to-existing requires confirmation
+   - Note: fuller faceted rule builder is part of Epoch 1 content-controls work (CUR-12).
 
 **Validation & behavior rules**
 - Errors appear next to the field and in a compact summary near Add feed for long forms; focus moves to first error.

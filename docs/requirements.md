@@ -13,7 +13,7 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 | AUTH-01 | P0 | Access uses the backend's sign-in. For the FreshRSS-first release this is the organisation's single sign-on; the app contains no account creation, password, or account-administration screens. Every backend has users from the start; sign-in and user-switching UX for future local and self-hosted backends will be designed when those backends are in scope. |
 | AUTH-02 | P0 | On first visit with no session, the app shows a brief "Signing you in…" state and redirects to the identity provider. After success, the reader lands on the Feed (or the page they originally requested). If already signed in, the app opens directly to the Feed. |
 | AUTH-03 | P0 | If sign-in is cancelled, denied, or the account is not authorised for the reader, the app shows a plain-language explanation with the next step (try again / contact administrator), not a raw error. |
-| AUTH-04 | P0 | If the session expires while using the app, the user is asked to sign in again in place. The current page, open article, scroll position, and any unsaved add-feed input are preserved where possible. |
+| AUTH-04 | P0 | If the session expires while using the app, the user is asked to sign in again in place. The current page, open article, scroll position, and any unsaved form input are preserved where possible. |
 | AUTH-05 | P0 | Sign-out is available from the account menu behind a confirmation explaining that cached content on this device will be removed. After sign-out the app returns to the signed-out state and the identity provider signs the user out. |
 | AUTH-08 | P0 | If queued changes have not synced when the reader chooses Sign out, the confirmation explicitly lists what has not synced (grouped by change type with affected article or preference names; no unread counts or numeric badges; scrollable if long) and offers **Keep me signed in** or **Sign out anyway**. Sign out anyway discards queued changes and clears local cache; no silent loss and no forced block. |
 | AUTH-06 | P0 | On a shared device, signing out clears cached articles and app state so the next person cannot see the previous user's content. |
@@ -151,42 +151,48 @@ Screen IDs (`S-xx`) and flow IDs (`F-xx`) are defined in [Screen specifications]
 
 Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earlier `TAG-01–07` identifiers are withheld and not part of first-release requirements; no tag chips, Tag views, Tags sheet, tag search, or tag editing appear in initial screens or flows. Revisit only under OQ-44 when research-backed presentation and editing direction exists.
 
-## Add feed
+## Add feed (deferred to Epoch 1)
+
+> The entire Add feed flow (quick and advanced), category picker, and feed management moved to **Epoch 1** (OQ-09 resolved). Epoch 0 has no Add feed entry points, top-bar `+`, or empty-state Add a feed CTA. Designs are retained in `docs/use-cases/add-feed/`, `docs/use-cases/add-feed-advanced/`, and S-10–S-15/M-12–M-15 for Epoch 1.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ADD-01 | P0 | Add feed is reachable from **Feed controls → Your sources → Add a feed** and from empty-state Add a feed CTAs (Welcome/first-run and Add another during onboarding remain their own paths); no top-bar `+` appears in Epoch 0. Later feed management may add another entry. |
-| ADD-02 | P0 | The first step asks for a website or feed address. It supports typing or pasting, trims whitespace, accepts addresses without a scheme, and validates before searching. |
-| ADD-03 | P0 | After submitting, the app shows a "Looking for a feed…" state and resolves one of: one feed found → Preview; several feeds found → chooser showing each candidate's title, site, and short description/sample; none found → guidance and edit/retry; already subscribed → clear duplicate message; network/blocked error → retry with explanation. |
-| ADD-04 | P0 | Preview shows the detected feed title, website, feed address, description, and a few sample recent article titles so the user can confirm it is the right feed. The user can edit the name before adding. |
-| ADD-05 | P0 | The quick add flow lets the user choose or create a category inline (default: Uncategorised) and tap Add feed. On success, show a confirmation with Done and Add another. |
-| ADD-06 | P0 | Duplicate subscriptions are prevented and explained. Failed adds never create a duplicate or partial subscription; the form remains usable for correction. Cancel/back discards entered data after confirming if the user changed anything. |
-| ADD-07 | P1 | A progressive **More options** section in the same flow exposes the full add-feed capabilities of FreshRSS, grouped in plain language: Details (title, addresses, category, visibility), Access & fetching (credentials, timeout, SSL verification, user agent, cookies, headers, feed type), Refresh & archiving (mute/interval, archive policy), Content (full-article selector, removals, combine mode, conditions), and Rules & filters (incoming filters; tag preferences are deferred with tags). |
+| ADD-01 | P1 | Add feed is reachable from Feed controls → Your sources → Add a feed and from empty-state Add a feed CTAs (Welcome/first-run and Add another during onboarding remain their own paths); no top-bar `+` appears. Later feed management may add another entry. |
+| ADD-02 | P1 | The first step asks for a website or feed address. It supports typing or pasting, trims whitespace, accepts addresses without a scheme, and validates before searching. |
+| ADD-03 | P1 | After submitting, the app shows a "Looking for a feed…" state and resolves one of: one feed found → Preview; several feeds found → chooser showing each candidate's title, site, and short description/sample; none found → guidance and edit/retry; already subscribed → clear duplicate message; network/blocked error → retry with explanation. |
+| ADD-04 | P1 | Preview shows the detected feed title, website, feed address, description, and a few sample recent article titles so the user can confirm it is the right feed. The user can edit the name before adding. |
+| ADD-05 | P1 | The quick add path has no category picker: the reader reviews the preview and taps Add feed. On success, show a confirmation with Done and Add another. |
+| ADD-06 | P1 | Duplicate subscriptions are prevented and explained. Failed adds never create a duplicate or partial subscription; the form remains usable for correction. Cancel/back discards entered data after confirming if the user changed anything. |
+| ADD-07 | P1 | A progressive **More options** section exposes the full add-feed capabilities of FreshRSS, grouped in plain language: Details (title, addresses, category, visibility), Access & fetching (credentials, timeout, SSL verification, user agent, cookies, headers, feed type), Refresh & archiving (mute/interval, archive policy), Content (full-article selector, removals, combine mode, conditions), and Rules & filters (including feed-derived filtering options — CUR-12; tag preferences are deferred with tags). |
 | ADD-08 | P1 | Advanced fields validate inline, explain consequences in helper text, offer actions such as Test/Preview where useful, and provide Reset to defaults. Editing an existing feed later reuses the same form and sections. |
 | ADD-09 | P1 | Add-feed state survives a session re-authentication (AUTH-04) and is not lost on a recoverable error. |
-| ADD-10 | P1 | Feed management (list, edit, unsubscribe with confirmation) uses the same details and advanced sections; destructive unsubscribe requires explicit confirmation. |
+| ADD-10 | P1 | Feed management (list, edit, unsubscribe with confirmation, and categories under OQ-20) uses the same details and advanced sections; destructive unsubscribe requires explicit confirmation. |
 
 ---
 
-## Onboarding
+## Onboarding & first-list hint
+
+> First-run onboarding (Welcome → first feed → First-feed success) is deferred to **Epoch 1** with Add feed (OQ-09 resolved). Epoch 0 keeps the one-time gesture hint on the first populated list and durable Help; accounts open directly to Feed, with no Welcome. Deferred onboarding designs are retained in `docs/use-cases/onboarding/` and S-17/S-18/M-19/M-20.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ONB-01 | P0 | Onboarding runs on the first authenticated session when the reader has no source feeds and onboarding is neither completed nor skipped. Readers with source feeds skip onboarding entirely and land on Feed. A skipped or completed onboarding is never shown again automatically. |
-| ONB-02 | P0 | Welcome (S-17) is one calm, visual screen: a short value headline and support line, one primary action **Add your first feed**, and a visible **Skip for now** exit. It contains no principle strip, form fields, theme/settings questionnaire, feature-promotion carousel, or sign-up. |
-| ONB-03 | P0 | **Add your first feed** reuses the normal Add feed flow (F-11). Discovery/validation errors stay inline; the reader can back out or choose Skip for now at any point without being trapped. On successful first add, show First-feed success (S-18). |
-| ONB-04 | P0 | First-feed success (S-18) confirms the feed calmly and offers actions **Start reading** (primary) and **Add another feed** (secondary). It contains no gesture hint, tutorial, or content-limit question; First X per feed lives in Feed controls. A quiet, dismissible gesture hint appears the first time cards are visible on a list. |
-| ONB-05 | P0 | Onboarding state (completion/skipped) and whether the one-time gesture hint has been dismissed are account-level and persistent per user; they sync across devices when the backend supports server-side user preferences, otherwise they are stored locally per user on the device. After skipping, the reader lands on the normal empty Feed with a persistent Add a feed action; later adding a first feed shows only a normal success confirmation (no full onboarding replay). |
-| ONB-06 | P0 | Onboarding is fully accessible: heading focus on screen change, clear button labels, 44px targets, readable contrast, and reduced-motion transitions. The first-card-list gesture hint is readable text, dismissible, and announced without trapping focus. |
-| ONB-07 | P1 | OPML import is deferred to Epoch 1 (if ever implemented) — OQ-23 resolved. Epoch 0 has no Import feeds action and no OPML import requirement. |
-| ONB-08 | P0 | If a session expires or connectivity drops during onboarding, the current step and any entered address/input are preserved and restored after re-authentication/retry. Skip for now remains available. |
+| ONB-01 | P1 | **Epoch 1:** onboarding runs on the first authenticated session when the reader has no source feeds and onboarding is neither completed nor skipped. Readers with source feeds skip onboarding entirely and land on Feed. A skipped or completed onboarding is never shown again automatically. |
+| ONB-02 | P1 | **Epoch 1:** Welcome (S-17) is one calm, visual screen: a short value headline and support line, one primary action **Add your first feed**, and a visible **Skip for now** exit. It contains no principle strip, form fields, theme/settings questionnaire, feature-promotion carousel, or sign-up. |
+| ONB-03 | P1 | **Epoch 1:** **Add your first feed** reuses the normal Add feed flow (F-11). Discovery/validation errors stay inline; the reader can back out or choose Skip for now at any point without being trapped. On successful first add, show First-feed success (S-18). |
+| ONB-04 | P1 | **Epoch 1:** First-feed success (S-18) confirms the feed calmly and offers actions **Start reading** (primary) and **Add another feed** (secondary). It contains no gesture hint, tutorial, or content-limit question; First X per feed lives in Feed controls. |
+| ONB-05 | P1 | **Epoch 1:** Onboarding state (completion/skipped) is account-level and persistent per user; it syncs across devices when the backend supports server-side user preferences, otherwise it is stored locally per user on the device. After skipping, the reader lands on the normal empty Feed; later adding a first feed shows only a normal success confirmation (no full onboarding replay). |
+| ONB-06 | P0 | The one-time first-populated-list gesture hint is readable text, dismissible, and announced without trapping focus; it never appears as a modal. Deferred Epoch 1 onboarding screens meet the same accessibility bar (heading focus, clear labels, 44px targets, readable contrast, reduced motion). |
+| ONB-07 | P1 | OPML import is deferred to Epoch 1 (if ever implemented) — OQ-23 resolved. No Import feeds action or OPML import requirement. |
+| ONB-08 | P1 | **Epoch 1:** If a session expires or connectivity drops during onboarding, the current step and any entered address/input are preserved and restored after re-authentication/retry. Skip for now remains available. |
 | ONB-09 | P0 | Help is a durable item in the Account menu (and `?` on desktop) with gesture guidance, refresh controls, and keyboard shortcuts. The one-time gesture hint is shown once on the first populated list, is dismissible, and can be recalled from Help. |
+| ONB-10 | P0 | The one-time gesture-hint shown/dismissed state is account-level and persistent per user (local in Epoch 0; sync-capable per OQ-33); once dismissed it does not reappear, and it appears only when cards are first visible on a list. |
 
-**Acceptance criteria (ONB-04, ONB-05):**
+**Acceptance criteria (ONB-06, ONB-09, ONB-10):**
 
-- Given a first-time reader with no feeds, when they add their first feed, then they see the confirmation with Start reading and Add another feed, with no gesture hint or limit question.
-- Given a reader with existing feeds, when they sign in, then they go straight to Feed with no Welcome screen or tour overlay; if cards are visible and the gesture hint has not been shown, a single dismissible inline hint appears.
-- Given a reader chooses Skip for now on Welcome, when they return later, then no Welcome nags them again; Feed shows its empty state with Add a feed.
+- Given a reader with cards visible on a list and the gesture hint not yet dismissed, when the list appears, then one dismissible inline hint appears at the top (no modal) and is announced; Help can recall it.
+- Given the reader dismisses the hint, when they return later or on another device with synced preferences, then the hint does not reappear automatically.
+- Given an account with no sources in Epoch 0, when it signs in, then it lands directly on the empty Feed with the **"No sources yet"** state and no Welcome screen.
+- Given Epoch 1 onboarding is later implemented, then the deferred onboarding acceptance criteria follow the onboarding design (first feed → confirmation with Start reading; Skip for now never repeats automatically).
 
 ---
 
@@ -200,12 +206,12 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 | CUR-04 | P0 | Per-source override: each source inherits the global First X value (`Use default (<value>)`) or overrides with All or a specific number 1–100. Overrides persist; Reset presentation settings restores inheritance. |
 | CUR-05 | P0 | The First X window is recomputed on initial Feed load and explicit refresh, not on app open/resume and not immediately when a card is dismissed, deferred, or finished: those actions do not pull in the next capped card during the same session. Opening/in-progress does not remove a card from Feed. Changing the setting updates Feed when controls close with brief feedback and no counts. |
 | CUR-06 | P0 | **Include in Feed** per source: on by default. Off excludes the source's articles from the main Feed only. It does not unsubscribe, mute, mark read, or hide the source from Favourites, Source view, or Feed controls. All sources off → Feed empty state with **Open Feed controls**. |
-| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in the Feed, Later, and Favourites top bars (Dismissed has no sliders; Source view keeps its own focused controls). It contains Reading (Show read synchronized with the top-bar toggle; off hides finished articles and keeps unread and in-progress), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls; includes an **Add a feed** row), and Reset presentation settings. Changes apply immediately; no unread counts or hidden-item counts appear. |
+| CUR-07 | P0 | **Feed controls** (S-19) is reachable from a sliders icon in the Feed, Later, and Favourites top bars (Dismissed has no sliders; Source view keeps its own focused controls). It contains Reading (Show read synchronized with the top-bar toggle; off hides finished articles and keeps unread and in-progress), Each feed (global First X selector with helper), Your sources (searchable list of sources with current summary; tap opens Source controls; no **Add a feed** row in Epoch 0 — Add feed moved to Epoch 1, OQ-09), and Reset presentation settings. When there are no sources, Your sources shows a plain "No sources yet." message with no Add feed row. Changes apply immediately; no unread counts or hidden-item counts appear. |
 | CUR-08 | P0 | **Source controls** (S-20) for one source: Include in Feed toggle, Newest per feed selector (use default / All / presets / Custom), Open source view, with plain-language helpers. No counts. |
 | CUR-09 | P0 | **Source view** (S-21): opened by tapping a source name/favicon on any card or from Feed controls → source. Shows non-dismissed cards from that source, newest first, with **no First X cap** and Show read default off (toggle available; unread and in-progress stay); same card layout and actions as Feed. Shows a quiet note if the source is excluded from Feed or has a Feed limit, with a Change/Include action. Back returns to origin. |
-| CUR-10 | P0 | Presentation controls (Show read, First X, Include in Feed, overrides) persist per reader across sessions; they sync across devices when server-side user preferences are available (in Epoch 1 via the optional FreshRSS extension, or the future self-hosted backend) and are stored locally per user on the device in Epoch 0. **Reset presentation settings** (confirmed) resets Include in Feed to on and limits/overrides to All/default; it never changes dismissed, read-later, starred, reading state, progress, or onboarding state. |
+| CUR-10 | P0 | Presentation controls (Show read, First X, Include in Feed, overrides) persist per reader across sessions; they sync across devices when server-side user preferences are available (in Epoch 1 via the optional FreshRSS extension, or the future self-hosted backend) and are stored locally per user on the device in Epoch 0. **Reset presentation settings** (confirmed) resets Include in Feed to on and limits/overrides to All/default; it never changes dismissed, read-later, starred, reading state, progress, gesture-hint state, or onboarding state (Epoch 1). |
 | CUR-11 | P0 | No control displays unread counts, hidden/omitted counts, or progress percentages. Plain setting values like "First 5" are allowed. Empty states caused by controls are plain-language with an action (e.g., no sources included); controls never delete content. Show read/First X/Include in Feed changes leave focus and scroll calm and are accessible (sheets trap/return focus, radios/inputs keyboard operable, errors linked, validations announced). |
-| CUR-12 | P1 | Future content controls build on this model without changing it: faceted per-feed rule builder (authors, recurring titles, domains, length, cadence), transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, and unsubscribe. Rules are previewable, visible, editable, reversible; nothing is auto-dismissed without explicit configuration, and reading progress is never used to hide, rank, or nudge content. |
+| CUR-12 | P1 | Epoch 1 content controls build on this model without changing it: **feed-derived direct filtering** (inspect a feed's own items and extract concrete filtering options — authors, feed categories/tags, recurring title phrases, link domains, length, cadence — into plain-language per-source rules with preview, no raw query syntax), a faceted per-feed rule builder, transparent suggested rules, subscription levels (digest/batch, quiet, important-only), mute updates, and unsubscribe. Rules are created only by explicit reader action, previewable, visible, editable, reversible, and apply only on explicit refresh; nothing is auto-dismissed without explicit configuration, filtered-out items do not silently mark read or populate Dismissed, and reading progress is never used to hide, rank, or nudge content. |
 | CUR-13 | P1 | **Epoch 1 preference migration (OQ-33):** when the optional FreshRSS extension becomes active, migrate local preferences atomically if server has none; adopt server preferences if local is uncustomized; if both server and local are customized and differ, show a one-time calm choice (Use settings from this device / Use account settings) with a short summary. Failures keep local preferences, keep the device-local note, and offer Try again. Extension removal keeps the last-synced local copy and reverts the note; migration is idempotent, per-user, and has no notifications, badges, or counts. |
 
 **Acceptance criteria (CUR-02, CUR-06, CUR-09):**
@@ -242,7 +248,7 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 ### First release (MVP)
 
 - SSO sign-in, session renewal, sign-out
-- Calm, visual, skippable onboarding: Welcome → first feed → First-feed success and Start reading; one-time gesture hint on the first populated list
+- Epoch 0 opens directly to Feed for existing sources; no Add feed and no first-run onboarding in Epoch 0 (both deferred to Epoch 1 — OQ-09); calm **"No sources yet"** empty Feed state (Refresh / Feed controls); one-time gesture hint on the first populated list; durable Help in Account
 - Main Feed: card list, newest first, no unread counts, Show read control, three reading states (unread, in progress, read)
 - Content controls: First X per feed (global default + per-source overrides, default All), Include in Feed per source, Feed controls sheet, Source controls, Source view
 - Card gestures: swipe left to dismiss; swipe right to read later; visible star button/menu and keyboard/assistive alternatives
@@ -252,7 +258,6 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 - Favourites page
 - Article Reader: stays unread at top until meaningful scroll starts in progress, resumes at saved position, marks read at end or manually, can mark unread, shows metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
-- Add-feed quick flow: URL entry → discovery → preview → category → add; handles multiple discoveries, duplicates, errors
 - Privacy note in Account/Help (no tracking, no ads, no engagement optimisation)
 - Loading, empty, error, offline, and session-expiry behaviors
 - Manual-only refresh and no notifications of any kind
@@ -261,10 +266,11 @@ Tags and auto-tagging are removed from the initial design (OQ-08 resolved). Earl
 
 ### Later (designed now where the UI depends on it)
 
+- Add feed quick path + first-run onboarding (Welcome → first feed → First-feed success) and entry points; designs retained in the deferred feature folders (OQ-09 resolved)
 - Full add-feed/feed-settings coverage behind progressive "More options"
 - Edit existing feeds using the same form; feed management/unsubscribe
 - Customisable swipe action mapping
-- Faceted rule-based content controls, suggested rules, and subscription levels
+- Faceted rule-based content controls, feed-derived direct filtering with plain-language preview rules, suggested rules, subscription levels, and feed management/categories
 - Additional sources and content extraction options
 - Curated starter feed list to help new readers find good feeds (Epoch 1 optional editorial list — OQ-40 resolved)
 - Highlights/notes with export (deferred reading feature)
@@ -294,17 +300,18 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 - **Trust in dismissal:** dismissed cards never appear in an active list, and users can find and restore one from the Dismissed page.
 - **Calm read-later and progress:** a long article can be saved for later or left mid-read, resumes where it stopped, and appears in Later/In progress without counts, pressure, or notifications.
 - **Sense of control:** readers can explain and use Show read, First X per feed, Include in Feed, and Source view; capped items are findable and no state is unexpectedly changed.
-- **Onboarding:** a first-time reader adds a feed and reaches the Feed quickly; the welcome and first-feed screens feel calm and premium; skipping is effortless; returning readers with feeds see no onboarding.
+- **Onboarding & Add feed (Epoch 1):** a first-time reader adds a feed and reaches the Feed quickly; the welcome and first-feed screens feel calm and premium; skipping is effortless; returning readers with feeds see no onboarding.
 - **Gesture discoverability:** first-time users can find how to dismiss or star without instruction; every gesture also has a visible control.
 - **Low-friction triage:** clearing noise takes one gesture and a glance, with immediate undo.
-- **Add-feed confidence:** a user can add a typical blog in under a minute and understands what happened; advanced feed needs are reachable without cluttering the common path.
+- **Add-feed confidence (Epoch 1):** a user can add a typical blog in under a minute and understands what happened; advanced feed needs and feed-derived filtering options are reachable without cluttering the common path.
 - **Speed perception:** lists appear immediately with skeletons or cached cards; actions feel instant; nothing jumps while reading.
 
 ## Assumptions
 
 - The app encapsulates/abstracts the backend behind the approved Backend seam ([Backend seam](foundations/technical/seams/backend.md)). FreshRSS with SSO is first; an optional FreshRSS extension stores user preferences server-side. Future fully local and fully self-hosted backends implement the same seam.
 - Every backend has users from the start, just like FreshRSS. For the FreshRSS-first release, identity and accounts are managed externally by the administrator via SSO; the app never creates accounts. Future backend sign-in UX is designed later.
-- All state in this design (reading state, reading progress, read later, starred, dismissed, content controls, onboarding choices) is durable per user. In Epoch 0 preferences are stored locally per user on the device (no FreshRSS extension required); the design remains sync-capable, and the optional FreshRSS extension for server-side preference sync is Epoch 1 work (OQ-33 resolved). Preferences sync across devices when server-side preferences are available. Features that say "persisted" or "synced" describe this user-visible behavior.
+- Epoch 0 reads sources already present on the reader's chosen backend; there is no Add feed flow or first-run onboarding in Epoch 0 (OQ-09 resolved; both are Epoch 1). A reader with no sources sees the calm "No sources yet" empty Feed state.
+- All state in this design (reading state, reading progress, read later, starred, dismissed, content controls, gesture-hint state, and Epoch 1 onboarding choices) is durable per user. In Epoch 0 preferences are stored locally per user on the device (no FreshRSS extension required); the design remains sync-capable, and the optional FreshRSS extension for server-side preference sync is Epoch 1 work (OQ-33 resolved). Preferences sync across devices when server-side preferences are available. Features that say "persisted" or "synced" describe this user-visible behavior.
 - Backend choices do not drive the UX design; the UX defines the capabilities the Backend seam must support.
 - Visual direction is calm and nearly monochrome: warm low-chroma grays, content colour only from images/favicons, at most sparse functional accents, light/dark/system theme support, and continuous motion that respects reduced motion. See [Visual design system](foundations/visual/design-system.md).
 - All screens are mobile-first; desktop and tablet are adaptations of the same model.
@@ -320,8 +327,9 @@ Design-phase success means the flows are unambiguous enough to drive implementat
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |
 | READ-01–12 | F-05, F-06, F-22 | S-06, S-24 | M-09, M-25, M-29, M-31, M-32, M-33 |
 | LATER-01–08 | F-21, F-05 | S-23, S-03, S-04, S-05, S-21 | M-28, M-29, M-30 |
-| ADD-01–10 | F-11, F-12 | S-10–S-14 | M-12–M-15 |
-| ONB-01–09 | F-17 | S-17, S-18, S-10 | M-19, M-20, M-27 |
+| ADD-01–10 (Epoch 1 deferred) | F-11, F-12 | S-10–S-14 | M-12–M-15 |
+| ONB-01–05, 07–08 (Epoch 1 deferred) | F-17 | S-17, S-18, S-10 | M-19, M-20 |
+| ONB-06, ONB-09–10 (Epoch 0 hint/Help) | Cross-cutting | S-03, S-09 | M-27 |
 | CUR-01–12 | F-18, F-19 | S-19, S-20, S-21 | M-21, M-22, M-23 |
 | A11Y / PLAT | Cross-cutting | All | Annotations in `mocks/README.md` |
 | VIS-01–23 | Cross-cutting | All | All mocks in light and dark (M-24–M-26 dark examples) |

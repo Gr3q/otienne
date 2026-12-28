@@ -46,7 +46,7 @@ Tags are not part of the initial design. Automatic tagging, tag presentation on 
 
 ### State is durable, per-user and honest about sync
 
-Reading state, reading progress, read later, starred, dismissed, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/deferred/progress state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, onboarding choices) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [Backend seam](../foundations/technical/seams/backend.md).
+Reading state, reading progress, read later, starred, dismissed, and preferences are durable and scoped to the signed-in user. Read/star/dismissed/deferred/progress state behaves consistently across sessions and across devices when the backend supports it. Preferences (content controls, gesture-hint state, and Epoch 1 onboarding/add-feed context) sync across devices when the backend stores user preferences server-side (for FreshRSS via the optional extension, or on the future self-hosted backend); otherwise they remain local per user on the device. Actions give immediate feedback, survive refreshes, and a mistake can be undone immediately; a dismissal can be restored from the Dismissed page later. See [Backend seam](../foundations/technical/seams/backend.md).
 
 ### Calm interaction
 
@@ -78,6 +78,8 @@ The reader controls the composition of Feed without guilt or guesswork:
 
 Controls are transparent, reversible, and never delete or mark articles by themselves. See [Content controls](../experience/content-controls.md).
 
-### Onboarding is part of the product
+### First-run onboarding is deferred to Epoch 1
 
-The first experience is calm, visual, and brief: a single Welcome screen, the normal Add feed flow, then a First-feed-success page with confirmation and Start reading. A quiet, dismissible gesture hint appears the first time cards are visible and can be re-found in Help; there is no content-limit question or tutorial. First X per feed lives in Feed controls. No mandatory carousel, no feature-promotion deck, no theme questionnaire, no wall of settings. It can be skipped with a visible "Skip for now" and returning readers with feeds skip it entirely. See [Onboarding](../experience/onboarding.md).
+Epoch 0 opens directly to Feed for accounts with sources; an account with no sources sees a calm **"No sources yet"** empty state (Refresh / Feed controls). A quiet, dismissible gesture hint appears the first time cards are visible and can be re-found in Help; there is no content-limit question or tutorial. First X per feed lives in Feed controls.
+
+Epoch 1 brings Add feed and first-run onboarding: a calm, visual, brief Welcome screen, the normal Add feed flow, then a First-feed-success page with confirmation and Start reading. It stays skippable with a visible "Skip for now", returning readers with feeds skip it entirely, and there is no mandatory carousel, feature-promotion deck, theme questionnaire, or wall of settings. See [Onboarding](../experience/onboarding.md).

@@ -8,7 +8,7 @@ flowchart TD
     D --> E[Initial load]
     E --> F{Result}
     F -- success, data --> G[Show cards newest first<br/>or empty state if none]
-    F -- success, empty --> H[Empty state: No new articles / Add feed]
+    F -- success, empty --> H[Empty state: No new articles / no sources yet]
     F -- failure --> K[Error state with Try again]
     R[Refresh control / pull-to-refresh / r key] --> S[Explicit refresh:<br/>fetch new articles, apply current controls]
     S --> T{Result}
@@ -38,8 +38,8 @@ flowchart TD
 | --- | --- |
 | Initial load (no saved view) | Skeleton cards (3–5), no spinner. |
 | Reopen / resume (saved view) | Restored exactly as left; no refresh. |
-| Empty (no unread or in progress, Show read off) | "You're all caught up. Nothing new right now." Actions: Show read · Add feed |
-| Empty (no feeds at all) | "Nothing here yet. Add a feed to start building your reading list." Action: Add feed |
+| Empty (no unread or in progress, Show read off) | "You're all caught up. Nothing new right now." Action: Show read |
+| Empty (no sources at all) | Heading "No sources yet"; copy "Feeds available to your account will appear here after you refresh." Actions: Refresh · Feed controls |
 | Empty (waiting for first articles) | "Your feed is ready." Copy: "Nothing has arrived yet. New articles will show up here after you refresh." Action: Refresh |
 | Refresh loading | Existing cards stay; Refresh control busy; "Refreshing…" announced. |
 | Refresh result — no new cards | Transient status "Up to date"; no timestamp stored. |

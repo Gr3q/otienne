@@ -27,7 +27,7 @@ flowchart TD
 | 3 | **Each feed** section | **Newest per feed** row shows current global value (e.g., "All" or "First 5") + chevron. Tapping opens single-choice list with descriptions. Helper explains limits and that older articles stay unread and available from the source. |
 | 4 | Chooses **First 5** | List closes; row shows "First 5"; setting applies globally at next list update. No count shown. |
 | 5 | Chooses **Custom…** | Numeric input appears/opens (inputmode numeric) with label "Articles per source", validation: whole number 1–100. Empty/zero/decimal/out-of-range shows inline error; saved only when valid. "Update" applies. |
-| 6 | **Your sources** | Search field "Find a source" (when many) and list rows showing source name + summary (e.g., "First 5 · Included" or "Not in Feed"). No counts. Tapping a row opens Source controls (S-20) / Source view (F-19). Empty if no sources: "No sources yet. Add a feed to get started." |
+| 6 | **Your sources** | Search field "Find a source" (when many) and list rows showing source name + summary (e.g., "First 5 · Included" or "Not in Feed"). No counts. Tapping a row opens Source controls (S-20) / Source view (F-19). Empty if no sources: "No sources yet." No Add a feed row in Epoch 0 (Add feed is Epoch 1). |
 | 7 | **Reset presentation settings** | Confirmation: "Reset Feed controls? Sources will be included again, and per-source and newest-per-feed limits return to All. Dismissed articles, read later, stars, reading state, and progress won't change." Cancel/Reset. |
 | 8 | Closes sheet | Changes apply to Feed; brief toast "Feed limit updated" when a limit changed; focus returns to sliders icon; scroll anchored; no counts. If saving fails, setting reverts with explanation. |
 

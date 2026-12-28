@@ -21,6 +21,6 @@
 | **First X per feed** | A content control limiting how many of the newest eligible articles each source contributes to Feed. Older items remain unread and accessible in Source view. |
 | **Include in Feed** | Per-source toggle that removes a source's articles from Feed only, without unsubscribing or muting it. |
 | **Privacy by design** | No tracking, no ads, no engagement optimisation, and no behavioural profiling; feeds, state, and progress stay with the chosen backend. |
-| **Feed controls** | The sheet where Show read, First X per feed, Include in Feed, and source overrides are managed. |
+| **Feed controls** | The sheet where Show read, First X per feed, Include in Feed, and source overrides are managed. Epoch 0 has no Add a feed row (Add feed is Epoch 1). |
 | **Tags** | Deferred; removed from the initial design pending a research-backed direction (OQ-08 resolved, OQ-44). |
-| **Onboarding** | The first-run experience: Welcome, first feed, confirmation, and Start reading. The gesture hint appears later on the first populated list and can be re-found in Help; content limits live in Feed controls. |
+| **Onboarding** | Epoch 1 first-run experience (deferred with Add feed): Welcome, first feed, confirmation, and Start reading. Epoch 0 has no onboarding flow; the gesture hint appears on the first populated list and can be re-found in Help. |

@@ -1,5 +1,8 @@
 # J5 — Jonas adds a protected, full-content feed (long-term)
 
+> **Deferred to Epoch 1 (OQ-09 resolved).** Advanced Add feed / feed settings moved to Epoch 1; design retained for Epoch 1.
+
+
 **Primary use case:** [UC-14](../use-case.md)
 
 **Persona:** Jonas · **Duration:** 2–3 minutes · **Device:** desktop browser

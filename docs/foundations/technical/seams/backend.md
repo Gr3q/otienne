@@ -47,7 +47,7 @@ The app must work with all of these backends through the same seam:
 
 - **Users and identity** — accounts, sessions, per-user isolation, user-facing preferences and app state.
 - **Durable reader data** — source feeds/subscriptions, articles, source settings, reading state (unread / in progress / read), reading progress/position, read-later (deferred) state, starred, and dismissed state. Tags are deferred (OQ-44).
-- **Durable preferences where supported** — onboarding state, default Show read choices, First X per feed (global + per-source overrides), Include in Feed choices, reading typography/layout/accessibility presets, progress visibility, immersive mode, future swipe mappings, etc. Reading state, reading progress, and read-later are durable article state, not presentation preferences.
+- **Durable preferences where supported** — gesture-hint dismissed state (Epoch 0), Epoch 1 onboarding state, default Show read choices, First X per feed (global + per-source overrides), Include in Feed choices, reading typography/layout/accessibility presets, progress visibility, immersive mode, future swipe mappings, etc. Reading state, reading progress, and read-later are durable article state, not presentation preferences.
 - **Capability metadata** — what this backend supports (SSO, server-side preference sync, full feed options, etc.; OPML import is deferred under OQ-23 and tags under OQ-44).
 
 ### App owns
@@ -79,17 +79,18 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 - Backend capability: authentication method (FreshRSS: SSO; local/self-hosted: defined with those backends).
 - All operations are scoped to the current user; no cross-user data access or leakage.
 
-### Onboarding & user state
+### First-run state & user state
 
-- Whether the user has any source feeds.
-- Onboarding state: `not_started`, `completed`, `skipped` (account-level).
-- Signals used for first-run empty states ("your feed is ready", no feeds).
+- Whether the user has any source feeds (used for Epoch 0's **"No sources yet"** empty state and future onboarding).
+- Gesture-hint shown/dismissed state (account-level preference; Epoch 0).
+- Onboarding state: `not_started`, `completed`, `skipped` (account-level; **deferred to Epoch 1** with Add feed, OQ-09 resolved).
+- Signals used for empty states ("your feed is ready", no sources, waiting for first articles).
 
 ### Sources & feeds
 
-- List user's source feeds with metadata needed by cards, Source controls, Source view, and Feed controls (name, favicon/site info, current settings summary).
-- Add a source: address discovery → candidate list → preview metadata/sample articles → add with basic or advanced feed options; duplicate detection; full option coverage for advanced add.
-- Edit source options (long-term) and return full feed settings for the advanced flow.
+- List user's source feeds with metadata needed by cards, Source controls, Source view, and Feed controls (name, favicon/site info, current settings summary). Sources exist on the backend before Epoch 0 reads them; Epoch 0 has no Add feed flow (OQ-09 resolved).
+- **Epoch 1 — Add a source:** address discovery → candidate list → preview metadata/sample articles → add with advanced options; duplicate detection; full option coverage for advanced add. No category picker in the quick path.
+- **Epoch 1 — Edit source options** and return full feed settings for the advanced flow; feed-derived filtering options come from the feed's own item data (CUR-12).
 - Include-in-Feed flag per source; source-level overrides for First X; source-level settings as needed by the app.
 - Fetch/mute/refresh status needed for future controls and UX states; article freshness/refresh operation.
 
@@ -112,7 +113,7 @@ These are the capability groups the UX requires. Names here are conceptual, not 
 
 All preferences are per user. The seam exposes read/write with validation and reset semantics; the backend decides where they are stored:
 
-- Onboarding completion/skip state and gesture-hint dismissed state (First X is set in Feed controls).
+- Gesture-hint dismissed state (Epoch 0) and Epoch 1 onboarding completion/skip state (First X is set in Feed controls).
 - Show read per page: Feed, Later, Favourites, Dismissed, Source view.
 - Reading preferences: reading preset, text size, line spacing, page width, reading typeface (including accessibility option), show progress indicator, immersive mode. These sync when server-side preferences are available; otherwise local per user.
 - **First X per feed**: global default (All / preset / custom) + per-source overrides (`use default`, All, or number).
@@ -123,7 +124,7 @@ All preferences are per user. The seam exposes read/write with validation and re
   - FreshRSS without extension (Epoch 0): local per user per device → no cross-device preference sync; app remains fully functional. Optional extension for server-side sync is Epoch 1 work.
   - Local backend: local per user on device.
   - Self-hosted backend: server-side per user.
-- **Reset presentation settings**: resets Include in Feed and First X/overrides only; never reading state, progress, read later, star, dismissed, or onboarding state.
+- **Reset presentation settings**: resets Include in Feed and First X/overrides only; never reading state, progress, read later, star, dismissed, gesture-hint state, or Epoch 1 onboarding state.
 - **Migration & reconciliation (Epoch 1 extension):** when a per-user server-side preference store first becomes available, migrate local preferences atomically if server has none; adopt server preferences if local is uncustomized; if both are customized and differ, present a one-time choice (device vs account) with a short summary; on failure keep local preferences, retain the device-local note, and offer Try again. Migration is idempotent/per-user; when the extension is removed keep the last-synced local copy and fall back to the device-local note; no notifications/badges/counts.
 - Server-side preference writes should be safe for repeated updates/offline replay.
 
@@ -145,9 +146,9 @@ Tags are not part of the initial design (OQ-08 resolved; OQ-44). The initial sea
 - The backend exposes what it supports so the app can adapt:
   - auth method / session behavior,
   - server-side user preferences available (or device-local fallback),
-  - full feed options/advanced add support,
+  - Epoch 1 full feed options/advanced add support and feed-derived filtering options,
   - future capabilities (rules, subscription levels).
-- When a capability is unavailable, the app hides the dependent affordance or explains it in plain language; core reading/dismiss/read-later/star/show-read/first-X/source-view/onboarding remain usable.
+- When a capability is unavailable, the app hides the dependent affordance or explains it in plain language; core reading/dismiss/read-later/star/show-read/first-X/source-view/gesture-hint remain usable in Epoch 0 (onboarding capability returns with Epoch 1).
 - No capability check should reintroduce unread counts or backend-specific UI.
 - Privacy: the app must not send feeds, reading state, progress, or preferences to third-party tracking, analytics, or profiling services. All state stays within the chosen backend and the app's own per-user cache.
 
@@ -156,7 +157,7 @@ Tags are not part of the initial design (OQ-08 resolved; OQ-44). The initial sea
 - The app refreshes lists/articles only when the reader explicitly refreshes (Refresh control, pull-to-refresh, keyboard shortcut, or a contextual Refresh action shown on Feed or Source view); there is no automatic content fetch on launch, resume, reconnect, or in the background. There is no notification capability and no freshness cue; transient refresh-result status is allowed.
 - After an explicit refresh, the backend returns updated data without requiring a page reload; the UI preserves scroll and calm update behavior ("New articles" pill, no counts).
 - User state changes (reading state, progress, read later, star, dismiss, preferences) may reconcile quietly per the seam; syncing state never fetches or inserts new articles. Syncing progress must not create notifications, rankings, or recommendations.
-- Backend operations can return partial success where meaningful (e.g., import, feed add); errors are structured enough for plain-language UI.
+- Backend operations can return partial success where meaningful (e.g., Epoch 1 import/feed add and feed-derived filter previews); errors are structured enough for plain-language UI.
 
 ---
 
@@ -189,7 +190,7 @@ Tags are not part of the initial design (OQ-08 resolved; OQ-44). The initial sea
 ## Implications for the current UX docs
 
 - Docs that say state or preferences persist "across sessions and devices" mean: per-user and durable; cross-device sync applies when the backend supports server-side preferences/state for that item (FreshRSS with optional extension, or future self-hosted backend). Without server-side preferences, preferences remain local per user on the device (OQ-33).
-- Onboarding, Feed controls, First X per feed, Include in Feed, Show read, Later, reading progress, and Source view all operate on this seam and stay backend-agnostic.
+- Feed controls, First X per feed, Include in Feed, Show read, Later, reading progress, Source view, and the gesture hint all operate on this seam and stay backend-agnostic; Epoch 1 Add feed, onboarding, and feed-derived filtering use the same seam.
 - User accounts are foundational: every future backend has users from the start, so app flows always work per signed-in user.
 - No other technical seams are documented yet; the user will define them after design approval.
 

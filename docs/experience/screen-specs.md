@@ -11,17 +11,7 @@ flowchart LR
     Start[App launch] --> SSO{Signed in?}
     SSO -- no --> S01[S-01 Sign in / SSO redirect]
     SSO -- no, auth error --> S01B[S-01 Sign in error state]
-    SSO -- yes, first run no feeds --> S17[S-17 Onboarding Welcome]
-    SSO -- yes, has feeds or skipped --> S03[S-03 Feed]
-    S17 --> S10[S-10 Add feed: address]
-    S10 --> S11[S-11 Choose feed]
-    S11 --> S12[S-12 Preview & details]
-    S10 --> S12
-    S12 --> S13[S-13 More options / advanced]
-    S12 --> S14[S-14 Feed added]
-    S12 -. first feed in onboarding .-> S18[S-18 First-feed success]
-    S18 --> S03
-    S17 --> S03
+    SSO -- yes --> S03[S-03 Feed]
 
     S03 <--> S23[S-23 Later]
     S03 <--> S04[S-04 Favourites]
@@ -45,8 +35,9 @@ flowchart LR
 ```
 
 **Primary navigation:** Feed · Later · Favourites · Dismissed (four-item bottom navigation on mobile; left/top navigation on desktop).
-**Global actions in list top bar:** Show read toggle · Feed controls (sliders) · Refresh (Feed, Source view only) · Read later bookmark (Reader) · Add feed (`+`) · Account menu.
-**Reader/Source/Add feed/Onboarding** are pushed screens with Back returning to preserved origin state.
+**Global actions in list top bar:** Show read toggle · Feed controls (sliders) · Refresh (Feed, Source view only) · Account menu; Read later bookmark and Star live in Reader.
+**Epoch 0 has no Add feed or onboarding screens.** S-10–S-15 (Add feed, More options, feed management) and S-17–S-18 (onboarding) are retained below as **deferred Epoch 1 designs** (OQ-09 resolved; mocks M-12–M-15, M-19–M-20 marked deferred).
+**Reader and Source** are pushed screens with Back returning to preserved origin state (deferred Add feed/onboarding screens keep the same rule).
 
 ---
 
@@ -58,7 +49,7 @@ flowchart LR
 ┌──────────────────────────────────────────┐
 │ 9:41                                  •  │
 │ ┌──────────────────────────────────────┐ │
-│ │ [Back] Feed [↻] [◉ Show read] [⚙] [🏷] [+] [○]│
+│ │ [Back] Feed [↻] [◉ Show read] [⚙] [○]              │
 │ └──────────────────────────────────────┘ │
 │                                          │
 │  ┌────────────────────────────────────┐  │
@@ -66,7 +57,6 @@ flowchart LR
 │  │ Article title goes here over       │  │
 │  │ up to three lines.                 │  │
 │  │ Short excerpt from the article...  │  │
-│  │ [design] [reading]                 │  │
 │  │ ▬▬▬▬▬▬▬▭▭▭▭▭  In progress          │  │
 │  └────────────────────────────────────┘  │
 │  ...                                     │
@@ -78,7 +68,7 @@ flowchart LR
 ```
 
 Components:
-- **Top bar:** page title; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed and Source view only); **Feed controls** (sliders icon; Feed, Later, and Favourites); Account avatar. No Add feed button (Add a feed lives in Feed controls → Your sources and empty states).
+- **Top bar:** page title; in Source view a Back button and source name; Show read toggle; **Refresh** icon button (Feed and Source view only); **Feed controls** (sliders icon; Feed, Later, and Favourites); Account avatar. No Add feed button or `+`: Add feed moved to Epoch 1 (OQ-09 resolved).
 - **Card:** source line (favicon optional, source name as a button opening Source view, relative time), title, optional excerpt, star button, overflow button, read marker / quiet progress line for in-progress items, small bookmark glyph when deferred.
 - **Snackbar:** bottom above nav; message + Undo action; live region.
 - **New articles pill:** top-center below top bar, appears only when an explicit refresh finds new cards while scrolled down; text only, no number.
@@ -89,7 +79,7 @@ Components:
 
 ### Buttons & labels
 - Icon-only buttons always have accessible labels/tooltips.
-- Primary actions are filled (e.g., Add feed, Sign in, Try again); secondary are subtle outlined/text.
+- Primary actions are filled (e.g., Sign in, Refresh, Try again); secondary are subtle outlined/text.
 - Destructive actions in dialogs are clearly labelled (e.g., "Sign out", "Unsubscribe") not just "OK".
 
 ---
@@ -148,9 +138,9 @@ Components:
 | Populated, Show read off | Unread and in-progress non-dismissed, non-deferred cards; in-progress cards show their quiet progress line. |
 | Populated, Show read on | Mixed cards; read cards dimmed with Read marker; in-progress cards show progress; all in chronological order. |
 | New items available while scrolled | Text pill "New articles" at top, only after an explicit refresh while scrolled down (tap scrolls to top and inserts). |
-| Empty — no feeds | Heading "Nothing here yet"; copy "Add your first feed to start building a calm reading list."; primary **Add a feed**. (On first run, Welcome S-17 precedes this.) |
-| Empty — all caught up | Heading "You're all caught up"; copy "Nothing new right now. Take a break, or look back at what you've read."; actions **Show read** (primary) and **Add a feed** (text). |
-| Empty — Show read on, no cards | "No articles yet"; copy "When your feeds publish something, it will show up here."; action Add a feed. |
+| Empty — no sources | Heading **"No sources yet"**; copy "Feeds available to your account will appear here after you refresh."; actions **Refresh** (primary) and **Feed controls** (text). No Add feed CTA (Add feed is Epoch 1; OQ-09 resolved). |
+| Empty — all caught up | Heading "You're all caught up"; copy "Nothing new right now. Take a break, or look back at what you've read."; action **Show read** (primary). (Heading wording open under OQ-10.) |
+| Empty — Show read on, no cards | "No articles yet"; copy "When your feeds publish something, it will show up here."; action **Refresh**. |
 | Empty — no sources included | Heading "No sources are included in Feed"; copy "Turn a source back on in Feed controls to see its articles here."; action **Open Feed controls**. |
 | Empty — waiting for first articles | Heading "Your feed is ready"; copy "Nothing has arrived yet. New articles will show up here after you refresh."; actions **Refresh** (primary), View Feed controls (text). |
 | Error — no cache | "Couldn't load your feed."; copy "Check your connection and try again."; **Try again**. |
@@ -167,11 +157,11 @@ Components:
 - Tap overflow = bottom sheet menu.
 - Tap Show read = toggle read visibility immediately.
 - Tap Feed controls (sliders) = open S-19.
-- Add a feed is available in S-19 Feed controls → Your sources (and in Feed empty states).
+- No Add feed entry in Epoch 0; Add feed moved to Epoch 1 (OQ-09 resolved).
 - Tap avatar = S-09 Account menu.
 - Tap Refresh = explicit refresh (also available by pulling down at the top on touch, `r` on desktop, or Refresh in empty states).
 
-**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-21` (Feed controls), `M-24` (dark theme), `M-27` (first populated list hint), `M-30` (in-progress cards), `M-31` (card reading metadata).
+**Mocks:** `M-02` (default), `M-03`/`M-04` (swipe), `M-05` (after dismiss + toast), `M-06` (Show read on), `M-16`/`M-17`/`M-18` (empty/offline/expired), `M-34` (no sources), `M-21` (Feed controls), `M-24` (dark theme), `M-27` (first populated list hint), `M-30` (in-progress cards), `M-31` (card reading metadata).
 
 ---
 
@@ -322,9 +312,11 @@ Components:
 
 ---
 
-## S-10 — Add feed: address entry
+## S-10 — Add feed: address entry (Epoch 1 — deferred)
 
-**Purpose:** Start a feed subscription with the lowest-friction input. Reached from Feed controls → Your sources → Add a feed, empty states, and onboarding.
+> **Deferred to Epoch 1 (OQ-09 resolved).** Add feed is not part of Epoch 0; this design and its mocks are retained for Epoch 1. Epoch 0 has no Add feed entry points.
+
+**Purpose:** Start a feed subscription with the lowest-friction input. Reached from Feed controls → Your sources → Add a feed, empty states, and onboarding when Add feed ships in Epoch 1.
 
 - Presentation: full-screen page/sheet on mobile ("Add a feed" with Close/Back on left); centred modal/page on desktop.
 - Content:
@@ -359,7 +351,7 @@ Components:
 
 ---
 
-## S-12 — Add feed: preview & details
+## S-12 — Add feed: preview & details (Epoch 1 — deferred)
 
 **Purpose:** Confirm the detected feed, customise basic details, and optionally open advanced options.
 
@@ -372,20 +364,20 @@ Components:
   - "Recent articles" mini-preview: 1–3 article titles from the feed (proves it's alive/correct)
 - **Details fields:**
   - Feed name (text input, prefilled with detected title, editable; empty falls back to detected title / blocks empty).
-  - Category: select/dropdown of existing categories (default Uncategorised) plus "+ New category…" inline row; selecting opens inline text input with Add/Cancel; new name validates non-empty/duplicate; created category becomes selected.
+  - The quick path has no category picker (dropped, OQ-09); category management stays deferred with feed management (OQ-20).
 - **More options** disclosure (collapsed): row/card "More options" with chevron and summary text ("Defaults" or "Custom settings") → expands S-13 advanced sections inline or pushes S-13 page. On mobile, expanding inline accordions is simplest; spec uses S-13 as same page/section state. Mocks show both collapsed and expanded states.
 - **Primary button:** Add feed (full-width bottom on mobile, right-aligned on desktop). Loading state "Adding…" disabled; blocks double-submit.
 - **Secondary:** Back / Cancel.
 - **Errors:** inline under fields; feed-level error banner near Add button; values preserved.
 - **Already subscribed:** replaces form area with confirmation and actions.
 - **Dirty state:** Back/Close with edits → confirm Discard [Keep editing] [Discard]. If no edits, Back returns to S-10 retaining URL or previous candidate list.
-- Accessibility: fields labelled; category picker keyboard operable; disclosure button exposed with aria-expanded; preview article list has headings; errors announced.
+- Accessibility: fields labelled; disclosure button exposed with aria-expanded; preview article list has headings; errors announced.
 
 **Mock:** `M-13` (preview basic).
 
 ---
 
-## S-13 — Add feed: More options (advanced, long-term)
+## S-13 — Add feed: More options (advanced, long-term — Epoch 1 deferred)
 
 **Purpose:** Full FreshRSS add-feed parity behind progressive disclosure, with plain-language grouping and safe defaults.
 
@@ -394,7 +386,7 @@ Components:
 - Sections (collapsed by default, each shows a one-line summary of custom state when set):
   1. **Feed details**
      - Feed name, website address, feed address
-     - Category (same picker)
+     - Category (advanced; deferred with feed management/categories — OQ-20)
      - Visibility: "Show in your main feed" (on/off), or choices equivalent to FreshRSS's visibility levels in plain language
      - Importance: "Mark as important" (optional) with helper text
   2. **Access & fetching**
@@ -426,7 +418,7 @@ Components:
 
 ---
 
-## S-14 — Add feed: success
+## S-14 — Add feed: success (Epoch 1 — deferred)
 
 **Purpose:** Confirm the subscription and offer a natural next action.
 
@@ -435,10 +427,10 @@ Components:
 - Content (centered or in-sheet):
   - Success icon (calm monochrome check)
   - Heading "Feed added"
-  - Detail: feed title + "Added to <Category>" (or "Added to Uncategorised")
+  - Detail: feed title
   - If advanced options set: subtle line "Your custom options were saved."
   - Primary: **Done** (returns to the screen invoked from, usually Feed; scroll preserved)
-  - Secondary: **Add another** (returns to S-10 with URL cleared, category remembered)
+  - Secondary: **Add another** (returns to S-10 with URL cleared)
 - No unread counts, no feed counts.
 - If user adds another, previous success not required to be revisited; new posts appear after the reader refreshes.
 - Failure never reaches this screen; stays on S-12/S-13 with errors.
@@ -447,9 +439,9 @@ Components:
 
 ---
 
-## S-15 — Feed management (later)
+## S-15 — Feed management (Epoch 1 — deferred)
 
-Placeholder scope so future flows stay consistent with patterns above. Reached from future Settings / Add feed area / long-term account/settings; not part of MVP.
+Placeholder scope so future flows stay consistent with patterns above. Reached from future Settings / Add feed area / long-term account/settings; not part of Epoch 0.
 
 - List of subscribed source feeds grouped by category, each with name, site/feed address, status (active/muted), actions (Edit, Unsubscribe).
 - Edit opens S-12/S-13 prefilled; save confirmation.
@@ -473,7 +465,9 @@ Follow same progressive disclosure and plain-language rules.
 
 ---
 
-## S-17 — Onboarding: Welcome
+## S-17 — Onboarding: Welcome (Epoch 1 — deferred)
+
+> **Deferred to Epoch 1 with Add feed (OQ-09 resolved).** Epoch 0 has no Welcome screen; accounts open directly to Feed and accounts with no sources see the **"No sources yet"** empty state.
 
 **Purpose:** A calm, visual first screen that sets the tone and leads straight to adding a first feed. One screen — not a carousel.
 
@@ -501,7 +495,7 @@ Follow same progressive disclosure and plain-language rules.
 └──────────────────────────────────────────┘
 ```
 
-- **Content:** brand mark/illustration; heading **"A quieter way to read"**; support line **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit link **Skip for now** (wording OQ-24). No Import feeds action in Epoch 0 (OPML deferred to Epoch 1 if implemented). No principle strip; gesture help waits until cards are visible.
+- **Content:** brand mark/illustration; heading **"A quieter way to read"**; support line **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit link **Skip for now** (wording OQ-24). No Import feeds action unless OPML is later implemented (OPML is deferred). No principle strip; gesture help waits until cards are visible.
 - **No** form fields, theme picker, notification prompt, account links, or sign-up.
 - **Motion:** gentle fade/entrance; reduced motion snaps instantly. Decorative mark has aria-hidden; text carries meaning.
 - **Accessibility:** heading focus on appear; primary action prominent in focus order; touch targets ≥44 px; contrast AA; exit link reachable.
@@ -510,7 +504,9 @@ Follow same progressive disclosure and plain-language rules.
 
 ---
 
-## S-18 — Onboarding: first-feed success
+## S-18 — Onboarding: first-feed success (Epoch 1 — deferred)
+
+> **Deferred to Epoch 1 with Add feed and onboarding (OQ-09 resolved).**
 
 **Purpose:** Confirm the first feed calmly and get out of the way. No tutorial, gesture hint, or settings question.
 
@@ -545,7 +541,7 @@ Follow same progressive disclosure and plain-language rules.
 
 ## S-19 — Feed controls sheet
 
-**Purpose:** One calm place for the reader to control what appears in Feed: read visibility, how many newest articles each source adds, which sources are included, and opening source-level controls. This is where **How much from each feed?** lives (not onboarding).
+**Purpose:** One calm place for the reader to control what appears in Feed: read visibility, how many newest articles each source adds, which sources are included, and opening source-level controls. This is where **How much from each feed?** lives (not in onboarding when onboarding ships in Epoch 1).
 
 **Presentation:** Bottom sheet on mobile (drag handle, ~85% height, scrollable), centred dialog/side panel on desktop. Traps focus; Escape/close returns focus to sliders icon.
 
@@ -587,8 +583,8 @@ Follow same progressive disclosure and plain-language rules.
   - First 10 — The newest 10 articles from each source
   - Custom… — opens numeric input "Articles per source"; validate whole number 1–100; error "Enter a whole number from 1 to 100, or choose All."; save when valid.
   - No count of hidden/unread items anywhere.
-- **Your sources:** search field "Find a source" (shown when list long); rows with source name and plain summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), no counts; tapping row opens S-20 Source controls (with an option to open Source view). An **Add a feed** row opens S-10 Add feed. If no sources: "No sources yet. Add a feed to get started."
-- **Reset presentation settings:** text action; confirmation dialog as copy in [Content controls](content-controls.md): resets Include in Feed and limits/overrides; does not touch reading state, progress, read later, star, dismiss, or onboarding.
+- **Your sources:** search field "Find a source" (shown when list long); rows with source name and plain summary (`All · Included`, `First 5 · Included`, `Not in Feed`, `Default (All)`), no counts; tapping row opens S-20 Source controls (with an option to open Source view). No **Add a feed** row in Epoch 0 (Add feed moved to Epoch 1, OQ-09 resolved). If no sources: "No sources yet."
+- **Reset presentation settings:** text action; confirmation dialog as copy in [Content controls](content-controls.md): resets Include in Feed and limits/overrides; does not touch reading state, progress, read later, star, dismiss, onboarding (Epoch 1), or the gesture-hint state.
 - **Behavior:** changes apply immediately and persist; on close Feed updates calmly with optional toast "Feed limit updated" (no count). If save fails: revert setting with clear message.
 - **Accessibility:** sections announced by headings; controls roles; custom input numeric with validation linked/announced; source rows are buttons; no counts in accessible names.
 - **Mocks:** `M-21` (light), `M-26` (dark).
@@ -695,7 +691,7 @@ Follow same progressive disclosure and plain-language rules.
   - **Text size:** stepper or slider with labelled value; respects system scaling.
   - **Line spacing:** stepper or options; supports WCAG text-spacing overrides.
   - **Page width:** narrow / standard / wide; default keeps 50–75 character measure.
-  - **Reading font:** selectable options including an accessibility-oriented face (final faces pending OQ-36 testing); preview updates.
+  - **Reading font:** selectable serif / sans / accessibility-oriented options (default serif-direction face; final specific faces tested later — OQ-36 resolved); preview updates.
   - **Show reading progress:** on by default. Off hides visual progress lines on cards and Reader; In progress state, Later → In progress, and resume position remain.
   - **Immersive reading:** **Tap page to show/hide controls** (default) or **Off**.
   - **Reset reading settings.**

@@ -4,7 +4,7 @@ A calm, mobile-first PWA reader for FreshRSS, designed around an encapsulated ba
 
 > **Status: design phase.** This repository contains product and UX design, the approved Backend seam, and static UI mocks. We are focused on the app experience and the features we need; implementation choices are not made until the design is approved.
 
-Stateful behavior (reading state and progress, read later, star, dismiss/restore, content controls, onboarding choices, add feed, SSO) is per-user and durable. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
+Stateful behavior (reading state and progress, read later, star, dismiss/restore, content controls, gesture-hint state, SSO) is per-user and durable; onboarding and add-feed state join them in Epoch 1. Server-side preference sync depends on backend capability: the optional FreshRSS extension, or future local/self-hosted backends (the Backend seam is documented in [`docs/foundations/technical/seams/backend.md`](docs/foundations/technical/seams/backend.md)).
 
 ## Purpose
 
@@ -29,7 +29,7 @@ Several promises below are deliberate value choices rather than universal resear
 - **Dismiss is a real state, separate from reading, read later, and star.** Dismissing is a deliberate "not for me" action. It does not mark an article read, change progress, un-defer, or unstar, and dismissing never brings a card back later.
 - **Dismissed means gone from every active list.** Only the Dismissed page shows dismissed cards. Restoring is explicit.
 - **Read later is an explicit Later queue.** Save an article from the Reader bookmark, card menu, or right swipe; it leaves Feed only and waits in Later. Reading has three calm states: unread, in progress, and read. Long pieces resume where you left off with a quiet progress indicator — no percentages, streaks, or pressure.
-- **Onboarding is calm by design.** A short, visual, skippable first-run experience: add a first feed and start reading. A quiet gesture hint appears when cards first appear and stays available in Help.
+- **Calm from the first launch.** Epoch 0 opens straight to Feed for existing sources; accounts with no sources see a quiet "No sources yet" empty state. A single gesture hint appears when cards first show and stays available in Help. First-run onboarding and Add feed are Epoch 1 and stay calm, visual, and skippable.
 - **Feels instant and predictable.** One swipe or one click, clear feedback, undo where it matters, no surprise movement while reading.
 - **Accessible by default.** Every gesture has a visible button and keyboard equivalent, and refresh works without a gesture.
 - **No notifications, ever.** Nothing pushes, pings, badges, or emails you back.
@@ -51,8 +51,8 @@ Several promises below are deliberate value choices rather than universal resear
 **Epoch 0 — initial app**
 
 - Single sign-on sign-in and sign-out
-- Calm, visual, skippable onboarding: Welcome → first feed → confirmation and Start reading
-- Main Feed with cards, no unread counts, Show read control, and three reading states (unread, in progress, read)
+- Reading of sources already present on the chosen backend; no Add feed or first-run onboarding in Epoch 0 (both deferred to Epoch 1). One-time gesture hint on the first populated list and durable Help in Account
+- Main Feed with cards, no unread counts, Show read control, and three reading states (unread, in progress, read); calm "No sources yet" empty state
 - User content controls: **First X per feed** (global default + per-source overrides), **Include in Feed** per source, **Source view**, **Feed controls** and **Source controls**
 - Swipe left to dismiss; swipe right to read later; visible star button/menu for favourites (future-customisable slots)
 - Dismissed articles hidden from all active lists; Dismissed page with restore
@@ -60,13 +60,13 @@ Several promises below are deliberate value choices rather than universal resear
 - Favourites page
 - Article reader with resume-where-you-left-off, quiet progress indicator, word count/reading time, outline, footnote handling, and configurable immersive mode
 - Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode
-- Add-feed flow: URL discovery → preview → category → add, with an advanced section designed for full feed options
 
 **Epoch 1 — deferred for now** (see [Roadmap](docs/roadmap.md); items may move to later epochs)
 
-- Full add-feed/feed-settings coverage in the advanced add-feed flow
+- **Add feed quick path + first-run onboarding** (Welcome → first feed → success), with URL discovery → preview → editable name → add; category picker dropped from quick path
+- **Full add-feed/feed-settings coverage** behind More options, feed editing/management/categories, and feed management/unsubscribe
+- **Direct feed filtering**: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview, like FreshRSS filter actions but better
 - Customisable swipe action mapping
-- Feed management/editing
 - Faceted rule-based content controls and subscription levels (see [Content controls](docs/experience/content-controls.md))
 - Curated starter feed list to help new readers find good feeds (Epoch 1 optional editorial list — OQ-40 resolved)
 - Feed health/broken-feed status and reading-quality features such as search and full-text extraction (Epoch 1 exploration — OQ-41 resolved)

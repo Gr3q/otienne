@@ -49,7 +49,7 @@ Six layers determine what appears in each list:
 | **Source controls** | Per source | Include in Feed; First X override; Open source view | Per source | P0 design |
 | **Source view** | Per source | Filters to that source; all non-dismissed items; no cap | Access capped/excluded source items | P0 design |
 | **Mute updates** | Per source | On / off (stop the source from updating; manual refresh still possible) | P1 (feed settings/Source controls) | P1 |
-| **Rule-based content controls** | Per source / cross-source | Rule builder, preview, transparency, suggested rules | Future tier | P2 |
+| **Rule-based content controls / direct feed filtering** | Per source / cross-source | Feed-derived options (authors, feed categories/tags, recurring title phrases, domains, etc.), plain-language rule builder, preview, transparency, suggested rules | Epoch 1 | P1 |
 | **Subscription levels / batching** | Per source | Show everything / latest N / digest / important only / quiet / bookmark-only | Future tier | P2 |
 
 ---
@@ -86,7 +86,7 @@ Six layers determine what appears in each list:
   - from Feed controls/Source controls.
 - **No counts:** Never display how many articles are omitted. The Source view can explain the rule in plain language: *"Feed shows the newest 5 from this source."* with a Change action.
 - **When it recomputes:** The limit is applied on initial Feed load and explicit refresh, not on app open or resume. Dismissing, deferring, or finishing a card does **not** immediately pull in the next capped card from that source; the list stays calm and predictable for the current session. Opening an article (in progress) does not remove it from Feed. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet is closed, with a brief confirmation (e.g., "Feed limit updated") and no counts.
-- **Default:** **All (no limit).** Nothing is hidden from the Feed unless the reader chooses a limit. Onboarding does not ask; the reader can change it in Feed controls (OQ-21 resolved).
+- **Default:** **All (no limit).** Nothing is hidden from the Feed unless the reader chooses a limit. Epoch 1 onboarding does not ask (Epoch 0 has no onboarding); the reader can change it in Feed controls (OQ-21 resolved).
 - **Presets & custom:** First 1, First 3, First 5, First 10, All, Custom. Custom accepts a whole number 1–100 (no zero; use All above 100). Invalid/empty input shows inline help and does not save. Presets resolved in OQ-27.
 - **Per-source override:** Each source inherits the global limit (`Default — First 5`) unless overridden: `All` (no limit for this source), or a specific number. Reset to default restores inheritance.
 - **No effect on other lists:** Favourites, Dismissed page, and Source views show all eligible items regardless of the limit. This keeps saved/library content complete and makes omitted items easy to find.
@@ -149,7 +149,7 @@ Central sheet for what appears in Feed and sources.
   - **Your sources** section:
     - Search field "Find a source" (when more than ~8 sources).
     - List rows: source name, current summary (e.g., *"First 5 · Included"* or *"Not in Feed"* or *"Default (All)"* — words, no counts). Tapping opens Source controls (S-20). Optionally a trailing chevron.
-    - If no sources: explanatory text *"No sources yet. Add a feed to get started."*
+    - If no sources: plain text *"No sources yet."* (Epoch 0 has no Add a feed row; Add feed is Epoch 1.)
   - **Reset presentation settings** text action at bottom. Confirmation dialog: *"Reset Feed controls? Sources will be included again, per-source limits and the newest-per-feed limit return to All. Dismissed articles, read later, stars, reading state, and progress won't change."* [Cancel] [Reset].
 - No counts anywhere. No "X articles hidden".
 - Selecting a limit closes the selector; the sheet reflects the new value; on close, Feed updates and a small toast may confirm *"Feed limit updated"* (no Undo needed; reset/reopen to change back).
@@ -211,16 +211,16 @@ Central sheet for what appears in Feed and sources.
 
 ---
 
-## Future content-control directions (not first release)
+## Future content-control directions (Epoch 1 — not first release)
 
-These are directions for later design; they should extend the model above without breaking it.
+These are directions for Epoch 1 design; they should extend the model above without breaking it.
 
-### Tier 2 — Faceted rules from feed data
+### Tier 2 — Feed-derived direct filtering and faceted rules
 
-- For each source, the app can learn the concrete options a feed actually has: recurring title patterns, authors, link domains, content length/reading time, media types, posting cadence.
-- A per-feed rule builder offers these facets plus preview ("Matches 7 of the last 10 posts"), with transparent rules shown on cards/source view and easy edit/delete.
-- Suggested rules appear from repeated dismissal/read/star behaviour (e.g., "You dismissed 6 'Open Thread' posts from Common Room. Create a rule?"); never auto-created without consent.
-- Actions: include/exclude from Feed, mark read, auto-dismiss? For calmness, auto-dismiss rules must be explicit, previewed, reversible, and clearly explained; `Dismiss` remains a user action/state with rules able to apply it only when deliberately configured. (Open for later design.)
+- **Direct feed filtering (Epoch 1 direction, OQ-09/CUR-12):** for each source, inspect the feed's own items and extract concrete, selectable filtering options the feed actually has — authors, feed categories/tags, recurring title phrases, link domains, content length/reading time, media types, posting cadence. Present them as plain-language per-source rules rather than FreshRSS-style raw query syntax (`author:`, `intitle:`, `intext:`) — "like FreshRSS filter actions, but better".
+- A preview shows what a rule would match on sample/current items; transparent rules are visible on cards/source view and easy to edit or delete.
+- **Guardrails:** rules are created only by explicit reader action, never auto-created or learned silently; they apply only on explicit refresh (no background fetch); reading progress is never used to hide/rank/nudge; filtered-out items must not be silently marked read or populate Dismissed (Dismissed stays an explicit reader state). Filtered-out article semantics and actions are decided in Epoch 1 design — options include hiding from Feed only with Source view access, or user-configured visibility filtering without mutating reading state.
+- Suggested rules can be proposed from repeated reader actions (e.g., repeated dismissals) only as a transparent suggestion the reader explicitly accepts; never auto-created without consent.
 - Cross-feed rules and community rule packs can build on the same transparent model. Tags remain deferred (OQ-44).
 
 ### Tier 3 — Subscription levels (from the reference article)

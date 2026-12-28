@@ -1,4 +1,7 @@
-# J9 — Maya's first five minutes (onboarding)
+# J9 — Maya's first five minutes (onboarding — Epoch 1 deferred)
+
+> **Deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding moves with Add feed to Epoch 1; Epoch 0 opens directly to Feed (no Welcome). The one-time first-list gesture hint and Help remain Epoch 0 (M-27). Design retained for Epoch 1.
+
 
 **Primary use case:** [UC-18](../use-case.md)
 

@@ -1,11 +1,14 @@
-# UC-18 — First-run onboarding
+# UC-18 — First-run onboarding (Epoch 1 — deferred)
+
+> **Deferred to Epoch 1 (OQ-09 resolved).** First-run onboarding moves with Add feed to Epoch 1; Epoch 0 opens directly to Feed (no Welcome). The one-time first-list gesture hint and Help remain Epoch 0 (M-27). Design retained for Epoch 1.
+
 
 - **Actor:** Reader
 - **Goal:** Start using the app calmly and add a first feed.
 - **Preconditions:** Signed in via SSO; no source feeds; onboarding not completed/skipped.
 - **Trigger:** First launch after sign-in.
 - **Main scenario:**
-  1. Welcome (S-17) presents a calm value statement and **Add your first feed** as the primary action, with **Skip for now**. OPML Import feeds is deferred to Epoch 1 if implemented and is absent in Epoch 0.
+  1. Welcome (S-17) presents a calm value statement and **Add your first feed** as the primary action, with **Skip for now**. OPML Import feeds is deferred if ever implemented.
   2. Reader taps **Add your first feed** and completes the normal Add feed flow.
   3. First-feed success (S-18) confirms the feed and offers **Start reading** and **Add another feed**.
   4. Reader taps **Start reading** and lands in Feed. If cards are visible, a single quiet, dismissible gesture hint appears at the top of the first populated list; no onboarding overlays remain.

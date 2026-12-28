@@ -6,19 +6,20 @@ import IconButton from './icon-button.svelte';
 test('IconButton renders an icon-only button with a tooltip and accessible name', () => {
   render(IconButton, { icon: 'refresh', label: 'Refresh articles' });
 
-  const button = screen.getByRole('button', { name: 'Refresh articles' });
+  const button = screen.getByRole('button', { name: 'Refresh articles' }),
+    tooltip = screen.getByRole('tooltip', { hidden: true });
   expect(button).toHaveAttribute('type', 'button');
   expect(button).not.toHaveAttribute('aria-pressed');
+  expect(button).not.toHaveAttribute('aria-describedby');
   expect(button.querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
-  expect(button).toHaveAccessibleDescription('Refresh articles');
-  expect(screen.getByRole('tooltip')).toHaveTextContent('Refresh articles');
-  expect(screen.getByRole('tooltip')).toHaveAttribute('data-open', 'false');
+  expect(tooltip).toHaveTextContent('Refresh articles');
+  expect(tooltip).toHaveAttribute('data-open', 'false');
 });
 
 test('IconButton tooltip opens on hover, positions, and closes on leave', async () => {
   render(IconButton, { icon: 'back', label: 'Back' });
   const button = screen.getByRole('button', { name: 'Back' }),
-    tooltip = screen.getByRole('tooltip'),
+    tooltip = screen.getByRole('tooltip', { hidden: true }),
     user = userEvent.setup();
 
   await user.hover(button);
@@ -34,7 +35,7 @@ test('IconButton tooltip opens on hover, positions, and closes on leave', async 
 test('IconButton tooltip opens on keyboard focus and dismisses with Escape', async () => {
   render(IconButton, { icon: 'back', label: 'Back' });
   const button = screen.getByRole('button', { name: 'Back' }),
-    tooltip = screen.getByRole('tooltip'),
+    tooltip = screen.getByRole('tooltip', { hidden: true }),
     user = userEvent.setup();
 
   await user.tab();
@@ -94,11 +95,10 @@ test('IconButton pending shows activity, announces busy, and prevents repeat act
   expect(onclick).not.toHaveBeenCalled();
 });
 
-test.for(['standard', 'small', 'xsmall'] as const)(
-  'IconButton renders the %s glyph size',
-  (size) => {
-    render(IconButton, { icon: 'eye', label: 'Show read', size });
+const sizes: readonly ['standard', 'small', 'xsmall'] = ['standard', 'small', 'xsmall'];
 
-    expect(screen.getByRole('button', { name: 'Show read' }).querySelector('.icon')).not.toBeNull();
-  },
-);
+test.for(sizes)('IconButton renders the %s glyph size', (size) => {
+  render(IconButton, { icon: 'eye', label: 'Show read', size });
+
+  expect(screen.getByRole('button', { name: 'Show read' }).querySelector('.icon')).not.toBeNull();
+});

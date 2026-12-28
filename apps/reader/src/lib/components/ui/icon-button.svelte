@@ -49,8 +49,6 @@
     onclick?: (event: MouseEvent) => void;
   }
 
-  const generatedId = $props.id();
-
   let button = $state<HTMLButtonElement>(),
     open = $state(false),
     tooltip = $state<HTMLSpanElement>(),
@@ -125,7 +123,6 @@
     bind:this={button}
     type="button"
     aria-label={label}
-    aria-describedby={`${generatedId}-tooltip`}
     aria-pressed={pressed === undefined ? undefined : pressed ? 'true' : 'false'}
     class={cn(
       iconButtonVariants({ active: pressed === true || selected, appearance, pending }),
@@ -155,8 +152,8 @@
   </button>
   <span
     bind:this={tooltip}
-    id={`${generatedId}-tooltip`}
     role="tooltip"
+    aria-hidden="true"
     data-open={open ? 'true' : 'false'}
     style:left={`${tooltipX}px`}
     style:top={`${tooltipY}px`}

@@ -33,7 +33,7 @@
         ? 'border-border-strong bg-background-soft text-text-muted opacity-55'
         : error
           ? 'border-accent-caution-text'
-          : 'border-border-strong hover:border-border-strong',
+          : 'border-border-default hover:border-border-strong',
     ]
       .filter(Boolean)
       .join(' ')}

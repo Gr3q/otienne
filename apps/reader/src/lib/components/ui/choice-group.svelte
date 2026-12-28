@@ -2,13 +2,13 @@
   import { cva } from 'class-variance-authority';
 
   const surfaceVariants = cva(
-    'choice-surface relative flex border border-border-default bg-background-surface text-left transition-[border-color,background-color,box-shadow] duration-[var(--motion-duration-micro)] ease-out hover:border-border-strong motion-reduce:transition-none',
+    'choice-surface relative flex border border-border-default bg-background-surface text-left transition-[border-color,background-color,box-shadow] duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none',
     {
       defaultVariants: { variant: 'card' },
       variants: {
         variant: {
           card: 'min-h-[44px] grow items-start gap-2 rounded-control px-[9px] py-[7px]',
-          pill: 'h-[26px] items-center justify-center rounded-pill bg-background-soft px-[10px] py-0 font-ui text-[10.5px] leading-none font-[650] text-text-muted hover:text-text-primary',
+          pill: 'h-[26px] items-center justify-center rounded-pill bg-background-soft px-[10px] py-0 font-ui text-[10.5px] leading-none font-[650] text-text-muted',
           radio: 'min-h-[44px] grow items-start gap-2 rounded-control px-[9px] py-[7px]',
         },
       },
@@ -156,11 +156,35 @@
     opacity: 0.5;
   }
 
+  .choice-input:not(:disabled):not(:checked) + .choice-surface:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  .choice-input:not(:disabled):not(:checked) + .choice-surface:active {
+    background-color: var(--color-background-soft);
+  }
+
+  [data-variant='pill'] .choice-input:not(:disabled):not(:checked) + .choice-surface:hover {
+    color: var(--color-text-primary);
+  }
+
   [data-variant='pill'] .choice-input:checked + .choice-surface {
     border-color: var(--color-text-primary);
     background-color: var(--color-text-primary);
     color: var(--color-background-screen);
     font-weight: 700;
+  }
+
+  [data-variant='pill'] .choice-input:not(:disabled):checked + .choice-surface:hover {
+    border-color: var(--color-text-control);
+    background-color: var(--color-text-control);
+    color: var(--color-background-screen);
+  }
+
+  [data-variant='pill'] .choice-input:not(:disabled):checked + .choice-surface:active {
+    border-color: var(--color-text-muted);
+    background-color: var(--color-text-muted);
+    color: var(--color-background-screen);
   }
 
   .choice-indicator {

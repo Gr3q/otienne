@@ -9,5 +9,5 @@
     "noUnusedParameters": true,
     "strict": true
   },
-  "include": ["src", "terrazzo.config.ts", "vite.config.ts"]
+  "include": ["src", "scripts", "terrazzo.config.ts", "vite.config.ts"]
 }

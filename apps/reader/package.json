@@ -20,6 +20,7 @@
     "prebuild": "pnpm run tokens",
     "precheck": "pnpm run tokens",
     "predev": "pnpm run tokens",
+    "prelint": "pnpm run tokens",
     "prepare": "svelte-kit sync || echo ''",
     "pretest": "pnpm run tokens",
     "pretest:watch": "pnpm run tokens",
@@ -27,7 +28,7 @@
     "tauri": "tauri",
     "test": "vitest run",
     "test:watch": "vitest",
-    "tokens": "terrazzo build"
+    "tokens": "terrazzo build && node scripts/generate-tw-merge.ts"
   },
   "devDependencies": {
     "@iconify-json/ph": "1.2.2",

@@ -147,7 +147,7 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 ## Provisional implementation stack and tooling
 
-**Sources:** Tauri *What is Tauri?* and *Develop*; SvelteKit *Project structure*, *Static site generation*, and *Single-page apps*; npm package metadata (`typescript@7.1.2`, `svelte-check@4.8.2`, `@sveltejs/ts-content-mapper@0.2.2`, `@typescript-eslint/parser@8.78.0`); Oxc *Oxlint*, *Type-aware linting*, *Configuration*, and *Compatibility*; the maintainer's rust-book Cargo manifests (`[lints.rust] warnings = "deny"`, `[lints.clippy] pedantic = "deny"`).
+**Sources:** Tauri *What is Tauri?* and *Develop*; Svelte *bind:*, *transition:*, and *svelte/motion* (`prefersReducedMotion`); SvelteKit *Project structure*, *Routing*, *Static site generation*, and *Single-page apps*; npm package metadata (`typescript@7.1.2`, `svelte-check@4.8.2`, `@sveltejs/ts-content-mapper@0.2.2`, `@typescript-eslint/parser@8.78.0`); Oxc *Oxlint*, *Type-aware linting*, *Configuration*, and *Compatibility*; the maintainer's rust-book Cargo manifests (`[lints.rust] warnings = "deny"`, `[lints.clippy] pedantic = "deny"`).
 
 **Observed:** Tauri describes small binaries for desktop and mobile using each system's native webview, supporting any frontend that compiles to HTML/JavaScript/CSS plus backend logic in Rust, Swift, or Kotlin. Tauri APIs only work inside the Tauri app window, so once used the frontend cannot also run as a normal browser app without a bridge. SvelteKit documents `adapter-static` with a fallback page and `ssr = false` for single-page apps, explicitly noting wrapping in a mobile app as a use case. TypeScript 7.1.2 ships native platform binaries; svelte-check 4.8.2 supports TypeScript 7.1 with `@sveltejs/ts-content-mapper` configured through `contentMappers`; `@typescript-eslint/parser@8.78.0` has a TypeScript peer range of `>=4.8.4 <6.1.0`; Oxlint supports type-aware rules through `tsrs` (TypeScript 7.1 port) and lints Svelte script blocks without template linting. The rust-book manifests deny compiler warnings and Clippy pedantic; Clippy's `all` group is its recommended default set.
 
@@ -335,7 +335,11 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://v2.tauri.app/
 - https://v2.tauri.app/start/
 - https://v2.tauri.app/develop/
+- https://svelte.dev/docs/svelte/bind
+- https://svelte.dev/docs/svelte/transition
+- https://svelte.dev/docs/svelte/svelte-motion
 - https://svelte.dev/docs/kit/project-structure
+- https://svelte.dev/docs/kit/routing
 - https://svelte.dev/docs/kit/adapter-static
 - https://svelte.dev/docs/kit/single-page-apps
 - https://www.npmjs.com/package/typescript/v/7.1.2

@@ -67,6 +67,6 @@ const iconClasses = {
     filled: 'icon-[ph--star-fill]',
     outline: 'icon-[ph--star]',
   },
-} as const;
+};
 
 export default iconClasses;

@@ -64,12 +64,25 @@
         checked = next;
         onchange?.(next);
       }}
+      onkeydown={(event) => {
+        if (event.key !== 'Enter') {
+          return;
+        }
+        event.preventDefault();
+        if (pending) {
+          return;
+        }
+        const next = !checked;
+        checked = next;
+        event.currentTarget.checked = next;
+        onchange?.(next);
+      }}
     />
     <label
       for={generatedId}
       aria-hidden="true"
       class={cn(
-        'switch-track relative inline-flex h-[21px] w-[34px] shrink-0 items-center rounded-pill bg-border-strong transition-[background-color,opacity] duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none',
+        'switch-track relative inline-flex h-[21px] w-[34px] shrink-0 items-center rounded-pill bg-border-strong transition-[background-color,opacity,filter] duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none',
         disabled ? 'cursor-not-allowed' : pending ? 'cursor-progress' : 'cursor-pointer',
       )}
     >
@@ -85,6 +98,14 @@
     content: '';
     position: absolute;
     inset: -12px -5px;
+  }
+
+  .switch-input:not(:disabled) + .switch-track:hover {
+    filter: brightness(0.95);
+  }
+
+  .switch-input:not(:disabled) + .switch-track:active {
+    filter: brightness(0.88);
   }
 
   .switch-input:checked + .switch-track {

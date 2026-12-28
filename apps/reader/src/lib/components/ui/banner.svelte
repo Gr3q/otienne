@@ -1,5 +1,11 @@
+<script module lang="ts">
+  const BANNER_FADE_MS = 150;
+</script>
+
 <script lang="ts">
   import { cva } from 'class-variance-authority';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { fade } from 'svelte/transition';
   import Icon from '../icon.svelte';
   import cn from '../../utils/cn';
 
@@ -29,6 +35,7 @@
 
 <div
   role={variant === 'info' ? undefined : 'status'}
+  transition:fade|global={{ duration: prefersReducedMotion.current ? 0 : BANNER_FADE_MS }}
   class={cn(bannerVariants({ variant }), className)}
 >
   {#if variant === 'offline'}

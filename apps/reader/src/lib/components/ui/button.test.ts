@@ -4,7 +4,14 @@ import { createRawSnippet } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import Button from './button.svelte';
 
-const label = (text: string) => createRawSnippet(() => ({ render: () => text }));
+const buttonVariants: readonly ['primary', 'secondary', 'ghost', 'soft', 'attention'] = [
+    'primary',
+    'secondary',
+    'ghost',
+    'soft',
+    'attention',
+  ],
+  label = (text: string) => createRawSnippet(() => ({ render: () => text }));
 
 test('Button renders a labelled button with button type by default', () => {
   render(Button, { children: label('Continue') });
@@ -69,14 +76,11 @@ test('Button pending announces busy state, shows inline activity, and prevents d
   expect(onclick).not.toHaveBeenCalled();
 });
 
-test.for(['primary', 'secondary', 'ghost', 'soft', 'attention'] as const)(
-  'Button renders the %s variant',
-  (variant) => {
-    render(Button, { children: label('Continue'), variant });
+test.for(buttonVariants)('Button renders the %s variant', (variant) => {
+  render(Button, { children: label('Continue'), variant });
 
-    expect(screen.getByRole('button', { name: 'Continue' })).toHaveClass('btn');
-  },
-);
+  expect(screen.getByRole('button', { name: 'Continue' })).toHaveClass('btn');
+});
 
 test('Button renders the small variant with its visual size', () => {
   render(Button, { children: label('Change'), size: 'small' });

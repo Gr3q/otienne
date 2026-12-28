@@ -27,13 +27,18 @@ test('Switch toggles checked state and reports changes', async () => {
   expect(onchange).toHaveBeenCalledWith(true);
 });
 
-test('Switch supports keyboard toggling', async () => {
+test('Switch supports Space and Enter keyboard toggling', async () => {
   render(Switch, { checked: false, label: 'Show read' });
 
-  screen.getByRole('switch', { name: 'Show read' }).focus();
-  await userEvent.setup().keyboard(' ');
+  const control = screen.getByRole('switch', { name: 'Show read' }),
+    user = userEvent.setup();
+  control.focus();
 
-  expect(screen.getByRole('switch', { name: 'Show read' })).toBeChecked();
+  await user.keyboard(' ');
+  expect(control).toBeChecked();
+
+  await user.keyboard('{Enter}');
+  expect(control).not.toBeChecked();
 });
 
 test('Switch disabled state prevents changes', async () => {

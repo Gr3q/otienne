@@ -150,11 +150,9 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 
 **Decision:** Include in Feed is per source, on by default; off excludes the source from the **main Feed only**. The source remains subscribed and visible in Feed controls → Your sources and Source view; starred articles still appear in Favourites; deferred articles still appear in Later. It does not unsubscribe, mute, mark read, dismiss, or change reading state. If all sources are off → empty Feed with **Open Feed controls**. Unsubscribe and mute remain separate later controls.
 
-## OQ-29 — Limit recalculation timing
+## OQ-29 — Limit recalculation timing (resolved)
 
-**Proposed:** First X is applied on initial Feed load and explicit refresh. Dismissing, deferring to Later, or finishing reading a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. Opening/in-progress does not remove a card from Feed. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the sheet closes with a brief "Feed limit updated" toast.
-
-**Alternative:** Backfill immediately as soon as a dismiss/defer/finish removes a card from within the cap (more "full", but cards can keep appearing as you triage). Confirm.
+**Decision:** First X applies on initial Feed load and explicit refresh. Dismissing, deferring to Later, or finishing a card does **not** immediately pull in the next capped card from that source during the same session; the list stays calm. Opening/in-progress does not remove a card from Feed. The next explicit refresh recomputes the window. Changing the limit setting updates Feed when the controls sheet closes, with a brief "Feed limit updated" toast. No immediate backfill.
 
 ## OQ-30 — Source view entry, defaults, and access
 
@@ -282,7 +280,7 @@ Confirm relative vs absolute preference; some readers prefer always absolute dat
 | OQ-26 | Resolved for Epoch 0: First X default All in Feed controls; Epoch 1 investigates control/Source visibility |
 | OQ-27 | Resolved: presets All/1/3/5/10/Custom 1–100; cap applies Feed only |
 | OQ-28 | Resolved: Include in Feed excludes from Feed only; still in Favourites/Later/Source view/Feed controls |
-| OQ-29 | No immediate cap backfill on dismiss/defer/finish; recompute on refresh |
+| OQ-29 | Resolved: no immediate cap backfill on dismiss/defer/finish; recompute on refresh/limit change |
 | OQ-31 | Sliders icon in top bar opens Feed controls sheet |
 | OQ-33 | Preferences without FreshRSS extension are device-local per user; subtle "saved on this device" note in Account/Settings |
 | OQ-35 | Two sparse functional accents (Caution, Attention) with provisional muted warm hues; chrome stays monochrome |

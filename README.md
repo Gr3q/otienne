@@ -44,14 +44,12 @@ Deliberate value choices, not universal findings — especially no unread counts
 - [App purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md)
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
-- [Roadmap](#roadmap) — Version 0 approved work and deferred Post-Version 0 work
+- [Roadmap](#roadmap) — Version 0 and Post-Version 0
 - [Open questions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
 
 ## Roadmap
 
-Approved Version 0 work and deferred Post-Version 0 ideas. Follow the use-case links for behavior and details; open validation questions live in [open questions](docs/decisions.md).
-
-### Version 0 — approved work
+### Version 0
 
 - [ ] Backend connection (service + server address) and sign-in for every FreshRSS mode (redirect, credentials/API password, no-auth), session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
 - [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
@@ -64,9 +62,7 @@ Approved Version 0 work and deferred Post-Version 0 ideas. Follow the use-case l
 - [ ] Reader: resume, quiet progress, word count/reading time, outline, footnote handling, configurable immersive mode — [UC-05](docs/use-cases/read-article/use-case.md), [UC-22](docs/use-cases/read-later/use-case.md), [UC-23](docs/use-cases/reading-display/use-case.md).
 - [ ] Reading settings from Account with live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive mode — [UC-23](docs/use-cases/reading-display/use-case.md).
 
-### Post-Version 0 — deferred for now
-
-May move later; not approved work items yet.
+### Post-Version 0
 
 - Add feed quick path + first-run onboarding (Welcome → first feed → success); URL discovery → preview → editable name → add; category picker dropped from quick path — [UC-13](docs/use-cases/add-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
 - Full add-feed/feed-settings behind More options, feed editing/management/categories/unsubscribe — [UC-14](docs/use-cases/add-feed-advanced/use-case.md).

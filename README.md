@@ -94,15 +94,6 @@ May move later; not approved work items yet.
 - Social feeds, comments, or shared discovery.
 - Reading statistics, streaks, goals, countdowns, time-left pressure.
 
-## How to review
-
-1. Open [`mocks/index.html`](mocks/index.html) — the mock directory — then open a use-case page or a journey step storyboard. Use **Preview dark theme** to review any page in dark mode (or compare M-24–M-26).
-2. Read [`docs/ethos/app-purpose.md`](docs/ethos/app-purpose.md) and [`ux-philosophy.md`](docs/ethos/ux-philosophy.md), then behaviour docs: [`interaction spec`](docs/experience/interaction-spec.md), [`onboarding`](docs/experience/onboarding.md), [`content controls`](docs/experience/content-controls.md). Visual requirements: [`visual design system`](docs/foundations/visual/design-system.md).
-3. Walk through use cases in [`docs/use-cases/README.md`](docs/use-cases/README.md) and their journeys/flows.
-4. Review [`docs/decisions.md`](docs/decisions.md), [`seams`](docs/foundations/technical/seams/README.md), and record decisions there.
-
-Names, copy, and visual styling in the design corpus and mocks define Version 0.
-
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist.

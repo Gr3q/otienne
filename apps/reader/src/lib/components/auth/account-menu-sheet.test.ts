@@ -5,7 +5,7 @@ import AccountMenuSheet from './account-menu-sheet.svelte';
 
 const identity = { displayName: 'Maya Reader', userId: 'maya', username: 'maya@example.org' };
 
-test('AccountMenuSheet shows the signed-in identity, quiet notes, and closes', async () => {
+test('AccountMenuSheet shows the signed-in identity, preference note, and closes', async () => {
   const onclose = vi.fn();
 
   render(AccountMenuSheet, {
@@ -20,7 +20,7 @@ test('AccountMenuSheet shows the signed-in identity, quiet notes, and closes', a
   expect(screen.getByText('Maya Reader')).toBeInTheDocument();
   expect(screen.getByText('maya@example.org')).toBeInTheDocument();
   expect(screen.getByText('Preferences are saved on this device.')).toBeInTheDocument();
-  expect(screen.getByText(/No tracking, no ads, no engagement optimisation/u)).toBeInTheDocument();
+  expect(screen.queryByText(/No tracking, no ads/u)).not.toBeInTheDocument();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }));
   expect(onclose).toHaveBeenCalledOnce();
 });

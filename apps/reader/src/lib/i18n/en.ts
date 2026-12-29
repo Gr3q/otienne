@@ -1,8 +1,6 @@
 export const en = {
   accountMenu: {
     preferencesNote: 'Preferences are saved on this device.',
-    privacyNote:
-      'No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend.',
     signOut: 'Sign out',
     signOutDialog: {
       body: 'Your saved sign-in will be removed from this device. Your cached articles, settings, and reader state stay on this device and stay hidden until you sign in again.',

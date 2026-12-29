@@ -245,7 +245,7 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 | PLAT-03 | P0 | Mobile-first responsive + safe areas; desktop/tablet centred reading-width column with hover/focus actions + shortcuts; RTL mirrors direction preserving logical action slots. |
 | PLAT-04 | P0 | Immediate optimistic feedback; failures roll back with explanation; loading skeletons/cached content; new-card indicators avoid layout jumps. |
 | PLAT-05 | P0 | No notifications of any kind (push/local/OS/badge/email/in-app/alerts/settings); never unread-count/progress/reading-reminder notifications. |
-| PLAT-06 | P0 | Privacy by design: no tracking/ads/engagement optimisation/behavioural profiling/progress recommendations; feeds/state/progress/prefs stay chosen backend; quiet privacy note Account/Help not marketing. |
+| PLAT-06 | P0 | Privacy by design: no tracking/ads/engagement optimisation/behavioural profiling/progress recommendations; feeds/state/progress/prefs stay chosen backend. |
 
 ---
 

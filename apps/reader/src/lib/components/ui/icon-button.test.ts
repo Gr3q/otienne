@@ -118,6 +118,10 @@ test('IconButton pending shows activity, announces busy, and prevents repeat act
     screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
 
+  expect(
+    screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
+  ).toHaveClass('animate-spin', 'motion-reduce:animate-none');
+
   expect(screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon')).toBeNull();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Refreshing' }));
   expect(onclick).not.toHaveBeenCalled();

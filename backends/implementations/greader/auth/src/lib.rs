@@ -84,21 +84,37 @@ impl AuthProvider for GreaderAuthProvider {
             .server_address
             .as_deref()
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Unreachable))?;
-        let (display_address, api_base) = normalize_address(raw_address)?;
+        let candidates = address_candidates(raw_address)?;
+        let mut failure = RuntimeError::Unreachable;
 
-        self.runtime
-            .probe(&api_base)
-            .await
-            .map_err(map_runtime_error)?;
+        for candidate in candidates {
+            match self.runtime.probe(&candidate.api_base).await {
+                Ok(()) => {
+                    let id = ConnectionId(format!("{BACKEND_KIND}:{}", candidate.api_base));
+                    self.connections.insert(
+                        id.clone(),
+                        ConnectionState {
+                            api_base: candidate.api_base,
+                        },
+                    );
+                    return Ok(Connection {
+                        id,
+                        display_address: candidate.display_address,
+                        auth_options: vec![api_password_option()],
+                    });
+                }
+                Err(RuntimeError::AccountUnavailable) => {
+                    return Err(AuthError::new(AuthErrorCategory::AccountUnavailable));
+                }
+                Err(error) => {
+                    if failure == RuntimeError::Unreachable {
+                        failure = error;
+                    }
+                }
+            }
+        }
 
-        let id = ConnectionId(format!("{BACKEND_KIND}:{api_base}"));
-        self.connections
-            .insert(id.clone(), ConnectionState { api_base });
-        Ok(Connection {
-            id,
-            display_address,
-            auth_options: vec![api_password_option()],
-        })
+        Err(map_runtime_error(failure))
     }
 
     async fn begin_auth(
@@ -358,22 +374,45 @@ fn now_nanos() -> u64 {
         })
 }
 
-fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct AddressCandidate {
+    display_address: String,
+    api_base: String,
+}
+
+fn address_candidates(raw: &str) -> Result<Vec<AddressCandidate>, AuthError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err(AuthError::new(AuthErrorCategory::Unreachable));
     }
+
+    if let Some((scheme, _)) = trimmed.split_once("://") {
+        if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+            return Err(AuthError::new(AuthErrorCategory::Unreachable));
+        }
+
+        return Ok(vec![normalize_address(trimmed)?]);
+    }
+
+    ["https", "http"]
+        .into_iter()
+        .map(|scheme| normalize_address(&format!("{scheme}://{trimmed}")))
+        .collect()
+}
+
+fn normalize_address(raw: &str) -> Result<AddressCandidate, AuthError> {
     let url =
-        reqwest::Url::parse(trimmed).map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
+        reqwest::Url::parse(raw).map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
         return Err(AuthError::new(AuthErrorCategory::Unreachable));
     }
     if url.query().is_some() || url.fragment().is_some() {
         return Err(AuthError::new(AuthErrorCategory::Unreachable));
     }
-    let mut normalized = url.to_string();
-    while normalized.ends_with('/') {
-        normalized.pop();
+
+    let mut display_address = url.to_string();
+    while display_address.ends_with('/') {
+        display_address.pop();
     }
     let path = url.path().trim_end_matches('/');
     let path_lower = path.to_ascii_lowercase();
@@ -381,14 +420,18 @@ fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("php"));
     let api_base = if is_endpoint {
-        normalized.clone()
+        display_address.clone()
     } else if path_lower.ends_with("/i") {
-        let root = &normalized[..normalized.len() - 2];
+        let root = &display_address[..display_address.len() - 2];
         format!("{root}/api/greader.php")
     } else {
-        format!("{normalized}/api/greader.php")
+        format!("{display_address}/api/greader.php")
     };
-    Ok((normalized, api_base))
+
+    Ok(AddressCandidate {
+        display_address,
+        api_base,
+    })
 }
 
 fn map_runtime_error(error: RuntimeError) -> AuthError {
@@ -834,41 +877,112 @@ mod tests {
         assert_eq!(error.category, AuthErrorCategory::AuthOptionsChanged);
     }
 
+    fn candidate(display_address: &str, api_base: &str) -> AddressCandidate {
+        AddressCandidate {
+            display_address: display_address.to_string(),
+            api_base: api_base.to_string(),
+        }
+    }
+
     #[test]
     fn server_addresses_map_to_the_greader_api_endpoint() {
         assert_eq!(
-            normalize_address("https://reader.example/").expect("root"),
-            (
-                "https://reader.example".to_string(),
-                "https://reader.example/api/greader.php".to_string()
-            )
+            address_candidates("https://reader.example/").expect("root"),
+            vec![candidate(
+                "https://reader.example",
+                "https://reader.example/api/greader.php"
+            )]
         );
         assert_eq!(
-            normalize_address("https://reader.example/i/").expect("FreshRSS web address"),
-            (
-                "https://reader.example/i".to_string(),
-                "https://reader.example/api/greader.php".to_string()
-            )
+            address_candidates("https://reader.example/i/").expect("FreshRSS web address"),
+            vec![candidate(
+                "https://reader.example/i",
+                "https://reader.example/api/greader.php"
+            )]
         );
         assert_eq!(
-            normalize_address("https://example.org/freshrss/i").expect("FreshRSS subdirectory"),
-            (
-                "https://example.org/freshrss/i".to_string(),
-                "https://example.org/freshrss/api/greader.php".to_string()
-            )
+            address_candidates("https://example.org/freshrss/i").expect("FreshRSS subdirectory"),
+            vec![candidate(
+                "https://example.org/freshrss/i",
+                "https://example.org/freshrss/api/greader.php"
+            )]
         );
         assert_eq!(
-            normalize_address("https://reader.example/api/greader.php").expect("explicit endpoint"),
-            (
-                "https://reader.example/api/greader.php".to_string(),
-                "https://reader.example/api/greader.php".to_string()
-            )
+            address_candidates("https://reader.example/api/greader.php")
+                .expect("explicit endpoint"),
+            vec![candidate(
+                "https://reader.example/api/greader.php",
+                "https://reader.example/api/greader.php"
+            )]
         );
         assert_eq!(
-            normalize_address("https://reader.example/reader?x=1")
+            address_candidates("http://reader.example/i").expect("explicit HTTP"),
+            vec![candidate(
+                "http://reader.example/i",
+                "http://reader.example/api/greader.php"
+            )]
+        );
+        assert_eq!(
+            address_candidates("reader.example/freshrss/i").expect("scheme optional"),
+            vec![
+                candidate(
+                    "https://reader.example/freshrss/i",
+                    "https://reader.example/freshrss/api/greader.php"
+                ),
+                candidate(
+                    "http://reader.example/freshrss/i",
+                    "http://reader.example/freshrss/api/greader.php"
+                ),
+            ]
+        );
+        assert_eq!(
+            address_candidates("reader.example/reader?x=1")
                 .expect_err("query rejected")
                 .category,
             AuthErrorCategory::Unreachable
         );
+        assert_eq!(
+            address_candidates("ftp://reader.example")
+                .expect_err("unsupported scheme")
+                .category,
+            AuthErrorCategory::Unreachable
+        );
+    }
+
+    #[tokio::test]
+    async fn schemeless_address_falls_back_to_http() {
+        let model = FakeGreader::start();
+        let address = model
+            .base_url
+            .strip_prefix("http://")
+            .expect("HTTP fake base");
+        let mut provider = provider();
+        let connection = provider
+            .describe_connection(ConnectionDraft {
+                backend_kind: BACKEND_KIND.to_string(),
+                server_address: Some(address.to_string()),
+            })
+            .await
+            .expect("HTTP fallback");
+        assert_eq!(connection.display_address, model.base_url);
+        assert_eq!(
+            connection.id.0,
+            format!("{BACKEND_KIND}:{}/api/greader.php", model.base_url)
+        );
+
+        let option_id = connection.auth_options[0].id.clone();
+        let AuthStep::CredentialsRequired { attempt_id, .. } = provider
+            .begin_auth(&connection.id, &option_id)
+            .await
+            .expect("begin")
+        else {
+            panic!("expected credentials required");
+        };
+        assert!(matches!(
+            provider
+                .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+                .await,
+            Ok(AuthStep::Completed { .. })
+        ));
     }
 }

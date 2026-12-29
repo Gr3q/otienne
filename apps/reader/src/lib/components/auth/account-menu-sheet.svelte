@@ -49,9 +49,6 @@
     <p class="font-ui text-meta leading-[1.4] text-text-muted">
       {$i18n.t('accountMenu.preferencesNote')}
     </p>
-    <p class="font-ui text-meta leading-[1.4] text-text-muted">
-      {$i18n.t('accountMenu.privacyNote')}
-    </p>
 
     <Button class="text-accent-caution-text" fullWidth variant="ghost" onclick={onsignout}>
       {$i18n.t('accountMenu.signOut')}

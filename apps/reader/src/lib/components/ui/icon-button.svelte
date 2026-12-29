@@ -167,7 +167,8 @@
     }}
   >
     {#if pending}
-      <span class="icon-button-spinner" aria-hidden="true"></span>
+      <span class="icon-button-spinner animate-spin motion-reduce:animate-none" aria-hidden="true"
+      ></span>
     {:else}
       <Icon name={icon} {size} filled={pressed === true || selected} />
     {/if}

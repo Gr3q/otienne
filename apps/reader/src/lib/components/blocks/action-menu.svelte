@@ -177,6 +177,7 @@
       onclick={(event) => {
         event.stopPropagation();
       }}
+      onfocusout={handleFocusOut}
       onkeydown={handleKeydown}
     >
       {#each items as item (item.label)}

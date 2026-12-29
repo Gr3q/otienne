@@ -234,3 +234,19 @@ test('Card desktop quick actions report read later and dismiss', async () => {
   expect(ontoggleReadLater).toHaveBeenCalledOnce();
   expect(ondismiss).toHaveBeenCalledOnce();
 });
+
+test('Card menu closes when focus tabs out of the portaled panel', async () => {
+  const user = userEvent.setup();
+
+  render(Card, { card: baseCard });
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+
+  const menu = screen.getByRole('menu');
+
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  await user.tab();
+
+  expect(menu).not.toBeInTheDocument();
+});

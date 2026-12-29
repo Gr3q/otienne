@@ -52,6 +52,12 @@
   let pointerId = NO_POINTER_ID;
   let startY = 0;
 
+  $effect(() => {
+    if (open) {
+      dragY = 0;
+    }
+  });
+
   const handleEscape = () => {
     if (dismissible) {
       onclose();
@@ -73,13 +79,17 @@
   };
 
   const finishDrag = () => {
-    const shouldClose = dragging && dragY >= SHEET_DRAG_CLOSE_PX;
+    const shouldClose = dismissible && dragging && dragY >= SHEET_DRAG_CLOSE_PX;
 
-    resetDrag();
+    pointerId = NO_POINTER_ID;
+    dragging = false;
 
-    if (shouldClose && dismissible) {
+    if (shouldClose) {
       onclose();
+      return;
     }
+
+    dragY = 0;
   };
 
   const handlePanDown = (gestureEvent: GestureCustomEvent) => {

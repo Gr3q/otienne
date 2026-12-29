@@ -110,8 +110,18 @@
   const emptyState = $derived(EMPTY_STATES[resolvedEmptyKind]);
   const listTitle = $derived(title ?? $i18n.t(CONTEXT_TITLE_KEYS[context]));
 
+  const defaultEmptyHeading = $derived(
+    'headingKey' in emptyState ? $i18n.t(emptyState.headingKey) : undefined,
+  );
+
   const emptyHeading = $derived(
-    resolvedEmptyKind === 'source-empty' ? listTitle : $i18n.t(emptyState.headingKey),
+    resolvedEmptyKind === 'source-empty' ? listTitle : defaultEmptyHeading,
+  );
+
+  const emptyCopy = $derived('copyKey' in emptyState ? $i18n.t(emptyState.copyKey) : undefined);
+
+  const emptyMessage = $derived(
+    [emptyHeading, emptyCopy].filter((part) => part !== undefined).join(' '),
   );
 
   const emptyActions = $derived(
@@ -154,8 +164,8 @@
   <p class="sr-only" aria-atomic="true" aria-live="polite">
     {#if status === 'error'}
       {$i18n.t('cardList.error.heading')} {$i18n.t('cardList.error.copy')}
-    {:else if status === 'ready' && cards.length === 0}
-      {emptyHeading} {$i18n.t(emptyState.copyKey)}
+    {:else if status === 'ready' && cards.length === 0 && emptyMessage.length > 0}
+      {emptyMessage}
     {/if}
   </p>
 
@@ -234,10 +244,14 @@
       >
         <Icon name={emptyState.icon} class="text-8" />
       </span>
-      <h2 class="font-reading text-title-screen text-text-primary">{emptyHeading}</h2>
-      <p class="max-w-67.5 font-ui text-body-ui text-text-muted">
-        {$i18n.t(emptyState.copyKey)}
-      </p>
+      {#if emptyHeading !== undefined}
+        <h2 class="font-reading text-title-screen text-text-primary">{emptyHeading}</h2>
+      {/if}
+      {#if emptyCopy !== undefined}
+        <p class="max-w-67.5 font-ui text-body-ui text-text-muted">
+          {emptyCopy}
+        </p>
+      {/if}
       <div class="mt-2 flex w-55 flex-col gap-2">
         {#each emptyActions as action (action.action)}
           <Button fullWidth variant={action.variant} onclick={() => onemptyaction?.(action.action)}>

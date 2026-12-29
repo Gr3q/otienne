@@ -18,7 +18,7 @@ flowchart TD
 | Step | Screen / reader action | Behavior & feedback |
 | --- | --- | --- |
 | 1 | App checks onboarding state after backend sign-in | Sources exist or already completed/skipped → Feed/empty Feed, no Welcome |
-| 2 | **S-17 Welcome** | Calm headline "A quieter way to read", support line, primary **Add your first feed**, **Skip for now**. No Import unless OPML later; no principle strip/forms/themes/notifications/carousel |
+| 2 | **S-17 Welcome** | Mark, primary **Add your first feed**, **Skip for now**; no headline or supporting copy. No Import unless OPML later; no principle strip/forms/themes/notifications/carousel |
 | 3 | Taps **Add your first feed** | Normal Add feed S-10 (F-11) in onboarding; Back/Close returns Welcome (typed URL discard confirm); inline errors/Skip always available |
 | 4 | First feed added | Continue **S-18 First-feed success** instead of standard success |
 | 5 | **S-18 First-feed success** | Confirmation "Your first feed is in.", feed title, "New articles will appear in your Feed when you refresh." (or "It's already got something for you."); **Start reading** / **Add another feed**; no hint/limit question |

@@ -9,10 +9,6 @@ test('ConnectForm shows the GReader service, address helper, and disabled empty 
   expect(screen.getByText('Service')).toBeInTheDocument();
   expect(screen.getByText('GReader')).toBeInTheDocument();
 
-  expect(
-    screen.getByText('More reader services appear here as they are supported.'),
-  ).toBeInTheDocument();
-
   expect(screen.getByLabelText('Server address')).toHaveAccessibleDescription(
     'The address you use to open your reader.',
   );

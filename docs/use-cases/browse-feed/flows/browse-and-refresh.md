@@ -36,8 +36,8 @@ flowchart TD
 | --- | --- |
 | Initial load (no saved view) | Skeleton cards 3–5; no spinner |
 | Reopen/resume | Restored exactly as left; no refresh |
-| Empty (no unread/in-progress, Show read off) | "You're all caught up. Nothing new right now." Action: Show read |
-| Empty (no sources at all) | Heading "No sources yet"; copy "Feeds available to your account will appear here after you refresh." Actions: Refresh · Feed controls |
+| Empty (no unread/in-progress, Show read off) | No copy. Action: Show read |
+| Empty (no sources at all) | Heading "No sources yet"; Actions: Refresh · Feed controls |
 | Empty (waiting first articles) | "Your feed is ready." / "Nothing has arrived yet. New articles will show up here after you refresh." Action: Refresh |
 | Refresh loading | Cards stay; control busy; "Refreshing…" announced |
 | Refresh result zero | Transient "Up to date"; no timestamp |

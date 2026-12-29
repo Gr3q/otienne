@@ -22,7 +22,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | M-109 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-109) | S-01 saved accounts · switch between saved accounts, Sign in needed, Add another account, per-account Remove |
 | M-91 | [UC-02 Sign out on a shared device](../docs/use-cases/sign-out/mocks.html#M-91) | S-09 Account menu · Switch account, Dismissed articles row at top, Appearance, Reading settings, Help, preference note, Sign out; three-item nav |
 | M-02 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-02) | S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; three-item nav |
-| M-16 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-16) | S-03 Empty · "You're all caught up" when no unread/in-progress; Show read (no Add feed Version 0) |
+| M-16 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-16) | S-03 Empty · no copy when no unread/in-progress; Show read (no Add feed Version 0) |
 | M-24 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-24) | S-03 Feed dark theme · warm charcoal, reading states/progress, same monochrome logic |
 | M-34 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-34) | S-03 Empty no sources · "No sources yet", Refresh · Feed controls; no Welcome/Add feed (Version 0) |
 | M-06 | [UC-04 Show or hide read articles](../docs/use-cases/show-read/mocks.html#M-06) | S-03 Show read on · read muted + Read marker; in-progress progress line |

@@ -139,7 +139,7 @@ No browser/system shortcut conflicts; mobile keyboard support optional.
 
 ## Show read control
 
-Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page/synced; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows relevant empty state ("You're all caught up..."/Show read).
+Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page/synced; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows the relevant empty state (Feed caught up shows Show read with no copy).
 
 ### Content controls (summary)
 
@@ -186,9 +186,9 @@ Only explicit refresh Feed/Source. Busy control + live "Refreshing…", existing
 
 | Context | Heading | Copy | Actions |
 | --- | --- | --- | --- |
-| Feed Show read off, no unread/in-progress | "You're all caught up" | "Nothing new right now. Take a break, or look back at what you've read." | **Show read** |
+| Feed Show read off, no unread/in-progress | — | — | **Show read** |
 | Feed Show read on, truly empty | "No articles yet" | "When your feeds publish something, it will show up here." | **Refresh** |
-| Feed no sources | "No sources yet" | "Feeds available to your account will appear here after you refresh." | **Refresh** · Feed controls |
+| Feed no sources | "No sources yet" | — | **Refresh** · Feed controls |
 | Feed no sources included | "No sources are included in Feed" | "Turn a source back on in Feed controls to see its articles here." | **Open Feed controls** |
 | Feed waiting first articles | "Your feed is ready" | "Nothing has arrived yet. New articles will show up here after you refresh." | **Refresh** · View Feed controls |
 | Favourites empty | "No favourites yet" | "Tap the star on any card to keep something here." | **Go to Feed** |
@@ -265,8 +265,8 @@ Key microcopy table:
 | Uncached offline reader | "This article isn't available offline. Try again when you're connected." |
 | New articles pill | "New articles" (no number) |
 | First-populated hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." · Dismiss (once, recall Help) |
-| Feed empty (unread) | "You're all caught up" / "Nothing new right now. Take a break, or look back at what you've read." |
-| Feed no sources | "No sources yet" / "Feeds available to your account will appear here after you refresh." · Refresh · Feed controls |
+| Feed empty (unread) | No copy · Show read |
+| Feed no sources | "No sources yet" · Refresh · Feed controls |
 | Feed no sources included | "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." |
 | Feed waiting | "Your feed is ready" / "Nothing has arrived yet. New articles will show up here after you refresh." |
 | Feed controls | "Feed controls"; helper "Limits how many of the newest articles each source adds to Feed. Older articles stay unread and are always available from the source."; toast "Feed limit updated" |

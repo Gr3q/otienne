@@ -46,7 +46,6 @@
       <span class="min-w-0 flex-1">{$i18n.t('auth.connect.serviceValue')}</span>
       <Icon name="chevron-down" size="small" class="text-text-muted" />
     </div>
-    <p class="font-ui text-meta text-text-muted">{$i18n.t('auth.connect.serviceHelp')}</p>
   </div>
 
   <TextField

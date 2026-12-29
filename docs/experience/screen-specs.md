@@ -121,8 +121,8 @@ States:
 - Reopen/resume: restored exact; no skeleton/refresh.
 - Populated Show read off/on.
 - New items after explicit refresh while scrolled: "New articles" pill.
-- Empty — no sources: **"No sources yet"**; "Feeds available to your account will appear here after you refresh."; **Refresh** · **Feed controls**.
-- Empty — all caught up: "You're all caught up"; "Nothing new right now. Take a break, or look back at what you've read."; **Show read**.
+- Empty — no sources: **"No sources yet"**; **Refresh** · **Feed controls**.
+- Empty — nothing new: no copy; **Show read**.
 - Empty — Show read on/no cards: "No articles yet"; "When your feeds publish something, it will show up here."; **Refresh**.
 - Empty — no sources included: "No sources are included in Feed"; "Turn a source back on in Feed controls to see its articles here."; **Open Feed controls**.
 - Empty — waiting first articles: "Your feed is ready"; "Nothing has arrived yet. New articles will show up here after you refresh."; **Refresh** · View Feed controls.
@@ -252,7 +252,7 @@ Mock: M-13 (preview, no category).
 ## S-13 — Add feed: More options (advanced, long-term — Post-Version 0 deferred)
 
 Purpose: full reader add-feed parity behind progressive disclosure, plain language, safe defaults.
-Presentation: expanded under S-12 or pushed screen with sticky Add feed + section nav; mobile single column; desktop centred accordions. Header Back + "More options"; note "Leave anything unchanged to use the default."
+Presentation: expanded under S-12 or pushed screen with sticky Add feed + section nav; mobile single column; desktop centred accordions. Header Back + "More options".
 Sections collapsed by default with custom one-line summary:
 1. **Feed details:** name, website/feed address, category (advanced; management OQ-20), visibility ("Show in your main feed" on/off or plain visibility levels), importance ("Mark as important" optional + helper).
 2. **Access & fetching:** sign-in username/password (show-hide; "Some private feeds require sign-in"); Test access + inline result; timeout; verify SSL (on default; warning if off); user agent, cookies, custom headers/request data (Advanced request options helper/placeholders); feed type auto-detect default/standard/page/plain.
@@ -277,8 +277,8 @@ Placeholder: future settings page with Account, Appearance, Reading settings S-2
 ## S-17 — Onboarding: Welcome (Post-Version 0 — deferred)
 
 Deferred with Add feed; Version 0 no Welcome. Purpose calm visual first screen → first feed, not carousel.
-Layout: mark; heading **"A quieter way to read"**; support **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit **Skip for now**.
-Content: no form/theme/notification/account/signup/principle strip/Import (OPML deferred); gesture help waits cards. Motion gentle fade/reduced snap; mark aria-hidden. Accessibility heading focus/primary focus/44px/AA/exit reachable. States default/out to Add feed/Import/Skip; offline/auth errors handled S-01/S-02/Add feed no dead end. Mock: M-19.
+Layout: mark; primary **Add your first feed**; exit **Skip for now**.
+Content: no headline or supporting copy; no form/theme/notification/account/signup/principle strip/Import (OPML deferred); gesture help waits cards. Motion gentle fade/reduced snap; mark aria-hidden. Accessibility primary focus/44px/AA/exit reachable. States default/out to Add feed/Import/Skip; offline/auth errors handled S-01/S-02/Add feed no dead end. Mock: M-19.
 
 ## S-18 — Onboarding: first-feed success (Post-Version 0 — deferred)
 

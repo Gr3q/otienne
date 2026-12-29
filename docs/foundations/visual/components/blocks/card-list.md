@@ -22,13 +22,13 @@ Shown only when there is no saved view for the list: 3–5 skeleton cards matchi
 
 ## Empty states
 
-Empty states replace the list content while the shell stays; they are states of this block tied to the context where they appear. Use an optional monochrome-line mark in a soft well (decorative, hidden from assistive tech), heading (screen title role), short calm copy (muted UI body), and at most one primary plus one quiet secondary action. No counts, hidden-item counts, guilt, or exclamation marks.
+Empty states replace the list content while the shell stays; they are states of this block tied to the context where they appear. Use an optional monochrome-line mark in a soft well (decorative, hidden from assistive tech), optional heading (screen title role), optional short calm copy (muted UI body), and at most one primary plus one quiet secondary action. Some states show only the mark and action. No counts, hidden-item counts, guilt, or exclamation marks.
 
 | Context | Heading | Copy | Actions |
 | --- | --- | --- | --- |
-| Feed, Show read off, nothing new | You're all caught up | Nothing new right now. Take a break, or look back at what you've read. | Show read |
+| Feed, Show read off, nothing new | — | — | Show read |
 | Feed, Show read on, truly empty | No articles yet | When your feeds publish something, it will show up here. | Refresh |
-| Feed, no sources | No sources yet | Feeds available to your account will appear here after you refresh. | Refresh · Feed controls |
+| Feed, no sources | No sources yet | — | Refresh · Feed controls |
 | Feed, no sources included | No sources are included in Feed | Turn a source back on in Feed controls to see its articles here. | Open Feed controls |
 | Feed, waiting for first articles | Your feed is ready | Nothing has arrived yet. New articles will show up here after you refresh. | Refresh · View Feed controls |
 | Favourites empty | No favourites yet | Tap the star on any card to keep something here. | Go to Feed |

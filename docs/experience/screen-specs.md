@@ -215,7 +215,7 @@ Mocks: M-09 light; M-25 dark; M-29 progress/resume; M-33 Contents.
 Purpose: minimal account/identity; no settings bloat Version 0.
 
 Trigger: avatar/initial. Menu:
-- Read-only identity (name/username/email as provided).
+- Read-only signed-in account: name and service · server, matching saved-account rows.
 - **Switch account** → saved accounts view (S-01); current account marked Current; opens saved accounts list / Add another account / per-account Remove.
 - **Dismissed articles** → S-05 (top row; Dismissed is not a bottom-nav tab).
 - **Appearance:** System (default)/Light/Dark ([design-system.md](../foundations/visual/design-system.md)).

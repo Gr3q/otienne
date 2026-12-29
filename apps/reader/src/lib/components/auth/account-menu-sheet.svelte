@@ -9,12 +9,13 @@
   interface Props {
     open: boolean;
     identity: UserIdentity;
+    displayAddress?: string | undefined;
     onclose: () => void;
     onswitchaccount: () => void;
     onsignout: () => void;
   }
 
-  let { open, identity, onclose, onswitchaccount, onsignout }: Props = $props();
+  let { open, identity, displayAddress, onclose, onswitchaccount, onsignout }: Props = $props();
 </script>
 
 <Sheet {open} {onclose} title={$i18n.t('accountMenu.title')}>
@@ -30,7 +31,11 @@
           {identityDisplayName(identity)}
         </div>
         <div class="mt-0.5 font-ui text-meta text-text-muted">
-          {identityUsername(identity)}
+          {#if displayAddress !== undefined && displayAddress.length > 0}
+            {$i18n.t('auth.connect.serviceValue')} · {displayAddress}
+          {:else}
+            {identityUsername(identity)}
+          {/if}
         </div>
       </div>
     </div>

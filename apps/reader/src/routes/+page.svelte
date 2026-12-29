@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { AuthFlow } from '../lib/auth/auth-flow.svelte';
-  import { identityInitial } from '../lib/auth/display';
+  import { identityInitial, sameAccount } from '../lib/auth/display';
   import AccountMenuSheet from '../lib/components/auth/account-menu-sheet.svelte';
   import AuthMessageScreen from '../lib/components/auth/auth-message-screen.svelte';
   import AuthScreen from '../lib/components/auth/auth-screen.svelte';
@@ -32,6 +32,12 @@
           connectionId: activeSession.connectionId,
           userId: activeSession.identity.userId,
         },
+  );
+
+  const activeAccount = $derived(
+    currentAccount === undefined
+      ? undefined
+      : flow.snapshot.accounts.find((account) => sameAccount(account.account, currentAccount)),
   );
 
   const removeDialogActions = $derived<readonly DialogAction[]>([
@@ -177,6 +183,7 @@
       }}
     />
     <AccountMenuSheet
+      displayAddress={activeAccount?.displayAddress}
       identity={activeSession.identity}
       onclose={() => {
         flow.accountMenuOpen = false;

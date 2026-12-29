@@ -72,6 +72,8 @@
     pending = false,
     disabled = false,
     class: className,
+    onfocus,
+    onblur,
     onclick,
     ...rest
   }: Props = $props();
@@ -146,11 +148,13 @@
     )}
     {disabled}
     aria-busy={pending ? 'true' : undefined}
-    onfocus={() => {
+    onfocus={(event) => {
       open = true;
+      onfocus?.(event);
     }}
-    onblur={() => {
+    onblur={(event) => {
       open = false;
+      onblur?.(event);
     }}
     onclick={(event) => {
       if (pending) {

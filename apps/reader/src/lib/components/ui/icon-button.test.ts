@@ -63,6 +63,31 @@ test('IconButton selected state changes the icon shape without changing label se
   expect(button.querySelector('.icon')).toHaveClass('icon-[ph--star-fill]');
 });
 
+test('IconButton runs caller focus handlers alongside tooltip handling', async () => {
+  const onfocus = vi.fn();
+  render(IconButton, { icon: 'back', label: 'Back', onfocus });
+  const button = screen.getByRole('button', { name: 'Back' });
+  const tooltip = screen.getByRole('tooltip', { hidden: true });
+
+  await userEvent.setup().tab();
+  expect(button).toHaveFocus();
+  expect(onfocus).toHaveBeenCalledOnce();
+  expect(tooltip).toHaveAttribute('data-open', 'true');
+});
+
+test('IconButton runs caller blur handlers alongside tooltip handling', async () => {
+  const onblur = vi.fn();
+  render(IconButton, { icon: 'back', label: 'Back', onblur });
+  const button = screen.getByRole('button', { name: 'Back' });
+  const tooltip = screen.getByRole('tooltip', { hidden: true });
+
+  button.focus();
+  await userEvent.setup().tab();
+  expect(button).not.toHaveFocus();
+  expect(onblur).toHaveBeenCalledOnce();
+  expect(tooltip).toHaveAttribute('data-open', 'false');
+});
+
 test('IconButton calls the click callback and supports keyboard activation', async () => {
   const onclick = vi.fn();
   render(IconButton, { icon: 'back', label: 'Back', onclick });

@@ -42,7 +42,7 @@ Types first applies from the start of implementation: prefer making invalid stat
 ## Where checks live
 
 - Prefer documented, existing checks and repository conventions over custom checks; use the design-corpus validation in [AGENTS.md](../../AGENTS.md#workflow-for-agents) as the checklist, and follow [maintenance.md](maintenance.md) before adding a new guard.
-- Static mocks have no build step; app tooling exists in `apps/reader/` and the root Cargo workspace. There is no CI yet. Follow the documented app checks rather than adding parallel tooling; if a mock/doc check is definitely worth scripting, keep it in the repo, use only tools already available, and make failures name the problem, why it matters, and how to fix it. Do not duplicate checks that a simpler level already covers.
+- Static mocks have no build step; app tooling exists in `apps/reader/` and the root Cargo workspace. CI (`.github/workflows/ci.yml`) runs the documented reader and Rust checks on pull requests and pushes to `main`; docs and mock validation remain manual. Follow the documented app checks rather than adding parallel tooling; if a mock/doc check is definitely worth scripting, keep it in the repo, use only tools already available, and make failures name the problem, why it matters, and how to fix it. Do not duplicate checks that a simpler level already covers.
 - Mock render checks use Chromium headless if available; if it isn't, say so rather than claiming a visual check.
 - When implementation code exists, run its documented checks and tests; testing tools are installed on demand the first time a test actually needs them.
 

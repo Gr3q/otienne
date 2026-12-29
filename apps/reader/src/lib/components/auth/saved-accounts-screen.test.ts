@@ -38,7 +38,7 @@ test('SavedAccountsScreen shows identity, service, sign-in state, current marker
   expect(screen.getAllByText('GReader · feeds.example.org')).toHaveLength(EXPECTED_ACCOUNT_COUNT);
   expect(screen.getByText('Sign in needed')).toBeInTheDocument();
   expect(screen.getByText('Current')).toBeInTheDocument();
-  expect(screen.getByText(/Private content stays hidden/u)).toBeInTheDocument();
+  expect(screen.getByText('Saved accounts stay on this device.')).toBeInTheDocument();
 });
 
 test('SavedAccountsScreen reports select and add actions', async () => {

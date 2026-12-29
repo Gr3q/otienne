@@ -118,7 +118,7 @@ export const en = {
       back: 'Back',
       copy: 'Switch to a saved account or add another.',
       current: 'Current',
-      note: 'Saved accounts stay on this device. Private content stays hidden until you sign in.',
+      note: 'Saved accounts stay on this device.',
       remove: 'Remove',
       removeWithAccount: 'Remove account: {{name}}',
       selecting: 'Signing in…',

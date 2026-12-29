@@ -20,6 +20,7 @@ test('Sheet renders an accessible dialog and closes from its close button', asyn
 
   expect(dialog).toHaveAttribute('aria-modal', 'true');
   expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  expect(screen.getByRole('tooltip', { hidden: true })).toHaveAttribute('data-open', 'false');
 
   await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }));
   expect(onclose).toHaveBeenCalledOnce();

@@ -95,8 +95,13 @@ test('SavedAccountsScreen shows an error, busy state, and optional back', async 
   });
 
   expect(screen.getByText('Check your connection and try again.')).toBeInTheDocument();
-  expect(screen.getByText('Signing in…')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /^Maya Reader/u })).toBeDisabled();
+
+  const signingIn = screen.getByText('Signing in…');
+  const accountButton = screen.getByRole('button', { name: /^Maya Reader/u });
+
+  expect(signingIn).toHaveAttribute('role', 'status');
+  expect(accountButton).toBeDisabled();
+  expect(accountButton).not.toContainElement(signingIn);
   await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
   expect(onback).toHaveBeenCalledOnce();
 });

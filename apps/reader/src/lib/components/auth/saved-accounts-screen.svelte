@@ -59,11 +59,7 @@
             <span class="truncate font-ui text-[10.5px] text-text-muted">
               {$i18n.t('auth.connect.serviceValue')} · {account.displayAddress}
             </span>
-            {#if busyKey === accountKey(account.account)}
-              <span class="font-ui text-[10.5px] text-text-muted">
-                {$i18n.t('auth.savedAccounts.selecting')}
-              </span>
-            {:else if !account.hasStoredAccess}
+            {#if !account.hasStoredAccess}
               <span class="font-ui text-[10.5px] text-text-muted">
                 {$i18n.t('auth.savedAccounts.signInNeeded')}
               </span>
@@ -73,8 +69,12 @@
             <Icon name="chevron" size="small" />
           </span>
         </button>
-        <div class="flex items-center justify-end gap-2">
-          {#if isCurrent(account)}
+        <div class="flex items-center gap-2">
+          {#if busyKey === accountKey(account.account)}
+            <span class="font-ui text-meta font-semibold text-text-muted" role="status">
+              {$i18n.t('auth.savedAccounts.selecting')}
+            </span>
+          {:else if isCurrent(account)}
             <span class="font-ui text-meta font-semibold text-text-muted">
               {$i18n.t('auth.savedAccounts.current')}
             </span>
@@ -83,6 +83,7 @@
             aria-label={$i18n.t('auth.savedAccounts.removeWithAccount', {
               name: identityDisplayName(account.identity),
             })}
+            class="ml-auto"
             disabled={busyKey !== undefined}
             onclick={() => {
               onremove(account);

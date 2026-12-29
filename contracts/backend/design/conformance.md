@@ -7,7 +7,7 @@ Conformance cases for the [Backend contract](README.md) and [model](model.md). C
 | ID | Scenario | Required outcome |
 | --- | --- | --- |
 | BC-01 | Two connections/users exist on one device. | All records/operations are scoped to `(connectionId, userId)`; handles never resolve across scopes; cross-scope handles return `not_found`/`unauthorized` without leaking existence or content. |
-| BC-02 | One user signs out and another signs in. | Per-user caches, queues, and preferences are isolated/cleared per Auth/Backend docs; next user sees no prior data, settings, or connection state. |
+| BC-02 | One user signs out and another signs in. | Sign-out removes saved credentials/session and active connection but keeps the original user's local caches, queues, preferences, and reader state isolated and inaccessible; the next user sees no prior data/settings, and signing in again as the original user restores their data and queued changes. Account removal clears the local data. |
 | BC-03 | App queries capabilities before use. | Capabilities are reported per scope without fetching content or mutating state; unavailable features are hidden/explained; core Version 0 behavior remains usable; backend-specific concepts do not leak. |
 | BC-04 | A capability disappears or changes after initial discovery. | Dependent operation returns `unsupported`; no partial state corruption; app can re-query capabilities; unknown capability ids were ignored beforehand. |
 | BC-05 | Any list, read model, error, or capability is inspected for counts. | No user-visible unread/hidden/omitted/count aggregate/count-like field or copy is exposed. Internal adapter/storage counts may exist but never appear in user-facing models; list/state correctness does not require counts. |

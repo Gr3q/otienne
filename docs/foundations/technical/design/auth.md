@@ -35,7 +35,7 @@ The auth provider implements authentication for one backend, separate from the B
 ### App owns
 - Backend connection selection (backend type + server address) and local stored connection/session state.
 - Rendering generic auth screens from backend-supplied labels/help; preserving current page, open article, scroll, and unsaved form input across re-authentication.
-- Sign-out confirmation and clearing per-user caches/queues/settings/credentials/connection state; multiple users or servers over time on one device stay isolated.
+- Sign-out confirmation and clearing per-user credentials/session material and active connection state while keeping per-user local data isolated and inaccessible until the same user signs in again; account removal clears local data. Multiple users or servers over time on one device stay isolated.
 
 ### Never part of auth
 Unread counts or reader content/state; backend-specific identifiers, concepts, or logic in UI; assumptions that sign-in is SSO, one credential type, or FreshRSS-specific; transport or API security-scheme details dictating the app's auth flow; credentials exposed to other parts of the app, logs, analytics, or tracking.
@@ -49,8 +49,8 @@ First use selects backend type and server address; the auth provider reports ava
 - Establish a per-user session and expose signed-in identity/profile information the app needs.
 - Restore a stored session on launch; offline launch with a previously valid session shows cached content plus the offline indicator; validation when online failing uses the normal expiry flow.
 - Detect expiry during use and prompt in place; re-authentication uses the backend's auth option(s) and preserves current page, article, scroll, and unsaved form input where possible. Failed/cancelled re-auth keeps cached content visible read-only for synced actions and prompts again when needed.
-- Sign out ends the backend session where supported; always clears local credentials, per-user caches/queues/settings, and backend connection; a no-auth backend has no session to end but still clears local state. Pending unsynced changes are handled by the sign-out flow before clearing.
-- Multiple users or servers over time on one device stay fully isolated; the next user never sees previous content, settings, or connection state.
+- Sign out ends the backend session where supported; always clears local credentials/session material and the active connection. Per-user local data (caches, queues, settings, reader state) stays on the device, isolated and inaccessible until the same user signs in again. A no-auth backend has no session to end but still clears session material. Pending unsynced changes remain queued and sync after re-authentication; no silent loss.
+- Multiple users or servers over time on one device stay fully isolated; the next user never sees previous content, settings, or connection state without signing in as that user.
 - Future local/self-hosted user-switching UX is designed when those backends are in scope; every backend has users from the start.
 
 ### Errors & cancellation
@@ -61,7 +61,7 @@ Credentials and redirect exchanges are used only to establish the session; they 
 
 ## GReader (Version 0)
 - **Version 0 reader access uses GReader API-password credentials.** The generic GReader backend authenticates through the GReader API (`ClientLogin`/API password), exposed as backend-supplied credential fields with labels and plain-language help. Plain FreshRSS works through its standard GReader API (enable API access and set the API password in Profile); other GReader-compatible servers may supply their own credential labels/help. Server web access-control modes (Form, HTTP/SSO/OIDC, No Authentication) govern the server's web interface, do not authenticate GReader API requests, and are not app auth options: Version 0 exposes no redirect or `none` option for the GReader backend.
-- **Session expiry and sign-out:** rejected GReader sessions map to `session_expired`; GReader API authentication has no remote sign-out endpoint, so sign-out clears local credentials/session material and reports `not_supported`.
+- **Session expiry and sign-out:** rejected GReader sessions map to `session_expired`; GReader API authentication has no remote sign-out endpoint, so sign-out clears local credentials/session material, leaves local data hidden on device, and reports `not_supported`.
 - **FreshRSS extension (Post-Version 0, unimplemented):** FreshRSS-specific behavior is extension-only and not yet implemented. If the optional FreshRSS extension later adds endpoints for Otienne, FreshRSS authentication (including SSO/redirect sign-in) stays inside the FreshRSS auth provider under the approved Auth doc; the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport. Migration between plain FreshRSS via GReader and the extension backend is deferred.
 - No GReader/FreshRSS-specific auth labels, modes, identifiers, or concepts leak into UI or other backends beyond provider-supplied labels/help.
 

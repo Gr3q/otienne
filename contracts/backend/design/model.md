@@ -195,7 +195,7 @@ Version 0 has no public delta or cross-device state-reconciliation operation. A 
 
 ## 3. Invariants and lifecycle
 
-1. **Scope isolation.** Every record/operation is scoped to `(connectionId, userId)`. Cross-scope handles are rejected (`not_found`/`unauthorized` without leaking existence). Sign-out clears per-user local caches/queues/preferences per Auth/Backend docs; the next user never sees prior data.
+1. **Scope isolation.** Every record/operation is scoped to `(connectionId, userId)`. Cross-scope handles are rejected (`not_found`/`unauthorized` without leaking existence). Sign-out clears credentials/session and active connection but keeps per-user local data (caches, queues, preferences, reader state) isolated and inaccessible until the same user signs in again; account removal clears it. The next user never sees prior data.
 2. **Content vs state.** Identity is durable across content refresh; content updates never reset state; state mutations never mutate unrelated facets; missing/absent items do not delete state.
 3. **List semantics.** All lists use the contract-fixed precedence/filters/order above; filtering execution is implementation-defined; no list/error/record exposes user-visible counts.
 4. **Explicit refresh only.** Loading, launch/resume, reconnect, state queries/mutations, list queries, preference writes, and background timing MUST NOT fetch or insert new content. Only explicit `refresh` may do so. State changes from another device MAY reconcile quietly but MUST NOT insert/fetch content, change ordering, notify, or add counts.

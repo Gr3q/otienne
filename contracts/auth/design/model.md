@@ -134,9 +134,9 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
   - Attempts to end the backend session where the provider supports it.
   - Always clears provider-held credentials/session material for that session before returning, even if the remote call fails or the device is offline.
   - Idempotent; after it returns, the `sessionRef` is invalid and cannot be restored.
-  - Does not delete reader content/caches itself; the app clears per-user caches, queues, settings, and the backend connection after handling pending unsynced changes.
+  - Does not delete reader content/caches/preferences/queued state; the app removes credentials/session and active connection, keeps per-user local data isolated and hidden until the same user signs in again, and clears it only on explicit account removal. Pending unsynced changes stay queued for the same user and are not discarded.
   - Remote failures still return a category so the app can explain the local sign-out succeeded.
-  - A `none`/local/stateless backend returns `not_supported` and still clears local material.
+  - A `none`/local/stateless backend returns `not_supported`, clears local credential/session material, and leaves per-user data hidden until re-authentication.
 
 ## 3. Lifecycle and invariants
 
@@ -155,10 +155,10 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
    - Re-authentication uses the backend's current auth option(s); if cancelled/failed, cached content remains visible and synced actions stay read-only, prompting again when needed.
    - Pending queued changes remain governed by the app's offline/sign-out rules; auth never discards or duplicates them.
 
-4. **Sign-out is local-clear-first in effect.**
+4. **Sign-out removes credentials/session first and keeps user data hidden.**
    - Provider clears its secrets regardless of remote result.
-   - App clears per-user data and connection per the sign-out flow; pending changes are handled before signing out.
-   - No-auth/local backends have no remote session; their sign-out still clears local data and connection.
+   - App clears saved credentials/session and active connection, but keeps per-user local data (caches, queues, preferences, reader state) isolated and inaccessible until the same user signs in again; only explicit account removal deletes that data. Pending changes remain queued for the same user.
+   - No-auth/local backends have no remote session; their sign-out still clears session material and hides local data until the same user signs in again.
 
 5. **Isolation and privacy.**
    - Every session/credential is scoped by connection; reader data is additionally scoped by `(connectionId, userId)`.
@@ -186,7 +186,7 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 - A local deployment supports **multiple local users from the start**; it is not a single-user mode. Every local user has a distinct opaque `userId` and isolated data, preferences, queues, sessions, and credentials.
 - Connection has no network address; all auth/session material stays on device.
 - The provider exposes the auth option(s) needed to reach each local user under this contract — local user-selection/credential option(s) as that backend's UX is designed under [OQ-34](../../../docs/decisions.md). If `none` is offered, it resolves to one specific implicit/default local user scope, not to a deployment-wide single user.
-- `restoreSession` and `validateSession` work offline (returning an active session), with no expiry; sign-out returns `not_supported` and clears local material for the active user scope. Per-user isolation is mandatory.
+- `restoreSession` and `validateSession` work offline (returning an active session), with no expiry; sign-out returns `not_supported`, clears local credential/session material for the active user scope, and keeps per-user data hidden for re-authentication. Per-user isolation is mandatory.
 - Local user provisioning, first-user setup, and user-switching UX remain open under OQ-34; the contract does not introduce account creation UI.
 
 ### Fully self-hosted backend (future)

@@ -12,9 +12,9 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 | AUTH-02 | P0 | First visit with no backend connection: "Connect to your reader" (backend type, server address) → backend sign-in method (redirect, credentials form, or no-auth skip) → Feed or originally requested page. Already connected and signed in → Feed directly. |
 | AUTH-03 | P0 | Cancelled/denied/invalid credentials/unauthorised: plain explanation + next step (Try again/contact administrator/Change server), never raw error; invalid credentials preserve username, clear password, never echo password. |
 | AUTH-04 | P0 | Session expiry: sign in again in place using the backend's auth method; preserve current page, open article, scroll, any unsaved form input where possible. |
-| AUTH-05 | P0 | Sign out from Account behind confirmation explaining cached content, settings, credentials, and backend connection on device are removed; return signed-out; backend signs user out where supported. |
-| AUTH-08 | P0 | Pending unsynced changes at sign-out: confirmation explicitly lists grouped by change type + affected article/preference names, no unread counts/numeric badges, scrollable if long; **Keep me signed in** or **Sign out anyway**; Sign out anyway discards queued changes/clears local cache; no silent loss/forced block. |
-| AUTH-06 | P0 | Shared-device sign-out clears cached articles, app state, credentials, settings, and backend connection; next person can't see previous user's content and must reconnect. |
+| AUTH-05 | P0 | Sign out from Account behind confirmation explaining saved credentials/session and active connection are removed while local articles, settings, reader state, and queued changes stay on device isolated and hidden until the same user signs in again; return signed-out; backend signs user out where supported. |
+| AUTH-08 | P0 | Pending unsynced changes at sign-out: confirmation explicitly lists grouped by change type + affected article/preference names, no unread counts/numeric badges, scrollable if long; explains they stay on device and sync after signing in again; **Keep me signed in** or **Sign out anyway**; no queued change is discarded; no silent loss/forced block. |
+| AUTH-06 | P0 | Shared-device signed-out state exposes no cached articles, app state, settings, or active connection; previous user's local data stays isolated and inaccessible until that user signs in again; next person can't see previous content and must sign in. |
 | AUTH-07 | P0 | Offline launch with previously valid session shows cached content + offline indicator; if session cannot be validated once online, normal session-expired flow AUTH-04. |
 | AUTH-09 | P0 | Credential sign-in form: visible labels, password show/hide, autofill/password-manager support, focus/error accessibility; backend supplies credential labels and plain-language help; no sign-up, forgot/reset, or change password in app (points to backend/admin); no-auth backend skips credential form. |
 
@@ -24,7 +24,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 - Redirect, credentials, and no-auth backends each reach Feed without SSO-only or server-specific UI/copy.
 - Invalid credentials → inline error, username kept, password cleared, no password echo.
 - Session expiry while reading article → re-auth via backend method keeps same article/scroll.
-- Confirmed sign-out → cached cards/images/settings/connection not visible without reconnecting and signing in.
+- Confirmed sign-out → cached cards/images/settings/state not visible in signed-out state and restored only after the same user signs in again; a different user cannot see them.
 
 ---
 

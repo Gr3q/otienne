@@ -228,7 +228,7 @@ Slim non-blocking banner below top bar; auto-clears reconnect. Queued actions up
 
 ## Copy & tone
 
-Warm, plain, concise. "feed"/"URL" fine; technical terms only advanced sections with explanation. Avoid guilt ("unread", "catch up", "behind"); reader copy prefers "new"/"not read yet". No exclamation marks in errors; reassurance without cheerfulness. Sentence case headings/buttons; page titles Feed/Later/Favourites/Dismissed.
+Warm, plain, concise. Copy needs a genuine reader need; otherwise omit it. Do not add supporting sentences, helper text, empty-state copy, marketing claims, roadmap notes, implementation details, or design rationale to fill a surface. "feed"/"URL" fine; technical terms only advanced sections with explanation. Avoid guilt ("unread", "catch up", "behind"); reader copy prefers "new"/"not read yet". No exclamation marks in errors; reassurance without cheerfulness. Sentence case headings/buttons; page titles Feed/Later/Favourites/Dismissed.
 
 Key microcopy table:
 

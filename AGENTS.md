@@ -129,6 +129,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ### Language and tone
 
+- **UI copy needs genuine UX intent — otherwise do not add it.** Add text to a design, mock, or screen only when the reader needs it: labeling a control, feedback or an error, explaining a choice/state, required accessibility or safety information, or explicit user request. Do not add supporting sentences, helper copy, empty-state copy, marketing claims, privacy promises, roadmap notes, backend details, implementation details, or design rationale. If a string is unnecessary or unclear, remove it instead of rewording it. The default is no extra copy.
 - Write what **is currently designed**, not how it evolved.
 - Use calm, plain language. Prefer "new", "saved", "not read yet" over guilt-laden "unread backlog" wording in reader-facing copy. (The word "unread" is fine in internal spec text and state names.)
 - No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Auth and Backend docs (`docs/foundations/technical/design/auth.md`, `backend.md`) are the exception for capabilities and ownership (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.

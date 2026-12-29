@@ -50,7 +50,17 @@ A **`Session`** is an opaque reference plus the signed-in identity:
 - `connectionId` — the connection the session belongs to.
 - `identity` — `{ userId, displayName?, username?, avatar? }`. `userId` is opaque and stable within the connection; it is the key for per-user isolation. Optional profile fields are supplied only when the backend provides them.
 
-The provider owns session material and its protected persistence. The app/core owns the active connection/session lifecycle, per-user data partitions keyed by `(connectionId, userId)`, and sign-out policy. A `none` backend still has an implicit per-connection user identity so versioned data cannot mix.
+The provider owns session material and its protected persistence. The app/core owns the active connection/session lifecycle, saved-account metadata and selection, per-user data partitions keyed by `(connectionId, userId)`, and sign-out/removal policy. A `none` backend still has an implicit per-connection user identity so versioned data cannot mix.
+
+### Saved accounts
+
+- **`AccountRef`** — `(connectionId, userId)` identifying one saved account/user scope. It is the key for per-user data isolation and provider-held protected credentials/session material.
+- **`SavedAccount`** — app/core-owned non-secret record for one `AccountRef`: backend kind/display connection metadata, cached identity/profile fields when known, and local bookkeeping. It MUST NOT contain credentials, tokens, cookies, or other secret material.
+- A device MAY have multiple saved accounts using the same or different backend kinds/connections; only one account/session is active in app UI at a time. Non-secret account metadata may live in app storage; credentials and session material live only with the provider in protected platform storage where available (OS secure store; session-only fallback when unavailable). Secrets never cross to app/UI/logs/analytics or the Backend adapter.
+- After successful sign-in, a provider MAY retain protected credentials/session material for that `AccountRef` to support switching and silent re-authentication. A credential-less saved account retains only app metadata and hidden local user data.
+- Switching to another saved account restores/renews that account's session where stored access is valid; if access is missing/invalid or interactive sign-in is required, the app opens that account's sign-in flow prefilled with saved connection/identity metadata. Switching hides the previous account's data and does not delete any account's credentials/data.
+- Signing out an account clears its provider credentials/session and active connection but leaves a credential-less `SavedAccount` and hidden local data. Removing an account clears provider-held credentials/session (even when inactive) and deletes that account's app metadata, local data, and connection; other saved accounts are unaffected.
+- Device unlock/biometric gating is not part of Version 0; if added later it is a local app gate over provider-held credentials and never a backend auth option.
 
 ### Errors and outcomes
 
@@ -113,30 +123,35 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 
 ### Session lifecycle
 
-- **`restoreSession(connectionId) -> Session | none | AuthError`**
-  - Reads provider-held session material locally; MUST NOT perform network I/O or fetch content.
-  - Returns a restored session with cached identity so offline launch can show cached content; `none` if nothing is stored or stored material is unusable.
-  - A restored session is not proof of online validity.
+- **`restoreSession(accountRef) -> Session | none | AuthError`**
+  - Reads provider-held session material for a saved account locally; MUST NOT perform network I/O or fetch content.
+  - Returns a restored session with cached identity so offline launch can show cached content; `none` if no stored session exists or stored material is unusable/credential-less.
+  - A restored session is not proof of online validity; a credential-less saved account returns `none` and the app runs its sign-in flow with saved connection metadata prefilled.
 
 - **`validateSession(sessionRef) -> Session | AuthError`**
-  - Checks validity when online; MAY silently refresh provider-held session material without reader interaction and return the updated `sessionRef`/identity.
-  - `session_expired` means the backend rejected the session; the app starts the in-place re-authentication flow and preserves context.
+  - Checks validity when online; MAY silently refresh/renew provider-held session material, including using saved credentials the provider holds for that `AccountRef` where allowed, without reader interaction and return the updated `sessionRef`/identity.
+  - If saved credentials can silently re-establish a rejected session, it returns an active session instead of prompting. If silent recovery is unavailable/rejected/requires interactive sign-in, it returns `session_expired`/the appropriate auth error so the app starts the in-place re-authentication flow and preserves context.
   - `unreachable`/`network_failure` means validation could not complete; it is not an expiry and offline/cached use continues.
   - MUST NOT fetch feeds/articles, change reader state, trigger notifications, or perform autonomous refresh.
-  - If re-authentication succeeds as a different `userId`, the app MUST treat it as a new user scope and MUST NOT show the previous user's cached data.
+  - If re-authentication succeeds as a different `userId`, the app MUST treat it as a new `(connectionId, userId)` scope/account and MUST NOT show the previous user's cached data.
 
 - **Session expiry during use**
   - Any provider or Backend adapter operation that receives an invalid/expired session MUST map it to `session_expired`.
   - The Backend adapter reports it to the app and does not attempt interactive sign-in itself.
-  - Silently renewable sessions are renewed by the provider; reader-interactive re-authentication always goes back through this contract.
+  - The app asks the provider to validate/silently renew with saved credentials where available before prompting; a reader-interactive re-authentication always goes back through this contract and preserves context.
 
 - **`signOut(sessionRef) -> SignOutOutcome`**
   - Attempts to end the backend session where the provider supports it.
-  - Always clears provider-held credentials/session material for that session before returning, even if the remote call fails or the device is offline.
-  - Idempotent; after it returns, the `sessionRef` is invalid and cannot be restored.
-  - Does not delete reader content/caches/preferences/queued state; the app removes credentials/session and active connection, keeps per-user local data isolated and hidden until the same user signs in again, and clears it only on explicit account removal. Pending unsynced changes stay queued for the same user and are not discarded.
+  - Always clears provider-held credentials/session material for that account before returning, even if the remote call fails or the device is offline.
+  - Idempotent; after it returns, the `sessionRef` is invalid and cannot be restored. Other saved accounts are unaffected.
+  - Does not delete reader content/caches/preferences/queued state; the app collects an active session's `AccountRef`, removes credentials/session and active connection, keeps the credential-less `SavedAccount` and per-user local data isolated and hidden until the same user signs in again, and clears local data only on explicit account removal. Pending unsynced changes stay queued for the same user and are not discarded.
   - Remote failures still return a category so the app can explain the local sign-out succeeded.
-  - A `none`/local/stateless backend returns `not_supported`, clears local credential/session material, and leaves per-user data hidden until re-authentication.
+  - A `none`/local/stateless backend returns `not_supported`, clears local credential/session material, and leaves the credential-less saved account and per-user data hidden until re-authentication.
+
+- **`forgetAccount(accountRef) -> SignOutOutcome`**
+  - Removes provider-held credentials/session material for a saved account even when it is inactive or credential-less.
+  - Attempts to end any remote session where supported; always clears local provider material regardless of remote result. Idempotent.
+  - Does not delete app-owned account metadata/local reader data itself; the app deletes the `SavedAccount`, local data, queues, preferences, and connection for that `AccountRef` after/with this call. Other accounts/scopes are unaffected.
 
 ## 3. Lifecycle and invariants
 
@@ -146,28 +161,36 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
    - The app never stores or echoes secret field values; provider errors never include them.
 
 2. **Restore ≠ validate.**
-   - Launch restores locally and shows cached content; validation is a separate online check.
+   - Launch restores a saved account's session locally where available and shows cached content; credential-less accounts go to their sign-in flow; validation is a separate online check.
    - Offline launch with a restored session shows the offline indicator and applies the normal expiry flow only when online validation reports expiry.
    - Validation/renewal is infrastructure; it never fetches reader content or changes feed/attention state.
 
-3. **Expiry is recoverable in place.**
+3. **Expiry is recoverable in place; silent re-auth first.**
    - Expiry preserves the app's current page/article/scroll/form context.
+   - If the provider holds saved credentials, the provider silently re-establishes/renews where possible; the reader is prompted only when saved access is missing, rejected, unavailable, or interactive sign-in/redirect/MFA is required.
    - Re-authentication uses the backend's current auth option(s); if cancelled/failed, cached content remains visible and synced actions stay read-only, prompting again when needed.
    - Pending queued changes remain governed by the app's offline/sign-out rules; auth never discards or duplicates them.
 
 4. **Sign-out removes credentials/session first and keeps user data hidden.**
-   - Provider clears its secrets regardless of remote result.
-   - App clears saved credentials/session and active connection, but keeps per-user local data (caches, queues, preferences, reader state) isolated and inaccessible until the same user signs in again; only explicit account removal deletes that data. Pending changes remain queued for the same user.
+   - Provider clears its credentials/session regardless of remote result.
+   - App clears saved credentials/session and active connection, but keeps the credential-less `SavedAccount` and per-user local data (caches, queues, preferences, reader state) isolated and inaccessible until the same user signs in again; only explicit account removal deletes that data. Pending changes remain queued for the same user. Other saved accounts are unaffected.
    - No-auth/local backends have no remote session; their sign-out still clears session material and hides local data until the same user signs in again.
 
-5. **Isolation and privacy.**
-   - Every session/credential is scoped by connection; reader data is additionally scoped by `(connectionId, userId)`.
-   - Multiple users or servers over time stay isolated; no cross-connection/session resolution.
+5. **Saved accounts and switching.**
+   - Multiple saved accounts may share or differ in backend connection; each is identified by `AccountRef = (connectionId, userId)` and isolated; one account/session is active in app UI at a time.
+   - Switching hides the previous account's data and does not delete credentials/data; target with stored access restores/renews, target without stored/invalid access opens sign-in with saved connection/identity prefilled; no private content before target auth completes.
+   - Signing in as a different user creates a new `(connectionId, userId)` scope; old account data stays isolated.
+   - Account removal clears provider credentials/session for that `AccountRef` (including inactive/credential-less), app metadata/local data/queues/preferences/connection for only that account, with pending-change warning/confirmation; other accounts unaffected.
+   - Saved-account metadata is non-secret; provider-held credentials use protected platform storage where available (session-only fallback) and never appear in app DB/UI/logs/wire/analytics/other backends. Device unlock/biometric gating is deferred until after Version 0 and is not a backend auth option.
+
+6. **Isolation and privacy.**
+   - Every session/credential/account is scoped by `(connectionId, userId)`; reader data is likewise scoped.
+   - Multiple users, accounts, or servers over time stay isolated; no cross-connection/session/account resolution without explicit authentication.
    - Credentials, tokens, cookies, redirect exchanges, and private content are never logged, tracked, sent to third-party analytics, or shown outside the auth flow.
    - Auth accepts only explicit reader actions and session-validity checks; it never adds unread counts, notifications, automatic refresh, or feed changes.
    - No account creation, password reset, or password change operation exists in this contract; provider metadata may direct the reader to the backend/administrator.
 
-6. **Auth is not the Backend adapter.**
+7. **Auth is not the Backend adapter.**
    - The Backend adapter receives the established `sessionRef` or an opaque data-only session capability; it MUST NOT perform sign-in, read credentials, store cookies, invoke auth operations, or know backend auth modes.
    - Where a client library bundles auth and data, a private runtime may own that library instance and expose auth control only to the provider and a data-only capability to the Backend adapter; secrets stay inside the runtime and cannot be read through the capability.
    - Provider-specific identifiers and auth concepts never reach UI or other backends; only provider-supplied generic labels/help and opaque ids cross the contract boundary.
@@ -177,7 +200,7 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 ### GReader (Version 0)
 
 - **Version 0 credentials:** provider exposes one credentials option with backend-supplied labels/help for username + GReader API password (`ClientLogin`, e.g. plain FreshRSS API access with API password from Profile). GReader API authentication is independent of any server web access-control mode (Form, HTTP/SSO/OIDC, No Authentication), so those modes do not add redirect or none options in Version 0. A GReader-compatible server may supply its own credential labels/help.
-- **Expiry/sign-out:** provider maps rejected sessions to `session_expired`; GReader API-password authentication has no remote sign-out endpoint, so sign-out clears local session material and reports `not_supported`.
+- **Expiry/saved accounts/sign-out:** provider maps rejected sessions to `session_expired`; where it holds saved API credentials it may silently re-authenticate and otherwise asks the reader. Saved accounts store provider-protected credentials/session material (session-only where no secure store exists) for switching/restoration. GReader API-password authentication has no remote sign-out endpoint, so sign-out clears local credentials/session material, leaves a credential-less saved account with local data hidden, and reports `not_supported`; `forgetAccount` clears vault material for active or inactive saved accounts.
 - **FreshRSS extension (Post-Version 0, unimplemented):** FreshRSS-specific behavior is extension-only. If the extension later adds an endpoint/session path for FreshRSS SSO/redirect, FreshRSS authentication stays inside the FreshRSS provider behind this contract and the extension enforces FreshRSS access rules itself. Migration from GReader/plain FreshRSS is deferred.
 - **No implementation prescription:** discovery/probing and session transport remain provider details; the contract does not prescribe transport.
 
@@ -186,13 +209,13 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 - A local deployment supports **multiple local users from the start**; it is not a single-user mode. Every local user has a distinct opaque `userId` and isolated data, preferences, queues, sessions, and credentials.
 - Connection has no network address; all auth/session material stays on device.
 - The provider exposes the auth option(s) needed to reach each local user under this contract — local user-selection/credential option(s) as that backend's UX is designed under [OQ-34](../../../docs/decisions.md). If `none` is offered, it resolves to one specific implicit/default local user scope, not to a deployment-wide single user.
-- `restoreSession` and `validateSession` work offline (returning an active session), with no expiry; sign-out returns `not_supported`, clears local credential/session material for the active user scope, and keeps per-user data hidden for re-authentication. Per-user isolation is mandatory.
-- Local user provisioning, first-user setup, and user-switching UX remain open under OQ-34; the contract does not introduce account creation UI.
+- `restoreSession` and `validateSession` work offline (returning an active session), with no expiry; sign-out returns `not_supported`, clears local credential/session material for the active account, and keeps the credential-less saved account and per-user data hidden for re-authentication. Removing a local account/scope clears its provider material and local data. Saved-account switching and multiple local users are supported; per-user isolation is mandatory.
+- Local user provisioning/first-user setup remains open under OQ-34; the contract does not introduce account-creation UI.
 
 ### Fully self-hosted backend (future)
 
 - Owns accounts and sessions from the start; provider may expose one or more options (credential fields, token-only credentials, redirect/OIDC/passkey handoff, or deliberately configured `none`) and multiple options per deployment.
-- Supports silent renewal when the server issues renewable sessions, remote sign-out where supported, and the common error taxonomy. Server wire format/OpenAPI and server-side preference capabilities belong to later Backend/HTTP contracts, not this auth contract.
+- Supports saved accounts with provider-protected credentials and silent renewal/re-authentication using saved material where the server permits, remote sign-out where supported, and the common error taxonomy. Server wire format/OpenAPI and server-side preference capabilities belong to later Backend/HTTP contracts, not this auth contract.
 - No FreshRSS API or auth assumptions appear in the provider, app, or other backends.
 
 ### Research compatibility check (informative, no adapters planned)

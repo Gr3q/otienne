@@ -12,11 +12,15 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 | AUTH-02 | P0 | First visit with no backend connection: "Connect to your reader" (backend type, server address) → backend sign-in method (redirect, credentials form, or no-auth skip) → Feed or originally requested page. Already connected and signed in → Feed directly. |
 | AUTH-03 | P0 | Cancelled/denied/invalid credentials/unauthorised: plain explanation + next step (Try again/contact administrator/Change server), never raw error; invalid credentials preserve username, clear password, never echo password. |
 | AUTH-04 | P0 | Session expiry: sign in again in place using the backend's auth method; preserve current page, open article, scroll, any unsaved form input where possible. |
-| AUTH-05 | P0 | Sign out from Account behind confirmation explaining saved credentials/session and active connection are removed while local articles, settings, reader state, and queued changes stay on device isolated and hidden until the same user signs in again; return signed-out; backend signs user out where supported. |
+| AUTH-05 | P0 | Sign out from Account behind confirmation explaining saved credentials/session and active connection are removed while local articles, settings, reader state, and queued changes stay on device isolated and hidden until the same user signs in again; return signed-out with a credential-less saved-account entry and other saved accounts unaffected; backend signs user out where supported. |
 | AUTH-08 | P0 | Pending unsynced changes at sign-out: confirmation explicitly lists grouped by change type + affected article/preference names, no unread counts/numeric badges, scrollable if long; explains they stay on device and sync after signing in again; **Keep me signed in** or **Sign out anyway**; no queued change is discarded; no silent loss/forced block. |
 | AUTH-06 | P0 | Shared-device signed-out state exposes no cached articles, app state, settings, or active connection; previous user's local data stays isolated and inaccessible until that user signs in again; next person can't see previous content and must sign in. |
 | AUTH-07 | P0 | Offline launch with previously valid session shows cached content + offline indicator; if session cannot be validated once online, normal session-expired flow AUTH-04. |
 | AUTH-09 | P0 | Credential sign-in form: visible labels, password show/hide, autofill/password-manager support, focus/error accessibility; backend supplies credential labels and plain-language help; no sign-up, forgot/reset, or change password in app (points to backend/admin); no-auth backend skips credential form. |
+| AUTH-10 | P0 | Saved accounts: a device may keep multiple saved accounts using the same or different backend kinds/servers; non-secret metadata is stored locally, credentials/session material stay in provider-managed protected storage where available (session-only fallback otherwise), never in app data/logs/wire/UI; one active account at a time; saved-accounts view shows identity/service/server metadata and Sign in needed status, with no private content/counts before authentication. |
+| AUTH-11 | P0 | Switch account from Account or saved-accounts view: selecting a saved account with stored access restores/validates and switches without re-entering credentials; missing/invalid access opens that account's sign-in flow with connection/identity prefilled; previous account data stays hidden/isolated, switching deletes no data/credentials and affects no other account; signing in as a different user creates a new scope without exposing prior data. |
+| AUTH-12 | P0 | Silent re-authentication: when a session is rejected/expired and saved credentials are available, attempt silent renewal via Auth provider first; prompt/redirect only when saved access is missing, rejected, unavailable, or interactive sign-in/MFA is required; preserve current context; credential-less signed-out accounts never silently re-authenticate. |
+| AUTH-13 | P0 | Remove account: per-account Remove from saved-accounts view with destructive confirmation explaining its saved credentials, local articles/settings/reader state/queued changes, and connection are removed (other accounts unaffected; pending changes discarded only after explicit confirmation); clears provider-held credentials/session even for inactive accounts and deletes local data/connection/account entry, attempts remote session end where supported, cannot be undone. |
 
 **Acceptance criteria (AUTH-02, AUTH-04, AUTH-05):**
 
@@ -25,6 +29,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 - Invalid credentials → inline error, username kept, password cleared, no password echo.
 - Session expiry while reading article → re-auth via backend method keeps same article/scroll.
 - Confirmed sign-out → cached cards/images/settings/state not visible in signed-out state and restored only after the same user signs in again; a different user cannot see them.
+- Saved account switch with stored access reaches the target account without a credential prompt; a credential-less account opens its sign-in prefilled; removing one account leaves other saved accounts and their data intact.
 
 ---
 
@@ -248,7 +253,7 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 
 ### First release (MVP)
 
-- Backend connection (type + server address), GReader API-password credentials (plain FreshRSS standard API and GReader-compatible servers), session renewal, sign-out; Auth contract ready for redirect and none options on future backends/extension.
+- Backend connection (type + server address), GReader API-password credentials (plain FreshRSS standard API and GReader-compatible servers), multiple saved accounts with switching/removal, session renewal/silent re-auth where saved credentials exist, sign-out retaining local data hidden until re-authentication; Auth contract ready for redirect and none options on future backends/extension.
 - Version 0 direct Feed for existing sources; no Add feed/onboarding (Post-Version 0); calm "No sources yet" empty state (Refresh/Feed controls); one-time gesture hint first populated list; durable Help in Account.
 - Feed card list newest-first, no unread counts, Show read, three reading states (unread/in progress/read).
 - Content controls: First X (global default + per-source overrides, default All), Include in Feed, Feed controls, Source controls, Source view.
@@ -317,7 +322,7 @@ Version 0 implementation succeeds when the flows are unambiguous enough to imple
 
 | Requirement group | Primary flows | Primary screens | Mocks |
 | --- | --- | --- | --- |
-| AUTH-01–09 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18, M-91, M-92, M-93, M-94 |
+| AUTH-01–13 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18, M-91, M-92, M-93, M-94, M-109; Remove account dialog in M-107 |
 | FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-21 | M-02, M-05, M-06, M-07, M-16, M-27 |
 | GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |

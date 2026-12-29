@@ -20,7 +20,7 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 
 ## OQ-34 — Sign-in and user switching for future local/self-hosted backends
 
-**Direction:** Every backend has users from the start, including the fully local backend, which must support multiple local users with isolated data, preferences, queues, and sessions. User-switching/sign-in UX and local user provisioning for future fully local and fully self-hosted backends are designed when those backends are in scope. All backends follow the approved [Auth](foundations/technical/design/auth.md) doc; no FreshRSS auth assumptions exist in the app.
+**Direction:** Every backend has users from the start, including the fully local backend, which must support multiple local users with isolated data, preferences, queues, and sessions. Local user provisioning/first-user setup and local user-selection sign-in UX for future fully local and fully self-hosted backends are designed when those backends are in scope; saved-account switching for authenticated accounts follows the approved [Auth](foundations/technical/design/auth.md) doc. No FreshRSS auth assumptions exist in the app.
 
 ## OQ-42 — Reading-start and finish detection calibration (important validation)
 

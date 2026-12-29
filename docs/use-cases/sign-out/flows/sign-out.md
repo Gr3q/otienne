@@ -11,7 +11,7 @@ flowchart TD
     C -- confirm, no pending --> E
     E --> F[Clear saved credentials/session and active connection]
     F --> G[Backend sign-out where supported]
-    G --> H[S-01 Signed out / Connect to reader]
+    G --> H[S-01 Signed out / saved accounts view]
 ```
 
 1. Account → Sign out.

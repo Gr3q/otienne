@@ -40,7 +40,7 @@
 <header class="page-header">
   <p class="eyebrow">Version 0 · UC-01 use-case mocks</p>
   <h1>UC-01 — Connect to a reader and sign in — mocks</h1>
-  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Backend-directed sign-in uses redirect, credentials, or no-auth; no server-specific auth UI.</p>
+  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Saved accounts switch and remove; backend-directed sign-in uses redirect, credentials, or no-auth; no server-specific auth UI.</p>
   <nav class="page-links" aria-label="Mock navigation"><a href="../../../mocks/index.html">Mock directory</a> <span class="sep">·</span> <a href="use-case.md">Use case</a> <span class="sep">·</span> <a href="mocks.md">Mock notes</a></nav>
   <ul class="legend">
     <li><span class="dot ink"></span> Monochrome chrome (warm grays)</li>
@@ -147,6 +147,49 @@
     <figcaption>
       <span class="id">M-94</span><strong>Sign in — credential error</strong>
       <p>Plain-language error in the credential form: username is preserved, password is cleared and never echoed, and backend-supplied help stays visible. Server-unreachable errors use the same shell with Try again and Change server.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-109" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:14px;">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <div>
+          <h2 class="auth-title">Choose an account</h2>
+          <p class="auth-copy" style="margin-top:6px;">Switch to a saved account or add another.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 11px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="avatar">M</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:var(--ink);">Maya Reader</div>
+                <div style="font-size:10.5px;color:var(--muted);">GReader · feeds.example.org</div>
+              </div>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="inline-link">Remove</span></div>
+          </div>
+          <div style="border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 11px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="avatar">S</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:var(--ink);">Sam</div>
+                <div style="font-size:10.5px;color:var(--muted);">GReader · feeds.example.org</div>
+                <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Sign in needed</div>
+              </div>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="inline-link">Remove</span></div>
+          </div>
+        </div>
+        <span class="btn btn-primary btn-full">Add another account</span>
+        <p class="helper" style="text-align:center;">Saved accounts stay on this device. Private content stays hidden until you sign in.</p>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-109</span><strong>Saved accounts — switch or sign in</strong>
+      <p>S-01 saved-accounts state used after sign-out, on launch with no active session, and from Account → Switch account. Rows show only identity and service/server metadata; accounts missing saved access show "Sign in needed". Tap an account to switch or open its sign-in form with connection/identity prefilled, Add another account to connect a new reader, or Remove for the destructive confirmation (M-107). No private content or counts appear before authentication, and other accounts stay unaffected by one account's switch or removal.</p>
     </figcaption>
   </figure>
 </main>

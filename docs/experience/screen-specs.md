@@ -84,11 +84,12 @@ Icon-only buttons labelled/tooltips; primary filled (Sign in, Refresh, Try again
 
 ## S-01 — Connect to reader & sign in
 
-Purpose: connect to a reader backend and complete its sign-in method with clear recovery. Backend-directed: redirect, credentials, or none; no backend-specific auth UI. Mocks: M-01, M-92–M-94.
+Purpose: connect to a reader backend, switch between saved accounts, or remove an account, and complete its sign-in method with clear recovery. Backend-directed: redirect, credentials, or none; no backend-specific auth UI. Mocks: M-01, M-92–M-94, M-109; Remove account dialog in M-107.
 
 | State | Layout & content |
 | --- | --- |
-| Connect (no backend configured) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: GReader; connects to plain FreshRSS standard API and GReader-compatible servers; future backends added when supported); **Server address** field ("https://…"; helper "The address you use to open your reader."); primary **Continue**; no account creation |
+| Saved accounts (signed out / switch) | "Choose an account"; saved account rows show identity, service · server, and a quiet "Sign in needed" status when saved access is missing; tapping an account with saved access switches/restores it, tapping one needing sign-in opens its sign-in form with connection/identity prefilled; current account marked Current when opened from Switch account; **Add another account** opens Connect; per-account **Remove** opens confirmation; no private content or counts before authentication |
+| Connect (no saved accounts / adding account) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: GReader; connects to plain FreshRSS standard API and GReader-compatible servers; future backends added when supported); **Server address** field ("https://…"; helper "The address you use to open your reader."); primary **Continue**; no account creation; back returns to saved accounts when opened from there |
 | Checking / no authentication | Brief "Connecting…"; for no-auth backends opens Feed directly with no form; backend still scopes the user |
 | Redirecting | Centred mark/name; "Signing you in…"; "Taking you to your reader's sign-in. You'll come straight back here."; subtle non-blocking progress; no fields |
 | Credentials | "Sign in to your reader"; backend-supplied credential labels and plain-language help; username/password fields; password show/hide; password-manager-friendly; primary **Sign in**; no sign-up or password reset in app |
@@ -96,15 +97,16 @@ Purpose: connect to a reader backend and complete its sign-in method with clear 
 | Invalid credentials | "That username or password didn't work."; "Check your details and try again."; username preserved, password cleared; **Try again**; backend-supplied help |
 | Cancelled/denied | "Sign-in wasn't completed"; "You can try again whenever you're ready."; primary **Try again**; secondary backend/admin help |
 | Account not authorised | "Access isn't set up for this account"; "Your sign-in worked, but this account isn't enabled for this reader. Contact your administrator to get access."; **Try again**; **Sign out** |
-| Signed out | "You're signed out"; "Connect to your reader to continue."; **Connect** |
+| Signed out | "You're signed out"; saved accounts view when saved accounts exist (choose an account or add another), otherwise Connect; no private content |
+| Remove account confirmation | Dialog "Remove account?"; "Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone." If pending unsynced changes exist, explains they will be discarded; **Cancel** (safe default) / **Remove account** destructive; no forced block |
 
-Behavior: no backend connection or session auto-redirects into Feed; returning from sign-out/cancel offers Connect/Sign in; no account creation, user administration, or password reset/change in app; no private content before auth. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
+Behavior: no backend connection or active session auto-redirects into Feed; returning from sign-out/cancel offers saved accounts/Connect/Sign in; saved-account switching hides the previous account's data and shows no private content before target auth completes; no account creation, user administration, or password reset/change in app. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
 
 ---
 
 ## S-02 — Session expired dialog
 
-Overlay over preserved screen: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus. Mock: M-18.
+Overlay over preserved screen: if saved credentials exist, silent re-authentication is attempted first and the dialog appears only when the reader must re-authenticate (missing/rejected saved access or an interactive backend flow). Dialog: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus. Mock: M-18.
 
 ---
 
@@ -214,6 +216,7 @@ Purpose: minimal account/identity; no settings bloat Version 0.
 
 Trigger: avatar/initial. Menu:
 - Read-only identity (name/username/email as provided).
+- **Switch account** → saved accounts view (S-01); current account marked Current; opens saved accounts list / Add another account / per-account Remove.
 - **Dismissed articles** → S-05 (top row; Dismissed is not a bottom-nav tab).
 - **Appearance:** System (default)/Light/Dark ([design-system.md](../foundations/visual/design-system.md)).
 - **Reading settings** → S-24.

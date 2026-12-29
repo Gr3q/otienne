@@ -27,6 +27,8 @@ import type {
   Session,
 } from './types';
 
+const USERNAME_FIELD_ID = 'username';
+
 class AuthFlow {
   readonly #auth: AuthPlatform;
 
@@ -41,6 +43,8 @@ class AuthFlow {
   savedAccountsBusyKey = $state<string>();
   savedAccountsError = $state<string>();
   accountMenuOpen = $state(false);
+  signOutConfirmOpen = $state(false);
+  signingOut = $state(false);
   accountToRemove = $state<SavedAccount>();
   removeBusy = $state(false);
   activeTab = $state<TabDestination>('feed');
@@ -100,7 +104,10 @@ class AuthFlow {
       const step = await this.#auth.submitCredentials(current.attemptId, values);
       await this.handleAuthStep(step, context);
     } catch (error) {
-      await this.handleCredentialFailure(error, context, current.help);
+      await this.handleCredentialFailure(error, context, {
+        current,
+        submittedValues: values,
+      });
     }
   }
 
@@ -131,6 +138,17 @@ class AuthFlow {
     }
   }
 
+  requestSignOut(): void {
+    this.accountMenuOpen = false;
+    this.signOutConfirmOpen = true;
+  }
+
+  cancelSignOut(): void {
+    if (!this.signingOut) {
+      this.signOutConfirmOpen = false;
+    }
+  }
+
   async signOut(): Promise<void> {
     const session = this.snapshot.activeSession;
 
@@ -138,16 +156,21 @@ class AuthFlow {
       return;
     }
 
+    this.signingOut = true;
+
     try {
       await this.completeSignOut(session);
     } catch (error) {
       this.accountMenuOpen = false;
+      this.signOutConfirmOpen = false;
 
       this.reportError(error, {
         retry: () => {
           void this.signOut();
         },
       });
+    } finally {
+      this.signingOut = false;
     }
   }
 
@@ -290,7 +313,10 @@ class AuthFlow {
   private async handleCredentialFailure(
     error: unknown,
     context: Readonly<FlowContext>,
-    help: string | undefined,
+    submission: Readonly<{
+      current: CredentialsState;
+      submittedValues: CredentialValues;
+    }>,
   ): Promise<void> {
     const { category } = toAuthCallError(error);
 
@@ -299,12 +325,13 @@ class AuthFlow {
       return;
     }
 
-    await this.restartCredentials(context, help);
+    await this.restartCredentials(context, submission.current.help, submission.submittedValues);
   }
 
   private async restartCredentials(
     context: Readonly<FlowContext>,
     help: string | undefined,
+    submittedValues: CredentialValues,
   ): Promise<void> {
     try {
       const step = await this.#auth.beginAuth(context.connection.id, context.optionId);
@@ -316,6 +343,7 @@ class AuthFlow {
           error: get(i18n).t('auth.errors.invalidCredentials'),
           fields: step.fields,
           help,
+          initialValues: this.preservedNonSecretValues(step.fields, submittedValues),
         };
 
         return;
@@ -325,6 +353,23 @@ class AuthFlow {
     } catch (retryError) {
       this.showFlowError(toAuthCallError(retryError).category, context);
     }
+  }
+
+  private preservedNonSecretValues(
+    fields: readonly CredentialField[],
+    submitted: CredentialValues,
+  ): CredentialValues {
+    const values: Record<string, string> = {};
+
+    for (const field of fields) {
+      const value = submitted[field.id];
+
+      if (!field.secret && value !== undefined) {
+        values[field.id] = value;
+      }
+    }
+
+    return values;
   }
 
   private async resolveSelectedAccount(account: Readonly<SavedAccount>): Promise<void> {
@@ -362,6 +407,7 @@ class AuthFlow {
     await this.#auth.signOut(session);
     await this.refreshSnapshot();
     this.accountMenuOpen = false;
+    this.signOutConfirmOpen = false;
     this.credentials = undefined;
     this.authContext = undefined;
     this.openAfterAccountChange();
@@ -446,12 +492,7 @@ class AuthFlow {
     switch (step.step) {
       case 'credentials_required':
       case 'challenge_required': {
-        this.showCredentialsStep(
-          step.attemptId,
-          step.fields,
-          step.step === 'challenge_required' ? step.help : undefined,
-        );
-
+        this.showCredentialsStep(step);
         return;
       }
       case 'redirect_required': {
@@ -469,12 +510,36 @@ class AuthFlow {
   }
 
   private showCredentialsStep(
-    attemptId: string,
-    fields: readonly CredentialField[],
-    help: string | undefined,
+    step: Readonly<Extract<AuthStep, { step: 'credentials_required' | 'challenge_required' }>>,
   ): void {
-    this.credentials = { attemptId, busy: false, error: undefined, fields, help };
+    this.credentials = {
+      attemptId: step.attemptId,
+      busy: false,
+      error: undefined,
+      fields: step.fields,
+      help: step.step === 'challenge_required' ? step.help : undefined,
+      initialValues: this.initialCredentialValues(step.fields),
+    };
+
     this.phase = 'credentials';
+  }
+
+  private initialCredentialValues(fields: readonly CredentialField[]): CredentialValues {
+    const username = this.authContext?.initialUsername;
+
+    if (username === undefined) {
+      return {};
+    }
+
+    const values: Record<string, string> = {};
+
+    for (const field of fields) {
+      if (!field.secret && field.id === USERNAME_FIELD_ID) {
+        values[field.id] = username;
+      }
+    }
+
+    return values;
   }
 
   private async completeSignIn(): Promise<void> {

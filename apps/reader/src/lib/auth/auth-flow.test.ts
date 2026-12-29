@@ -179,6 +179,7 @@ test('invalid credentials stay in the form with a fresh attempt and plain error 
   expect(flow.phase).toBe('credentials');
   expect(flow.credentials?.attemptId).toBe('attempt-2');
   expect(flow.credentials?.busy).toBe(false);
+  expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
 
   expect(flow.credentials?.error).toBe(
     "That username or password didn't work. Check your details and try again.",
@@ -195,8 +196,23 @@ test('a signed-out saved account opens sign-in with its username prefilled', asy
 
   expect(selectAccount).toHaveBeenCalledWith(signedOutAccount.account);
   expect(flow.phase).toBe('credentials');
-  expect(flow.authContext?.initialUsername).toBe('maya');
+  expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
   expect(flow.savedAccountsBusyKey).toBeUndefined();
+});
+
+test('sign-out request waits for confirmation and cancel keeps the session', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  flow.accountMenuOpen = true;
+  flow.requestSignOut();
+
+  expect(flow.accountMenuOpen).toBe(false);
+  expect(flow.signOutConfirmOpen).toBe(true);
+
+  flow.cancelSignOut();
+
+  expect(flow.signOutConfirmOpen).toBe(false);
+  expect(fake.platform.signOut).not.toHaveBeenCalled();
+  expect(flow.snapshot.activeSession).toEqual(session);
 });
 
 test('sign out keeps the account without stored access and opens saved accounts', async () => {

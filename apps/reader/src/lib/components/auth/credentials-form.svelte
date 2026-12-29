@@ -7,14 +7,14 @@
 
   interface Props {
     fields: readonly CredentialField[];
-    initialUsername?: string | undefined;
+    initialValues?: Readonly<Record<string, string>> | undefined;
     error?: string | undefined;
     busy?: boolean;
     onback?: (() => void) | undefined;
     onsubmit: (values: CredentialValues) => void;
   }
 
-  let { fields, initialUsername, error, busy = false, onback, onsubmit }: Props = $props();
+  let { fields, initialValues, error, busy = false, onback, onsubmit }: Props = $props();
 
   let values = $state<Record<string, string>>({});
   let lastError = '';
@@ -23,10 +23,8 @@
     const next: Record<string, string> = {};
 
     for (const field of fields) {
-      next[field.id] =
-        !field.secret && field.id === 'username' && initialUsername !== undefined
-          ? initialUsername
-          : '';
+      const initial = field.secret ? undefined : initialValues?.[field.id];
+      next[field.id] = initial ?? '';
     }
 
     values = next;

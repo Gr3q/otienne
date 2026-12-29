@@ -1,4 +1,4 @@
-import type { Connection, CredentialField, SavedAccount } from './types';
+import type { Connection, CredentialField, CredentialValues, SavedAccount } from './types';
 
 type FlowPhase = 'loading' | 'connect' | 'credentials' | 'message' | 'saved-accounts' | 'shell';
 
@@ -24,6 +24,7 @@ interface CredentialsState {
   readonly error: string | undefined;
   readonly fields: readonly CredentialField[];
   readonly help: string | undefined;
+  readonly initialValues: CredentialValues;
 }
 
 interface MessageAction {

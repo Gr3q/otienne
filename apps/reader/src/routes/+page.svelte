@@ -55,6 +55,27 @@
     },
   ]);
 
+  const signOutDialogActions = $derived<readonly DialogAction[]>([
+    {
+      disabled: flow.signingOut,
+      label: $i18n.t('accountMenu.signOutDialog.cancel'),
+      onclick: () => {
+        flow.cancelSignOut();
+      },
+      variant: 'ghost',
+    },
+    {
+      label: flow.signingOut
+        ? $i18n.t('accountMenu.signOutDialog.pending')
+        : $i18n.t('accountMenu.signOutDialog.confirm'),
+      onclick: () => {
+        void flow.signOut();
+      },
+      pending: flow.signingOut,
+      variant: 'primary',
+    },
+  ]);
+
   onMount(() => {
     void flow.initialize();
   });
@@ -84,7 +105,7 @@
         />
       {/key}
     </AuthScreen>
-  {:else if flow.phase === 'credentials' && flow.credentials !== undefined && flow.authContext !== undefined}
+  {:else if flow.phase === 'credentials' && flow.credentials !== undefined}
     <AuthScreen
       copy={flow.credentials.help ?? $i18n.t('auth.credentials.copy')}
       title={$i18n.t('auth.credentials.title')}
@@ -94,7 +115,7 @@
           busy={flow.credentials.busy}
           error={flow.credentials.error}
           fields={flow.credentials.fields}
-          initialUsername={flow.authContext.initialUsername}
+          initialValues={flow.credentials.initialValues}
           onback={() => {
             flow.changeServer();
           }}
@@ -159,7 +180,7 @@
         flow.accountMenuOpen = false;
       }}
       onsignout={() => {
-        void flow.signOut();
+        flow.requestSignOut();
       }}
       onswitchaccount={() => {
         flow.switchAccount();
@@ -167,6 +188,17 @@
       open={flow.accountMenuOpen}
     />
   {/if}
+
+  <Dialog
+    actions={signOutDialogActions}
+    oncancel={() => {
+      flow.cancelSignOut();
+    }}
+    open={flow.signOutConfirmOpen}
+    title={$i18n.t('accountMenu.signOutDialog.title')}
+  >
+    <p>{$i18n.t('accountMenu.signOutDialog.body')}</p>
+  </Dialog>
 
   <Dialog
     actions={removeDialogActions}

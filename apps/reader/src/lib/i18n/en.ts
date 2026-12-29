@@ -4,6 +4,13 @@ export const en = {
     privacyNote:
       'No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend.',
     signOut: 'Sign out',
+    signOutDialog: {
+      body: 'Your saved sign-in will be removed from this device. Your cached articles, settings, and reader state stay on this device and stay hidden until you sign in again.',
+      cancel: 'Cancel',
+      confirm: 'Sign out',
+      pending: 'Signing out…',
+      title: 'Sign out?',
+    },
     signedIn: 'Signed in',
     switchAccount: 'Switch account',
     title: 'Account',

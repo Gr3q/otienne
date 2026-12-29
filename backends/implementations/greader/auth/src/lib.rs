@@ -375,12 +375,16 @@ fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {
     while normalized.ends_with('/') {
         normalized.pop();
     }
-    let path = url.path().to_ascii_lowercase();
-    let is_endpoint = std::path::Path::new(&path)
+    let path = url.path().trim_end_matches('/');
+    let path_lower = path.to_ascii_lowercase();
+    let is_endpoint = std::path::Path::new(&path_lower)
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("php"));
     let api_base = if is_endpoint {
         normalized.clone()
+    } else if path_lower.ends_with("/i") {
+        let root = &normalized[..normalized.len() - 2];
+        format!("{root}/api/greader.php")
     } else {
         format!("{normalized}/api/greader.php")
     };
@@ -828,5 +832,43 @@ mod tests {
             .await
             .expect_err("stale");
         assert_eq!(error.category, AuthErrorCategory::AuthOptionsChanged);
+    }
+
+    #[test]
+    fn server_addresses_map_to_the_greader_api_endpoint() {
+        assert_eq!(
+            normalize_address("https://reader.example/").expect("root"),
+            (
+                "https://reader.example".to_string(),
+                "https://reader.example/api/greader.php".to_string()
+            )
+        );
+        assert_eq!(
+            normalize_address("https://reader.example/i/").expect("FreshRSS web address"),
+            (
+                "https://reader.example/i".to_string(),
+                "https://reader.example/api/greader.php".to_string()
+            )
+        );
+        assert_eq!(
+            normalize_address("https://example.org/freshrss/i").expect("FreshRSS subdirectory"),
+            (
+                "https://example.org/freshrss/i".to_string(),
+                "https://example.org/freshrss/api/greader.php".to_string()
+            )
+        );
+        assert_eq!(
+            normalize_address("https://reader.example/api/greader.php").expect("explicit endpoint"),
+            (
+                "https://reader.example/api/greader.php".to_string(),
+                "https://reader.example/api/greader.php".to_string()
+            )
+        );
+        assert_eq!(
+            normalize_address("https://reader.example/reader?x=1")
+                .expect_err("query rejected")
+                .category,
+            AuthErrorCategory::Unreachable
+        );
     }
 }

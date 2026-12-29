@@ -18,7 +18,7 @@ test('CredentialsForm renders provider-supplied fields and submits their values'
   const onsubmit = vi.fn();
   const user = userEvent.setup();
 
-  render(CredentialsForm, { fields, initialUsername: 'maya', onsubmit });
+  render(CredentialsForm, { fields, initialValues: { username: 'maya' }, onsubmit });
 
   expect(screen.getByLabelText('Username')).toHaveValue('maya');
   expect(screen.getByLabelText('API password')).toHaveAttribute('type', 'password');
@@ -33,14 +33,19 @@ test('CredentialsForm renders provider-supplied fields and submits their values'
 test('CredentialsForm keeps the username, clears the secret, and announces an error', async () => {
   const onsubmit = vi.fn();
   const user = userEvent.setup();
-  const { rerender } = render(CredentialsForm, { fields, initialUsername: 'maya', onsubmit });
+
+  const { rerender } = render(CredentialsForm, {
+    fields,
+    initialValues: { username: 'maya' },
+    onsubmit,
+  });
 
   await user.type(screen.getByLabelText('API password'), 'wrong');
 
   await rerender({
     error: "That username or password didn't work.",
     fields,
-    initialUsername: 'maya',
+    initialValues: { username: 'maya' },
     onsubmit,
   });
 

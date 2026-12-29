@@ -191,7 +191,7 @@ All operations are asynchronous in spirit; blocking/threading/transport choices 
 - **`refresh(sourceIds?: [SourceId]) -> OperationOutcome`**
   - The only operation that may fetch new content. Runs only when explicitly invoked by the app/reader; returns per-source applied/rejected outcomes. No background/scheduled/automatic behavior is implied. After it returns, list/content queries reflect updated data; UI preserves scroll/calm updates.
 
-Future operations (add/edit sources, imports/exports, filters/rules, tags) are added additively with capabilities and approved design; they do not change the semantics above.
+Version 0 has no public delta or cross-device state-reconciliation operation. A new device is assumed to start from clean local state and obtain data through normal backend queries/refresh. Adapters MAY internally reconcile state changes exposed by the backend, but MUST NOT insert/fetch article content except through explicit `refresh`; any future reconciliation capability is additive and preserves these semantics. Future operations (add/edit sources, imports/exports, filters/rules, tags) are added additively with capabilities and approved design; they do not change the semantics above.
 
 ## 3. Invariants and lifecycle
 

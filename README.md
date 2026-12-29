@@ -119,7 +119,7 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 ```
 
-Use `pnpm format` from `apps/reader/` and `cargo fmt --all` from the root to fix formatting. There is no CI yet; run the relevant checks locally before committing. See [apps/reader/README.md](apps/reader/README.md) for stack rules and tooling details, [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and contribution standards, and [.agents/conventions/testing.md](.agents/conventions/testing.md) for where checks live.
+Use `pnpm format` from `apps/reader/` and `cargo fmt --all` from the root to fix formatting. GitHub Actions runs these checks on pull requests and pushes to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)); docs and mock validation remain manual. See [apps/reader/README.md](apps/reader/README.md) for stack rules and tooling details, [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and contribution standards, and [.agents/conventions/testing.md](.agents/conventions/testing.md) for where checks live.
 
 ## Contributing
 

@@ -1,3 +1,181 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { AuthFlow } from '../lib/auth/auth-flow.svelte';
+  import { identityInitial } from '../lib/auth/display';
+  import AccountMenuSheet from '../lib/components/auth/account-menu-sheet.svelte';
+  import AuthMessageScreen from '../lib/components/auth/auth-message-screen.svelte';
+  import AuthScreen from '../lib/components/auth/auth-screen.svelte';
+  import ConnectForm from '../lib/components/auth/connect-form.svelte';
+  import CredentialsForm from '../lib/components/auth/credentials-form.svelte';
+  import SavedAccountsScreen from '../lib/components/auth/saved-accounts-screen.svelte';
+  import BottomNav from '../lib/components/blocks/bottom-nav.svelte';
+  import Dialog from '../lib/components/blocks/dialog.svelte';
+  import TopBar from '../lib/components/blocks/top-bar.svelte';
+  import type { DialogAction } from '../lib/components/blocks/types';
+  import { i18n } from '../lib/i18n';
+  import { createTauriAuthPlatform } from '../lib/platform/tauri-auth';
+
+  const TAB_TITLE_KEYS = {
+    favourites: 'nav.favourites',
+    feed: 'nav.feed',
+    later: 'nav.later',
+  } as const;
+
+  const flow = new AuthFlow(createTauriAuthPlatform());
+
+  const activeSession = $derived(flow.snapshot.activeSession);
+
+  const currentAccount = $derived(
+    activeSession === undefined
+      ? undefined
+      : {
+          connectionId: activeSession.connectionId,
+          userId: activeSession.identity.userId,
+        },
+  );
+
+  const removeDialogActions = $derived<readonly DialogAction[]>([
+    {
+      disabled: flow.removeBusy,
+      label: $i18n.t('auth.removeAccount.cancel'),
+      onclick: () => {
+        flow.cancelRemove();
+      },
+      variant: 'ghost',
+    },
+    {
+      label: flow.removeBusy
+        ? $i18n.t('auth.removeAccount.removing')
+        : $i18n.t('auth.removeAccount.confirm'),
+      onclick: () => {
+        void flow.confirmRemove();
+      },
+      pending: flow.removeBusy,
+      variant: 'primary',
+    },
+  ]);
+
+  onMount(() => {
+    void flow.initialize();
+  });
+</script>
+
 <svelte:head>
   <title>Otienne</title>
 </svelte:head>
+
+<div class="relative flex h-dvh w-full flex-col overflow-hidden bg-background-screen">
+  {#if flow.phase === 'loading'}
+    <div class="flex flex-1 items-center justify-center" aria-busy="true"></div>
+  {:else if flow.phase === 'connect'}
+    <AuthScreen copy={$i18n.t('auth.connect.copy')} title={$i18n.t('auth.connect.title')}>
+      {#key flow.connectFormKey}
+        <ConnectForm
+          busy={flow.connecting}
+          initialServerAddress={flow.connectContext.serverAddress}
+          onback={flow.connectContext.fromAccounts
+            ? () => {
+                flow.openSavedAccounts();
+              }
+            : undefined}
+          onsubmit={(serverAddress) => {
+            void flow.submitConnect(serverAddress);
+          }}
+        />
+      {/key}
+    </AuthScreen>
+  {:else if flow.phase === 'credentials' && flow.credentials !== undefined && flow.authContext !== undefined}
+    <AuthScreen
+      copy={flow.credentials.help ?? $i18n.t('auth.credentials.copy')}
+      title={$i18n.t('auth.credentials.title')}
+    >
+      {#key flow.credentials.attemptId}
+        <CredentialsForm
+          busy={flow.credentials.busy}
+          error={flow.credentials.error}
+          fields={flow.credentials.fields}
+          initialUsername={flow.authContext.initialUsername}
+          onback={() => {
+            flow.changeServer();
+          }}
+          onsubmit={(values) => {
+            void flow.submitCredentials(values);
+          }}
+        />
+      {/key}
+    </AuthScreen>
+  {:else if flow.phase === 'message' && flow.message !== undefined}
+    <AuthMessageScreen
+      actions={flow.message.actions}
+      copy={flow.message.copy}
+      title={flow.message.title}
+    />
+  {:else if flow.phase === 'saved-accounts'}
+    <SavedAccountsScreen
+      accounts={flow.snapshot.accounts}
+      busyKey={flow.savedAccountsBusyKey}
+      {currentAccount}
+      error={flow.savedAccountsError}
+      onadd={() => {
+        flow.openConnect('', true);
+      }}
+      onback={activeSession === undefined
+        ? undefined
+        : () => {
+            flow.backToShell();
+          }}
+      onremove={(account) => {
+        flow.requestRemove(account);
+      }}
+      onselect={(account) => {
+        void flow.selectAccount(account);
+      }}
+    />
+  {:else if flow.phase === 'shell' && activeSession !== undefined}
+    <TopBar
+      accountInitial={identityInitial(
+        activeSession.identity,
+        $i18n.t('topBar.accountInitialFallback'),
+      )}
+      onaccount={() => {
+        flow.accountMenuOpen = true;
+      }}
+      onShowReadChange={(next) => {
+        flow.setShowRead(next);
+      }}
+      showRead={flow.showReadByTab[flow.activeTab]}
+      title={$i18n.t(TAB_TITLE_KEYS[flow.activeTab])}
+    />
+    <main class="flex-1"></main>
+    <BottomNav
+      active={flow.activeTab}
+      onnavigate={(destination) => {
+        flow.navigate(destination);
+      }}
+    />
+    <AccountMenuSheet
+      identity={activeSession.identity}
+      onclose={() => {
+        flow.accountMenuOpen = false;
+      }}
+      onsignout={() => {
+        void flow.signOut();
+      }}
+      onswitchaccount={() => {
+        flow.switchAccount();
+      }}
+      open={flow.accountMenuOpen}
+    />
+  {/if}
+
+  <Dialog
+    actions={removeDialogActions}
+    oncancel={() => {
+      flow.cancelRemove();
+    }}
+    open={flow.accountToRemove !== undefined}
+    title={$i18n.t('auth.removeAccount.title')}
+  >
+    <p>{$i18n.t('auth.removeAccount.body')}</p>
+  </Dialog>
+</div>

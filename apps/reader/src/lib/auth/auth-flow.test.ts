@@ -1,0 +1,227 @@
+import { expect, test, vi } from 'vitest';
+import type { AuthPlatform } from '../platform/auth-platform';
+import { AuthFlow } from './auth-flow.svelte';
+import { AuthCallError } from './errors';
+import type {
+  AuthSnapshot,
+  AuthStep,
+  Connection,
+  CredentialField,
+  SavedAccount,
+  Session,
+} from './types';
+
+const EXPECTED_ATTEMPTS = 2;
+const SERVER_ADDRESS = 'https://reader.example';
+
+const credentialFields: readonly CredentialField[] = [
+  { id: 'username', label: 'Username', secret: false },
+  { id: 'api_password', label: 'API password', secret: true },
+];
+
+const connection: Connection = {
+  authOptions: [
+    {
+      credentialFields,
+      id: 'greader-api-password',
+      kind: 'credentials',
+      label: 'Sign in with API password',
+    },
+  ],
+  displayAddress: SERVER_ADDRESS,
+  id: 'greader:https://reader.example/api/greader.php',
+};
+
+const session: Session = {
+  connectionId: connection.id,
+  identity: { displayName: 'Maya Reader', userId: 'maya', username: 'maya' },
+  sessionRef: 'session-1',
+};
+
+const savedAccount: SavedAccount = {
+  account: { connectionId: connection.id, userId: 'maya' },
+  backendKind: 'greader',
+  displayAddress: SERVER_ADDRESS,
+  hasStoredAccess: true,
+  identity: session.identity,
+};
+
+const signedOutAccount: SavedAccount = { ...savedAccount, hasStoredAccess: false };
+const notSupported = () => Promise.resolve({ remote: { status: 'not_supported' as const } });
+
+const credentialStep: AuthStep = {
+  attemptId: 'attempt-1',
+  fields: credentialFields,
+  step: 'credentials_required',
+};
+
+const createFakeAuth = (initial: AuthSnapshot) => {
+  let current = initial;
+
+  const platform: AuthPlatform = {
+    beginAuth: vi.fn(() => Promise.resolve(credentialStep)),
+    cancelAuth: vi.fn(() =>
+      Promise.resolve({ attemptId: 'attempt-1', step: 'cancelled' as const }),
+    ),
+    describeConnection: vi.fn(() => Promise.resolve(connection)),
+    forgetAccount: vi.fn(notSupported),
+    getSnapshot: vi.fn(() => Promise.resolve(current)),
+    selectAccount: vi.fn(() => Promise.resolve({ result: 'sign_in_required' as const })),
+    signOut: vi.fn(notSupported),
+    submitCredentials: vi.fn(() => Promise.resolve({ session, step: 'completed' as const })),
+    validateSession: vi.fn(() => Promise.resolve(session)),
+  };
+
+  return {
+    platform,
+    setSnapshot: (next: AuthSnapshot) => {
+      current = next;
+    },
+  };
+};
+
+const reachCredentials = async (flow: Readonly<AuthFlow>): Promise<void> => {
+  await flow.initialize();
+  await flow.submitConnect(SERVER_ADDRESS);
+};
+
+const createSavedAccountFlow = async (account: SavedAccount) => {
+  const fake = createFakeAuth({ accounts: [account] });
+  const flow = new AuthFlow(fake.platform);
+  await flow.initialize();
+  return { fake, flow };
+};
+
+const createSignedInFlow = async () => {
+  const fake = createFakeAuth({ accounts: [savedAccount], activeSession: session });
+  const flow = new AuthFlow(fake.platform);
+  await flow.initialize();
+  return { fake, flow };
+};
+
+const createInvalidCredentialsFlow = () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  const beginAuth = vi
+    .fn()
+    .mockResolvedValueOnce(credentialStep)
+    .mockResolvedValueOnce({
+      attemptId: 'attempt-2',
+      fields: credentialFields,
+      step: 'credentials_required' as const,
+    });
+
+  fake.platform.beginAuth = beginAuth;
+
+  fake.platform.submitCredentials = vi.fn(() =>
+    Promise.reject(new AuthCallError('invalid_credentials')),
+  );
+
+  return { beginAuth, flow: new AuthFlow(fake.platform) };
+};
+
+test('empty snapshot opens the connect screen', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const flow = new AuthFlow(fake.platform);
+
+  await flow.initialize();
+
+  expect(flow.phase).toBe('connect');
+});
+
+test('connecting probes the server and shows provider credential fields', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const describeConnection = vi.fn(() => Promise.resolve(connection));
+  fake.platform.describeConnection = describeConnection;
+  const flow = new AuthFlow(fake.platform);
+
+  await reachCredentials(flow);
+
+  expect(describeConnection).toHaveBeenCalledWith({
+    backendKind: 'greader',
+    serverAddress: SERVER_ADDRESS,
+  });
+
+  expect(flow.phase).toBe('credentials');
+  expect(flow.credentials?.fields).toEqual(credentialFields);
+});
+
+test('submitting credentials saves the account and opens the empty shell', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  const submitCredentials = vi.fn(() => {
+    fake.setSnapshot({ accounts: [savedAccount], activeSession: session });
+    return Promise.resolve({ session, step: 'completed' as const });
+  });
+
+  fake.platform.submitCredentials = submitCredentials;
+  const flow = new AuthFlow(fake.platform);
+
+  await reachCredentials(flow);
+  await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+
+  expect(submitCredentials).toHaveBeenCalledWith('attempt-1', {
+    api_password: 'secret',
+    username: 'maya',
+  });
+
+  expect(flow.phase).toBe('shell');
+  expect(flow.snapshot).toEqual({ accounts: [savedAccount], activeSession: session });
+});
+
+test('invalid credentials stay in the form with a fresh attempt and plain error copy', async () => {
+  const { beginAuth, flow } = createInvalidCredentialsFlow();
+
+  await reachCredentials(flow);
+  await flow.submitCredentials({ api_password: 'wrong', username: 'maya' });
+
+  expect(beginAuth).toHaveBeenCalledTimes(EXPECTED_ATTEMPTS);
+  expect(flow.phase).toBe('credentials');
+  expect(flow.credentials?.attemptId).toBe('attempt-2');
+  expect(flow.credentials?.busy).toBe(false);
+
+  expect(flow.credentials?.error).toBe(
+    "That username or password didn't work. Check your details and try again.",
+  );
+});
+
+test('a signed-out saved account opens sign-in with its username prefilled', async () => {
+  const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
+  const selectAccount = vi.fn(() => Promise.resolve({ result: 'sign_in_required' as const }));
+  fake.platform.selectAccount = selectAccount;
+
+  expect(flow.phase).toBe('saved-accounts');
+  await flow.selectAccount(signedOutAccount);
+
+  expect(selectAccount).toHaveBeenCalledWith(signedOutAccount.account);
+  expect(flow.phase).toBe('credentials');
+  expect(flow.authContext?.initialUsername).toBe('maya');
+  expect(flow.savedAccountsBusyKey).toBeUndefined();
+});
+
+test('sign out keeps the account without stored access and opens saved accounts', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  const signOut = vi.fn(notSupported);
+  fake.platform.signOut = signOut;
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  await flow.signOut();
+
+  expect(signOut).toHaveBeenCalledWith(session);
+  expect(flow.phase).toBe('saved-accounts');
+  expect(flow.snapshot).toEqual({ accounts: [signedOutAccount] });
+});
+
+test('removing the last saved account returns to the connect screen', async () => {
+  const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
+  const forgetAccount = vi.fn(notSupported);
+  fake.platform.forgetAccount = forgetAccount;
+  flow.requestRemove(signedOutAccount);
+  fake.setSnapshot({ accounts: [] });
+
+  await flow.confirmRemove();
+
+  expect(forgetAccount).toHaveBeenCalledWith(signedOutAccount.account);
+  expect(flow.snapshot.accounts).toEqual([]);
+  expect(flow.phase).toBe('connect');
+});

@@ -1,8 +1,12 @@
+mod auth_coordinator;
+
 use std::collections::BTreeMap;
 use std::fmt;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+
+pub use auth_coordinator::AuthCoordinator;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -105,11 +109,39 @@ pub struct UserIdentity {
     pub avatar: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AccountRef {
+    pub connection_id: ConnectionId,
+    pub user_id: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Session {
     pub session_ref: SessionRef,
     pub connection_id: ConnectionId,
     pub identity: UserIdentity,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedAccount {
+    pub account: AccountRef,
+    pub backend_kind: String,
+    pub display_address: String,
+    pub identity: UserIdentity,
+    pub has_stored_access: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthSnapshot {
+    pub accounts: Vec<SavedAccount>,
+    pub active_session: Option<Session>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum AccountSelection {
+    Active { session: Session },
+    SignInRequired,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -214,23 +246,24 @@ pub trait AuthProvider {
     /// Returns a structured category when the attempt is unknown or already finished.
     async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError>;
 
-    /// Restores a locally stored session without network access.
+    /// Restores a locally stored session for a saved account without network access.
     ///
     /// # Errors
     ///
     /// Returns a structured category when local session state cannot be read.
-    async fn restore_session(
-        &mut self,
-        connection_id: &ConnectionId,
-    ) -> Result<Option<Session>, AuthError>;
+    async fn restore_session(&mut self, account: &AccountRef)
+    -> Result<Option<Session>, AuthError>;
 
     /// Validates a session and silently refreshes its material where possible.
     ///
     /// # Errors
     ///
-    /// Returns `SessionExpired` when the backend rejects the session, or another category on failure.
+    /// Returns `SessionExpired` when the backend rejects the session and saved access cannot renew it, or another category on failure.
     async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError>;
 
-    /// Clears local session material and ends the remote session where supported.
+    /// Clears local credentials and session material for an account and ends the remote session where supported.
     async fn sign_out(&mut self, session: &Session) -> SignOutOutcome;
+
+    /// Clears provider-held credentials and session material for an account, including when inactive.
+    async fn forget_account(&mut self, account: &AccountRef) -> SignOutOutcome;
 }

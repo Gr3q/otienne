@@ -9,5 +9,8 @@ license.workspace = true
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
 [lints]
 workspace = true

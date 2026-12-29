@@ -2,9 +2,8 @@
 name = "otienne-reader"
 version = "0.0.0"
 edition = "2024"
-license = "GPL-3.0-or-later"
-publish = false
 license.workspace = true
+publish = false
 
 [lib]
 name = "otienne_reader_lib"

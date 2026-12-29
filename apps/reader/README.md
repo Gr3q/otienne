@@ -1,6 +1,6 @@
 # Otienne reader app
 
-The native reader app for Otienne: a calm, mobile-first feed reader on desktop and mobile. It currently provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, and a Rust core Auth contract with a GReader auth provider prototype and thin Tauri auth commands. Authentication UI, product screens, and product logic come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
+The native reader app for Otienne: a calm, mobile-first feed reader on desktop and mobile. It provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, a saved-account auth flow for the GReader auth provider, and an authenticated empty shell with top bar, bottom navigation, and account menu. Saved accounts and credentials are in memory for now; a credential vault, per-account storage, the Backend adapter, and product feed content come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
 
 ## Rules
 
@@ -42,4 +42,4 @@ From the repository root:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
 
-The current `src/routes/+page.svelte` is a blank tooling placeholder, not a product screen. `src-tauri/` exposes the thin auth-prototype commands only; product screens and product logic are not built yet. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.
+`src/routes/+page.svelte` runs the auth flow: connect to a GReader-compatible reader, sign in, switch or remove saved accounts in the current session, sign out, and land on an empty authenticated shell. `src-tauri/` exposes the thin auth commands over the Rust core coordinator, GReader auth provider, and runtime. Feed content, product data logic, and persistent credential/account storage are not built yet. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.

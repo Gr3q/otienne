@@ -1,0 +1,496 @@
+// oxlint-disable eslint/max-lines -- AuthFlow keeps one auth state machine together; its transitions share one set of state.
+
+import { get } from 'svelte/store';
+import { i18n } from '../i18n';
+import type { AuthPlatform } from '../platform/auth-platform';
+import type {
+  ConnectContext,
+  CredentialsState,
+  ErrorActions,
+  FlowContext,
+  FlowPhase,
+  MessageAction,
+  MessageState,
+  StartAuthRequest,
+  TabDestination,
+} from './auth-flow-types';
+import { accountKey } from './display';
+import { errorCopy } from './error-copy';
+import { AuthCallError, toAuthCallError } from './errors';
+import type {
+  AuthErrorCategory,
+  AuthSnapshot,
+  AuthStep,
+  CredentialField,
+  CredentialValues,
+  SavedAccount,
+  Session,
+} from './types';
+
+class AuthFlow {
+  readonly #auth: AuthPlatform;
+
+  phase = $state<FlowPhase>('loading');
+  snapshot = $state<AuthSnapshot>({ accounts: [] });
+  connectContext = $state<ConnectContext>({ fromAccounts: false, serverAddress: '' });
+  connectFormKey = $state(0);
+  connecting = $state(false);
+  authContext = $state<FlowContext>();
+  credentials = $state<CredentialsState>();
+  message = $state<MessageState>();
+  savedAccountsBusyKey = $state<string>();
+  savedAccountsError = $state<string>();
+  accountMenuOpen = $state(false);
+  accountToRemove = $state<SavedAccount>();
+  removeBusy = $state(false);
+  activeTab = $state<TabDestination>('feed');
+  showReadByTab = $state<Record<TabDestination, boolean>>({
+    favourites: true,
+    feed: false,
+    later: true,
+  });
+
+  constructor(auth: Readonly<AuthPlatform>) {
+    this.#auth = auth;
+  }
+
+  async initialize(): Promise<void> {
+    try {
+      this.routeInitial(await this.refreshSnapshot());
+    } catch (error) {
+      this.reportError(error, {
+        retry: () => {
+          void this.initialize();
+        },
+      });
+    }
+  }
+
+  async submitConnect(serverAddress: string): Promise<void> {
+    const { fromAccounts } = this.connectContext;
+    this.connecting = true;
+
+    try {
+      await this.startConnectionAuth({ backendKind: 'greader', serverAddress });
+    } catch (error) {
+      this.reportError(error, {
+        changeServer: () => {
+          this.openConnect(serverAddress, fromAccounts);
+        },
+        retry: () => {
+          void this.submitConnect(serverAddress);
+        },
+      });
+    } finally {
+      this.connecting = false;
+    }
+  }
+
+  async submitCredentials(values: Readonly<CredentialValues>): Promise<void> {
+    const context = this.authContext;
+    const current = this.credentials;
+
+    if (context === undefined || current === undefined) {
+      return;
+    }
+
+    this.credentials = { ...current, busy: true, error: undefined };
+
+    try {
+      const step = await this.#auth.submitCredentials(current.attemptId, values);
+      await this.handleAuthStep(step, context);
+    } catch (error) {
+      await this.handleCredentialFailure(error, context, current.help);
+    }
+  }
+
+  changeServer(): void {
+    const context = this.authContext;
+    const attemptId = this.credentials?.attemptId;
+
+    if (attemptId !== undefined) {
+      void this.#auth.cancelAuth(attemptId).catch(() => false);
+    }
+
+    this.openConnect(
+      context?.serverAddress ?? this.connectContext.serverAddress,
+      this.snapshot.accounts.length > 0,
+    );
+  }
+
+  async selectAccount(account: Readonly<SavedAccount>): Promise<void> {
+    this.savedAccountsError = undefined;
+    this.savedAccountsBusyKey = accountKey(account.account);
+
+    try {
+      await this.resolveSelectedAccount(account);
+    } catch (error) {
+      this.handleSelectFailure(error, account);
+    } finally {
+      this.savedAccountsBusyKey = undefined;
+    }
+  }
+
+  async signOut(): Promise<void> {
+    const session = this.snapshot.activeSession;
+
+    if (session === undefined) {
+      return;
+    }
+
+    try {
+      await this.completeSignOut(session);
+    } catch (error) {
+      this.accountMenuOpen = false;
+
+      this.reportError(error, {
+        retry: () => {
+          void this.signOut();
+        },
+      });
+    }
+  }
+
+  switchAccount(): void {
+    this.accountMenuOpen = false;
+    this.openSavedAccounts();
+  }
+
+  backToShell(): void {
+    if (this.snapshot.activeSession !== undefined) {
+      this.phase = 'shell';
+    }
+  }
+
+  requestRemove(account: Readonly<SavedAccount>): void {
+    this.savedAccountsError = undefined;
+    this.accountToRemove = account;
+  }
+
+  cancelRemove(): void {
+    if (!this.removeBusy) {
+      this.accountToRemove = undefined;
+    }
+  }
+
+  async confirmRemove(): Promise<void> {
+    const target = this.accountToRemove;
+
+    if (target === undefined) {
+      return;
+    }
+
+    this.removeBusy = true;
+
+    try {
+      await this.completeRemove(target);
+    } catch (error) {
+      this.accountToRemove = undefined;
+      this.savedAccountsError = errorCopy(toAuthCallError(error).category).copy;
+    } finally {
+      this.removeBusy = false;
+    }
+  }
+
+  navigate(destination: TabDestination): void {
+    this.activeTab = destination;
+  }
+
+  setShowRead(value: boolean): void {
+    this.showReadByTab[this.activeTab] = value;
+  }
+
+  openConnect(serverAddress: string, fromAccounts: boolean): void {
+    this.connectContext = { fromAccounts, serverAddress };
+    this.connectFormKey += 1;
+    this.savedAccountsError = undefined;
+    this.phase = 'connect';
+  }
+
+  openSavedAccounts(): void {
+    this.savedAccountsError = undefined;
+    this.savedAccountsBusyKey = undefined;
+    this.phase = 'saved-accounts';
+  }
+
+  private routeInitial(next: Readonly<AuthSnapshot>): void {
+    if (next.activeSession !== undefined) {
+      this.phase = 'shell';
+      return;
+    }
+
+    if (next.accounts.length > 0) {
+      this.openSavedAccounts();
+      return;
+    }
+
+    this.openConnect('', false);
+  }
+
+  private async refreshSnapshot(): Promise<AuthSnapshot> {
+    const next = await this.#auth.getSnapshot();
+    this.snapshot = next;
+    return next;
+  }
+
+  private reportError(error: unknown, actions: ErrorActions): void {
+    this.showAuthError(toAuthCallError(error).category, actions);
+  }
+
+  private showAuthError(category: AuthErrorCategory, actions: ErrorActions = {}): void {
+    const copy = errorCopy(category);
+    const messageActions: MessageAction[] = [];
+
+    if (actions.retry !== undefined) {
+      messageActions.push({
+        label: get(i18n).t('auth.actions.tryAgain'),
+        onclick: actions.retry,
+        variant: 'primary',
+      });
+    }
+
+    if (actions.changeServer !== undefined) {
+      messageActions.push({
+        label: get(i18n).t('auth.actions.changeServer'),
+        onclick: actions.changeServer,
+        variant: 'ghost',
+      });
+    }
+
+    this.message = { actions: messageActions, copy: copy.copy, title: copy.title };
+    this.phase = 'message';
+  }
+
+  private showFlowError(category: AuthErrorCategory, context: Readonly<FlowContext>): void {
+    this.showAuthError(category, {
+      changeServer: () => {
+        this.openConnect(context.serverAddress, this.snapshot.accounts.length > 0);
+      },
+      retry: () => {
+        void this.retryFlow(context);
+      },
+    });
+  }
+
+  private async retryFlow(context: Readonly<FlowContext>): Promise<void> {
+    try {
+      await this.startConnectionAuth(this.requestFromContext(context));
+    } catch (error) {
+      this.reportError(error, {
+        changeServer: () => {
+          this.openConnect(context.serverAddress, this.snapshot.accounts.length > 0);
+        },
+        retry: () => {
+          void this.retryFlow(context);
+        },
+      });
+    }
+  }
+
+  private async handleCredentialFailure(
+    error: unknown,
+    context: Readonly<FlowContext>,
+    help: string | undefined,
+  ): Promise<void> {
+    const { category } = toAuthCallError(error);
+
+    if (category !== 'invalid_credentials') {
+      this.showFlowError(category, context);
+      return;
+    }
+
+    await this.restartCredentials(context, help);
+  }
+
+  private async restartCredentials(
+    context: Readonly<FlowContext>,
+    help: string | undefined,
+  ): Promise<void> {
+    try {
+      const step = await this.#auth.beginAuth(context.connection.id, context.optionId);
+
+      if (step.step === 'credentials_required') {
+        this.credentials = {
+          attemptId: step.attemptId,
+          busy: false,
+          error: get(i18n).t('auth.errors.invalidCredentials'),
+          fields: step.fields,
+          help,
+        };
+
+        return;
+      }
+
+      await this.handleAuthStep(step, context);
+    } catch (retryError) {
+      this.showFlowError(toAuthCallError(retryError).category, context);
+    }
+  }
+
+  private async resolveSelectedAccount(account: Readonly<SavedAccount>): Promise<void> {
+    const selection = await this.#auth.selectAccount(account.account);
+    this.snapshot = await this.refreshSnapshot();
+
+    if (selection.result === 'active') {
+      this.activeTab = 'feed';
+      this.phase = 'shell';
+      return;
+    }
+
+    await this.startConnectionAuth({
+      account,
+      backendKind: account.backendKind,
+      initialUsername: account.identity.username ?? account.account.userId,
+      serverAddress: account.displayAddress,
+    });
+  }
+
+  private handleSelectFailure(error: unknown, account: Readonly<SavedAccount>): void {
+    this.savedAccountsBusyKey = undefined;
+
+    this.reportError(error, {
+      changeServer: () => {
+        this.openConnect(account.displayAddress, this.snapshot.accounts.length > 0);
+      },
+      retry: () => {
+        void this.selectAccount(account);
+      },
+    });
+  }
+
+  private async completeSignOut(session: Readonly<Session>): Promise<void> {
+    await this.#auth.signOut(session);
+    await this.refreshSnapshot();
+    this.accountMenuOpen = false;
+    this.credentials = undefined;
+    this.authContext = undefined;
+    this.openAfterAccountChange();
+  }
+
+  private openAfterAccountChange(): void {
+    if (this.snapshot.accounts.length > 0) {
+      this.openSavedAccounts();
+    } else {
+      this.openConnect('', false);
+    }
+  }
+
+  private async completeRemove(target: Readonly<SavedAccount>): Promise<void> {
+    await this.#auth.forgetAccount(target.account);
+    await this.refreshSnapshot();
+    this.accountToRemove = undefined;
+    this.openAfterRemoval();
+  }
+
+  private openAfterRemoval(): void {
+    if (this.snapshot.activeSession === undefined) {
+      this.openAfterAccountChange();
+    } else {
+      this.phase = 'shell';
+    }
+  }
+
+  private async startConnectionAuth(request: Readonly<StartAuthRequest>): Promise<void> {
+    const connection = await this.#auth.describeConnection({
+      backendKind: request.backendKind,
+      serverAddress: request.serverAddress,
+    });
+
+    if (connection.authOptions.length !== 1) {
+      throw new AuthCallError('unsupported');
+    }
+
+    const [option] = connection.authOptions;
+
+    if (option === undefined) {
+      throw new AuthCallError('unsupported');
+    }
+
+    const context = this.flowContext(connection, option.id, request);
+    this.authContext = context;
+    await this.handleAuthStep(await this.#auth.beginAuth(connection.id, option.id), context);
+  }
+
+  private flowContext(
+    connection: Readonly<FlowContext['connection']>,
+    optionId: string,
+    request: Readonly<StartAuthRequest>,
+  ): FlowContext {
+    return {
+      backendKind: request.backendKind,
+      connection,
+      optionId,
+      serverAddress: request.serverAddress,
+      ...(request.account === undefined ? {} : { account: request.account }),
+      ...(request.initialUsername === undefined
+        ? {}
+        : { initialUsername: request.initialUsername }),
+    };
+  }
+
+  private requestFromContext(context: Readonly<FlowContext>): StartAuthRequest {
+    return {
+      ...(context.account === undefined ? {} : { account: context.account }),
+      backendKind: context.backendKind,
+      ...(context.initialUsername === undefined
+        ? {}
+        : { initialUsername: context.initialUsername }),
+      serverAddress: context.serverAddress,
+    };
+  }
+
+  private async handleAuthStep(
+    step: Readonly<AuthStep>,
+    context: Readonly<FlowContext>,
+  ): Promise<void> {
+    switch (step.step) {
+      case 'credentials_required':
+      case 'challenge_required': {
+        this.showCredentialsStep(
+          step.attemptId,
+          step.fields,
+          step.step === 'challenge_required' ? step.help : undefined,
+        );
+
+        return;
+      }
+      case 'redirect_required': {
+        this.showFlowError('unsupported', context);
+        return;
+      }
+      case 'completed': {
+        await this.completeSignIn();
+        return;
+      }
+      case 'cancelled': {
+        this.openAfterCancelledStep(context);
+      }
+    }
+  }
+
+  private showCredentialsStep(
+    attemptId: string,
+    fields: readonly CredentialField[],
+    help: string | undefined,
+  ): void {
+    this.credentials = { attemptId, busy: false, error: undefined, fields, help };
+    this.phase = 'credentials';
+  }
+
+  private async completeSignIn(): Promise<void> {
+    this.snapshot = await this.refreshSnapshot();
+    this.accountMenuOpen = false;
+    this.activeTab = 'feed';
+    this.phase = 'shell';
+  }
+
+  private openAfterCancelledStep(context: Readonly<FlowContext>): void {
+    if (this.snapshot.accounts.length > 0) {
+      this.openSavedAccounts();
+    } else {
+      this.openConnect(context.serverAddress, false);
+    }
+  }
+}
+
+export { AuthFlow };

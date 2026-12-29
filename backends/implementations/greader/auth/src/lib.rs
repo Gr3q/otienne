@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
-use otienne_greader_runtime::{GReaderRuntime, RuntimeError};
+use otienne_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError};
 use otienne_reader_core::{
-    AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider, AuthStep,
-    Connection, ConnectionDraft, ConnectionId, CredentialField, CredentialValues, OptionId,
-    RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome, UserIdentity,
+    AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
+    AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialField, CredentialValues,
+    OptionId, RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome, UserIdentity,
 };
 
 const BACKEND_KIND: &str = "greader";
@@ -21,9 +21,17 @@ struct ConnectionState {
 
 #[derive(Debug, Clone)]
 struct StoredSession {
+    account: AccountRef,
     connection_id: ConnectionId,
     identity: UserIdentity,
     created: u64,
+}
+
+#[derive(Clone)]
+struct StoredCredentials {
+    api_base: String,
+    username: String,
+    api_password: String,
 }
 
 enum AttemptState {
@@ -38,6 +46,7 @@ pub struct GreaderAuthProvider {
     connections: HashMap<ConnectionId, ConnectionState>,
     attempts: HashMap<AttemptId, AttemptState>,
     sessions: HashMap<SessionRef, StoredSession>,
+    credentials: HashMap<AccountRef, StoredCredentials>,
     sequence: u64,
     created: u64,
 }
@@ -50,6 +59,7 @@ impl GreaderAuthProvider {
             connections: HashMap::new(),
             attempts: HashMap::new(),
             sessions: HashMap::new(),
+            credentials: HashMap::new(),
             sequence: 0,
             created: now_nanos(),
         }
@@ -147,15 +157,23 @@ impl AuthProvider for GreaderAuthProvider {
             .await
             .map_err(map_runtime_error)?;
         let session_ref = SessionRef(auth_session.session_ref);
-        let identity = UserIdentity {
-            user_id: auth_session.user.user_id.clone(),
-            display_name: Some(auth_session.user.user_name),
-            username: Some(auth_session.user.user_id),
-            avatar: None,
+        let identity = identity_from_user(auth_session.user);
+        let account = AccountRef {
+            connection_id: connection_id.clone(),
+            user_id: identity.user_id.clone(),
         };
+        self.credentials.insert(
+            account.clone(),
+            StoredCredentials {
+                api_base: connection.api_base,
+                username: username.to_string(),
+                api_password: api_password.to_string(),
+            },
+        );
         self.sessions.insert(
             session_ref.clone(),
             StoredSession {
+                account,
                 connection_id: connection_id.clone(),
                 identity: identity.clone(),
                 created: now_nanos(),
@@ -187,12 +205,12 @@ impl AuthProvider for GreaderAuthProvider {
 
     async fn restore_session(
         &mut self,
-        connection_id: &ConnectionId,
+        account: &AccountRef,
     ) -> Result<Option<Session>, AuthError> {
         let Some((session_ref, stored)) = self
             .sessions
             .iter()
-            .filter(|(_, stored)| stored.connection_id == *connection_id)
+            .filter(|(_, stored)| stored.account == *account)
             .max_by_key(|(_, stored)| stored.created)
         else {
             return Ok(None);
@@ -205,43 +223,130 @@ impl AuthProvider for GreaderAuthProvider {
     }
 
     async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
-        if !self.sessions.contains_key(&session.session_ref) {
+        let Some(stored) = self.sessions.get(&session.session_ref).cloned() else {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
-        }
-        let result = self.runtime.validate_session(&session.session_ref.0).await;
-        match result {
+        };
+        let account = stored.account.clone();
+
+        match self.runtime.validate_session(&session.session_ref.0).await {
             Ok(user) => {
-                let identity = UserIdentity {
-                    user_id: user.user_id.clone(),
-                    display_name: Some(user.user_name),
-                    username: Some(user.user_id),
-                    avatar: None,
-                };
-                if let Some(stored) = self.sessions.get_mut(&session.session_ref) {
-                    stored.identity = identity.clone();
+                let identity = identity_from_user(user);
+
+                if let Some(saved) = self.sessions.get_mut(&session.session_ref) {
+                    saved.identity = identity.clone();
                 }
+
                 Ok(Session {
                     session_ref: session.session_ref.clone(),
                     connection_id: session.connection_id.clone(),
                     identity,
                 })
             }
-            Err(error) => {
-                if error == RuntimeError::SessionExpired {
-                    self.sessions.remove(&session.session_ref);
-                    self.runtime.clear_session(&session.session_ref.0).await;
+            Err(RuntimeError::SessionExpired) => {
+                self.sessions.remove(&session.session_ref);
+                self.runtime.clear_session(&session.session_ref.0).await;
+
+                let Some(credentials) = self.credentials.get(&account).cloned() else {
+                    return Err(AuthError::new(AuthErrorCategory::SessionExpired));
+                };
+
+                match self
+                    .runtime
+                    .login(
+                        &credentials.api_base,
+                        &credentials.username,
+                        &credentials.api_password,
+                    )
+                    .await
+                {
+                    Ok(auth_session) => {
+                        let identity = identity_from_user(auth_session.user);
+                        let session_ref = SessionRef(auth_session.session_ref);
+                        self.sessions.insert(
+                            session_ref.clone(),
+                            StoredSession {
+                                account,
+                                connection_id: session.connection_id.clone(),
+                                identity: identity.clone(),
+                                created: now_nanos(),
+                            },
+                        );
+                        Ok(Session {
+                            session_ref,
+                            connection_id: session.connection_id.clone(),
+                            identity,
+                        })
+                    }
+                    Err(RuntimeError::InvalidCredentials | RuntimeError::SessionExpired) => {
+                        self.credentials.remove(&account);
+                        Err(AuthError::new(AuthErrorCategory::SessionExpired))
+                    }
+                    Err(error) => Err(map_runtime_error(error)),
                 }
-                Err(map_runtime_error(error))
             }
+            Err(error) => Err(map_runtime_error(error)),
         }
     }
 
     async fn sign_out(&mut self, session: &Session) -> SignOutOutcome {
-        self.sessions.remove(&session.session_ref);
-        self.runtime.clear_session(&session.session_ref.0).await;
+        let account = self.sessions.get(&session.session_ref).map_or_else(
+            || AccountRef {
+                connection_id: session.connection_id.clone(),
+                user_id: session.identity.user_id.clone(),
+            },
+            |stored| stored.account.clone(),
+        );
+        self.credentials.remove(&account);
+
+        let session_refs: Vec<SessionRef> = self
+            .sessions
+            .iter()
+            .filter(|(_, stored)| stored.account == account)
+            .map(|(session_ref, _)| session_ref.clone())
+            .collect();
+        let cleared_current = session_refs.contains(&session.session_ref);
+
+        for session_ref in session_refs {
+            self.sessions.remove(&session_ref);
+            self.runtime.clear_session(&session_ref.0).await;
+        }
+
+        if !cleared_current {
+            self.runtime.clear_session(&session.session_ref.0).await;
+        }
+
         SignOutOutcome {
             remote: RemoteSignOut::NotSupported,
         }
+    }
+
+    async fn forget_account(&mut self, account: &AccountRef) -> SignOutOutcome {
+        self.credentials.remove(account);
+
+        let session_refs: Vec<SessionRef> = self
+            .sessions
+            .iter()
+            .filter(|(_, stored)| stored.account == *account)
+            .map(|(session_ref, _)| session_ref.clone())
+            .collect();
+
+        for session_ref in session_refs {
+            self.sessions.remove(&session_ref);
+            self.runtime.clear_session(&session_ref.0).await;
+        }
+
+        SignOutOutcome {
+            remote: RemoteSignOut::NotSupported,
+        }
+    }
+}
+
+fn identity_from_user(user: GReaderUser) -> UserIdentity {
+    UserIdentity {
+        user_id: user.user_id.clone(),
+        display_name: Some(user.user_name),
+        username: Some(user.user_id),
+        avatar: None,
     }
 }
 
@@ -329,41 +434,68 @@ fn api_password_option() -> AuthOption {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, HashSet};
     use std::io::{Read, Write};
     use std::net::TcpListener;
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::{Arc, Mutex};
     use std::thread;
+
+    struct FakeState {
+        tokens: Mutex<HashSet<String>>,
+        sequence: AtomicU64,
+    }
 
     struct FakeGreader {
         base_url: String,
-        expired: Arc<AtomicBool>,
+        state: Arc<FakeState>,
     }
 
     impl FakeGreader {
         fn start() -> Self {
             let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake GReader");
             let address = listener.local_addr().expect("fake GReader address");
-            let expired = Arc::new(AtomicBool::new(false));
-            let worker_expired = Arc::clone(&expired);
+            let state = Arc::new(FakeState {
+                tokens: Mutex::new(HashSet::new()),
+                sequence: AtomicU64::new(0),
+            });
+            let worker_state = Arc::clone(&state);
             thread::spawn(move || {
                 for stream in listener.incoming().flatten() {
-                    handle_connection(stream, &worker_expired);
+                    handle_connection(stream, &worker_state);
                 }
             });
             Self {
                 base_url: format!("http://{address}"),
-                expired,
+                state,
             }
         }
 
         fn expire(&self) {
-            self.expired.store(true, Ordering::SeqCst);
+            self.state.tokens.lock().expect("tokens").clear();
         }
     }
 
-    fn handle_connection(mut stream: std::net::TcpStream, expired: &AtomicBool) {
+    fn issue_token(state: &FakeState) -> String {
+        let token = format!("token-{}", state.sequence.fetch_add(1, Ordering::SeqCst));
+        state.tokens.lock().expect("tokens").insert(token.clone());
+        token
+    }
+
+    fn authorization_valid(state: &FakeState, headers: &HashMap<String, String>) -> bool {
+        let Some(header) = headers.get("authorization") else {
+            return false;
+        };
+        let Some(token) = header.strip_prefix("GoogleLogin auth=alice/") else {
+            return false;
+        };
+        state
+            .tokens
+            .lock()
+            .is_ok_and(|tokens| tokens.contains(token))
+    }
+
+    fn handle_connection(mut stream: std::net::TcpStream, state: &FakeState) {
         let mut buffer = [0_u8; 8192];
         let Ok(read) = stream.read(&mut buffer) else {
             return;
@@ -394,10 +526,11 @@ mod tests {
                 if values.get("Email").map(String::as_str) == Some("alice")
                     && values.get("Passwd").map(String::as_str) == Some("secret")
                 {
+                    let token = issue_token(state);
                     (
                         "200 OK",
                         "text/plain",
-                        "SID=alice/token\nLSID=null\nAuth=alice/token\n".to_string(),
+                        format!("SID=alice/{token}\nLSID=null\nAuth=alice/{token}\n"),
                     )
                 } else {
                     (
@@ -408,10 +541,7 @@ mod tests {
                 }
             }
             ("GET", "/api/greader.php/reader/api/0/token") => {
-                if !expired.load(Ordering::SeqCst)
-                    && headers.get("authorization").map(String::as_str)
-                        == Some("GoogleLogin auth=alice/token")
-                {
+                if authorization_valid(state, &headers) {
                     ("200 OK", "text/plain", "post-token\n".to_string())
                 } else {
                     (
@@ -422,10 +552,7 @@ mod tests {
                 }
             }
             ("GET", "/api/greader.php/reader/api/0/user-info") => {
-                if !expired.load(Ordering::SeqCst)
-                    && headers.get("authorization").map(String::as_str)
-                        == Some("GoogleLogin auth=alice/token")
-                {
+                if authorization_valid(state, &headers) {
                     (
                         "200 OK",
                         "application/json",
@@ -481,6 +608,36 @@ mod tests {
         ])
     }
 
+    fn account_ref(session: &Session) -> AccountRef {
+        AccountRef {
+            connection_id: session.connection_id.clone(),
+            user_id: session.identity.user_id.clone(),
+        }
+    }
+
+    async fn sign_in(provider: &mut GreaderAuthProvider, model: &FakeGreader) -> Session {
+        let connection = provider
+            .describe_connection(draft(model))
+            .await
+            .expect("describe");
+        let option_id = connection.auth_options[0].id.clone();
+        let AuthStep::CredentialsRequired { attempt_id, .. } = provider
+            .begin_auth(&connection.id, &option_id)
+            .await
+            .expect("begin")
+        else {
+            panic!("expected credentials required");
+        };
+        let AuthStep::Completed { session } = provider
+            .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+            .await
+            .expect("submit")
+        else {
+            panic!("expected completed");
+        };
+        session
+    }
+
     #[tokio::test]
     async fn credentials_sign_in_restore_validate_and_sign_out() {
         let model = FakeGreader::start();
@@ -491,24 +648,12 @@ mod tests {
             .expect("describe");
         assert_eq!(connection.auth_options.len(), 1);
         assert_eq!(connection.auth_options[0].kind, AuthOptionKind::Credentials);
-        let option_id = connection.auth_options[0].id.clone();
-        let attempt = provider
-            .begin_auth(&connection.id, &option_id)
-            .await
-            .expect("begin");
-        let AuthStep::CredentialsRequired { attempt_id, .. } = attempt else {
-            panic!("expected credentials required");
-        };
-        let AuthStep::Completed { session } = provider
-            .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
-            .await
-            .expect("submit")
-        else {
-            panic!("expected completed");
-        };
+        let session = sign_in(&mut provider, &model).await;
         assert_eq!(session.identity.user_id, "alice");
+        let account = account_ref(&session);
+
         let restored = provider
-            .restore_session(&connection.id)
+            .restore_session(&account)
             .await
             .expect("restore")
             .expect("stored session");
@@ -518,11 +663,12 @@ mod tests {
             .await
             .expect("validate");
         assert_eq!(validated.identity.display_name.as_deref(), Some("Alice"));
+
         let outcome = provider.sign_out(&validated).await;
         assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
         assert!(
             provider
-                .restore_session(&connection.id)
+                .restore_session(&account)
                 .await
                 .expect("restore")
                 .is_none()
@@ -535,7 +681,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn invalid_credentials_are_rejected_without_session() {
+    async fn invalid_credentials_are_rejected_without_session_and_retry_works() {
         let model = FakeGreader::start();
         let mut provider = provider();
         let connection = provider
@@ -555,47 +701,84 @@ mod tests {
             .await
             .expect_err("invalid");
         assert_eq!(error.category, AuthErrorCategory::InvalidCredentials);
+        let account = AccountRef {
+            connection_id: connection.id.clone(),
+            user_id: "alice".to_string(),
+        };
         assert!(
             provider
-                .restore_session(&connection.id)
+                .restore_session(&account)
                 .await
                 .expect("restore")
                 .is_none()
         );
-    }
 
-    #[tokio::test]
-    async fn session_expiry_maps_to_session_expired_and_clears_stored_session() {
-        let model = FakeGreader::start();
-        let mut provider = provider();
-        let connection = provider
-            .describe_connection(draft(&model))
-            .await
-            .expect("describe");
-        let option_id = connection.auth_options[0].id.clone();
         let AuthStep::CredentialsRequired { attempt_id, .. } = provider
             .begin_auth(&connection.id, &option_id)
             .await
-            .expect("begin")
+            .expect("begin retry")
         else {
             panic!("expected credentials required");
         };
-        let AuthStep::Completed { session } = provider
-            .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
-            .await
-            .expect("submit")
-        else {
-            panic!("expected completed");
-        };
+        assert!(matches!(
+            provider
+                .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+                .await,
+            Ok(AuthStep::Completed { .. })
+        ));
+    }
+
+    #[tokio::test]
+    async fn expired_session_silently_reauthenticates_with_saved_credentials() {
+        let model = FakeGreader::start();
+        let mut provider = provider();
+        let session = sign_in(&mut provider, &model).await;
         model.expire();
+
+        let renewed = provider
+            .validate_session(&session)
+            .await
+            .expect("silent renewal");
+        assert_eq!(renewed.identity.user_id, "alice");
+        assert_ne!(renewed.session_ref, session.session_ref);
+        assert_eq!(
+            provider
+                .restore_session(&account_ref(&renewed))
+                .await
+                .expect("restore")
+                .expect("renewed session")
+                .session_ref,
+            renewed.session_ref
+        );
+    }
+
+    #[tokio::test]
+    async fn expired_session_without_saved_credentials_returns_session_expired() {
+        let model = FakeGreader::start();
+        let mut provider = provider();
+        let session = sign_in(&mut provider, &model).await;
+        provider.sign_out(&session).await;
+        model.expire();
+
         let error = provider
             .validate_session(&session)
             .await
             .expect_err("expired");
         assert_eq!(error.category, AuthErrorCategory::SessionExpired);
+    }
+
+    #[tokio::test]
+    async fn forget_account_clears_stored_session_and_credentials() {
+        let model = FakeGreader::start();
+        let mut provider = provider();
+        let session = sign_in(&mut provider, &model).await;
+        let account = account_ref(&session);
+
+        let outcome = provider.forget_account(&account).await;
+        assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
         assert!(
             provider
-                .restore_session(&connection.id)
+                .restore_session(&account)
                 .await
                 .expect("restore")
                 .is_none()

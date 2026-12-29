@@ -20,6 +20,7 @@
       "error",
       { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }
     ],
+    "import/max-dependencies": "off",
     "import/prefer-default-export": "off",
     "no-alert": "error",
     "no-console": "error",

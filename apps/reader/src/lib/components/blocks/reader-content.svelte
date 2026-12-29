@@ -4,7 +4,6 @@
 </script>
 
 <script lang="ts">
-  // oxlint-disable import/max-dependencies -- Reader content composes header actions, state notices, and the reading surface.
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import ActionMenu from './action-menu.svelte';
@@ -214,26 +213,45 @@
       {#if status === 'loading'}
         <div class="flex flex-col" aria-busy="true">
           <div class="mt-1.5 flex items-center gap-2" aria-hidden="true">
-            <span class="h-2.5 w-30 rounded-pill bg-border-default"></span>
-            <span class="h-2.5 w-22 rounded-pill bg-border-default"></span>
+            <span class="skeleton-pulse h-2.5 w-30 rounded-pill bg-border-default"></span>
+            <span class="skeleton-pulse h-2.5 w-22 rounded-pill bg-border-default"></span>
           </div>
-          <span class="mt-4 mb-2 h-5.5 w-[88%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mt-4 mb-2 h-5.5 w-[88%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-4.5 h-5.5 w-[62%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-4.5 h-5.5 w-[62%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-2.5 h-2.5 w-[96%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-2.5 h-2.5 w-[96%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-2.5 h-2.5 w-[92%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-2.5 h-2.5 w-[92%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-2.5 h-2.5 w-[97%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-2.5 h-2.5 w-[97%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-4.5 h-2.5 w-[64%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-4.5 h-2.5 w-[64%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-2.5 h-2.5 w-[94%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-2.5 h-2.5 w-[94%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="mb-2.5 h-2.5 w-[88%] rounded-pill bg-border-default" aria-hidden="true"
+          <span
+            class="skeleton-pulse mb-2.5 h-2.5 w-[88%] rounded-pill bg-border-default"
+            aria-hidden="true"
           ></span>
-          <span class="h-2.5 w-[58%] rounded-pill bg-border-default" aria-hidden="true"></span>
+          <span
+            class="skeleton-pulse h-2.5 w-[58%] rounded-pill bg-border-default"
+            aria-hidden="true"
+          ></span>
         </div>
       {:else}
         <div

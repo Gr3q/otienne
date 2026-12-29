@@ -99,6 +99,7 @@ test('CardList loading state exposes busy skeleton without cards', () => {
   });
 
   expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+  expect(container.querySelector('[aria-busy="true"] .skeleton-pulse')).toBeInTheDocument();
   expect(screen.queryByRole('article')).not.toBeInTheDocument();
 });
 

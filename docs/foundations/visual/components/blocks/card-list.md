@@ -18,7 +18,7 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 
 ## Loading skeleton
 
-Shown only when there is no saved view for the list: 3–5 static skeleton cards matching real card dimensions (source mark, title lines, excerpt lines, action placeholder) with the same spacing and `radius.card`. Shapes use quiet neutral surfaces (`color.background.surface` card, `color.background.soft` / `color.border.default` bars); no images, text, or emphasis. No shimmer, pulse, or looping animation; content crossfades in calmly; saved views restore immediately with no skeleton; cached content renders immediately; reduced motion makes the crossfade instant; never a blocking spinner. Reader loading belongs to [reader-content.md](reader-content.md).
+Shown only when there is no saved view for the list: 3–5 skeleton cards matching real card dimensions (source mark, title lines, excerpt lines, action placeholder) with the same spacing and `radius.card`. Shapes use quiet neutral surfaces (`color.background.surface` card, `color.background.soft` / `color.border.default` bars); no images, text, or emphasis. Shapes may use one slow, low-contrast opacity pulse (no shimmer); reduced motion keeps them static. Content crossfades in calmly; saved views restore immediately with no skeleton; cached content renders immediately; reduced motion makes the crossfade instant; never a blocking spinner. Reader loading belongs to [reader-content.md](reader-content.md).
 
 ## Empty states
 
@@ -54,7 +54,7 @@ Deferred Add feed discovery empty copy stays with the Post-Version 0 Add feed fl
 
 - List semantics with real section headings for Later; heading focus on screen change where specified; dynamic empty states and refresh/error outcomes announced politely.
 - Empty-state actions are labelled, keyboard operable, ordered primary then secondary, with targets at least 44×44px; decorative marks are hidden from assistive tech.
-- Loading skeleton is marked busy/loading without exposing placeholder shapes; focus is not moved while loading; loaded content meets AA contrast; skeleton shapes are decorative.
+- Loading skeleton is marked busy/loading without exposing placeholder shapes; focus is not moved while loading; loaded content meets AA contrast; skeleton shapes are decorative and their pulse stops under reduced motion.
 - Error/retry actions are keyboard reachable and announced; no counts or percentages in labels; copy is plain.
 - Contrast AA both themes; 200% scaling scrolls without clipping; no focus trap; reduced motion respected.
 

@@ -188,6 +188,7 @@ test('ReaderContent loading state is busy and hides article content', () => {
   });
 
   expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+  expect(container.querySelector('[aria-busy="true"] .skeleton-pulse')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: baseArticle.title })).not.toBeInTheDocument();
 });
 

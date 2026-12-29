@@ -198,7 +198,7 @@ Only explicit refresh Feed/Source. Busy control + live "Refreshing…", existing
 | Discovery no feeds (Post-Version 0) | "No feed found" | guidance + bullets | **Edit address** · Try again |
 
 ### Loading states
-Lists: 3–5 skeleton cards matching real card dimensions only when no saved view; no spinner takeover; saved view restored exactly. Reader: skeleton title/body lines; cached immediate. Post-Version 0 add feed discovery: inline "Looking for a feed…" + activity, Cancel; submit button "Adding…" disabled/form visible. Never full-screen blocking spinner.
+Lists: 3–5 skeleton cards matching real card dimensions only when no saved view; slow, low-contrast pulse (static under reduced motion); no spinner takeover; saved view restored exactly. Reader: skeleton title/body lines; cached immediate. Post-Version 0 add feed discovery: inline "Looking for a feed…" + activity, Cancel; submit button "Adding…" disabled/form visible. Never full-screen blocking spinner.
 
 ### Error states
 Calm plain language, no raw codes (optional expandable details). Feed/refresh fail with cache: slim banner "Couldn't refresh. Showing saved articles." + Try again. No cache/load fail: "Couldn't load your feed." + "Check your connection and try again." + Try again. Article content fail: metadata + "This article couldn't be loaded." + Retry + Open original. Action fail: rollback + brief toast "Couldn't save that change. Try again." (specific dismiss/star). Offline: banner "Offline — showing saved articles"; no blocking modal.

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // oxlint-disable import/max-dependencies -- Card list composes the shell, cards, feedback, empty/error states, and navigation.
   import type { HTMLAttributes } from 'svelte/elements';
   import BottomNav from './bottom-nav.svelte';
   import Card from './card.svelte';
@@ -188,16 +187,16 @@
           aria-hidden="true"
         >
           <div class="flex items-center gap-1.5">
-            <span class="size-4 rounded-[5px] bg-border-default"></span>
-            <span class="h-2.5 w-20 rounded-pill bg-border-default"></span>
+            <span class="skeleton-pulse size-4 rounded-[5px] bg-border-default"></span>
+            <span class="skeleton-pulse h-2.5 w-20 rounded-pill bg-border-default"></span>
             <span
-              class="ml-auto size-7 rounded-small border border-border-default bg-background-soft"
+              class="skeleton-pulse ml-auto size-7 rounded-small border border-border-default bg-background-soft"
             ></span>
           </div>
-          <span class="h-3.25 w-[88%] rounded-pill bg-border-default"></span>
-          <span class="h-3.25 w-[62%] rounded-pill bg-border-default"></span>
-          <span class="h-2.5 w-[96%] rounded-pill bg-border-default"></span>
-          <span class="h-2.5 w-[70%] rounded-pill bg-border-default"></span>
+          <span class="skeleton-pulse h-3.25 w-[88%] rounded-pill bg-border-default"></span>
+          <span class="skeleton-pulse h-3.25 w-[62%] rounded-pill bg-border-default"></span>
+          <span class="skeleton-pulse h-2.5 w-[96%] rounded-pill bg-border-default"></span>
+          <span class="skeleton-pulse h-2.5 w-[70%] rounded-pill bg-border-default"></span>
         </div>
       {/each}
     </div>

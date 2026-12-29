@@ -10,7 +10,6 @@
 </script>
 
 <script lang="ts">
-  // oxlint-disable import/max-dependencies -- Card composes gestures, menus, source marks, UI controls, and i18n.
   import type { HTMLAttributes } from 'svelte/elements';
   import ActionMenu from './action-menu.svelte';
   import SourceMark from './source-mark.svelte';

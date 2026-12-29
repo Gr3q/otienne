@@ -56,8 +56,8 @@ Platform/framework-agnostic visual requirements for Otienne: tone, colour, theme
 | VIS-16 | P0 | Nothing appears/vanishes abruptly. Transition startup, skeleton→content, cached content, new cards, removal/return (Dismiss/Restore/Undo), Show read, sheets/dialogs/snackbars, Reader open/close, pushed screens, tabs, star fill, read dimming, progress line, theme. |
 | VIS-17 | P0 | Calm but not slow: input feedback immediate; animation never blocks taps/typing/scrolling/navigation; interruptible. Provisional guidance: micro 100–150ms, standard 180–240ms, large surfaces ≤300ms; smooth decelerating entry, slightly faster exit; no bounce/overshoot/spring wobble/elastic. |
 | VIS-18 | P0 | Consistent choreography: sheets slide from edge + scrim fades; dialogs fade/minimal lift; pushed screens slide/reverse on Back; tab/list changes crossfade/settle; removals collapse/fade; undo reinserts calmly; scrim fades concurrently. Never move scroll unless explicitly requested ("New articles"). |
-| VIS-19 | P0 | Forbidden: ambient/looping animation, autoplay, parallax, confetti, flashing, shimmering/pulsing skeletons, scroll hijacking, animated backgrounds. Skeletons static/subtle → crossfade. |
-| VIS-20 | P0 | Reduced motion: movement → instant or short fades; swipe drag still tracks finger, but commit/removal no slide/collapse; theme/dialog instant/fade. No information/task depends on animation. |
+| VIS-19 | P0 | Forbidden: ambient/looping animation, autoplay, parallax, confetti, flashing, shimmering skeletons, scroll hijacking, animated backgrounds. Loading skeletons may use one slow, low-contrast opacity pulse (no shimmer) and crossfade to content; reduced motion keeps them static. |
+| VIS-20 | P0 | Reduced motion: movement → instant or short fades; swipe drag still tracks finger, but commit/removal no slide/collapse; theme/dialog instant/fade; skeleton pulse stops. No information/task depends on animation. |
 
 ## Interactive states and overlays
 

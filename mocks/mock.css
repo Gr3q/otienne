@@ -939,6 +939,9 @@
   .sk-avatar { width: 16px; height: 16px; border-radius: 5px; background: var(--line); flex: 0 0 auto; }
   .sk-action { width: 26px; height: 26px; border-radius: 9px; background: var(--surface-soft); border: 1px solid var(--line); margin-left: auto; flex: 0 0 auto; }
   .sk-progress { height: 2px; border-radius: 999px; background: var(--surface-soft); }
+  .sk-line, .sk-avatar, .sk-action, .sk-progress { animation: skeleton-pulse 2.4s ease-in-out infinite; }
+  @keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .68; } }
+  @media (prefers-reduced-motion: reduce) { .sk-line, .sk-avatar, .sk-action, .sk-progress { animation: none; } }
 
   @media (max-width: 600px) {
     .boards { padding: 14px 14px 60px; gap: 20px; }

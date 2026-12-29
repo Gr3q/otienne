@@ -5,11 +5,12 @@
 <script lang="ts">
   import { cva } from 'class-variance-authority';
   import { prefersReducedMotion } from 'svelte/motion';
+  import type { HTMLAttributes } from 'svelte/elements';
   import { fade } from 'svelte/transition';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
-  interface Props {
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role'> {
     variant?: 'offline' | 'error' | 'info';
     message: string;
     actionLabel?: string;
@@ -37,10 +38,18 @@
     },
   });
 
-  let { variant = 'offline', message, actionLabel, onaction, class: className }: Props = $props();
+  let {
+    variant = 'offline',
+    message,
+    actionLabel,
+    onaction,
+    class: className,
+    ...rest
+  }: Props = $props();
 </script>
 
 <div
+  {...rest}
   role={variant === 'info' ? undefined : 'status'}
   transition:fade|global={{ duration: prefersReducedMotion.current ? 0 : BANNER_FADE_MS }}
   class={cn(bannerVariants({ variant }), className)}

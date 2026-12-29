@@ -1,7 +1,7 @@
 import { extendTailwindMerge } from 'tailwind-merge';
-import theme from './tw-merge.generated';
+import { theme } from './tw-merge.generated';
 
-const twMerge = extendTailwindMerge({
+export const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       font: [...theme.font],
@@ -11,5 +11,3 @@ const twMerge = extendTailwindMerge({
     },
   },
 });
-
-export default twMerge;

@@ -24,6 +24,7 @@ test('IconButton tooltip opens on hover, positions, and closes on leave', async 
 
   await user.hover(button);
   expect(tooltip).toHaveAttribute('data-open', 'true');
+
   await waitFor(() => {
     expect(tooltip.style.top).not.toBe('0px');
   });
@@ -87,9 +88,11 @@ test('IconButton pending shows activity, announces busy, and prevents repeat act
   render(IconButton, { icon: 'refresh', label: 'Refreshing', onclick, pending: true });
 
   expect(screen.getByRole('button', { name: 'Refreshing' })).toHaveAttribute('aria-busy', 'true');
+
   expect(
     screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
+
   expect(screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon')).toBeNull();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Refreshing' }));
   expect(onclick).not.toHaveBeenCalled();

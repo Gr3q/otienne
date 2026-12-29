@@ -1,7 +1,8 @@
 <script lang="ts">
-  import cn from '../../utils/cn';
+  import type { HTMLAttributes } from 'svelte/elements';
+  import { cn } from '../../utils/cn';
 
-  interface Props {
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'onchange'> {
     checked?: boolean;
     label: string;
     helper?: string;
@@ -21,10 +22,12 @@
     pending = false,
     class: className,
     onchange,
+    ...rest
   }: Props = $props();
 </script>
 
 <div
+  {...rest}
   class={cn(
     'flex min-h-11 items-start justify-between gap-3 py-2 select-none',
     disabled ? 'cursor-not-allowed opacity-60' : pending ? 'cursor-progress' : 'cursor-pointer',
@@ -57,10 +60,12 @@
       {disabled}
       onchange={(event) => {
         const next = event.currentTarget.checked;
+
         if (pending) {
           event.currentTarget.checked = checked;
           return;
         }
+
         checked = next;
         onchange?.(next);
       }}
@@ -68,10 +73,13 @@
         if (event.key !== 'Enter') {
           return;
         }
+
         event.preventDefault();
+
         if (pending) {
           return;
         }
+
         const next = !checked;
         checked = next;
         event.currentTarget.checked = next;

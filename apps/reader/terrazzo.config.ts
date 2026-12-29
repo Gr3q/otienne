@@ -16,9 +16,11 @@ export default defineConfig({
         if (token.id.startsWith('font.family.')) {
           return `--font-${token.id.slice('font.family.'.length)}`;
         }
+
         if (token.id.startsWith('typography.')) {
           return `--text-${token.id.slice('typography.'.length)}`;
         }
+
         return `--${token.id.replaceAll('.', '-')}`;
       },
     }),

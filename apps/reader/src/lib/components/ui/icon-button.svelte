@@ -1,9 +1,10 @@
 <script module lang="ts">
   import { cva } from 'class-variance-authority';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
   const TOOLTIP_OFFSET_PX = 6;
   const TOOLTIP_VIEWPORT_PADDING_PX = 8;
+
   const iconButtonVariants = cva(
     cn([
       'icon-button relative inline-grid size-[32px] shrink-0 place-items-center rounded-small border-0 bg-transparent p-0 select-none',
@@ -40,11 +41,11 @@
 
 <script lang="ts">
   import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+  import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import type { IconName } from './icons';
 
-  type IconName = keyof typeof import('./icons').default;
-
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class' | 'type'> {
     label: string;
     icon: IconName;
     appearance?: 'default' | 'subtle';
@@ -52,9 +53,7 @@
     selected?: boolean;
     pressed?: boolean;
     pending?: boolean;
-    disabled?: boolean;
     class?: string;
-    onclick?: (event: MouseEvent) => void;
   }
 
   let button = $state<HTMLButtonElement>();
@@ -62,6 +61,7 @@
   let tooltip = $state<HTMLSpanElement>();
   let tooltipX = $state(0);
   let tooltipY = $state(0);
+
   let {
     label,
     icon,
@@ -73,16 +73,19 @@
     disabled = false,
     class: className,
     onclick,
+    ...rest
   }: Props = $props();
 
   $effect(() => {
     if (!open || button === undefined || tooltip === undefined) {
       return;
     }
+
     const update = () => {
       if (button === undefined || tooltip === undefined) {
         return;
       }
+
       void computePosition(button, tooltip, {
         middleware: [
           offset(TOOLTIP_OFFSET_PX),
@@ -96,6 +99,7 @@
         tooltipY = nextY;
       });
     };
+
     return autoUpdate(button, tooltip, update);
   });
 
@@ -103,12 +107,15 @@
     if (!open) {
       return;
     }
+
     const handleKeydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         open = false;
       }
     };
+
     globalThis.addEventListener('keydown', handleKeydown);
+
     return () => {
       globalThis.removeEventListener('keydown', handleKeydown);
     };
@@ -128,6 +135,7 @@
   }}
 >
   <button
+    {...rest}
     bind:this={button}
     type="button"
     aria-label={label}
@@ -149,6 +157,7 @@
         event.preventDefault();
         return;
       }
+
       onclick?.(event);
     }}
   >

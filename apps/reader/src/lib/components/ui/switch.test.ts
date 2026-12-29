@@ -12,6 +12,7 @@ test('Switch renders a labelled switch with linked helper', () => {
 
   const control = screen.getByRole('switch', { name: 'Show read' });
   expect(control).not.toBeChecked();
+
   expect(control).toHaveAccessibleDescription(
     'Off hides finished articles. Unread and in-progress articles stay visible.',
   );

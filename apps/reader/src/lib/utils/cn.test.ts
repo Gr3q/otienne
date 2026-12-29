@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import cn from './cn';
+import { cn } from './cn';
 
 test('cn merges replaced custom theme utilities', () => {
   const result = cn(

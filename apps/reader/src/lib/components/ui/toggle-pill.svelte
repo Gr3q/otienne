@@ -1,15 +1,14 @@
 <script lang="ts">
   import { cva } from 'class-variance-authority';
+  import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import type { IconName } from './icons';
+  import { cn } from '../../utils/cn';
 
-  type IconName = keyof typeof import('./icons').default;
-
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class' | 'onchange' | 'type'> {
     label: string;
     checked?: boolean;
     icon?: IconName;
-    disabled?: boolean;
     class?: string;
     onchange?: (checked: boolean) => void;
   }
@@ -48,20 +47,25 @@
     disabled = false,
     class: className,
     onchange,
+    onclick,
+    ...rest
   }: Props = $props();
 </script>
 
 <button
+  {...rest}
   type="button"
   class={cn(pillVariants({ checked }), className)}
   aria-pressed={checked ? 'true' : 'false'}
   {disabled}
-  onclick={() => {
+  onclick={(event) => {
     if (disabled) {
       return;
     }
+
     checked = !checked;
     onchange?.(checked);
+    onclick?.(event);
   }}
 >
   <span class="toggle-pill-icon inline-flex" aria-hidden="true">

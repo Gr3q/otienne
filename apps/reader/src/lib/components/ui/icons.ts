@@ -1,4 +1,4 @@
-const iconClasses = {
+export const iconClasses = {
   back: {
     filled: 'icon-[ph--arrow-left]',
     outline: 'icon-[ph--arrow-left]',
@@ -69,4 +69,4 @@ const iconClasses = {
   },
 };
 
-export default iconClasses;
+export type IconName = keyof typeof iconClasses;

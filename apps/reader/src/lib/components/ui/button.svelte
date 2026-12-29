@@ -1,19 +1,17 @@
 <script lang="ts">
   import { cva } from 'class-variance-authority';
   import type { Snippet } from 'svelte';
-  import cn from '../../utils/cn';
+  import type { HTMLButtonAttributes } from 'svelte/elements';
+  import { cn } from '../../utils/cn';
 
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class'> {
     variant?: 'primary' | 'secondary' | 'ghost' | 'soft' | 'attention';
     size?: 'default' | 'small';
     fullWidth?: boolean;
-    disabled?: boolean;
     pending?: boolean;
-    type?: 'button' | 'submit' | 'reset';
     leading?: Snippet;
     children: Snippet;
     class?: string;
-    onclick?: (event: MouseEvent) => void;
   }
 
   const buttonVariants = cva(
@@ -83,10 +81,12 @@
     children,
     class: className,
     onclick,
+    ...rest
   }: Props = $props();
 </script>
 
 <button
+  {...rest}
   {type}
   class={cn(buttonVariants({ fullWidth, pending, size, variant }), className)}
   {disabled}
@@ -96,6 +96,7 @@
       event.preventDefault();
       return;
     }
+
     onclick?.(event);
   }}
 >

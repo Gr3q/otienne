@@ -18,9 +18,11 @@ test('TogglePill toggles pressed state and uses the filled icon when active', as
   await userEvent.setup().click(screen.getByRole('button', { name: 'Show read' }));
 
   expect(screen.getByRole('button', { name: 'Show read' })).toHaveAttribute('aria-pressed', 'true');
+
   expect(screen.getByRole('button', { name: 'Show read' }).querySelector('.icon')).toHaveClass(
     'icon-[ph--eye-fill]',
   );
+
   expect(onchange).toHaveBeenCalledWith(true);
 });
 

@@ -11,7 +11,9 @@ Strict TypeScript settings and Oxlint's type-aware rules enforce most mechanical
 - **Early guards over nested or long conditionals.** Return, continue, or throw early; use as many separate early guards as readability needs. Avoid deep `if`/`else` chains.
 - **Declare variables independently.** Split `let a, b` / `const a, b` into separate declarations. Enforced by `one-var`.
 - **Surround multiline statements with blank lines.** A statement spanning more than one line — multiline calls, object/array literals, control-flow blocks, function declarations, multiline template literals — gets one blank line before and after; omit the blank line at a block edge. Two adjacent multiline statements are separated by exactly one blank line.
-- **Use the `function` keyword for named standalone functions.** Prefer arrow functions for inline callbacks.
+- **Prefer arrow functions for standalone helpers and callbacks.** Use `function` declarations only where hoisting or `this` requires them.
+- **Avoid default exports.** Use named exports; keep a construct's exported type declarations next to the construct they describe (for example `IconName` beside `iconClasses`).
+- **Svelte component props extend the base element's attributes.** Extend `HTMLAttributes`, `HTMLButtonAttributes`, or `HTMLInputAttributes` and spread the remaining attributes onto the element instead of redeclaring standard props. Use `Omit` only where a prop deliberately differs from the DOM contract (for example custom `onchange`/`oninput` callbacks or a narrowed `class` string).
 - **Be conservative with comments and docstrings.** Prefer clear names and types over explanations. Docstrings describe how something is used, never internals. Inline comments explain only a non-obvious *why*.
 
 ```ts

@@ -29,7 +29,7 @@ The Tauri CLI is available as `pnpm tauri ...`. Mobile targets are not configure
 
 From `apps/reader/`:
 
-- `pnpm run lint` — type-aware linting
+- `pnpm run lint` — type-aware linting and the blank-line convention check
 - `pnpm run check` — type checking
 - `pnpm run format:check` — formatting check
 - `pnpm run format` — fix formatting

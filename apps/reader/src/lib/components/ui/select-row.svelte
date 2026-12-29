@@ -1,32 +1,37 @@
 <script lang="ts">
+  import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class' | 'type' | 'value'> {
     value: string;
     summary?: string;
-    disabled?: boolean;
-    onclick?: (event: MouseEvent) => void;
+    class?: string;
   }
 
-  let { value, summary, disabled = false, onclick }: Props = $props();
+  let { value, summary, disabled = false, onclick, class: className, ...rest }: Props = $props();
 </script>
 
 <button
+  {...rest}
   type="button"
-  class={cn([
-    'select-row flex min-h-11 w-full items-center gap-2 rounded-control border border-border-strong bg-background-surface px-3 text-left font-ui text-body-ui text-text-primary select-none',
-    'transition-[border-color,box-shadow] duration-(--motion-duration-micro) ease-out',
-    'enabled:hover:border-text-control',
-    'disabled:cursor-not-allowed disabled:bg-background-soft',
-    'disabled:text-text-muted disabled:opacity-55',
-    'motion-reduce:transition-none',
-  ])}
+  class={cn(
+    [
+      'select-row flex min-h-11 w-full items-center gap-2 rounded-control border border-border-strong bg-background-surface px-3 text-left font-ui text-body-ui text-text-primary select-none',
+      'transition-[border-color,box-shadow] duration-(--motion-duration-micro) ease-out',
+      'enabled:hover:border-text-control',
+      'disabled:cursor-not-allowed disabled:bg-background-soft',
+      'disabled:text-text-muted disabled:opacity-55',
+      'motion-reduce:transition-none',
+    ],
+    className,
+  )}
   {disabled}
   onclick={(event) => {
     if (disabled) {
       return;
     }
+
     onclick?.(event);
   }}
 >

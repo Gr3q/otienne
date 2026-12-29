@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { cva } from 'class-variance-authority';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
   const surfaceVariants = cva(
     cn([
@@ -25,6 +25,8 @@
 </script>
 
 <script lang="ts">
+  import type { HTMLAttributes } from 'svelte/elements';
+
   interface ChoiceOption {
     label: string;
     value: string;
@@ -32,7 +34,10 @@
     disabled?: boolean;
   }
 
-  interface Props {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'aria-labelledby' | 'children' | 'class' | 'onchange' | 'role'
+  > {
     label: string;
     options: readonly ChoiceOption[];
     value?: string;
@@ -52,10 +57,12 @@
     disabled = false,
     class: className,
     onchange,
+    ...rest
   }: Props = $props();
 </script>
 
 <div
+  {...rest}
   role="radiogroup"
   aria-labelledby={`${generatedId}-label`}
   data-variant={variant}
@@ -88,9 +95,11 @@
             if (disabled || option.disabled === true) {
               return;
             }
+
             if (!event.currentTarget.checked) {
               return;
             }
+
             value = option.value;
             onchange?.(option.value);
           }}

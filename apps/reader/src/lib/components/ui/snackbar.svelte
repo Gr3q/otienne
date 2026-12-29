@@ -7,13 +7,13 @@
 
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion';
+  import type { HTMLAttributes } from 'svelte/elements';
   import { fade, fly } from 'svelte/transition';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import type { IconName } from './icons';
+  import { cn } from '../../utils/cn';
 
-  type IconName = keyof typeof import('./icons').default;
-
-  interface Props {
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> {
     message: string;
     actionLabel?: string;
     icon?: IconName;
@@ -22,15 +22,25 @@
     class?: string;
   }
 
-  let { message, actionLabel, icon, onaction, ondismiss, class: className }: Props = $props();
+  let {
+    message,
+    actionLabel,
+    icon,
+    onaction,
+    ondismiss,
+    class: className,
+    ...rest
+  }: Props = $props();
 
   $effect(() => {
     if (message.length === 0) {
       return;
     }
+
     const timeout = setTimeout(() => {
       ondismiss?.();
     }, SNACKBAR_DURATION_MS);
+
     return () => {
       clearTimeout(timeout);
     };
@@ -39,6 +49,7 @@
 
 {#if message.length > 0}
   <div
+    {...rest}
     in:fly={{
       duration: prefersReducedMotion.current ? 0 : SNACKBAR_ENTER_MS,
       y: prefersReducedMotion.current ? 0 : SNACKBAR_SLIDE_PX,

@@ -42,6 +42,7 @@ test('ChoiceGroup supports keyboard selection', async () => {
 
 test('ChoiceGroup disabled options cannot be selected', async () => {
   const onchange = vi.fn();
+
   render(ChoiceGroup, {
     label: 'Newest per feed',
     onchange,
@@ -60,6 +61,7 @@ test('ChoiceGroup disabled options cannot be selected', async () => {
 
 test('ChoiceGroup pill variant keeps single-choice semantics', async () => {
   const onchange = vi.fn();
+
   render(ChoiceGroup, {
     label: 'Reading density',
     onchange,

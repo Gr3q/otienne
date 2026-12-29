@@ -50,7 +50,7 @@ If you are about to edit a matching file and have **not** read its convention in
 One-line summaries of what each covers (pointers only — read the file):
 
 - **maintenance.md** — read always: checks guide or block; types first; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; every suppression says why; solve today's problem; prefer documented/researched approaches over custom ones; structure follows the design and roadmap.
-- **typescript.md** — interfaces over types; no casts, `any`, or non-null assertions; early guards; independent declarations; blank lines around multiline statements; named functions use `function`.
+- **typescript.md** — interfaces over types; no casts, `any`, or non-null assertions; avoid default exports and export related types beside their constructs; early guards; independent declarations; blank lines around multiline statements; arrow functions for helpers.
 - **styling.md** — Tailwind utilities over custom CSS; token-backed canonical classes; `cn`/CVA only; icons through the registry; reduced motion; generated token files stay untouched.
 - **gotchas.md** — Svelte WAAPI reduced motion, jsdom `Element.animate`, headless hover media, Tailwind canonical-class warnings, generated Tailwind files, Iconify masks, tooltip descriptions.
 - **testing.md** — check order for docs and mocks, fallback reasons, where checks live, no coverage targets, UI matches the design corpus.

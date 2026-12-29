@@ -13,11 +13,13 @@
     { description: 'The newest 5 from each source.', label: 'First 5', value: '5' },
     { description: 'Choose a number from 1 to 100.', label: 'Custom…', value: 'custom' },
   ];
+
   const presetOptions = [
     { label: 'Compact', value: 'compact' },
     { label: 'Open', value: 'open' },
     { label: 'Relaxed', value: 'relaxed' },
   ];
+
   const readingOptions = [
     { description: 'Follows the device setting.', label: 'System', value: 'system' },
     { description: 'Always light.', label: 'Light', value: 'light' },

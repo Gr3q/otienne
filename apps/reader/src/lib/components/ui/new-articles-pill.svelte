@@ -1,17 +1,18 @@
 <script lang="ts">
+  import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class' | 'type'> {
     label?: string;
-    onclick?: () => void;
     class?: string;
   }
 
-  let { label = 'New articles', onclick, class: className }: Props = $props();
+  let { label = 'New articles', onclick, class: className, ...rest }: Props = $props();
 </script>
 
 <button
+  {...rest}
   type="button"
   class={cn(
     [
@@ -25,8 +26,8 @@
     ],
     className,
   )}
-  onclick={() => {
-    onclick?.();
+  onclick={(event) => {
+    onclick?.(event);
   }}
 >
   <Icon name="chevron-down" size="xsmall" />

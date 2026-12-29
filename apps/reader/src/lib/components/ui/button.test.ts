@@ -11,6 +11,7 @@ const buttonVariants: readonly ['primary', 'secondary', 'ghost', 'soft', 'attent
   'soft',
   'attention',
 ];
+
 const label = (text: string) => createRawSnippet(() => ({ render: () => text }));
 
 test('Button renders a labelled button with button type by default', () => {
@@ -69,9 +70,11 @@ test('Button pending announces busy state, shows inline activity, and prevents d
 
   expect(screen.getByRole('button', { name: 'Signing in…' })).toHaveAttribute('aria-busy', 'true');
   expect(screen.getByRole('button', { name: 'Signing in…' })).toBeEnabled();
+
   expect(
     screen.getByRole('button', { name: 'Signing in…' }).querySelector('.btn-spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
+
   await userEvent.setup().click(screen.getByRole('button', { name: 'Signing in…' }));
   expect(onclick).not.toHaveBeenCalled();
 });

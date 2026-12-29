@@ -1,20 +1,23 @@
 <script lang="ts">
+  import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
-  interface Props {
+  interface Props extends Omit<
+    HTMLInputAttributes,
+    'children' | 'class' | 'oninput' | 'type' | 'value'
+  > {
     label: string;
     value?: string;
-    placeholder?: string;
-    name?: string;
-    disabled?: boolean;
     error?: string;
     oninput?: (value: string) => void;
+    class?: string;
   }
 
   const generatedId = $props.id();
 
   let {
+    id = generatedId,
     label,
     value = $bindable(''),
     placeholder = 'Find a source',
@@ -22,11 +25,13 @@
     disabled = false,
     error,
     oninput,
+    class: className,
+    ...rest
   }: Props = $props();
 </script>
 
 <div class="flex flex-col gap-1.5">
-  <label for={generatedId} class="sr-only">{label}</label>
+  <label for={id} class="sr-only">{label}</label>
   <div
     class={cn([
       'flex min-h-11 items-center gap-2 rounded-control border bg-background-surface px-3 font-ui text-body-ui text-text-primary',
@@ -42,19 +47,23 @@
   >
     <Icon name="search" size="small" />
     <input
-      id={generatedId}
-      class={cn([
-        'min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none',
-        'placeholder:text-text-faint',
-        'disabled:cursor-not-allowed',
-      ])}
+      {...rest}
+      {id}
+      class={cn(
+        [
+          'min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none',
+          'placeholder:text-text-faint',
+          'disabled:cursor-not-allowed',
+        ],
+        className,
+      )}
       type="search"
       {value}
       {placeholder}
       {name}
       {disabled}
       aria-invalid={error ? 'true' : undefined}
-      aria-describedby={error ? `${generatedId}-error` : undefined}
+      aria-describedby={error ? `${id}-error` : undefined}
       oninput={(event) => {
         value = event.currentTarget.value;
         oninput?.(value);
@@ -63,7 +72,7 @@
   </div>
   {#if error}
     <p
-      id={`${generatedId}-error`}
+      id={`${id}-error`}
       class="flex items-start gap-1 font-ui text-meta text-accent-caution-text"
       role="alert"
     >

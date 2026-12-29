@@ -15,13 +15,16 @@
   "rules": {
     "curly": "error",
     "eqeqeq": "error",
+    "import/no-named-export": "off",
     "import/no-unassigned-import": [
       "error",
       { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }
     ],
+    "import/prefer-default-export": "off",
     "no-alert": "error",
     "no-console": "error",
     "no-debugger": "error",
+    "no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
     "no-else-return": "error",
     "no-magic-numbers": ["error", { "ignore": [0, 1] }],
     "no-ternary": "off",

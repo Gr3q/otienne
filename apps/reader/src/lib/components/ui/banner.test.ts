@@ -10,14 +10,17 @@ test('Banner offline variant announces status with icon and message', () => {
   });
 
   const status = screen.getByRole('status');
+
   expect(status).toHaveTextContent(
     "Offline — showing saved articles. Changes will sync when you're back online.",
   );
+
   expect(status.querySelector('.icon')).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('Banner error variant exposes and triggers its retry action', async () => {
   const onaction = vi.fn();
+
   render(Banner, {
     actionLabel: 'Try again',
     message: "Couldn't refresh. Showing saved articles.",
@@ -32,6 +35,7 @@ test('Banner error variant exposes and triggers its retry action', async () => {
 
 test('Banner info variant renders a quiet note with a real action button', async () => {
   const onaction = vi.fn();
+
   render(Banner, {
     actionLabel: 'Change',
     message: "Feed shows the newest 5 from this source. You're seeing everything here.",

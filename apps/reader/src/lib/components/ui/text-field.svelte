@@ -1,34 +1,30 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { FullAutoFill } from 'svelte/elements';
+  import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
-  import cn from '../../utils/cn';
+  import { cn } from '../../utils/cn';
 
   type FieldType = 'text' | 'password' | 'email' | 'url' | 'number' | 'search' | 'tel';
-  type InputMode = 'text' | 'numeric' | 'decimal' | 'email' | 'url' | 'search' | 'tel';
 
-  interface Props {
-    id?: string;
+  interface Props extends Omit<
+    HTMLInputAttributes,
+    'children' | 'class' | 'oninput' | 'type' | 'value'
+  > {
     label: string;
     value?: string;
-    placeholder?: string;
     helper?: string;
     error?: string;
-    disabled?: boolean;
-    readonly?: boolean;
-    required?: boolean;
     type?: FieldType;
-    inputmode?: InputMode;
-    autocomplete?: FullAutoFill;
-    name?: string;
     leading?: Snippet;
     trailing?: Snippet;
     oninput?: (value: string) => void;
+    class?: string;
   }
 
   const generatedId = $props.id();
 
   let revealed = $state(false);
+
   let {
     id = generatedId,
     label,
@@ -46,6 +42,8 @@
     leading,
     trailing,
     oninput,
+    class: className,
+    ...rest
   }: Props = $props();
 </script>
 
@@ -71,12 +69,16 @@
       </span>
     {/if}
     <input
+      {...rest}
       {id}
-      class={cn([
-        'min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none',
-        'placeholder:text-text-faint',
-        'disabled:cursor-not-allowed',
-      ])}
+      class={cn(
+        [
+          'min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none',
+          'placeholder:text-text-faint',
+          'disabled:cursor-not-allowed',
+        ],
+        className,
+      )}
       type={type === 'password' && revealed ? 'text' : type}
       {value}
       {placeholder}

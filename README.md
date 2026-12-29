@@ -1,6 +1,6 @@
 # Otienne
 
-A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend seams.
+A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend support.
 
 > **Status: implementation phase — Version 0 in preparation.**
 
@@ -22,7 +22,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 
 - [Documentation map](docs/README.md) — dependency order and reading path
 - [Reader app](apps/reader/README.md), [contracts](contracts/README.md), and [backends](backends/README.md) — implementation layout, rules, and checks
-- [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
+- [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [technical direction](docs/foundations/technical/design/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
 - [Roadmap](#roadmap) — Version 0 and Post-Version 0
 - [Open questions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)

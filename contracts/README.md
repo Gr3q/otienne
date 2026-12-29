@@ -4,8 +4,8 @@ Language- and stack-neutral contract sources. Implementation stack and tooling r
 
 | Path | Owns |
 | --- | --- |
-| [`auth/seam/`](auth/seam/README.md) | Approved [Auth seam](../docs/foundations/technical/seams/auth.md) boundaries and conformance cases |
-| [`backend/seam/`](backend/seam/README.md) | Approved [Backend seam](../docs/foundations/technical/seams/backend.md) boundaries and conformance cases |
+| [`auth/design/`](auth/design/README.md) | Approved [Auth](../docs/foundations/technical/design/auth.md) conformance cases |
+| [`backend/design/`](backend/design/README.md) | Approved [Backend](../docs/foundations/technical/design/backend.md) conformance cases |
 | [`backend/openapi/`](backend/openapi/README.md) | Otienne's own HTTP backend wire contract, OpenAPI-compatible |
 
-Seam semantics stay in `*/seam/`; wire formats stay in `backend/openapi/`. Both are authoritative in terms of behaviour only through the approved seam docs and the design corpus.
+Conformance material stays in `auth/design/README.md` and `backend/design/README.md`; wire formats stay in `backend/openapi/`. Both are authoritative in terms of behaviour only through the approved Auth and Backend docs and the design corpus.

@@ -3,11 +3,11 @@
 ## What this repository is
 
 Otienne is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
-The current context is **FreshRSS** with its supported sign-in methods and approved authentication and backend seams; the design corpus defines the Version 0 user experience, the [Auth seam](docs/foundations/technical/seams/auth.md) covers connection, sign-in, and session boundaries, and the [Backend seam](docs/foundations/technical/seams/backend.md) covers capability and ownership boundaries.
+The current context is **FreshRSS** with its supported sign-in methods and approved authentication and backend docs; the design corpus defines the Version 0 user experience, the [Auth](docs/foundations/technical/design/auth.md) doc covers connection, sign-in, and session ownership, and the [Backend](docs/foundations/technical/design/backend.md) doc covers capabilities and ownership.
 
-- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Auth and Backend seam contracts, static UI mocks, and the implementation structure as work begins.
+- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Auth and Backend docs, static UI mocks, and the implementation structure as work begins.
 - **Provisional stack:** Tauri 2 shell with a Rust core, SvelteKit 3 client-only SPA with Svelte 5, Tailwind CSS 4, and TypeScript 7.1 or newer; Terrazzo for DTCG token output, class-variance-authority and tailwind-merge for component variants, Floating UI for anchored tooltip positioning, Iconify for Tailwind CSS with Phosphor Icons; pnpm, Oxlint (`tsrs`), svelte-check, Prettier, Vitest + Testing Library, and Rust workspace lints. Rules and checks live in [apps/reader/README.md](apps/reader/README.md). Do not change stack, framework, package manager, TypeScript version, or tooling without confirming direction with the user. Design docs stay stack-agnostic.
-- **Only the approved Auth and Backend seams exist.** Do not add new technical seams or architecture documents beyond `docs/foundations/technical/seams/auth.md` and `backend.md`. Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos. Implementation folders are `contracts/` (seam contracts and the OpenAPI-compatible HTTP wire contract), `backends/`, and `apps/reader/`. The reader app has tooling, the design-system UI components with tests, and an unlinked `/components` preview route; no authentication, product screens, or product logic exist until the Auth seam and sign-in/session lifecycle are established.
+- **Only the approved Auth and Backend technical docs exist.** Do not add other technical architecture documents beyond `docs/foundations/technical/design/auth.md` and `backend.md`. They set future-facing direction and are added only when accepted; any new one must be checked against the ethos. Implementation folders are `contracts/` (conformance material and the OpenAPI-compatible HTTP wire contract), `backends/`, and `apps/reader/`. The reader app has tooling, the design-system UI components with tests, and an unlinked `/components` preview route; no authentication, product screens, or product logic exist until authentication and the sign-in/session lifecycle are established.
 - **Keep design and implementation in sync.** Version 0 behavior is defined by the design corpus; when behavior changes, update the affected docs, mocks, and open questions together.
 
 ## Implementation stack and rules (provisional)
@@ -46,7 +46,7 @@ If you are about to edit a matching file and have **not** read its convention in
 
 One-line summaries of what each covers (pointers only — read the file):
 
-- **maintenance.md** — read always: checks guide or block; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; solve today's problem; prefer documented/researched approaches over custom ones; seams follow the design and roadmap.
+- **maintenance.md** — read always: checks guide or block; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; solve today's problem; prefer documented/researched approaches over custom ones; structure follows the design and roadmap.
 - **testing.md** — check order for docs and mocks, fallback reasons, where checks live, no coverage targets, UI matches the design corpus.
 - **conventional-commits.md** — PR titles use Conventional Commits; `feat`/`fix` only for user-facing changes.
 
@@ -58,7 +58,7 @@ The design rules and validation checklist in this file still apply alongside the
 2. **User choice over shown content** — dismiss, read later, star, show read, read progress, first X per feed, source visibility, and future curation rules. The reader decides what appears.
 3. **Excellent onboarding (presentation)** — first-run and first-feed experience should feel calm, visual, effortless, and respectful; never a mandatory marketing carousel or a wall of settings.
 4. **Mobile-friendly UI with swipes and gestures** — every gesture has a visible button/menu and keyboard/assistive alternative.
-5. **Backend and auth encapsulated behind approved seams** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends implement the same seams. Every backend has users from the start, just like FreshRSS. Connection, sign-in, session, and sign-out follow the [Auth seam](docs/foundations/technical/seams/auth.md); reader data and capabilities follow the [Backend seam](docs/foundations/technical/seams/backend.md). Backend and auth design do not drive UX features.
+5. **Backend and auth encapsulated behind approved docs** — the app is backend-agnostic. FreshRSS comes first (with an optional extension to store user preferences server-side); future fully local and fully self-hosted backends follow the same approved behavior. Every backend has users from the start, just like FreshRSS. Connection, sign-in, session, and sign-out follow the [Auth](docs/foundations/technical/design/auth.md) doc; reader data and capabilities follow the [Backend](docs/foundations/technical/design/backend.md) doc. Backend and auth design do not drive UX features.
 
 ## Non-negotiable product rules
 
@@ -70,7 +70,7 @@ The design rules and validation checklist in this file still apply alongside the
 - **Tags are not part of the initial design.** Tags and auto-tagging are removed from the initial design; no tag chips, Tag views, Tags sheet, or tag editing appear until a research-backed direction exists.
 - **Reading settings belong to the reader.** Typography, spacing, width, accessible type/spacing presets, progress visibility, and immersive tap-to-toggle mode live in Account → Reading settings with a live preview. Reader features must respect user settings, system scaling, contrast, and reduced motion.
 - **Read state, reading progress, read later, starred, and dismissed are independent.** Preserve state on restore/dismiss/defer; no accidental side effects.
-- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract; authentication and sessions follow the approved Auth seam. See [seams](docs/foundations/technical/seams/README.md).
+- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend docs provide server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend docs; authentication and sessions follow the approved Auth docs. See [technical docs](docs/foundations/technical/design/README.md).
 - **Privacy is a core promise.** No tracking, no ads, no engagement optimisation, and no behavioural profiling. Feeds, reading state, and progress stay with the reader's chosen backend. Surface this as a quiet note, not a marketing deck. External article sharing is later scope; social feeds, comments, and shared discovery are non-goals.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
@@ -106,7 +106,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states
 - `docs/foundations/visual/themes/`, `tokens/`, `components/` — formal theme values, token roles, component states when defined
 - `docs/foundations/technical/ethos.md` — technical ethos
-- `docs/foundations/technical/seams/` — future-facing seams; `seams/auth.md` and `seams/backend.md` are approved (only change when confirmed)
+- `docs/foundations/technical/` — `auth.md` and `backend.md` are approved (only change when confirmed)
 - `docs/use-cases/README.md` and use-case folders — relevant `use-case.md`, `journeys/` (including step mocks), `flows/`, `mocks.md`, `mocks.html`; cross-cutting flows under `use-cases/cross-cutting/flows/`
 - `docs/experience/interaction-spec.md` — gestures, states, feedback, copy, accessibility
 - `docs/experience/screen-specs.md` — affected screen layouts/states
@@ -125,7 +125,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 - Write what **is currently designed**, not how it evolved.
 - Use calm, plain language. Prefer "new", "saved", "not read yet" over guilt-laden "unread backlog" wording in reader-facing copy. (The word "unread" is fine in internal spec text and state names.)
-- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Auth and Backend seam docs (`docs/foundations/technical/seams/auth.md`, `backend.md`) are the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
+- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Auth and Backend docs (`docs/foundations/technical/design/auth.md`, `backend.md`) are the exception for capabilities and ownership (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
 - Keep copy proposals in quotes; add screen copy tables where relevant.
 - Include accessibility implications for every interaction or state.
 
@@ -153,7 +153,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ## Workflow for agents
 
-1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
+1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/design/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
 2. Understand the requested change and its impact across the design corpus and implementation; for implementation work, confirm APIs against installed docs/types and check Cargo/npm for standard implementations before writing custom code.
 3. Update docs, mocks, implementation, tests, and open questions consistently (see checklist above).
 4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, implementation checks when code exists, `git diff` review.

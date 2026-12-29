@@ -6,7 +6,7 @@
 
 > **Priority:** first-run/first-feed is a first-class calm, visual, effortless, respectful surface; reach value quickly; never force tutorial/personalisation gauntlet.
 
-Technology/implementation out of scope. Onboarding state and gesture-hint state are account-level: per user, durable, synced when backend server prefs available, else local per user on device ([Backend seam](../foundations/technical/seams/backend.md)).
+Technology/implementation out of scope. Onboarding state and gesture-hint state are account-level: per user, durable, synced when backend server prefs available, else local per user on device ([Backend](../foundations/technical/design/backend.md)).
 
 ---
 

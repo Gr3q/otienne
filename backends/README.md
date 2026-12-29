@@ -4,7 +4,7 @@ Backend implementations and the shared app-side adapter, separate from the [cont
 
 | Path | Role |
 | --- | --- |
-| [`http/`](http/README.md) | Shared seam adapter over the OpenAPI wire contract |
+| [`http/`](http/README.md) | Shared app-side adapter over the OpenAPI wire contract |
 | [`implementations/`](implementations/README.md) | The backend variants: local, FreshRSS, self-hosted |
 
 No backend code exists yet; implementation begins with the auth boundary.

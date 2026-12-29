@@ -2,7 +2,7 @@
 
 > **Direction:** reader choice over shown content; nothing hidden silently; nothing deleted except deliberate dismissal; every state change recoverable/reversible.
 
-State/preferences per-user durable; sync where server-side prefs available, else local per user Version 0 ([Backend seam](../foundations/technical/seams/backend.md)).
+State/preferences per-user durable; sync where server-side prefs available, else local per user Version 0 ([Backend](../foundations/technical/design/backend.md)).
 
 ---
 

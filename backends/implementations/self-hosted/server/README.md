@@ -1,5 +1,5 @@
 # Self-hosted server
 
-Standalone Otienne server implementing the [Backend seam](../../../../docs/foundations/technical/seams/backend.md) and serving the [Otienne HTTP wire contract](../../../../contracts/backend/openapi/README.md). It owns accounts, sessions, per-user state, and server-side preferences; authentication follows the [Auth seam](../../../../docs/foundations/technical/seams/auth.md).
+Standalone Otienne server implementing the [Backend](../../../../docs/foundations/technical/design/backend.md) doc and serving the [Otienne HTTP wire contract](../../../../contracts/backend/openapi/README.md). It owns accounts, sessions, per-user state, and server-side preferences; authentication follows the [Auth](../../../../docs/foundations/technical/design/auth.md) doc.
 
 Placeholder: future backend; not implemented, no stack chosen.

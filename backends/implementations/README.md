@@ -8,4 +8,4 @@ The endgame backend variants, each split into its own independently tooled folde
 | [`freshrss/`](freshrss/README.md) | FreshRSS adapter and optional FreshRSS extension |
 | [`self-hosted/`](self-hosted/README.md) | Standalone Otienne self-hosted backend |
 
-All implement the same approved seams: [Auth](../../docs/foundations/technical/seams/auth.md) and [Backend](../../docs/foundations/technical/seams/backend.md). Placeholders only; no implementation exists yet.
+All implement the same approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs. Placeholders only; no implementation exists yet.

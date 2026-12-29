@@ -1,6 +1,6 @@
 # FreshRSS backend
 
-FreshRSS implementations of the approved seams:
+FreshRSS implementations of the approved [Auth](../../../docs/foundations/technical/design/auth.md) and [Backend](../../../docs/foundations/technical/design/backend.md) docs:
 
 - [`adapter/`](adapter/README.md) — Version 0 FreshRSS adapter; works without any extension.
 - [`extension/`](extension/README.md) — optional FreshRSS extension.

@@ -8,7 +8,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| AUTH-01 | P0 | Access connects to the chosen backend: backend type + server address; backend-directed sign-in is one of **redirect** (SSO/OIDC/reverse proxy), **credentials** (username/password or API password), or **none**. FreshRSS supports every access-control mode behind the approved [Auth seam](foundations/technical/seams/auth.md) (Form Authentication/API password, HTTP Authentication including reverse-proxy SSO/OIDC, No Authentication); future backends use the same seam, including multiple auth options per deployment where offered. No app account creation or user administration; credential entry is allowed. Every backend has users from start; future local/self-hosted user-switching UX designed when in scope. |
+| AUTH-01 | P0 | Access connects to the chosen backend: backend type + server address; backend-directed sign-in is one of **redirect** (SSO/OIDC/reverse proxy), **credentials** (username/password or API password), or **none**. FreshRSS supports every access-control mode behind the approved [Auth](foundations/technical/design/auth.md) doc (Form Authentication/API password, HTTP Authentication including reverse-proxy SSO/OIDC, No Authentication); future backends follow the same behavior, including multiple auth options per deployment where offered. No app account creation or user administration; credential entry is allowed. Every backend has users from start; future local/self-hosted user-switching UX designed when in scope. |
 | AUTH-02 | P0 | First visit with no backend connection: "Connect to your reader" (backend type, server address) → backend sign-in method (redirect, credentials form, or no-auth skip) → Feed or originally requested page. Already connected and signed in → Feed directly. |
 | AUTH-03 | P0 | Cancelled/denied/invalid credentials/unauthorised: plain explanation + next step (Try again/contact administrator/Change server), never raw error; invalid credentials preserve username, clear password, never echo password. |
 | AUTH-04 | P0 | Session expiry: sign in again in place using the backend's auth method; preserve current page, open article, scroll, any unsaved form input where possible. |
@@ -305,11 +305,11 @@ Version 0 implementation succeeds when the flows are unambiguous enough to imple
 
 ## Assumptions
 
-- Authentication/connection encapsulated behind the approved [Auth seam](foundations/technical/seams/auth.md) and reader data/capabilities behind the approved [Backend seam](foundations/technical/seams/backend.md); FreshRSS first with backend connection + all access modes (form/API password, HTTP/reverse-proxy/SSO/OIDC, no-auth); optional FreshRSS extension stores preferences server-side; future local/self-hosted implement the same seams.
-- Every backend has users from start; FreshRSS-first identity/accounts external (FreshRSS/IdP); app never creates accounts; future backend sign-in/user-switching UX later within the approved Auth seam.
+- Authentication/connection encapsulated behind the approved [Auth](foundations/technical/design/auth.md) doc and reader data/capabilities behind the approved [Backend](foundations/technical/design/backend.md) doc; FreshRSS first with backend connection + all access modes (form/API password, HTTP/reverse-proxy/SSO/OIDC, no-auth); optional FreshRSS extension stores preferences server-side; future local/self-hosted follow the same approved behavior.
+- Every backend has users from start; FreshRSS-first identity/accounts external (FreshRSS/IdP); app never creates accounts; future backend sign-in/user-switching UX later within the approved Auth doc.
 - Version 0 reads sources already on chosen backend; no Add feed/onboarding Version 0 (both Post-Version 0). No sources → calm "No sources yet" empty Feed.
 - All state (reading state/progress, read later, starred, dismissed, content controls, gesture-hint state, Post-Version 0 onboarding choices) durable per user. Version 0 preferences local per user device (no FreshRSS extension required); sync-capable; optional extension server-side sync Post-Version 0. Preferences sync where server-side prefs available. "Persisted/synced" describe user-visible behavior.
-- Backend and auth choices don't drive UX; UX defines seam capabilities.
+- Backend and auth choices don't drive UX; UX defines backend and auth capabilities.
 - Visual direction calm/nearly monochrome: warm low-chroma grays, content colour only images/favicons, at most sparse functional accents, light/dark/system themes, continuous motion respecting reduced motion ([design-system](foundations/visual/design-system.md)).
 - All screens mobile-first; desktop/tablet adaptations.
 

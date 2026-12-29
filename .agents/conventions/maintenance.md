@@ -45,10 +45,10 @@ When we move from an old way of doing something to a new one (a navigation model
 - **Don't build for needs nobody has yet.** No options, abstractions, configuration, or generality for needs that aren't in current requirements or an open OQ/approved direction. "We might need it later" is not a reason — the roadmap in [README.md](../../README.md#roadmap) and OQs in [decisions.md](../../docs/decisions.md) exist.
 - **Every new dependency or pattern needs a reason.** Before adding a convention, helper, tool, or pattern, say what it does that the existing repo can't. If you can't explain what it does, don't add it.
 - **Prefer documented, supported approaches over custom ones.** When the platform, tools, or our docs/research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when documented approaches don't fit, and record why in the convention or decision.
-- **Only the approved Auth and Backend seams exist as cross-cutting technical seams.** Do not add new seams or architecture documents without explicit direction; see [seams/README.md](../../docs/foundations/technical/seams/README.md).
+- **Only the approved Auth and Backend technical docs exist.** Do not add other architecture documents without explicit direction; see [technical/README.md](../../docs/foundations/technical/design/README.md).
 
-## Organisation and seams
+## Organisation and structure
 
-- **Seams come from real usage and the design, and from the roadmap — not from the shape of the files.** Code that looks alike but changes for different reasons stays separate; things that always change together belong together.
-- **If you are uncertain about a seam, ask for direction** before moving or inventing one.
+- **Structure comes from real usage and the design, and from the roadmap — not from the shape of the files.** Code that looks alike but changes for different reasons stays separate; things that always change together belong together.
+- **If you are uncertain about where code belongs, ask for direction** before moving or inventing a structure.
 - **Mock ownership follows behaviour:** each frame belongs to one canonical owning use case or journey; other uses link to it rather than duplicating markup.

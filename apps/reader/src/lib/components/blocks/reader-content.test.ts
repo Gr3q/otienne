@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { createRawSnippet } from 'svelte';
 import { expect, test, vi } from 'vitest';
@@ -211,7 +211,11 @@ test('ReaderContent immersive mode hides chrome and restores it on dwell control
 
   await userEvent.setup().click(screen.getByRole('button', { name: 'Show reader controls' }));
 
-  expect(
-    screen.getByRole('button', { name: `Back from ${baseArticle.title}` }),
-  ).toBeInTheDocument();
+  const back = screen.getByRole('button', { name: `Back from ${baseArticle.title}` });
+
+  expect(back).toBeInTheDocument();
+
+  await waitFor(() => {
+    expect(back).toHaveFocus();
+  });
 });

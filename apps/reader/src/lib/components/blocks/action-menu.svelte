@@ -1,8 +1,15 @@
+<script module lang="ts">
+  const OFFSET_PX = 4;
+  const VIEWPORT_PADDING_PX = 8;
+</script>
+
 <script lang="ts">
+  import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
   import type { HTMLAttributes } from 'svelte/elements';
   import Icon from '../ui/icon.svelte';
   import IconButton from '../ui/icon-button.svelte';
   import { cn } from '../../utils/cn';
+  import { portal } from './overlay';
   import type { ActionMenuItem } from './types';
 
   interface Props extends Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> {
@@ -28,13 +35,16 @@
     }
   };
 
+  const isInsideMenu = (target: EventTarget | undefined): boolean =>
+    target instanceof Node && (root?.contains(target) === true || panel?.contains(target) === true);
+
   $effect(() => {
     if (!open) {
       return;
     }
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Node) || root?.contains(event.target) === true) {
+      if (isInsideMenu(event.target ?? undefined)) {
         return;
       }
 
@@ -54,6 +64,33 @@
     }
 
     panel.querySelector<HTMLButtonElement>('button')?.focus();
+  });
+
+  $effect(() => {
+    const menuPanel = panel;
+
+    if (!open || menuPanel === undefined || root === undefined) {
+      return;
+    }
+
+    const trigger = root.querySelector<HTMLButtonElement>('button');
+
+    if (trigger === null) {
+      return;
+    }
+
+    const update = () => {
+      void computePosition(trigger, menuPanel, {
+        middleware: [offset(OFFSET_PX), flip(), shift({ padding: VIEWPORT_PADDING_PX })],
+        placement: 'bottom-end',
+        strategy: 'fixed',
+      }).then(({ x: left, y: top }) => {
+        menuPanel.style.left = `${left}px`;
+        menuPanel.style.top = `${top}px`;
+      });
+    };
+
+    return autoUpdate(trigger, menuPanel, update);
   });
 
   const getCurrentIndex = (buttons: readonly HTMLButtonElement[]): number => {
@@ -101,7 +138,7 @@
   };
 
   const handleFocusOut = (event: FocusEvent) => {
-    if (!(event.relatedTarget instanceof Node) || root?.contains(event.relatedTarget) === true) {
+    if (isInsideMenu(event.relatedTarget ?? undefined)) {
       return;
     }
 
@@ -131,10 +168,15 @@
       role="menu"
       aria-label={label}
       tabindex="-1"
+      {@attach portal}
+      style="position: fixed; top: 0; left: 0;"
       class={cn([
-        'absolute top-full right-0 z-30 mt-1 min-w-44 rounded-control border border-border-strong',
+        'z-50 min-w-44 rounded-control border border-border-strong',
         'bg-background-surface p-1 shadow-card',
       ])}
+      onclick={(event) => {
+        event.stopPropagation();
+      }}
       onkeydown={handleKeydown}
     >
       {#each items as item (item.label)}
@@ -148,7 +190,7 @@
           ])}
           aria-label={item.ariaLabel ?? item.label}
           onclick={() => {
-            close(false);
+            close(true);
             item.onselect();
           }}
         >

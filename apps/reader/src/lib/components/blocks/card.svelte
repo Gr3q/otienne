@@ -374,6 +374,33 @@
         </span>
       {/if}
       <span class="ml-auto inline-flex shrink-0 items-center gap-0">
+        <span class="card-quick-actions hidden items-center gap-0">
+          <IconButton
+            appearance="subtle"
+            icon="bookmark"
+            label={card.readLater
+              ? $i18n.t('article.removeFromLater')
+              : $i18n.t('article.readLater')}
+            aria-label={card.readLater
+              ? $i18n.t('article.removeFromLaterWithTitle', { title: card.title })
+              : $i18n.t('article.readLaterWithTitle', { title: card.title })}
+            selected={card.readLater}
+            onclick={() => {
+              ontoggleReadLater?.();
+            }}
+          />
+          {#if !showRestore}
+            <IconButton
+              appearance="subtle"
+              icon="dismissed"
+              label={$i18n.t('article.dismiss')}
+              aria-label={$i18n.t('article.dismissWithTitle', { title: card.title })}
+              onclick={() => {
+                ondismiss?.();
+              }}
+            />
+          {/if}
+        </span>
         <ActionMenu label={$i18n.t('article.more')} items={menuItems} />
         <IconButton
           appearance="subtle"
@@ -397,7 +424,7 @@
     <h2
       id={titleId}
       class={cn([
-        'mt-1 mb-1 font-reading text-title-card wrap-anywhere',
+        'mt-1 mb-1 line-clamp-3 font-reading text-title-card wrap-anywhere',
         card.readingState === 'read' ? 'text-text-muted' : 'text-text-primary',
       ])}
     >
@@ -458,6 +485,13 @@
 </div>
 
 <style>
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-quick-actions,
+    .card:focus-within .card-quick-actions {
+      display: inline-flex;
+    }
+  }
+
   .card:focus-visible {
     box-shadow:
       inset 0 0 0 var(--focus-ring-width) var(--color-focus-ring),

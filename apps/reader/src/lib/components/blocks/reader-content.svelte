@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import ActionMenu from './action-menu.svelte';
@@ -50,6 +51,7 @@
   }: Props = $props();
 
   let chromeVisible = $state(true);
+  let surface = $state<HTMLElement>();
 
   $effect(() => {
     if (!immersive) {
@@ -104,6 +106,20 @@
     },
   ]);
 
+  const revealChrome = () => {
+    chromeVisible = true;
+
+    void tick().then(() => {
+      surface?.querySelector<HTMLButtonElement>('header button')?.focus();
+    });
+  };
+
+  const hasTextSelection = (): boolean => {
+    const selection = globalThis.getSelection();
+
+    return (selection?.toString().length ?? 0) > 0;
+  };
+
   const handleSurfaceClick = (event: MouseEvent) => {
     if (!immersive) {
       return;
@@ -113,18 +129,21 @@
       return;
     }
 
-    const selection = globalThis.getSelection();
-
-    if (selection !== null && selection.toString().length > 0) {
+    if (hasTextSelection()) {
       return;
     }
 
-    chromeVisible = !chromeVisible;
+    if (chromeVisible) {
+      chromeVisible = false;
+      return;
+    }
+
+    revealChrome();
   };
 
   const handleWindowKeydown = (event: KeyboardEvent) => {
-    if (immersive && event.key === 'Escape') {
-      chromeVisible = true;
+    if (immersive && event.key === 'Escape' && !chromeVisible) {
+      revealChrome();
     }
   };
 </script>
@@ -133,6 +152,7 @@
 
 <section
   {...rest}
+  bind:this={surface}
   class={cn(
     'relative flex min-h-0 flex-1 flex-col bg-background-screen font-ui text-text-primary',
     className,
@@ -140,16 +160,7 @@
   onclick={handleSurfaceClick}
 >
   {#if !showChrome}
-    <button
-      type="button"
-      class="sr-only"
-      onfocus={() => {
-        chromeVisible = true;
-      }}
-      onclick={() => {
-        chromeVisible = true;
-      }}
-    >
+    <button type="button" class="sr-only" onfocus={revealChrome} onclick={revealChrome}>
       {$i18n.t('reader.showControls')}
     </button>
   {/if}

@@ -30,12 +30,8 @@ export const en = {
   },
   cardList: {
     actions: {
-      back: 'Back',
-      feedControls: 'Feed controls',
       goToFeed: 'Go to Feed',
       openFeedControls: 'Open Feed controls',
-      refresh: 'Refresh',
-      showRead: 'Show read',
       viewFeedControls: 'View Feed controls',
     },
     banner: {
@@ -77,7 +73,6 @@ export const en = {
       },
       source: {
         copy: 'No articles from this source right now.',
-        heading: 'Source',
       },
     },
     error: {
@@ -85,14 +80,10 @@ export const en = {
       heading: "Couldn't load your feed.",
     },
     sections: {
-      inProgress: 'In progress',
       readLater: 'Read later',
     },
     title: {
       dismissed: 'Dismissed',
-      favourites: 'Favourites',
-      feed: 'Feed',
-      later: 'Later',
       source: 'Source',
     },
   },

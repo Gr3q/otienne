@@ -1,8 +1,8 @@
 const CONTEXT_TITLE_KEYS = {
   dismissed: 'cardList.title.dismissed',
-  favourites: 'cardList.title.favourites',
-  feed: 'cardList.title.feed',
-  later: 'cardList.title.later',
+  favourites: 'nav.favourites',
+  feed: 'nav.feed',
+  later: 'nav.later',
   source: 'cardList.title.source',
 } as const;
 
@@ -28,21 +28,21 @@ const EMPTY_STATES = {
     icon: 'star',
   },
   'feed-caught-up': {
-    actions: [{ action: 'show-read', labelKey: 'cardList.actions.showRead', variant: 'primary' }],
+    actions: [{ action: 'show-read', labelKey: 'common.showRead', variant: 'primary' }],
     copyKey: 'cardList.empty.feedCaughtUp.copy',
     headingKey: 'cardList.empty.feedCaughtUp.heading',
     icon: 'book',
   },
   'feed-no-articles': {
-    actions: [{ action: 'refresh', labelKey: 'cardList.actions.refresh', variant: 'primary' }],
+    actions: [{ action: 'refresh', labelKey: 'common.refresh', variant: 'primary' }],
     copyKey: 'cardList.empty.feedNoArticles.copy',
     headingKey: 'cardList.empty.feedNoArticles.heading',
     icon: 'feed',
   },
   'feed-no-sources': {
     actions: [
-      { action: 'refresh', labelKey: 'cardList.actions.refresh', variant: 'primary' },
-      { action: 'feed-controls', labelKey: 'cardList.actions.feedControls', variant: 'ghost' },
+      { action: 'refresh', labelKey: 'common.refresh', variant: 'primary' },
+      { action: 'feed-controls', labelKey: 'common.feedControls', variant: 'ghost' },
     ],
     copyKey: 'cardList.empty.feedNoSources.copy',
     headingKey: 'cardList.empty.feedNoSources.heading',
@@ -62,7 +62,7 @@ const EMPTY_STATES = {
   },
   'feed-waiting': {
     actions: [
-      { action: 'refresh', labelKey: 'cardList.actions.refresh', variant: 'primary' },
+      { action: 'refresh', labelKey: 'common.refresh', variant: 'primary' },
       { action: 'feed-controls', labelKey: 'cardList.actions.viewFeedControls', variant: 'ghost' },
     ],
     copyKey: 'cardList.empty.feedWaiting.copy',
@@ -77,11 +77,11 @@ const EMPTY_STATES = {
   },
   'source-empty': {
     actions: [
-      { action: 'show-read', labelKey: 'cardList.actions.showRead', variant: 'primary' },
-      { action: 'back', labelKey: 'cardList.actions.back', variant: 'ghost' },
+      { action: 'show-read', labelKey: 'common.showRead', variant: 'primary' },
+      { action: 'back', labelKey: 'common.back', variant: 'ghost' },
     ],
     copyKey: 'cardList.empty.source.copy',
-    headingKey: 'cardList.empty.source.heading',
+    headingKey: 'cardList.title.source',
     icon: 'feed',
   },
 } as const;

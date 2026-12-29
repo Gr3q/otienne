@@ -172,7 +172,7 @@ test('CardList source empty state uses the source name and hides Show read when 
 test('CardList error state retries without cached cards', async () => {
   const onretry = vi.fn();
 
-  render(CardList, {
+  const { container } = render(CardList, {
     props: {
       activeTab: 'feed',
       context: 'feed',
@@ -182,6 +182,11 @@ test('CardList error state retries without cached cards', async () => {
   });
 
   expect(screen.getByRole('heading', { name: "Couldn't load your feed." })).toBeInTheDocument();
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
+    "Couldn't load your feed. Check your connection and try again.",
+  );
+
   await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
   expect(onretry).toHaveBeenCalledOnce();
 });

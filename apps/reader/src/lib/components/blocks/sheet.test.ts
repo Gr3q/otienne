@@ -86,3 +86,26 @@ test('Sheet renders nothing when closed', () => {
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+const DRAG_START_Y = 100;
+const DRAG_END_Y = 220;
+
+test('Sheet closes when dragged down past the threshold', async () => {
+  const onclose = vi.fn();
+
+  render(Sheet, {
+    children: textSnippet('<p>Sheet body</p>'),
+    onclose,
+    open: true,
+    title: 'Feed controls',
+  });
+
+  const heading = screen.getByRole('heading', { name: 'Feed controls' });
+  const pointer = { button: 0, clientX: 10, pointerId: 1, pointerType: 'touch' };
+
+  await fireEvent.pointerDown(heading, { ...pointer, clientY: DRAG_START_Y });
+  await fireEvent.pointerMove(heading, { ...pointer, clientY: DRAG_END_Y });
+  await fireEvent.pointerUp(heading, { ...pointer, clientY: DRAG_END_Y });
+
+  expect(onclose).toHaveBeenCalledOnce();
+});

@@ -29,6 +29,7 @@ test('Card renders article context, action labels, and unread state', () => {
   const article = screen.getByRole('article', { name: baseCard.title });
 
   expect(article).toHaveAccessibleName(baseCard.title);
+  expect(screen.getByRole('heading', { name: baseCard.title })).toHaveClass('line-clamp-3');
   expect(screen.getByText('Unread')).toHaveClass('sr-only');
   expect(screen.getByText(baseCard.sourceName)).toBeInTheDocument();
   expect(screen.getByText(baseCard.publishedLabel)).toBeInTheDocument();
@@ -124,15 +125,13 @@ test('Card supports keyboard opening', async () => {
   expect(onopen).toHaveBeenCalledOnce();
 });
 
-test('Card menu reflects state and reports dismiss and star actions', async () => {
+test('Card menu reflects state, dismisses, and returns focus to its trigger', async () => {
   const ondismiss = vi.fn();
-  const ontoggleStar = vi.fn();
   const user = userEvent.setup();
 
   render(Card, {
     card: makeCard({ readingState: 'read' }),
     ondismiss,
-    ontoggleStar,
   });
 
   await user.click(screen.getByRole('button', { name: 'More actions' }));
@@ -142,9 +141,20 @@ test('Card menu reflects state and reports dismiss and star actions', async () =
   ).toBeInTheDocument();
 
   await user.click(screen.getByRole('menuitem', { name: `Dismiss article: ${baseCard.title}` }));
-  await user.click(screen.getByRole('button', { name: `Star article: ${baseCard.title}` }));
 
+  expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus();
   expect(ondismiss).toHaveBeenCalledOnce();
+});
+
+test('Card star button reports the toggle', async () => {
+  const ontoggleStar = vi.fn();
+
+  render(Card, { card: baseCard, ontoggleStar });
+
+  await userEvent
+    .setup()
+    .click(screen.getByRole('button', { name: `Star article: ${baseCard.title}` }));
+
   expect(ontoggleStar).toHaveBeenCalledOnce();
 });
 
@@ -196,4 +206,31 @@ test('Card supports right swipe to defer', async () => {
   await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_START_X });
 
   expect(ontoggleReadLater).toHaveBeenCalledOnce();
+});
+
+test('Card menu renders in a portal and padding clicks stay inside it', async () => {
+  const onopen = vi.fn();
+
+  render(Card, { card: baseCard, onopen });
+  await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }));
+
+  const menu = screen.getByRole('menu');
+
+  expect(menu.parentElement).toBe(document.body);
+  await fireEvent.click(menu);
+  expect(onopen).not.toHaveBeenCalled();
+});
+
+test('Card desktop quick actions report read later and dismiss', async () => {
+  const ondismiss = vi.fn();
+  const ontoggleReadLater = vi.fn();
+  const user = userEvent.setup();
+
+  render(Card, { card: baseCard, ondismiss, ontoggleReadLater });
+
+  await user.click(screen.getByRole('button', { name: `Read later: ${baseCard.title}` }));
+  await user.click(screen.getByRole('button', { name: `Dismiss article: ${baseCard.title}` }));
+
+  expect(ontoggleReadLater).toHaveBeenCalledOnce();
+  expect(ondismiss).toHaveBeenCalledOnce();
 });

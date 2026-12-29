@@ -100,3 +100,22 @@ test('Dialog supports dialog role and renders nothing when closed', () => {
 
   expect(screen.queryByRole('dialog', { name: 'Hidden' })).not.toBeInTheDocument();
 });
+
+test('Dialog skips a disabled first action for focus and Escape', async () => {
+  const oncancel = vi.fn();
+
+  render(Dialog, {
+    actions: [
+      { disabled: true, label: 'Keep me signed in', variant: 'ghost' },
+      { label: 'Sign out anyway', variant: 'primary' },
+    ],
+    children: textSnippet('Sign out body'),
+    oncancel,
+    open: true,
+    title: 'Sign out?',
+  });
+
+  expect(screen.getByRole('button', { name: 'Sign out anyway' })).toHaveFocus();
+  await userEvent.setup().keyboard('{Escape}');
+  expect(oncancel).toHaveBeenCalledOnce();
+});

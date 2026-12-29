@@ -19,7 +19,7 @@ const getFocusable = (node: HTMLElement): HTMLElement[] =>
   );
 
 const focusInitial = (node: HTMLElement) => {
-  const autofocus = node.querySelector<HTMLElement>('[data-autofocus]');
+  const autofocus = node.querySelector<HTMLElement>('[data-autofocus]:not([disabled])');
   const [first] = getFocusable(node);
   const target = autofocus ?? first ?? node;
 
@@ -91,7 +91,15 @@ const createKeydownHandler =
     }
   };
 
-export const focusTrap =
+const portal = (node: HTMLElement): (() => void) => {
+  document.body.append(node);
+
+  return () => {
+    node.remove();
+  };
+};
+
+const focusTrap =
   (onEscape: () => void): Attachment<HTMLElement> =>
   (node) => {
     const { activeElement } = document;
@@ -109,3 +117,5 @@ export const focusTrap =
       }
     };
   };
+
+export { focusTrap, portal };

@@ -151,6 +151,14 @@
     {onaccount}
   />
 
+  <p class="sr-only" aria-atomic="true" aria-live="polite">
+    {#if status === 'error'}
+      {$i18n.t('cardList.error.heading')} {$i18n.t('cardList.error.copy')}
+    {:else if status === 'ready' && cards.length === 0}
+      {emptyHeading} {$i18n.t(emptyState.copyKey)}
+    {/if}
+  </p>
+
   {#if banner}
     <div class="px-3.5 pb-2">
       {#if banner.variant === 'offline'}
@@ -263,7 +271,7 @@
         <h2
           class="mx-0.5 mt-2 text-[10.5px] font-extrabold tracking-[0.1em] text-text-muted uppercase"
         >
-          {$i18n.t('cardList.sections.inProgress')}
+          {$i18n.t('card.inProgress')}
         </h2>
       {/if}
       {#each inProgressCards as card (card.id)}

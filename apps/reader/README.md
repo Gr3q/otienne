@@ -1,23 +1,27 @@
 # Otienne reader app
 
-Provisional client stack: **Tauri 2** desktop/mobile shell with a **Rust** core, and a **SvelteKit 3** client-only SPA using **Svelte 5** (runes) and **TypeScript 7.1 or newer** (minimum 7.1; currently resolved `7.1.2`), built with Vite and managed with pnpm. The [Auth seam](../../docs/foundations/technical/seams/auth.md) contract and GReader auth provider prototype exist; the app shell remains blank with no product screens yet.
+The native reader app for Otienne: a calm, mobile-first feed reader on desktop and mobile. It currently provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, and a Rust core Auth contract with a GReader auth provider prototype and thin Tauri auth commands. Authentication UI, product screens, and product logic come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
 
 ## Rules
 
-- **Tauri is a shell, not the home of logic.** Auth, backend adapters, storage, and native HTTP/cookies live in Rust crates without Tauri types. `core/` holds the Auth seam boundary; backend auth providers are separate from Backend adapters. The Tauri command layer only bridges those crates to the client.
-- **SvelteKit is a static client-only SPA.** `adapter-static` emits an `index.html` fallback, `src/routes/+layout.ts` disables SSR, and the app uses no server routes, form actions, endpoints, or service worker. The reader is a native app, not a PWA/web target.
-- **Components take props and callbacks.** Reusable components in `src/lib/` do not import `@tauri-apps/*` or `$app/*` navigation. Route files and a thin client platform layer wire Tauri commands and navigation.
-- **TypeScript 7.1 or newer.** Minimum 7.1; `typescript` is declared `^7.1.2` and `pnpm-workspace.yaml` overrides reject older versions (the lockfile currently resolves `7.1.2`). `svelte-check` uses `@sveltejs/ts-content-mapper` for TypeScript 7 content mapping. No TypeScript 6 or earlier.
-- **Strong linting.** Oxlint runs correctness, suspicious, pedantic, performance, and style categories as errors, with type-aware rules from `tsrs` (TypeScript 7.1 port). Prettier formats TypeScript, Svelte, JSON, HTML, CSS, and Markdown. Rust workspace lints deny compiler warnings and Clippy `all` + `pedantic`; `rustfmt` checks formatting.
-- **Design corpus stays canonical.** DTCG tokens flow to app CSS through a build step tracked in [OQ-43](../../docs/decisions.md); static mocks remain hand-authored and openable from disk.
+- **The app is a shell around the core.** Connection, authentication, storage, and network behavior live in the Rust core; the app only presents them.
+- **The reader is a native app.** It is not a website or PWA and never depends on server-side rendering or a web server.
+- **Components stay reusable.** UI components and blocks take data and callbacks, never reach into platform or navigation layers, and follow the component catalogue and matching design states.
+- **Copy is translated.** User-facing copy comes from the typed English translation resource; keys and interpolation values are type-checked. Render translations as text or attributes, never as raw HTML.
+- **The design corpus is canonical.** Design tokens and component designs flow from the design corpus into the app; static mocks remain the reference.
+- **State and behavior are approved first.** Reader data, capabilities, and sessions follow the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
+- **Quality is enforced.** The app uses strong typing, strict linting and formatting, and component tests for reusable UI.
 
 ## Development
 
-Install the prerequisites in the [root README](../../README.md#development), then from `apps/reader/` (Node 22.17+, pnpm 12.29):
+Install the prerequisites in the [root README](../../README.md#development), then from `apps/reader/` (Node 26+, pnpm 12.29):
 
-- `pnpm install` — install frontend dependencies
-- `pnpm tauri dev` — run the Tauri app in development; starts the SvelteKit dev server on port 1420
-- `pnpm dev` — SvelteKit/Vite frontend dev server only
+- `pnpm install` — install dependencies
+- `pnpm tauri dev` — run the app in development; starts the frontend dev server on port 1420
+- `pnpm dev` — frontend dev server only; the unlinked `/components` route renders the design-system UI components and blocks for inspection
+- `pnpm tokens` — regenerate the app theme from the design corpus tokens
+- `pnpm test` — run component tests once
+- `pnpm test:watch` — run component tests in watch mode
 - `pnpm tauri build` — build the release desktop app bundle
 
 The Tauri CLI is available as `pnpm tauri ...`. Mobile targets are not configured yet.
@@ -26,15 +30,16 @@ The Tauri CLI is available as `pnpm tauri ...`. Mobile targets are not configure
 
 From `apps/reader/`:
 
-- `pnpm run lint` — Oxlint with type-aware `tsrs`
-- `pnpm run check` — `svelte-check` with the TypeScript 7 content mapper and `tsc --noEmit`
-- `pnpm run format:check` — Prettier
-- `pnpm run format` — fix Prettier formatting
-- `pnpm run build` — SvelteKit static SPA build
+- `pnpm run lint` — type-aware linting and the blank-line convention check
+- `pnpm run check` — type checking
+- `pnpm run format:check` — formatting check
+- `pnpm run format` — fix formatting
+- `pnpm test` — component tests
+- `pnpm run build` — static app build
 
 From the repository root:
 
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
 
-The current `src/routes/+page.svelte` is a blank tooling placeholder; `src-tauri/` exposes thin auth-prototype commands only, with no product screens.
+The current `src/routes/+page.svelte` is a blank tooling placeholder, not a product screen. `src-tauri/` exposes the thin auth-prototype commands only; product screens and product logic are not built yet. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.

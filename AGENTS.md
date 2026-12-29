@@ -3,23 +3,24 @@
 ## What this repository is
 
 Otienne is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
-The current context is a **GReader** backend with API-password reader sign-in (plain FreshRSS standard API and GReader-compatible servers; FreshRSS-specific extension-only backend and SSO/redirect remain Post-Version 0 and unimplemented) and approved authentication and backend seams; the design corpus defines the Version 0 user experience, the [Auth seam](docs/foundations/technical/seams/auth.md) covers connection, sign-in, and session boundaries, and the [Backend seam](docs/foundations/technical/seams/backend.md) covers capability and ownership boundaries.
+The current context is a **GReader** backend with API-password reader sign-in (plain FreshRSS standard API and GReader-compatible servers; FreshRSS-specific extension-only backend and SSO/redirect remain Post-Version 0 and unimplemented) and the approved Auth and Backend docs; the design corpus defines the Version 0 user experience, the [Auth](docs/foundations/technical/design/auth.md) doc covers connection, sign-in, and session ownership, and the [Backend](docs/foundations/technical/design/backend.md) doc covers capabilities and ownership.
 
-- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Auth and Backend seam contracts, static UI mocks, and the implementation structure as work begins.
-- **Provisional stack:** Tauri 2 shell with a Rust core, SvelteKit 3 client-only SPA with Svelte 5, and TypeScript 7.1 or newer; pnpm, Oxlint (`tsrs`), svelte-check, Prettier, and Rust workspace lints. Rules and checks live in [apps/reader/README.md](apps/reader/README.md). Do not change stack, framework, package manager, TypeScript version, or tooling without confirming direction with the user. Design docs stay stack-agnostic.
-- **Only the approved Auth and Backend seams exist.** Do not add new technical seams or architecture documents beyond `docs/foundations/technical/seams/auth.md` and `backend.md`. Seams set future-facing direction and are added only when accepted; any new seam must be checked against the ethos. Implementation folders are `contracts/` (seam contracts and the OpenAPI-compatible HTTP wire contract), `backends/`, and `apps/reader/`. The reader app has tooling, a blank shell, and an Auth seam/core prototype; no product screens yet.
+- **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Auth and Backend docs and their contract material, static UI mocks, and the implementation structure as work begins.
+- **Provisional stack:** Tauri 2 shell with a Rust core, SvelteKit 3 client-only SPA with Svelte 5, Tailwind CSS 4, and TypeScript 7.1 or newer; Terrazzo for DTCG token output, class-variance-authority and tailwind-merge for component variants, Floating UI for anchored tooltip positioning, Iconify for Tailwind CSS with Phosphor Icons; pnpm, Oxlint (`tsrs`), svelte-check, Prettier, Vitest + Testing Library, and Rust workspace lints. Rules and checks live in [apps/reader/README.md](apps/reader/README.md). Do not change stack, framework, package manager, TypeScript version, or tooling without confirming direction with the user. Design docs stay stack-agnostic.
+- **Only the approved Auth and Backend technical docs exist.** Do not add other technical architecture documents beyond `docs/foundations/technical/design/auth.md` and `backend.md`. They set future-facing direction and are added only when accepted; any new one must be checked against the ethos. Implementation folders are `contracts/` (conformance material and the OpenAPI-compatible HTTP wire contract), `backends/`, and `apps/reader/`. The reader app has tooling, typed translations, the design-system UI components and composed blocks with tests, an unlinked `/components` preview route, and a Rust core Auth contract/GReader auth provider prototype with thin Tauri auth commands; authentication UI, product screens, and product logic are not built yet.
 - **Keep design and implementation in sync.** Version 0 behavior is defined by the design corpus; when behavior changes, update the affected docs, mocks, and open questions together.
 
 ## Implementation stack and rules (provisional)
 
 - **Native shell:** Tauri 2 for desktop and mobile. The Tauri command layer is a thin bridge; auth, backend adapters, storage, and native HTTP/cookies belong in Rust core crates without Tauri types. Only the app shell crate depends on Tauri.
 - **Rust:** edition 2024 in the root Cargo workspace. Crates inherit `[lints] workspace = true`: compiler `warnings = "deny"`, Clippy `all = "deny"` and `pedantic = "deny"` (the maintainer's rust-book rules plus Clippy's recommended group). Run `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings`.
-- **Client UI:** SvelteKit 3 as a static client-only SPA (`adapter-static` with `index.html` fallback; root layout `ssr = false`), Svelte 5 with runes, and TypeScript. No SSR, server routes, form actions, endpoints, or service worker. The reader is a native app, not a PWA/web target.
-- **Component boundary:** reusable Svelte components accept props and callbacks and never import `@tauri-apps/*` or `$app/*`. Route files and a thin client platform layer wire Tauri commands and navigation.
+- **Client UI:** SvelteKit 3 as a static client-only SPA (`adapter-static` with `index.html` fallback; root layout `ssr = false`), Svelte 5 with runes, Tailwind CSS 4, and TypeScript. No SSR, server routes, form actions, endpoints, or service worker. The reader is a native app, not a PWA/web target.
+- **Component boundary:** reusable Svelte components accept props and callbacks and never import `@tauri-apps/*` or `$app/*`. Route files and a thin client platform layer wire Tauri commands and navigation. Component variants use class-variance-authority and tailwind-merge; icon-button tooltips use Floating UI for anchored positioning; icons use Iconify for Tailwind CSS with Phosphor Icons; component tests use Vitest and Testing Library for Svelte.
+- **Styling and tokens:** Tailwind CSS 4 CSS-first theme is generated from the DTCG resolver and themes via Terrazzo; generated CSS and tailwind-merge token lists are ignored and refreshed by package scripts. Base styles in `src/app.css` align with the mocks' global base reset.
 - **TypeScript 7.1 or newer:** minimum 7.1; `typescript` is declared `^7.1.2` and `pnpm-workspace.yaml` overrides reject older versions (the lockfile currently resolves 7.1.2). `svelte-check` uses `@sveltejs/ts-content-mapper` for TypeScript 7 content mapping. No TypeScript 6 or earlier, no tsconfig options removed in TypeScript 7, and no separate TypeScript toolchain.
 - **Linting and formatting:** apps/reader uses Oxlint with the type-aware `tsrs` backend (correctness, suspicious, pedantic, perf, style as errors), Prettier with `prettier-plugin-svelte`, and pnpm. Do not add ESLint/typescript-eslint (its current parser peer range excludes TypeScript 7.1 and newer).
 - **Backends:** the Version 0 GReader auth provider is the Tauri-free `otienne-greader-auth` crate in `backends/implementations/greader/auth`, separate from the Backend adapter `otienne-greader-adapter` placeholder in `backends/implementations/greader/adapter`; the private `otienne-greader-runtime` in `backends/implementations/greader/runtime` wraps `greader_api` and exposes auth control to the provider and data-only calls to the adapter. FreshRSS-specific implementation is extension-only (Post-Version 0, unimplemented; PHP when work starts), with migration from GReader/plain FreshRSS deferred. Future backend implementations keep their own tooling until chosen.
-- **Design corpus:** stays stack-agnostic; DTCG tokens flow to app CSS through a build step tracked in [OQ-43](docs/decisions.md). Static mocks remain hand-authored and openable from disk with no build step.
+- **Design corpus:** stays stack-agnostic; DTCG tokens flow to app CSS via Terrazzo, tracked in [OQ-43](docs/decisions.md). Static mocks remain hand-authored and openable from disk with no build step.
 
 ## Grounding in real docs and standard implementations
 
@@ -39,13 +40,19 @@ If you are about to edit a matching file and have **not** read its convention in
 | If you touch… | You MUST have read first |
 | --- | --- |
 | **anything** — always, before any other convention | [maintenance.md](.agents/conventions/maintenance.md) |
+| any `.ts` or `.svelte` file | [typescript.md](.agents/conventions/typescript.md) |
+| any styling, Tailwind, or `.css` change | [styling.md](.agents/conventions/styling.md) |
+| Tailwind, Svelte transitions, jsdom tests, icons, or generated tokens | [gotchas.md](.agents/conventions/gotchas.md) |
 | any mock page, `mocks/mock.css`, or `mocks/index.html` | [testing.md](.agents/conventions/testing.md) |
 | adding or changing a check, validation process, or behaviour that needs verification | [maintenance.md](.agents/conventions/maintenance.md), then [testing.md](.agents/conventions/testing.md) |
 | creating or updating a PR | [conventional-commits.md](.agents/conventions/conventional-commits.md) |
 
 One-line summaries of what each covers (pointers only — read the file):
 
-- **maintenance.md** — read always: checks guide or block; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; solve today's problem; prefer documented/researched approaches over custom ones; seams follow the design and roadmap.
+- **maintenance.md** — read always: checks guide or block; types first; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; every suppression says why; solve today's problem; prefer documented/researched approaches over custom ones; structure follows the design and roadmap.
+- **typescript.md** — interfaces over types; no casts, `any`, or non-null assertions; avoid default exports and export related types beside their constructs; early guards; independent declarations; blank lines around multiline statements; arrow functions for helpers.
+- **styling.md** — Tailwind utilities over custom CSS; token-backed canonical classes; `cn`/CVA only; icons through the registry; reduced motion; generated token files stay untouched.
+- **gotchas.md** — Svelte WAAPI reduced motion, jsdom `Element.animate`, headless hover media, Tailwind canonical-class warnings, generated Tailwind files, Iconify masks, tooltip descriptions.
 - **testing.md** — check order for docs and mocks, fallback reasons, where checks live, no coverage targets, UI matches the design corpus.
 - **conventional-commits.md** — PR titles use Conventional Commits; `feat`/`fix` only for user-facing changes.
 
@@ -57,7 +64,7 @@ The design rules and validation checklist in this file still apply alongside the
 2. **User choice over shown content** — dismiss, read later, star, show read, read progress, first X per feed, source visibility, and future curation rules. The reader decides what appears.
 3. **Excellent onboarding (presentation)** — first-run and first-feed experience should feel calm, visual, effortless, and respectful; never a mandatory marketing carousel or a wall of settings.
 4. **Mobile-friendly UI with swipes and gestures** — every gesture has a visible button/menu and keyboard/assistive alternative.
-5. **Backend and auth encapsulated behind approved seams** — the app is backend-agnostic. GReader-compatible backend comes first (plain FreshRSS works through its standard GReader API; FreshRSS-specific implementation is extension-only Post-Version 0, unimplemented); future fully local and fully self-hosted backends implement the same seams. Every backend has users from the start, just like GReader/FreshRSS servers. Connection, sign-in, session, and sign-out follow the [Auth seam](docs/foundations/technical/seams/auth.md); reader data and capabilities follow the [Backend seam](docs/foundations/technical/seams/backend.md). Backend and auth design do not drive UX features.
+5. **Backend and auth encapsulated behind approved docs** — the app is backend-agnostic. GReader-compatible backend comes first (plain FreshRSS works through its standard GReader API; FreshRSS-specific implementation is extension-only Post-Version 0, unimplemented); future fully local and fully self-hosted backends follow the same approved behavior. Every backend has users from the start, just like GReader/FreshRSS servers. Connection, sign-in, session, and sign-out follow the [Auth](docs/foundations/technical/design/auth.md) doc; reader data and capabilities follow the [Backend](docs/foundations/technical/design/backend.md) doc. Backend and auth design do not drive UX features.
 
 ## Non-negotiable product rules
 
@@ -69,7 +76,7 @@ The design rules and validation checklist in this file still apply alongside the
 - **Tags are not part of the initial design.** Tags and auto-tagging are removed from the initial design; no tag chips, Tag views, Tags sheet, or tag editing appear until a research-backed direction exists.
 - **Reading settings belong to the reader.** Typography, spacing, width, accessible type/spacing presets, progress visibility, and immersive tap-to-toggle mode live in Account → Reading settings with a live preview. Reader features must respect user settings, system scaling, contrast, and reduced motion.
 - **Read state, reading progress, read later, starred, and dismissed are independent.** Preserve state on restore/dismiss/defer; no accidental side effects.
-- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend seam provides server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend seam contract; authentication and sessions follow the approved Auth seam. See [seams](docs/foundations/technical/seams/README.md).
+- **State is durable, per-user, and sync-aware.** All stateful features, including reading state, reading position, read-later, starred, and dismissed, are scoped to the signed-in user and must not rely on browser-only state as the only store. Preferences sync across sessions/devices when the Backend docs provide server-side user preferences; otherwise they are persisted locally per user on the device. Article state follows the approved Backend docs; authentication and sessions follow the approved Auth docs. See [technical docs](docs/foundations/technical/design/README.md).
 - **Privacy is a core promise.** No tracking, no ads, no engagement optimisation, and no behavioural profiling. Feeds, reading state, and progress stay with the reader's chosen backend. Surface this as a quiet note, not a marketing deck. External article sharing is later scope; social feeds, comments, and shared discovery are non-goals.
 - **Every swipe action has a non-gesture equivalent.**
 - **No dark patterns, no forced onboarding, no forced personalization.**
@@ -105,7 +112,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states
 - `docs/foundations/visual/themes/`, `tokens/`, `components/` — formal theme values, token roles, component states when defined
 - `docs/foundations/technical/ethos.md` — technical ethos
-- `docs/foundations/technical/seams/` — future-facing seams; `seams/auth.md` and `seams/backend.md` are approved (only change when confirmed)
+- `docs/foundations/technical/design/` — `auth.md` and `backend.md` are approved (only change when confirmed)
 - `docs/use-cases/README.md` and use-case folders — relevant `use-case.md`, `journeys/` (including step mocks), `flows/`, `mocks.md`, `mocks.html`; cross-cutting flows under `use-cases/cross-cutting/flows/`
 - `docs/experience/interaction-spec.md` — gestures, states, feedback, copy, accessibility
 - `docs/experience/screen-specs.md` — affected screen layouts/states
@@ -124,7 +131,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 - Write what **is currently designed**, not how it evolved.
 - Use calm, plain language. Prefer "new", "saved", "not read yet" over guilt-laden "unread backlog" wording in reader-facing copy. (The word "unread" is fine in internal spec text and state names.)
-- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Auth and Backend seam docs (`docs/foundations/technical/seams/auth.md`, `backend.md`) are the exception for capability/ownership boundaries (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
+- No technical implementation language in design docs: no stack, framework, library, database, API endpoint, or server-code choices. Do not caveat features with "if the backend supports it" — design the app experience we need first; implementation choices belong in code and implementation docs. The approved Auth and Backend docs (`docs/foundations/technical/design/auth.md`, `backend.md`) are the exception for capabilities and ownership (still no stack or API choices). Mentioning FreshRSS/SSO as product context is fine.
 - Keep copy proposals in quotes; add screen copy tables where relevant.
 - Include accessibility implications for every interaction or state.
 
@@ -152,7 +159,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ## Workflow for agents
 
-1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/seams/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
+1. Read the conventions required by the read-gate, then `README.md`, `docs/README.md`, `docs/ethos/app-purpose.md`, `docs/ethos/ux-philosophy.md`, `docs/foundations/visual/ethos.md`, `docs/foundations/visual/design-system.md`, `docs/foundations/technical/ethos.md`, `docs/foundations/technical/design/README.md`, `docs/use-cases/README.md`, `docs/experience/interaction-spec.md`, `docs/requirements.md`, and `docs/decisions.md`.
 2. Understand the requested change and its impact across the design corpus and implementation; for implementation work, confirm APIs against installed docs/types and check Cargo/npm for standard implementations before writing custom code.
 3. Update docs, mocks, implementation, tests, and open questions consistently (see checklist above).
 4. Validate: cross-references, no unread counts added, HTML parse check, optional chromium render check, implementation checks when code exists, `git diff` review.

@@ -4,7 +4,7 @@ Backend implementations and the shared app-side adapter, separate from the [cont
 
 | Path | Role |
 | --- | --- |
-| [`http/`](http/README.md) | Shared seam adapter over the OpenAPI wire contract |
+| [`http/`](http/README.md) | Shared app-side adapter over the OpenAPI wire contract |
 | [`implementations/`](implementations/README.md) | The backend variants: GReader, FreshRSS extension-only (unimplemented), local, self-hosted |
 
 The GReader auth provider prototype exists; Backend adapters and other variants remain placeholders.

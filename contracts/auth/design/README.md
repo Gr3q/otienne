@@ -1,16 +1,16 @@
-# Auth seam contract
+# Auth contract
 
-Language- and stack-neutral contract for the approved [Auth seam](../../../docs/foundations/technical/seams/auth.md). It defines the semantic boundary and conformance cases for connection, sign-in, session lifecycle, and sign-out. It does not define transport, protocols, wire formats, storage schemas, APIs, or UI copy.
+Language- and stack-neutral contract for the approved [Auth](../../../docs/foundations/technical/design/auth.md). It defines the semantic boundary and conformance cases for connection, sign-in, session lifecycle, and sign-out. It does not define transport, protocols, wire formats, storage schemas, APIs, or UI copy.
 
 - [Model](model.md) — records, operations, lifecycle, errors, ownership, and variant mappings
 - [Conformance](conformance.md) — cases every auth provider must satisfy and coverage for the three backend variants
 
 ## Boundary
 
-The Auth seam is a boundary of its own. It is **not part of a Backend adapter**.
+Auth is a boundary of its own. It is **not part of a Backend adapter**.
 
 - **Auth provider** — the implementation of this contract for one backend, separate from the Backend adapter. It owns that backend's auth mechanics, secrets, session material, and backend-specific auth details.
-- **Backend adapter** — implements the [Backend seam](../../../docs/foundations/technical/seams/backend.md) and consumes the established session reference or a provider-owned opaque data-only capability. It never handles credentials, sign-in, redirects, session cookies, auth operations, or sign-out.
+- **Backend adapter** — implements the [Backend](../../../docs/foundations/technical/design/backend.md) and consumes the established session reference or a provider-owned opaque data-only capability. It never handles credentials, sign-in, redirects, session cookies, auth operations, or sign-out.
 - **App/core** — chooses the backend kind and server address, orchestrates provider operations, stores non-secret connection/session lifecycle state, partitions per-user data by scope, renders generic auth UI from backend-supplied labels/help, maps error categories to plain-language copy, preserves context across re-authentication, and clears per-user data on sign-out.
 - **Platform layer** — only performs the generic handoff/callback plumbing requested by a provider. It contains no backend-specific auth logic.
 - **Backend/identity side** — owns accounts, access-control configuration, credential validation, redirect/exchange, sessions, and ending backend sessions where supported.
@@ -19,11 +19,11 @@ The approved backend variants are covered by the same contract: GReader (Version
 
 ## Status
 
-This contract elaborates the approved seam for implementation. It stays semantic: no wire schema, protocol choice, or stack decision is fixed here. Where a conformance case refers to behaviour from the seam and design corpus, those documents remain authoritative for UX and copy.
+This contract elaborates the approved Auth doc for implementation. It stays semantic: no wire schema, protocol choice, or stack decision is fixed here. Where a conformance case refers to behaviour from the Auth doc and design corpus, those documents remain authoritative for UX and copy.
 
-### Seam alignment
+### Alignment
 
-The approved [Auth seam](../../../docs/foundations/technical/seams/auth.md) now matches this contract: credentials are backend-defined fields (including API passwords, tokens/API keys, app passwords, and optional continuation challenges), redirect is a generic browser/backend handoff (SSO/OIDC/reverse proxy/passkey), the auth provider is separate from the Backend adapter, the fully local backend supports multiple local users, and the GReader backend (Version 0) uses GReader API-password credentials regardless of a server's web access-control mode. FreshRSS extension-only auth (including SSO/redirect) remains a Post-Version 0 path, and redirect is a first-class option for the fully self-hosted backend.
+The approved [Auth](../../../docs/foundations/technical/design/auth.md) now matches this contract: credentials are backend-defined fields (including API passwords, tokens/API keys, app passwords, and optional continuation challenges), redirect is a generic browser/backend handoff (SSO/OIDC/reverse proxy/passkey), the auth provider is separate from the Backend adapter, the fully local backend supports multiple local users, and the GReader backend (Version 0) uses GReader API-password credentials regardless of a server's web access-control mode. FreshRSS extension-only auth (including SSO/redirect) remains a Post-Version 0 path, and redirect is a first-class option for the fully self-hosted backend.
 
 ### Local users and open question
 

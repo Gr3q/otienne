@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+@import './lib/styles/tokens.generated.css';
+@plugin '@iconify/tailwind4';
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+    }
+  }
+
+  html {
+    background-color: var(--color-background-screen);
+    color: var(--color-text-primary);
+    font-family: var(--font-ui);
+    line-height: 1.5;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-background-screen);
+    color: var(--color-text-primary);
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.68;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-pulse {
+    animation: skeleton-pulse var(--motion-duration-pulse) ease-in-out infinite;
+  }
+}

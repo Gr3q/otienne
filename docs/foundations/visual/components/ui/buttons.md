@@ -18,7 +18,7 @@ Optional leading icon, label, and container. Full-width variants fill the availa
 
 ## States
 
-Rest, hover (pointer), pressed (immediate subtle feedback), focus (visible ring using `focus.ring`, at least `focus.ring.width`; halo where used), disabled (legible, not misleading), pending/busy (inline activity with meaningful label such as "Adding…" or "Refreshing…", double submit prevented, no blocking spinner), error (inline near the control, not colour alone). No state depends on colour alone.
+Rest, hover (pointer), pressed (immediate subtle feedback), focus (visible inset ring using `focus.ring`, at least `focus.ring.width`, with an inner contrast gap where the fill matches the ring; halo where used), disabled (legible, not misleading; `not-allowed` cursor), pending/busy (inline activity with meaningful label such as "Adding…" or "Refreshing…", double submit prevented, no blocking spinner; `progress` cursor), error (inline near the control, not colour alone). Buttons use a pointer cursor on pointer devices even though the product is mobile-first. No state depends on colour alone.
 
 ## Tokens
 

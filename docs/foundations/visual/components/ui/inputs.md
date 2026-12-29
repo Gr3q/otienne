@@ -16,7 +16,7 @@ Deferred Add feed fields (URL, name, server/feed details) are Post-Version 0 and
 
 ## States
 
-Rest, hover, focus (`color.focus.ring` border plus `focus.halo.width` halo), filled vs placeholder, error (border/message with caution accent and text/icon, preserving entered values where valid), disabled (legible), read-only where relevant, pending (busy next action while field remains usable where safe). Validation is inline and linked; malformed/empty values show plain guidance ("Enter a whole number from 1 to 100, or choose All.").
+Rest, hover, focus (inset `color.focus.ring` border plus inset `focus.halo.width` halo), filled vs placeholder, error (border/message with caution accent and text/icon, preserving entered values where valid), disabled (legible), read-only where relevant, pending (busy next action while field remains usable where safe). Validation is inline and linked; malformed/empty values show plain guidance ("Enter a whole number from 1 to 100, or choose All.").
 
 ## Tokens
 

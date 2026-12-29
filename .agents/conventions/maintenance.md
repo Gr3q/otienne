@@ -10,10 +10,15 @@ That doesn't mean guarding everything: guards are code too, and they cost upkeep
 
 A check that blocks must also guide. When it fails, its message says **what is wrong, why it matters, and how to fix it**, and links the convention when there is one. If a check is scripted later, its failures must explain the fix, not just say "no".
 
+## Types first, even if it costs a refactor
+
+Types are the earliest and strongest check we have: they run on every keystroke, cover every call site, and cannot be skipped. Always present type-level solutions to the developer when types could solve the problem, even when that means refactoring code: introduce a brand, split a function so illegal states are unrepresentable, or narrow props and return types. Let the developer decide whether that refactor is in scope rather than settling silently for a weaker check.
+
 ## Understand before you change
 
 - **Find out why something exists before removing or reshaping it** — a doc, a mock, a rule, a requirement, or a convention that looks pointless. Look at git history, `docs/decisions.md`, `docs/research.md`, and the relevant use case/journey. If you can't find the reason, ask instead of removing it.
 - **Fix causes, not symptoms.** Never delete a requirement, mock frame, link, or decision just to make a check pass. When two things disagree, name the mismatch and ask which one is intended.
+- **Every suppression carries its reason.** `oxlint-disable` comments explain why with `-- <reason>`; `@ts-expect-error` needs a description. Avoid `@ts-ignore` and `@ts-nocheck` (enforced by `typescript/ban-ts-comment`).
 - Chesterton's fence: working design decisions and mocks deserve respect even when they look odd. They may encode accessibility, privacy, or state-model constraints.
 
 ## No ritual-based programming
@@ -45,10 +50,10 @@ When we move from an old way of doing something to a new one (a navigation model
 - **Don't build for needs nobody has yet.** No options, abstractions, configuration, or generality for needs that aren't in current requirements or an open OQ/approved direction. "We might need it later" is not a reason — the roadmap in [README.md](../../README.md#roadmap) and OQs in [decisions.md](../../docs/decisions.md) exist.
 - **Every new dependency or pattern needs a reason.** Before adding a convention, helper, tool, or pattern, say what it does that the existing repo can't. If you can't explain what it does, don't add it.
 - **Prefer documented, supported approaches over custom ones.** When the platform, tools, or our docs/research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when documented approaches don't fit, and record why in the convention or decision.
-- **Only the approved Auth and Backend seams exist as cross-cutting technical seams.** Do not add new seams or architecture documents without explicit direction; see [seams/README.md](../../docs/foundations/technical/seams/README.md).
+- **Only the approved Auth and Backend technical docs exist.** Do not add other architecture documents without explicit direction; see [technical/README.md](../../docs/foundations/technical/design/README.md).
 
-## Organisation and seams
+## Organisation and structure
 
-- **Seams come from real usage and the design, and from the roadmap — not from the shape of the files.** Code that looks alike but changes for different reasons stays separate; things that always change together belong together.
-- **If you are uncertain about a seam, ask for direction** before moving or inventing one.
+- **Structure comes from real usage and the design, and from the roadmap — not from the shape of the files.** Code that looks alike but changes for different reasons stays separate; things that always change together belong together.
+- **If you are uncertain about where code belongs, ask for direction** before moving or inventing a structure.
 - **Mock ownership follows behaviour:** each frame belongs to one canonical owning use case or journey; other uses link to it rather than duplicating markup.

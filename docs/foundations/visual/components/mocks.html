@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../../../../mocks/mock.css">
 </head>
 <body>
-
 <input type="checkbox" id="theme-toggle" class="theme-toggle" aria-label="Preview dark theme">
 <div class="stage">
 <label class="theme-switch" for="theme-toggle"><span class="theme-switch-mark" aria-hidden="true"></span><span class="theme-switch-text"></span></label>
-
 <!-- reusable icons -->
 <svg class="sprite" aria-hidden="true">
-  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 5.2C9.7 3.7 6.9 3.5 4.5 4.4v13.3c2.4-.9 5.2-.7 7.5.8m0-13.3c2.3-1.5 5.1-1.7 7.5-.8v13.3c-2.4-.9-5.2-.7-7.5.8m0-13.3v13.3"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62l-5.1 2.68.98-5.68L3.75 9.6l5.7-.83L12 3.6z"/></symbol>
-  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6l-6 6 6 6"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8"/><path d="M4 4v5h5"/></symbol>
-  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
-  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v14l-6.5-4-6.5 4V6A1.5 1.5 0 0 1 7 4.5z"/></symbol>
-  <symbol id="i-feed" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
-  <symbol id="i-dismissed" viewBox="0 0 24 24"><path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-12z"/><path d="M3 4.5h18V7.5H3zM9.5 11.5h5"/></symbol>
-  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
-  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
-  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9M11 6H6.5A1.5 1.5 0 0 0 5 7.5v10A1.5 1.5 0 0 0 6.5 19h10a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
-  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4 4 0 0 0 .8-7.9A5.6 5.6 0 0 0 7 9.6a4.5 4.5 0 0 0 .5 8.9z"/><path d="M4 4l16 16"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/></symbol>
+  <symbol id="i-back" viewBox="0 0 256 256"><path fill="currentColor" d="M224 128a8 8 0 0 1-8 8H59.31l58.35 58.34a8 8 0 0 1-11.32 11.32l-72-72a8 8 0 0 1 0-11.32l72-72a8 8 0 0 1 11.32 11.32L59.31 120H216a8 8 0 0 1 8 8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 256 256"><path fill="currentColor" d="M232 48h-72a40 40 0 0 0-32 16a40 40 0 0 0-32-16H24a8 8 0 0 0-8 8v144a8 8 0 0 0 8 8h72a24 24 0 0 1 24 24a8 8 0 0 0 16 0a24 24 0 0 1 24-24h72a8 8 0 0 0 8-8V56a8 8 0 0 0-8-8M96 192H32V64h64a24 24 0 0 1 24 24v112a39.8 39.8 0 0 0-24-8m128 0h-64a39.8 39.8 0 0 0-24 8V88a24 24 0 0 1 24-24h64Z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 256 256"><path fill="currentColor" d="M184 32H72a16 16 0 0 0-16 16v176a8 8 0 0 0 12.24 6.78L128 193.43l59.77 37.35A8 8 0 0 0 200 224V48a16 16 0 0 0-16-16m0 177.57l-51.77-32.35a8 8 0 0 0-8.48 0L72 209.57V48h112Z"/></symbol>
+  <symbol id="i-bookmark-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M184 32H72a16 16 0 0 0-16 16v176a8 8 0 0 0 12.24 6.78L128 193.43l59.77 37.35A8 8 0 0 0 200 224V48a16 16 0 0 0-16-16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 256 256"><path fill="currentColor" d="m229.66 77.66l-128 128a8 8 0 0 1-11.32 0l-56-56a8 8 0 0 1 11.32-11.32L96 188.69L218.34 66.34a8 8 0 0 1 11.32 11.32"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 256 256"><path fill="currentColor" d="m181.66 133.66l-80 80a8 8 0 0 1-11.32-11.32L164.69 128L90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 256 256"><path fill="currentColor" d="m213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32"/></symbol>
+  <symbol id="i-dismissed" viewBox="0 0 256 256"><path fill="currentColor" d="M224 48H32a16 16 0 0 0-16 16v24a16 16 0 0 0 16 16v88a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16v-88a16 16 0 0 0 16-16V64a16 16 0 0 0-16-16m-16 144H48v-88h160Zm16-104H32V64h192zM96 136a8 8 0 0 1 8-8h48a8 8 0 0 1 0 16h-48a8 8 0 0 1-8-8"/></symbol>
+  <symbol id="i-external" viewBox="0 0 256 256"><path fill="currentColor" d="M224 104a8 8 0 0 1-16 0V59.32l-66.33 66.34a8 8 0 0 1-11.32-11.32L196.68 48H152a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8Zm-40 24a8 8 0 0 0-8 8v72H48V80h72a8 8 0 0 0 0-16H48a16 16 0 0 0-16 16v128a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16v-72a8 8 0 0 0-8-8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 256 256"><path fill="currentColor" d="M247.31 124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57 61.26 162.88 48 128 48S61.43 61.26 36.34 86.35C17.51 105.18 9 124 8.69 124.76a8 8 0 0 0 0 6.5c.35.79 8.82 19.57 27.65 38.4C61.43 194.74 93.12 208 128 208s66.57-13.26 91.66-38.34c18.83-18.83 27.3-37.61 27.65-38.4a8 8 0 0 0 0-6.5M128 192c-30.78 0-57.67-11.19-79.93-33.25A133.5 133.5 0 0 1 25 128a133.3 133.3 0 0 1 23.07-30.75C70.33 75.19 97.22 64 128 64s57.67 11.19 79.93 33.25A133.5 133.5 0 0 1 231.05 128c-7.21 13.46-38.62 64-103.05 64m0-112a48 48 0 1 0 48 48a48.05 48.05 0 0 0-48-48m0 80a32 32 0 1 1 32-32a32 32 0 0 1-32 32"/></symbol>
+  <symbol id="i-eye-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M247.31 124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57 61.26 162.88 48 128 48S61.43 61.26 36.34 86.35C17.51 105.18 9 124 8.69 124.76a8 8 0 0 0 0 6.5c.35.79 8.82 19.57 27.65 38.4C61.43 194.74 93.12 208 128 208s66.57-13.26 91.66-38.34c18.83-18.83 27.3-37.61 27.65-38.4a8 8 0 0 0 0-6.5M128 168a40 40 0 1 1 40-40a40 40 0 0 1-40 40"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 256 256"><path fill="currentColor" d="M88 112a8 8 0 0 1 8-8h80a8 8 0 0 1 0 16H96a8 8 0 0 1-8-8m8 40h80a8 8 0 0 0 0-16H96a8 8 0 0 0 0 16m136-88v120a24 24 0 0 1-24 24H32a24 24 0 0 1-24-23.89V88a8 8 0 0 1 16 0v96a8 8 0 0 0 16 0V64a16 16 0 0 1 16-16h160a16 16 0 0 1 16 16m-16 0H56v120a23.8 23.8 0 0 1-1.37 8H208a8 8 0 0 0 8-8Z"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 256 256"><path fill="currentColor" d="M232 48h-72a40 40 0 0 0-32 16a40 40 0 0 0-32-16H24a8 8 0 0 0-8 8v144a8 8 0 0 0 8 8h72a24 24 0 0 1 24 24a8 8 0 0 0 16 0a24 24 0 0 1 24-24h72a8 8 0 0 0 8-8V56a8 8 0 0 0-8-8M96 192H32V64h64a24 24 0 0 1 24 24v112a39.8 39.8 0 0 0-24-8m128 0h-64a39.8 39.8 0 0 0-24 8V88a24 24 0 0 1 24-24h64ZM160 88h40a8 8 0 0 1 0 16h-40a8 8 0 0 1 0-16m48 40a8 8 0 0 1-8 8h-40a8 8 0 0 1 0-16h40a8 8 0 0 1 8 8m0 32a8 8 0 0 1-8 8h-40a8 8 0 0 1 0-16h40a8 8 0 0 1 8 8"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 256 256"><path fill="currentColor" d="M53.92 34.62a8 8 0 1 0-11.84 10.76l39.24 43.17l-.06.12A65 65 0 0 0 72 88a64 64 0 0 0 0 128h88a87.3 87.3 0 0 0 31.8-5.93l10.28 11.31a8 8 0 1 0 11.84-10.76ZM160 200H72a48 48 0 0 1 0-96c1.1 0 2.2 0 3.3.12A88.4 88.4 0 0 0 72 128a8 8 0 0 0 16 0a72.3 72.3 0 0 1 5.06-26.54l87 95.7A71.7 71.7 0 0 1 160 200m88-72a87.9 87.9 0 0 1-22.35 58.61A8 8 0 0 1 213.71 176a72 72 0 0 0-96.34-106a8 8 0 0 1-9.48-12.89A88 88 0 0 1 248 128"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 256 256"><path fill="currentColor" d="M224 48v48a8 8 0 0 1-8 8h-48a8 8 0 0 1 0-16h28.69l-14.63-14.63a79.56 79.56 0 0 0-56.13-23.43h-.45a79.52 79.52 0 0 0-55.89 22.77a8 8 0 0 1-11.18-11.44a96 96 0 0 1 135 .79L208 76.69V48a8 8 0 0 1 16 0m-37.59 135.29a80 80 0 0 1-112.47-.66L59.31 168H88a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8v48a8 8 0 0 0 16 0v-28.69l14.63 14.63A95.43 95.43 0 0 0 130 222.06h.53a95.36 95.36 0 0 0 67.07-27.33a8 8 0 0 0-11.18-11.44Z"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 256 256"><path fill="currentColor" d="M224 128a96 96 0 0 1-94.71 96H128a95.38 95.38 0 0 1-65.9-26.2a8 8 0 0 1 11-11.63a80 80 0 1 0-1.67-114.78a3 3 0 0 1-.26.25L44.59 96H72a8 8 0 0 1 0 16H24a8 8 0 0 1-8-8V56a8 8 0 0 1 16 0v29.8L60.25 60A96 96 0 0 1 224 128"/></symbol>
+  <symbol id="i-search" viewBox="0 0 256 256"><path fill="currentColor" d="m229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32M40 112a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 256 256"><path fill="currentColor" d="M40 88h33a32 32 0 0 0 62 0h81a8 8 0 0 0 0-16h-81a32 32 0 0 0-62 0H40a8 8 0 0 0 0 16m64-24a16 16 0 1 1-16 16a16 16 0 0 1 16-16m112 104h-17a32 32 0 0 0-62 0H40a8 8 0 0 0 0 16h97a32 32 0 0 0 62 0h17a8 8 0 0 0 0-16m-48 24a16 16 0 1 1 16-16a16 16 0 0 1-16 16"/></symbol>
+  <symbol id="i-star" viewBox="0 0 256 256"><path fill="currentColor" d="M239.18 97.26A16.38 16.38 0 0 0 224.92 86l-59-4.76l-22.78-55.09a16.36 16.36 0 0 0-30.27 0L90.11 81.23L31.08 86a16.46 16.46 0 0 0-9.37 28.86l45 38.83L53 211.75a16.38 16.38 0 0 0 24.5 17.82l50.5-31.08l50.53 31.08A16.4 16.4 0 0 0 203 211.75l-13.76-58.07l45-38.83a16.43 16.43 0 0 0 4.94-17.59m-15.34 5.47l-48.7 42a8 8 0 0 0-2.56 7.91l14.88 62.8a.37.37 0 0 1-.17.48c-.18.14-.23.11-.38 0l-54.72-33.65a8 8 0 0 0-8.38 0l-54.72 33.67c-.15.09-.19.12-.38 0a.37.37 0 0 1-.17-.48l14.88-62.8a8 8 0 0 0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16a8 8 0 0 0 6.72-4.94l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153 91.86a8 8 0 0 0 6.75 4.92l63.92 5.16c.15 0 .24 0 .33.29s0 .4-.16.5"/></symbol>
+  <symbol id="i-star-fill" viewBox="0 0 256 256"><path fill="currentColor" d="m234.29 114.85l-45 38.83L203 211.75a16.4 16.4 0 0 1-24.5 17.82L128 198.49l-50.53 31.08A16.4 16.4 0 0 1 53 211.75l13.76-58.07l-45-38.83A16.46 16.46 0 0 1 31.08 86l59-4.76l22.76-55.08a16.36 16.36 0 0 1 30.27 0l22.75 55.08l59 4.76a16.46 16.46 0 0 1 9.37 28.86Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 256 256"><path fill="currentColor" d="M205.66 194.34a8 8 0 0 1-11.32 11.32L128 139.31l-66.34 66.35a8 8 0 0 1-11.32-11.32L116.69 128L50.34 61.66a8 8 0 0 1 11.32-11.32L128 116.69l66.34-66.35a8 8 0 0 1 11.32 11.32L139.31 128Z"/></symbol>
 </svg>
-
 <header class="page-header">
   <p class="eyebrow">Version 0 · visual foundations · component states</p>
   <h1>Otienne — component state designs</h1>
@@ -53,9 +53,7 @@
     <li>No unread counts anywhere</li>
   </ul>
 </header>
-
 <main class="boards">
-
   <!-- ============ M-95 Buttons ============ -->
   <figure id="M-95" class="mock board">
     <div class="board-grid single">
@@ -63,7 +61,6 @@
         <div class="state-matrix">
           <span class="matrix-label"></span>
           <span class="matrix-head">Rest</span><span class="matrix-head">Hover</span><span class="matrix-head">Pressed</span><span class="matrix-head">Focus</span><span class="matrix-head">Disabled</span><span class="matrix-head">Pending</span>
-
           <span class="matrix-label">Primary</span>
           <span class="btn btn-primary">Continue</span>
           <span class="btn btn-primary is-hover">Continue</span>
@@ -71,7 +68,6 @@
           <span class="btn btn-primary is-focus">Continue</span>
           <span class="btn btn-primary is-disabled" aria-disabled="true">Continue</span>
           <span class="btn btn-primary is-pending" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Signing in…</span>
-
           <span class="matrix-label">Secondary</span>
           <span class="btn btn-secondary">Cancel</span>
           <span class="btn btn-secondary is-hover">Cancel</span>
@@ -79,7 +75,6 @@
           <span class="btn btn-secondary is-focus">Cancel</span>
           <span class="btn btn-secondary is-disabled" aria-disabled="true">Cancel</span>
           <span class="btn btn-secondary is-pending" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Saving…</span>
-
           <span class="matrix-label">Ghost</span>
           <span class="btn btn-ghost">Skip for now</span>
           <span class="btn btn-ghost is-hover">Skip for now</span>
@@ -87,7 +82,6 @@
           <span class="btn btn-ghost is-focus">Skip for now</span>
           <span class="btn btn-ghost is-disabled" aria-disabled="true">Skip for now</span>
           <span class="btn btn-ghost is-pending" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading…</span>
-
           <span class="matrix-label">Soft</span>
           <span class="btn btn-soft">Add another feed</span>
           <span class="btn btn-soft is-hover">Add another feed</span>
@@ -95,7 +89,6 @@
           <span class="btn btn-soft is-focus">Add another feed</span>
           <span class="btn btn-soft is-disabled" aria-disabled="true">Add another feed</span>
           <span class="btn btn-soft is-pending" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Testing…</span>
-
           <span class="matrix-label">Attention</span>
           <span class="btn btn-attention">Add your first feed</span>
           <span class="btn btn-attention is-hover">Add your first feed</span>
@@ -103,7 +96,6 @@
           <span class="btn btn-attention is-focus">Add your first feed</span>
           <span class="btn btn-attention is-disabled" aria-disabled="true">Add your first feed</span>
           <span class="btn btn-attention is-pending" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Adding…</span>
-
           <span class="matrix-label">Small</span>
           <span class="btn btn-secondary btn-small">Change</span>
           <span class="btn btn-secondary btn-small is-hover">Change</span>
@@ -125,10 +117,9 @@
     </div>
     <figcaption>
       <span class="id">M-95</span><strong>Buttons — variants and states</strong>
-      <p>Primary, secondary, ghost, soft, Attention, and small variants across rest, hover, pressed, focus, disabled, and pending. One primary action per surface; Attention is provisional and reserved for rare flow nudges (Post-Version 0 onboarding), never routine chrome. Pending keeps a meaningful label and prevents double submit; disabled stays legible. Focus ring is at least 2px with offset; targets are at least 44×44px even when visual height is smaller.</p>
+      <p>Primary, secondary, ghost, soft, Attention, and small variants across rest, hover, pressed, focus, disabled, and pending. One primary action per surface; Attention is provisional and reserved for rare flow nudges (Post-Version 0 onboarding), never routine chrome. Pending keeps a meaningful label and prevents double submit; disabled stays legible. Focus ring is an inset ring at least 2px with an inner contrast gap; targets are at least 44×44px even when visual height is smaller.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-96 Icon buttons ============ -->
   <figure id="M-96" class="mock board">
     <div class="board-grid">
@@ -143,9 +134,9 @@
         </div>
         <div class="specimen-preview row">
           <span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span>
-          <span class="icon-btn star-btn is-selected" aria-label="Unstar article"><svg class="icon"><use href="#i-star"/></svg></span>
+          <span class="icon-btn star-btn is-selected" aria-label="Unstar article"><svg class="icon"><use href="#i-star-fill"/></svg></span>
           <span class="icon-btn bookmark-btn" aria-label="Read later"><svg class="icon"><use href="#i-bookmark"/></svg></span>
-          <span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+          <span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark-fill"/></svg></span>
           <span class="restore-btn"><svg class="icon"><use href="#i-restore"/></svg>Restore</span>
         </div>
       </div>
@@ -167,12 +158,12 @@
           <span class="state-item"><span class="state-label">Hover</span><span class="icon-btn star-btn is-hover" aria-label="Star"><svg class="icon"><use href="#i-star"/></svg></span></span>
           <span class="state-item"><span class="state-label">Pressed</span><span class="icon-btn star-btn is-pressed" aria-label="Star"><svg class="icon"><use href="#i-star"/></svg></span></span>
           <span class="state-item"><span class="state-label">Focus</span><span class="icon-btn star-btn is-focus" aria-label="Star"><svg class="icon"><use href="#i-star"/></svg></span></span>
-          <span class="state-item"><span class="state-label">Selected</span><span class="icon-btn star-btn is-selected" aria-label="Unstar"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          <span class="state-item"><span class="state-label">Selected</span><span class="icon-btn star-btn is-selected" aria-label="Unstar"><svg class="icon"><use href="#i-star-fill"/></svg></span></span>
           <span class="state-item"><span class="state-label">Disabled</span><span class="icon-btn star-btn is-disabled" aria-disabled="true" aria-label="Star"><svg class="icon"><use href="#i-star"/></svg></span></span>
         </div>
         <div class="specimen-preview row">
           <span class="state-item"><span class="state-label">Off</span><span class="icon-btn bookmark-btn" aria-label="Read later"><svg class="icon"><use href="#i-bookmark"/></svg></span></span>
-          <span class="state-item"><span class="state-label">On</span><span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark"/></svg></span></span>
+          <span class="state-item"><span class="state-label">On</span><span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark-fill"/></svg></span></span>
           <span class="state-item"><span class="state-label">Focus</span><span class="icon-btn bookmark-btn is-focus" aria-label="Read later"><svg class="icon"><use href="#i-bookmark"/></svg></span></span>
           <span class="state-item"><span class="state-label">Disabled</span><span class="icon-btn bookmark-btn is-disabled" aria-disabled="true" aria-label="Read later"><svg class="icon"><use href="#i-bookmark"/></svg></span></span>
         </div>
@@ -186,10 +177,9 @@
     </div>
     <figcaption>
       <span class="id">M-96</span><strong>Icon buttons — actions and states</strong>
-      <p>Monochrome line icons in top bars, cards, and Reader chrome. Selected/active states use fill, heavier stroke, and accessible pressed state — never colour alone (star filled when starred; bookmark filled when deferred). Static labels show rest, hover, pressed, focus, selected, disabled, and busy Refresh; visual glyph boxes are compact, while hit areas are at least 44×44px. Accessible names include context ("Star article: title", "Refresh articles").</p>
+      <p>Monochrome line icons in top bars, cards, and Reader chrome. Selected/active states use the family's filled glyph and accessible pressed state — never colour alone (star filled when starred; bookmark filled when deferred). Static labels show rest, hover, pressed, focus, selected, disabled, and busy Refresh; visual glyph boxes are compact, while hit areas are at least 44×44px. Accessible names include context ("Star article: title", "Refresh articles").</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-97 Inputs ============ -->
   <figure id="M-97" class="mock board">
     <div class="board-grid wide">
@@ -276,10 +266,9 @@
     </div>
     <figcaption>
       <span class="id">M-97</span><strong>Inputs — fields, search, selects, states</strong>
-      <p>Rest, filled, hover, focus, error, and disabled fields; password show/hide; search rest/focus; select rows; and linked numeric error. Labels are visible and placeholders are examples, never labels. Error states pair text and icon with the border, not colour alone. Focus uses the focus ring and halo; disabled stays legible. Targets are at least 44×44px; 200% scaling reflows without horizontal scroll.</p>
+      <p>Rest, filled, hover, focus, error, and disabled fields; password show/hide; search rest/focus; select rows; and linked numeric error. Labels are visible and placeholders are examples, never labels. Error states pair text and icon with the border, not colour alone. Focus uses the inset focus border and halo; disabled stays legible. Targets are at least 44×44px; 200% scaling reflows without horizontal scroll.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-98 Switches ============ -->
   <figure id="M-98" class="mock board">
     <div class="board-grid wide">
@@ -308,10 +297,10 @@
         <span class="state-label">Top-bar Show read toggle pill — states (mirrors the switch)</span>
         <div class="specimen-preview row">
           <span class="state-item"><span class="state-label">Off</span><span class="toggle-pill"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span></span>
-          <span class="state-item"><span class="state-label">On</span><span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span></span>
-          <span class="state-item"><span class="state-label">Hover</span><span class="toggle-pill on is-hover"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span></span>
+          <span class="state-item"><span class="state-label">On</span><span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span></span>
+          <span class="state-item"><span class="state-label">Hover</span><span class="toggle-pill on is-hover"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span></span>
           <span class="state-item"><span class="state-label">Pressed</span><span class="toggle-pill is-pressed"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span></span>
-          <span class="state-item"><span class="state-label">Focus</span><span class="toggle-pill on is-focus"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span></span>
+          <span class="state-item"><span class="state-label">Focus</span><span class="toggle-pill on is-focus"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span></span>
           <span class="state-item"><span class="state-label">Disabled</span><span class="toggle-pill is-disabled" aria-disabled="true"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span></span>
         </div>
       </div>
@@ -321,7 +310,6 @@
       <p>On/off settings use knob position plus track contrast and an accessible checked state — not colour alone. Rows carry the visible label and helper; changes apply immediately and never show counts. The top-bar Show read pill mirrors the Feed controls switch and shows off, on, hover, pressed, focus, and disabled states. Targets are at least 44×44px.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-99 Choices ============ -->
   <figure id="M-99" class="mock board">
     <div class="board-grid wide">
@@ -386,7 +374,6 @@
       <p>Single-choice option rows, radio options, preset pills, and the Custom numeric follow-up. Selection uses fill, border weight, indicator, and title weight together; no colour-only cue. Errors are inline and linked; valid plain values such as "First 5" are allowed, never hidden/unread counts. Keyboard operable with single-choice semantics; targets are at least 44×44px.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-100 Banners ============ -->
   <figure id="M-100" class="mock board">
     <div class="board-grid wide">
@@ -446,7 +433,6 @@
       <p>Offline and refresh-error banners sit below the top bar; quiet inline notes carry the gesture hint and source limit/excluded messages; transient status and the text-only "New articles" pill contain no numbers or freshness timestamps. Offline and refresh failure announce politely; actions are real controls with ≥44×44px targets and visible focus. Meaning is always carried by text/icon, never colour alone; offline auto-clears on reconnect.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-101 Snackbars ============ -->
   <figure id="M-101" class="mock board">
     <div class="board-grid wide">
@@ -463,7 +449,7 @@
             </div>
           </div>
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="snackbar">
             <span class="snack-left"><svg class="icon small" aria-hidden="true"><use href="#i-x"/></svg>Dismissed</span>
@@ -509,7 +495,6 @@
       <p>Transient feedback sits above the bottom nav, never covers primary actions, doesn't block scroll, and shows one at a time. Undo restores state, position, and scroll; focus ring uses the light snackbar action ink for contrast; messages carry no counts. The no-action examples cover confirmation and plain failure feedback. Reduced motion keeps the message and Undo without movement.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-102 Cards ============ -->
   <figure id="M-102" class="mock board">
     <div class="board-grid wide">
@@ -517,7 +502,7 @@
         <span class="state-label">Unread — rest</span>
         <article class="card">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
             <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
@@ -529,21 +514,23 @@
         <span class="state-label">In progress — quiet line + label, no percentage</span>
         <article class="card">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span>
             <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
-            <span class="meta-dot">·</span><span class="progress-label">In progress</span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">Small sites, long memories</h2>
           <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-          <div class="progress-line"><span style="width:38%"></span></div>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:38%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span></div>
+          </div>
         </article>
       </div>
       <div class="specimen">
         <span class="state-label">Read — sunken tone, muted title, Read marker</span>
         <article class="card is-read">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
             <span class="meta-dot">·</span><span class="meta-time">Mon</span>
             <span class="read-marker"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Read</span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
@@ -556,9 +543,9 @@
         <span class="state-label">Starred — filled star, independent state</span>
         <article class="card starred">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="source"><span class="favicon fav-gold">SJ</span><span class="source-name">Studio Journal</span></span>
             <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
-            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star-fill"/></svg></span></span>
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
@@ -568,7 +555,7 @@
         <span class="state-label">Deferred — bookmark glyph, stays eligible elsewhere</span>
         <article class="card">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
+            <span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span>
             <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
             <span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
@@ -581,8 +568,7 @@
         <span class="state-label">Dismissed — only on Dismissed page, explicit Restore</span>
         <article class="card">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span>
-            <span class="meta-dot">·</span><span class="dismissed-meta">Dismissed</span>
+            <span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span>
             <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
@@ -595,34 +581,38 @@
         <span class="state-label">Combined — starred + in progress + deferred</span>
         <article class="card starred">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span>
+            <span class="source"><span class="favicon fav-gold">SJ</span><span class="source-name">Studio Journal</span></span>
             <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
-            <span class="meta-dot">·</span><span class="progress-label">In progress</span>
             <span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span>
-            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star-fill"/></svg></span></span>
           </div>
           <h2 class="card-title">An index card method for keeping ideas alive</h2>
           <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
-          <div class="progress-line"><span style="width:62%"></span></div>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:62%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span></div>
+          </div>
         </article>
       </div>
       <div class="specimen">
         <span class="state-label">Compact with reading metadata</span>
         <article class="card compact">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
             <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
-            <span class="meta-dot">·</span><span class="meta-reading">6 min · 1.2k words</span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
           <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <div class="card-reading">
+            <div class="reading-meta"><span class="meta-reading">6 min · 1.2k words</span></div>
+          </div>
         </article>
       </div>
       <div class="specimen">
         <span class="state-label">Card focus — visible ring</span>
         <article class="card is-focus">
           <div class="card-top">
-            <span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span>
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
             <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
             <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
           </div>
@@ -632,12 +622,91 @@
       <div class="specimen">
         <span class="state-label">Card hover / pressed</span>
         <article class="card is-hover">
-          <div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
+          <div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
           <h2 class="card-title">Small sites, long memories</h2>
         </article>
         <article class="card is-pressed">
-          <div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">Mon</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
+          <div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">Mon</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
           <h2 class="card-title">On rereading</h2>
+        </article>
+      </div>
+      <div class="specimen">
+        <span class="state-label">Two-line excerpt + reading footer — In progress + metadata</span>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">The quiet architecture of a reading room</h2>
+          <p class="excerpt">A reading room does not hurry you. It sets a lamp where you can find it, keeps the chair where you left it, and lets the page stay still.</p>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:54%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span><span class="meta-dot">·</span><span class="meta-reading">6 min · 1.2k words</span></div>
+          </div>
+        </article>
+      </div>
+      <div class="specimen">
+        <span class="state-label">Two-line excerpt + metadata-only footer — unread</span>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span>
+            <span class="meta-dot">·</span><span class="meta-time">5h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Small sites, long memories</h2>
+          <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone. A small index built by hand and kept for years.</p>
+          <div class="card-reading">
+            <div class="reading-meta"><span class="meta-reading">4 min · 860 words</span></div>
+          </div>
+        </article>
+      </div>
+      <div class="specimen">
+        <span class="state-label">Title only + reading footer — In progress + metadata</span>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-gold">SJ</span><span class="source-name">Studio Journal</span></span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">An index card method for keeping ideas alive</h2>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:62%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span><span class="meta-dot">·</span><span class="meta-reading">8 min · 1.8k words</span></div>
+          </div>
+        </article>
+      </div>
+      <div class="specimen">
+        <span class="state-label">Long title + long excerpt — clamp and footer</span>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span>
+            <span class="meta-dot">·</span><span class="meta-time">2h ago</span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">What changes when we design a place for attention instead of engagement, and why calm reading interfaces keep their promises across long titles even when there is more to say than fits</h2>
+          <p class="excerpt">A reading room does not hurry you. It sets a lamp where you can find it, keeps the chair where you left it, and lets the page stay still even when the article keeps unfolding over several lines and refuses to end.</p>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:68%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span><span class="meta-dot">·</span><span class="meta-reading">9 min · 2.1k words</span></div>
+          </div>
+        </article>
+      </div>
+      <div class="specimen">
+        <span class="state-label">Long source + long words + URL — wraps inside the card</span>
+        <article class="card">
+          <div class="card-top">
+            <span class="source"><span class="favicon fav-clay">CR</span><span class="source-name">Common Room Independent Review of Slow Reading</span></span>
+            <span class="meta-dot">·</span><span class="meta-time">Yesterday</span>
+            <span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span>
+            <span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span>
+          </div>
+          <h2 class="card-title">Notes on pneumonoultramicroscopicsilicovolcanoconiosis and https://example.org/a-very-long-address-without-spaces</h2>
+          <p class="excerpt">A deliberately long unbroken token such as supercalifragilisticexpialidocious or a URL like https://reader.example.org/feeds/field-notes/2026/03/12/a-long-slug wraps inside the card instead of pushing the layout sideways.</p>
+          <div class="card-reading">
+            <div class="progress-line"><span style="width:41%"></span></div>
+            <div class="reading-meta"><span class="progress-label">In progress</span><span class="meta-dot">·</span><span class="meta-reading">7 min · 1.4k words</span></div>
+          </div>
         </article>
       </div>
       <div class="specimen span-2">
@@ -645,25 +714,24 @@
         <div class="specimen-preview">
           <div class="swipe-wrap swipe-left">
             <div class="swipe-underlay dismiss"><span class="underlay-inner"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>Dismiss</span></div>
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="swipe-wrap swipe-right">
             <div class="swipe-underlay star"><span class="underlay-inner"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Read later</span></div>
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">Small sites, long memories</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">Small sites, long memories</h2></article>
           </div>
           <div class="swipe-wrap swipe-left">
             <div class="swipe-underlay restore"><span class="underlay-inner"><svg class="icon" aria-hidden="true"><use href="#i-restore"/></svg>Restore</span></div>
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span><span class="meta-dot">·</span><span class="dismissed-meta">Dismissed</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">Small sites, long memories</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">Small sites, long memories</h2></article>
           </div>
         </div>
       </div>
     </div>
     <figcaption>
       <span class="id">M-102</span><strong>Cards — reading, star, defer, dismiss, swipe</strong>
-      <p>One article card with independent states: unread, in progress (quiet line + label), read (sunken tone + Read marker), starred, deferred bookmark, dismissed label + Restore, compact reading metadata, focus, hover/pressed, and swipe underlays (left Dismiss / Restore, right Read later). State combinations are shown together; no state changes another, and no percentages, timers, or counts appear. Underlays use icon + label + side, never hue.</p>
+      <p>One article card with independent states: unread, in progress (quiet progress line + In progress label in the reading footer), read (sunken tone + Read marker), starred, deferred bookmark, dismissed (Restore; no repeated label), reading metadata in the footer, focus, hover/pressed, and swipe underlays (left Dismiss / Restore, right Read later). Long-title, long-excerpt, long-source, long-word, and URL cases show 3-line title and 2-line excerpt clamps, source ellipsis, and wrapping without horizontal overflow. State combinations are shown together; no state changes another, and no percentages, timers, or counts appear. Underlays use icon + label + side, never hue.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-103 Card list ============ -->
   <figure id="M-103" class="mock board">
     <div class="board-grid wide">
@@ -714,7 +782,7 @@
           <div class="top-bar">
             <h1 class="page-title">Later</h1>
             <div class="top-actions">
-              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span>
               <span class="icon-btn subtle" aria-label="Feed controls"><svg class="icon"><use href="#i-sliders"/></svg></span>
               <span class="avatar" aria-label="Account">M</span>
             </div>
@@ -722,20 +790,23 @@
           <div class="app-body">
             <h2 class="later-heading">Read later</h2>
             <article class="card starred">
-              <div class="card-top"><span class="source"><span class="favicon fav-gold">SJ</span>Studio Journal</span><span class="meta-dot">·</span><span class="meta-time">Yesterday</span><span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
+              <div class="card-top"><span class="source"><span class="favicon fav-gold">SJ</span><span class="source-name">Studio Journal</span></span><span class="meta-dot">·</span><span class="meta-time">Yesterday</span><span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star-fill"/></svg></span></span></div>
               <h2 class="card-title">An index card method for keeping ideas alive</h2>
               <p class="excerpt">A small, analogue system for collecting fragments before they turn into projects.</p>
             </article>
             <h2 class="later-heading">In progress</h2>
             <article class="card">
-              <div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="meta-dot">·</span><span class="progress-label">In progress</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
+              <div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
               <h2 class="card-title">Small sites, long memories</h2>
-              <div class="progress-line"><span style="width:62%"></span></div>
+              <div class="card-reading">
+                <div class="progress-line"><span style="width:62%"></span></div>
+                <div class="reading-meta"><span class="progress-label">In progress</span></div>
+              </div>
             </article>
           </div>
           <nav class="bottom-nav">
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-feed"/></svg></span>Feed</span>
-            <span class="nav-item active"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span>Later</span>
+            <span class="nav-item active"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark-fill"/></svg></span>Later</span>
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span>Favourites</span>
           </nav>
         </div>
@@ -745,25 +816,28 @@
         <div class="preview-screen tall">
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
-            <h1 class="page-title" style="font-size:19px;">Dismissed</h1>
+            <h1 class="page-title">Dismissed</h1>
             <div class="top-actions">
-              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span>
               <span class="avatar" aria-label="Account">M</span>
             </div>
           </div>
           <div class="app-body">
             <article class="card starred">
-              <div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span>The Quiet Web</span><span class="meta-dot">·</span><span class="dismissed-meta">Dismissed</span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="meta-dot">·</span><span class="progress-label">In progress</span><span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
+              <div class="card-top"><span class="source"><span class="favicon fav-slate">QW</span><span class="source-name">The Quiet Web</span></span><span class="meta-dot">·</span><span class="meta-time">5h ago</span><span class="meta-dot">·</span><span class="bookmark-glyph"><svg class="icon xsmall" aria-hidden="true"><use href="#i-bookmark"/></svg></span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Unstar article"><svg class="icon"><use href="#i-star-fill"/></svg></span></span></div>
               <h2 class="card-title">Small sites, long memories</h2>
               <p class="excerpt">Personal archives, webrings, and the slow return of websites that belong to someone.</p>
-              <div class="progress-line"><span style="width:34%"></span></div>
+              <div class="card-reading">
+                <div class="progress-line"><span style="width:34%"></span></div>
+                <div class="reading-meta"><span class="progress-label">In progress</span></div>
+              </div>
               <div class="card-restore-row"><span class="restore-btn"><svg class="icon" aria-hidden="true"><use href="#i-restore"/></svg>Restore</span></div>
             </article>
           </div>
           <nav class="bottom-nav">
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-feed"/></svg></span>Feed</span>
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span>Later</span>
-            <span class="nav-item active"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span>Favourites</span>
+            <span class="nav-item active"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-star-fill"/></svg></span>Favourites</span>
           </nav>
         </div>
       </div>
@@ -772,7 +846,7 @@
         <div class="preview-screen tall">
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
-            <h1 class="page-title" style="font-size:19px;">Field Notes</h1>
+            <h1 class="page-title">Field Notes</h1>
             <div class="top-actions">
               <span class="toggle-pill"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
               <span class="icon-btn subtle" aria-label="Refresh articles"><svg class="icon"><use href="#i-refresh"/></svg></span>
@@ -782,7 +856,7 @@
           <div class="info-note"><span>Feed shows the newest 5 from this source. You're seeing everything here.</span><span class="note-action">Change</span></div>
           <div class="app-body" style="padding-top:2px;">
             <article class="card">
-              <div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
+              <div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div>
               <h2 class="card-title">The quiet architecture of a reading room</h2>
               <p class="excerpt">What changes when we design a place for attention instead of engagement?</p>
             </article>
@@ -808,7 +882,7 @@
           </div>
           <div class="banner offline"><svg class="icon small" aria-hidden="true"><use href="#i-offline"/></svg>Offline — showing saved articles. Changes will sync when you're back online.</div>
           <div class="app-body" style="padding-top:2px;">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <nav class="bottom-nav">
             <span class="nav-item active"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-feed"/></svg></span>Feed</span>
@@ -831,7 +905,7 @@
           </div>
           <div class="banner refresh">Couldn't refresh. Showing saved articles. <span class="banner-action">Try again</span></div>
           <div class="app-body" style="padding-top:2px;">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span><span class="card-actions"><span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <nav class="bottom-nav">
             <span class="nav-item active"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-feed"/></svg></span>Feed</span>
@@ -840,7 +914,6 @@
           </nav>
         </div>
       </div>
-
       <div class="specimen">
         <span class="state-label">Empty — Feed caught up</span>
         <div class="preview-screen short empty-demo">
@@ -963,10 +1036,9 @@
     </div>
     <figcaption>
       <span class="id">M-103</span><strong>Card list — contexts, loading skeleton, empty and error states</strong>
-      <p>Shared list block: populated contexts (Later sections, Dismissed with origin tab, Source view note), static loading skeleton (3–5 cards, no shimmer/pulse, no blocking spinner, never shown when a saved view restores), offline and refresh-error banners with cached cards, and every list empty state tied to the context where it appears — Feed caught up / no articles / no sources / no sources included / waiting, Favourites, Later, Dismissed, Source view, and load error. No counts, hidden-item counts, timestamps, or freshness cues. Empty-state actions are real controls with ≥44×44px targets and visible focus.</p>
+      <p>Shared list block: populated contexts (Later sections, Dismissed with origin tab, Source view note), loading skeleton (3–5 cards, slow low-contrast pulse, no shimmer, no blocking spinner, never shown when a saved view restores), offline and refresh-error banners with cached cards, and every list empty state tied to the context where it appears — Feed caught up / no articles / no sources / no sources included / waiting, Favourites, Later, Dismissed, Source view, and load error. No counts, hidden-item counts, timestamps, or freshness cues. Empty-state actions are real controls with ≥44×44px targets and visible focus.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-104 Top bar ============ -->
   <figure id="M-104" class="mock board">
     <div class="board-grid wide">
@@ -990,7 +1062,7 @@
           <div class="top-bar">
             <h1 class="page-title">Feed</h1>
             <div class="top-actions">
-              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span>
               <span class="icon-btn subtle" aria-label="Refresh articles"><svg class="icon"><use href="#i-refresh"/></svg></span>
               <span class="icon-btn subtle" aria-label="Feed controls"><svg class="icon"><use href="#i-sliders"/></svg></span>
               <span class="avatar" aria-label="Account">M</span>
@@ -1004,7 +1076,7 @@
           <div class="top-bar">
             <h1 class="page-title">Feed</h1>
             <div class="top-actions">
-              <span class="toggle-pill on is-focus"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="toggle-pill on is-focus"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span>
               <span class="icon-btn subtle is-focus" aria-label="Refresh articles"><svg class="icon"><use href="#i-refresh"/></svg></span>
               <span class="icon-btn subtle" aria-label="Feed controls"><svg class="icon"><use href="#i-sliders"/></svg></span>
               <span class="avatar is-focus" aria-label="Account">M</span>
@@ -1032,7 +1104,7 @@
           <div class="top-bar">
             <h1 class="page-title">Later</h1>
             <div class="top-actions">
-              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span>
               <span class="icon-btn subtle" aria-label="Feed controls"><svg class="icon"><use href="#i-sliders"/></svg></span>
               <span class="avatar" aria-label="Account">M</span>
             </div>
@@ -1044,7 +1116,7 @@
         <div class="preview-strip">
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
-            <h1 class="page-title" style="font-size:19px;">Field Notes</h1>
+            <h1 class="page-title">Field Notes</h1>
             <div class="top-actions">
               <span class="toggle-pill"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
               <span class="icon-btn subtle" aria-label="Refresh articles"><svg class="icon"><use href="#i-refresh"/></svg></span>
@@ -1058,10 +1130,24 @@
         <div class="preview-strip">
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
-            <h1 class="page-title" style="font-size:19px;">Dismissed</h1>
+            <h1 class="page-title">Dismissed</h1>
             <div class="top-actions">
-              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="toggle-pill on"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye-fill"/></svg>Show read</span>
               <span class="avatar" aria-label="Account">M</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="specimen">
+        <span class="state-label">Source view — long source name truncates, actions stay reachable</span>
+        <div class="preview-strip">
+          <div class="top-bar">
+            <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
+            <h1 class="page-title">Common Room Independent Review of Slow Reading and Long Essays</h1>
+            <div class="top-actions">
+              <span class="toggle-pill"><svg class="icon xsmall" aria-hidden="true"><use href="#i-eye"/></svg>Show read</span>
+              <span class="icon-btn subtle" aria-label="Refresh articles"><svg class="icon"><use href="#i-refresh"/></svg></span>
+              <span class="icon-btn subtle" aria-label="Source controls"><svg class="icon"><use href="#i-sliders"/></svg></span>
             </div>
           </div>
         </div>
@@ -1069,10 +1155,9 @@
     </div>
     <figcaption>
       <span class="id">M-104</span><strong>Top bar — screen variants and states</strong>
-      <p>Feed (Show read off/on, focus, Refresh busy), Later/Favourites without Refresh, compact Source view (Back + source name + Refresh + Show read + Source controls), and compact Dismissed (Back + title + Show read + Account). No Add feed/+ action, no counts or badges. Title truncates with ellipsis; narrow screens keep Show read/Feed controls/Refresh reachable and may collapse Account into overflow. Focus ring is at least 2px; icon targets at least 44×44px.</p>
+      <p>Feed (Show read off/on, focus, Refresh busy), Later/Favourites without Refresh, compact Source view (Back + source name + Refresh + Show read + Source controls), compact Dismissed (Back + title + Show read + Account), and a long source name that truncates with ellipsis while actions stay reachable. No Add feed/+ action, no counts or badges. Title truncates with ellipsis; narrow screens keep Show read/Feed controls/Refresh reachable and may collapse Account into overflow. Focus ring is an inset ring at least 2px; icon targets at least 44×44px.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-105 Bottom nav ============ -->
   <figure id="M-105" class="mock board">
     <div class="board-grid wide">
@@ -1091,7 +1176,7 @@
         <div class="preview-strip nav-strip">
           <nav class="bottom-nav">
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-feed"/></svg></span>Feed</span>
-            <span class="nav-item active" aria-current="page"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span>Later</span>
+            <span class="nav-item active" aria-current="page"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark-fill"/></svg></span>Later</span>
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span>Favourites</span>
           </nav>
         </div>
@@ -1102,7 +1187,7 @@
           <nav class="bottom-nav">
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-feed"/></svg></span>Feed</span>
             <span class="nav-item"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span>Later</span>
-            <span class="nav-item active" aria-current="page"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span>Favourites</span>
+            <span class="nav-item active" aria-current="page"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#i-star-fill"/></svg></span>Favourites</span>
           </nav>
         </div>
       </div>
@@ -1139,10 +1224,9 @@
     </div>
     <figcaption>
       <span class="id">M-105</span><strong>Bottom nav — destinations and states</strong>
-      <p>Three equal destinations in order Feed · Later · Favourites; no Dismissed tab (Dismissed opens from Account and keeps the origin tab selected). Active uses soft icon well + heavier stroke + label emphasis, not colour alone. Hover, pressed, and focus are shown; targets are at least 44×44px and labels always visible. No counts, badges, or dots.</p>
+      <p>Three equal destinations in order Feed · Later · Favourites; no Dismissed tab (Dismissed opens from Account and keeps the origin tab selected). Active uses soft icon well + filled icon where available + label emphasis, not colour alone. Hover, pressed, and focus are shown; targets are at least 44×44px and labels always visible. No counts, badges, or dots.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-106 Sheets ============ -->
   <figure id="M-106" class="mock board">
     <div class="board-grid wide">
@@ -1150,7 +1234,7 @@
         <span class="state-label">Feed controls (S-19)</span>
         <div class="preview-screen tall">
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="backdrop"></div>
           <div class="controls-sheet" style="height:90%;">
@@ -1186,7 +1270,7 @@
         <span class="state-label">Source controls (S-20)</span>
         <div class="preview-screen tall">
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="backdrop"></div>
           <div class="controls-sheet" style="height:74%;">
@@ -1246,7 +1330,7 @@
         <span class="state-label">Reading settings (S-24)</span>
         <div class="preview-screen tall">
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="backdrop"></div>
           <div class="controls-sheet" style="height:92%;">
@@ -1289,7 +1373,7 @@
         <span class="state-label">Account (S-09)</span>
         <div class="preview-screen tall">
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="backdrop"></div>
           <div class="controls-sheet" style="height:66%;">
@@ -1328,7 +1412,6 @@
       <p>Bottom sheet open states for Feed controls (S-19), Source controls (S-20, close button focus), Contents (S-06), Reading settings (S-24), and Account (S-09). Sheets present a scrim, top-rounded surface, header with title + close, scrollable body, neutral helper notes, and a sticky action area where needed. They trap focus, close on Escape/Back or scrim where safe, return focus to the opener, and respect reduced motion; no counts appear in any row or helper.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-107 Dialogs ============ -->
   <figure id="M-107" class="mock board">
     <div class="board-grid wide">
@@ -1337,7 +1420,7 @@
         <div class="preview-screen">
           <div class="top-bar dim"><h1 class="page-title">Feed</h1></div>
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="dialog-scrim">
             <div class="dialog">
@@ -1356,7 +1439,7 @@
         <div class="preview-screen">
           <div class="top-bar dim"><h1 class="page-title">Feed</h1></div>
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="dialog-scrim">
             <div class="dialog">
@@ -1375,7 +1458,7 @@
         <div class="preview-screen tall">
           <div class="top-bar dim"><h1 class="page-title">Feed</h1></div>
           <div class="app-body dim">
-            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span>Field Notes</span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span><span class="meta-dot">·</span><span class="meta-time">2h ago</span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
           </div>
           <div class="dialog-scrim">
             <div class="dialog">
@@ -1403,7 +1486,6 @@
       <p>Session expired, Reset Feed controls confirmation, and Sign out with pending changes. Dialogs use a neutral scrim, centred surface, serif title, plain body, and explicit action labels; the safe default ("Not now", "Cancel", "Keep me signed in") carries the focus ring. Destructive outcomes explain what changes and what is preserved; pending changes are listed by type and article/preference name with no counts. Focus traps inside, Escape/Back cancels where safe, and focus returns to the opener. The deferred Add feed discard prompt (S-10/S-12) uses the same dialog with Keep editing / Discard.</p>
     </figcaption>
   </figure>
-
   <!-- ============ M-108 Reader content ============ -->
   <figure id="M-108" class="mock board">
     <div class="board-grid wide">
@@ -1437,7 +1519,7 @@
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
             <div class="top-actions">
-              <span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+              <span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark-fill"/></svg></span>
               <span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span>
               <span class="icon-btn subtle more-glyph" aria-label="More actions">⋯</span>
             </div>
@@ -1487,7 +1569,7 @@
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
             <div class="top-actions">
-              <span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+              <span class="icon-btn bookmark-btn on" aria-label="Remove from Later"><svg class="icon"><use href="#i-bookmark-fill"/></svg></span>
               <span class="icon-btn star-btn" aria-label="Star article"><svg class="icon"><use href="#i-star"/></svg></span>
               <span class="icon-btn subtle more-glyph" aria-label="More actions">⋯</span>
             </div>
@@ -1552,7 +1634,7 @@
         </div>
       </div>
       <div class="specimen">
-        <span class="state-label">Loading — Reader skeleton (uncached, no shimmer)</span>
+        <span class="state-label">Loading — Reader skeleton (uncached, slow pulse, no shimmer)</span>
         <div class="preview-screen tall">
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
@@ -1615,10 +1697,9 @@
     </div>
     <figcaption>
       <span class="id">M-108</span><strong>Reader content — reading states, loading, offline, error, immersive</strong>
-      <p>Unread at top (no progress indicator until meaningful scroll), in-progress resumed with quiet line and resume note, in-progress with the progress indicator hidden by setting, offline cached with a quiet note, unavailable/offline and load-error notices with Retry / Open original, static uncached loading skeleton (no shimmer or blocking spinner), immersive chrome-hidden reading, and long-form body structure. No percentages, timers, countdowns, streaks, or statistics; Reading settings and Contents live in the sheets board (M-106). Focus remains keyboard-visible and Escape/Back restores controls.</p>
+      <p>Unread at top (no progress indicator until meaningful scroll), in-progress resumed with quiet line and resume note, in-progress with the progress indicator hidden by setting, offline cached with a quiet note, unavailable/offline and load-error notices with Retry / Open original, uncached loading skeleton (slow low-contrast pulse, no shimmer or blocking spinner), immersive chrome-hidden reading, and long-form body structure. No percentages, timers, countdowns, streaks, or statistics; Reading settings and Contents live in the sheets board (M-106). Focus remains keyboard-visible and Escape/Back restores controls.</p>
     </figcaption>
   </figure>
-
 </main>
 </div>
 </body>

@@ -1,6 +1,6 @@
 # Open questions
 
-This document tracks unresolved questions only. Resolved decisions live in the canonical design, requirements, seam, and implementation docs.
+This document tracks unresolved questions only. Resolved decisions live in the canonical design, requirements, technical, and implementation docs.
 
 ## OQ-18 — OS share target for Add feed
 
@@ -20,7 +20,7 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 
 ## OQ-34 — Sign-in and user switching for future local/self-hosted backends
 
-**Direction:** Every backend has users from the start, including the fully local backend, which must support multiple local users with isolated data, preferences, queues, and sessions. User-switching/sign-in UX and local user provisioning for future fully local and fully self-hosted backends are designed when those backends are in scope. All backends use the approved [Auth seam](foundations/technical/seams/auth.md); no FreshRSS auth assumptions exist in the app.
+**Direction:** Every backend has users from the start, including the fully local backend, which must support multiple local users with isolated data, preferences, queues, and sessions. User-switching/sign-in UX and local user provisioning for future fully local and fully self-hosted backends are designed when those backends are in scope. All backends follow the approved [Auth](foundations/technical/design/auth.md) doc; no FreshRSS auth assumptions exist in the app.
 
 ## OQ-42 — Reading-start and finish detection calibration (important validation)
 
@@ -34,8 +34,8 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 
 ## OQ-43 — Design-system viewer and token pipeline
 
-**Context:** Design tokens are documented in DTCG 2025.10 format under [`foundations/visual/tokens/`](foundations/visual/tokens/README.md) (resolver + base sets) and [`foundations/visual/themes/`](foundations/visual/themes/README.md) (light/dark values); components are documented as design-corpus specs under [`foundations/visual/components/`](foundations/visual/components/README.md). The design corpus is the source of truth; approved designs are implemented in the app. `mocks/mock.css` mirrors token values by hand, and there is no token build pipeline or CI yet. The provisional app stack is Tauri 2 + Rust core + SvelteKit 3/Svelte 5/TypeScript 7.1+ with Vite; static mocks remain hand-authored and openable from disk.
+**Context:** Design tokens are documented in DTCG 2025.10 format under [`foundations/visual/tokens/`](foundations/visual/tokens/README.md) (resolver + base sets) and [`foundations/visual/themes/`](foundations/visual/themes/README.md) (light/dark values); components are documented as design-corpus specs under [`foundations/visual/components/`](foundations/visual/components/README.md). The design corpus is the source of truth; approved designs are implemented in the app. The app generates its Tailwind v4 theme from the DTCG resolver and theme files via Terrazzo (`apps/reader/terrazzo.config.ts`); `mocks/mock.css` still mirrors token values by hand. The app also has an unlinked `/components` internal preview route for the implemented design-system UI components and composed blocks; it is not a product screen. There is no CI yet. Static mocks remain hand-authored and openable from disk.
 
-**Open:** how tokens flow to app CSS and mocks (generate CSS from the DTCG resolver/theme files through the Vite build, a sync check against `mock.css`, or manual mirroring), and whether to add a lightweight design-system viewer or component workbench. Wanted: git-friendly, minimal build; mocks stay dependency-free.
+**Open:** whether to add a sync check between `mocks/mock.css` and the DTCG tokens, and whether the unlinked `/components` route remains an internal preview or evolves into the lightweight design-system viewer or component workbench. Wanted: git-friendly, minimal build; mocks stay dependency-free.
 
-**Alternatives:** static docs and mocks only for now (current); a small generator/check for tokens and app CSS; static catalogue pages generated from shared partials; the chosen stack's component workbench after the app exists. Keep the design corpus canonical and framework-agnostic whichever is chosen; decide when token generation enters scope.
+**Alternatives:** current app Terrazzo output + hand-mirrored mocks; a mock sync check or generated mock variables; static catalogue pages generated from shared partials; the chosen stack's component workbench after the app exists. Keep the design corpus canonical and framework-agnostic whichever is chosen.

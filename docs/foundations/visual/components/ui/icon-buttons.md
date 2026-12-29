@@ -13,7 +13,7 @@ One monochrome line icon in a rounded button; an exclusive label appears only wh
 ## Variants
 
 - **Default** (`color.text.control`) and **subtle** (`color.text.muted`) for lower-emphasis top-bar actions; card actions use muted tone at rest.
-- **Selected/active:** star filled when starred, bookmark filled when read later, heavier stroke on active navigation/toggle icons; shape/fill/weight carry the state, never colour alone.
+- **Selected/active:** star filled when starred, bookmark filled when read later, filled eye on the active Show read toggle; outline remains inactive; shape and fill carry the state, never colour alone.
 - **Sizes:** standard 18px glyph, small 14px, xsmall 12px. Mock button boxes of 28–32px are visual sizing only — hit areas meet the 44×44px minimum.
 
 ## States

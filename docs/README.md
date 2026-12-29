@@ -1,6 +1,6 @@
 # Documentation map
 
-**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend seams, and static mocks define Version 0 behavior; the provisional implementation stack, rules, and checks are in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
+**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend docs, and static mocks define Version 0 behavior; the provisional implementation stack, rules, and checks are in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
 
 Documents ordered by dependency, not number; start high-level and drill down:
 
@@ -8,7 +8,7 @@ Documents ordered by dependency, not number; start high-level and drill down:
 ethos/app-purpose
   └── ethos/ux-philosophy
         ├── foundations/visual/{ethos → design-system → themes / tokens / components}
-        ├── foundations/technical/{ethos → seams}
+        ├── foundations/technical/{ethos → auth, backend}
         └── use-cases/{use-case → journeys / flows / mocks}
               └── experience/{interaction-spec, screen-specs, onboarding, content-controls}
                     └── mocks/
@@ -17,7 +17,7 @@ cross-cutting: requirements, research, open questions, glossary
 
 ## Research and evidence
 
-Every UX, visual, technical, and seam choice must be backed by real research/verified evidence. Record sources/implications in [Research](research.md), separating observed evidence from proposals. If research contradicts a proposal, raise and discuss it.
+Every UX, visual, and technical choice must be backed by real research/verified evidence. Record sources/implications in [Research](research.md), separating observed evidence from proposals. If research contradicts a proposal, raise and discuss it.
 
 ## Ethos and foundations
 
@@ -32,7 +32,7 @@ Every UX, visual, technical, and seam choice must be backed by real research/ver
 | [Components](foundations/visual/components/README.md) | Component catalogue: anatomy, states, tokens, accessibility |
 | [Technical ethos](foundations/technical/ethos.md) | Technical philosophy and engineering practice |
 | [Reader implementation](../apps/reader/README.md) | Provisional Tauri/Rust/SvelteKit stack, rules, and checks |
-| [Seams](foundations/technical/seams/README.md) | Future-facing boundaries; approved [Auth seam](foundations/technical/seams/auth.md) and [Backend seam](foundations/technical/seams/backend.md) |
+| [Technical docs](foundations/technical/design/README.md) | Approved [Auth](foundations/technical/design/auth.md) and [Backend](foundations/technical/design/backend.md) direction |
 
 ## Behaviour and experience
 

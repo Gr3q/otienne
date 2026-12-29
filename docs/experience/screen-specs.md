@@ -58,7 +58,8 @@ flowchart LR
 │  │ Source · 2h ago              [☆] ⋯ │  │
 │  │ Article title up to 3 lines        │  │
 │  │ Optional 2-line excerpt...         │  │
-│  │ ▬▬▬▬▬▬▬▭▭▭▭▭  In progress          │  │
+│  │ ▬▬▬▬▬▬▬▭▭▭▭▭                      │  │
+│  │ In progress · 6 min · 1.2k words   │  │
 │  └────────────────────────────────────┘  │
 │  ...                                     │
 │ ┌──────────────────────────────────────┐ │
@@ -68,7 +69,7 @@ flowchart LR
 ```
 
 - **Top bar:** page title; Back+source in Source view; Show read; Refresh (Feed/Source only); Feed controls (sliders; Feed/Later/Favourites); Account avatar. No Add feed button/`+` Version 0.
-- **Card:** source line (favicon optional, source button opens Source view, relative time), title, optional excerpt, star, overflow, read marker/quiet progress line, bookmark glyph when deferred.
+- **Card content:** shared card; source/time; reading metadata iff available in the reading footer; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, Mark read/unread.
 - **Snackbar** above nav: message + Undo; live region.
 - **New articles pill** below top bar only after explicit refresh while scrolled; text only/no number.
 - **Offline/refresh banner** below top bar; offline automatic + sync promise; refresh-failure has Try again.
@@ -112,7 +113,7 @@ Overlay over preserved screen: "Your session expired"; "Sign in again to continu
 Purpose: calm newest-first menu of non-dismissed, non-deferred articles from included sources (Show read/First X applied); no unread counts.
 
 Top bar: Feed · Refresh · Show read · Feed controls · Account. Bottom nav Feed selected.
-Card content as shared; relative time; metadata iff available; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, Mark read/unread.
+Card content as shared; source/time; reading metadata in the reading footer iff available; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, Mark read/unread.
 States:
 - Initial load (no saved view): 4 skeleton cards + bars.
 - Reopen/resume: restored exact; no skeleton/refresh.
@@ -150,7 +151,7 @@ Mock: M-07.
 Purpose: only place dismissed cards appear; review/restore.
 
 Entry: Account menu → **Dismissed articles** (top row). Top bar: compact Back + title Dismissed; Show read default on; Account (no Refresh/Feed controls). Bottom nav shows origin tab selected; Back returns to the previous list preserving scroll/state.
-Content: dismissed cards newest-dismissed-first; same card layout; reading state/progress/bookmark/star remain; quiet optional "Dismissed · Field Notes" label.
+Content: dismissed cards newest-dismissed-first; same card layout; reading state/progress/bookmark/star remain; no repeated Dismissed label (page title and Restore convey context).
 Actions: left swipe Restore (underlay icon+"Restore", leaves with "Restored · Undo"); right swipe Read later/Remove from Later (stays); overflow Read later/Star/Restore/Mark read/unread; explicit Restore button/menu always; card tap Reader; visible star toggles.
 Empty: **"Nothing dismissed"** / "Swipe left on a card you don't want to see again. You can always find it here." / **Go to Feed**. Loading/error/offline as Feed; no bulk clear.
 Mock: M-08; entry in M-91.

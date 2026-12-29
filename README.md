@@ -1,6 +1,6 @@
 # Otienne
 
-A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend seams.
+A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend support.
 
 > **Status: implementation phase — Version 0 in preparation.**
 
@@ -22,7 +22,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 
 - [Documentation map](docs/README.md) — dependency order and reading path
 - [Reader app](apps/reader/README.md), [contracts](contracts/README.md), and [backends](backends/README.md) — implementation layout, rules, and checks
-- [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [seams](docs/foundations/technical/seams/README.md)
+- [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [technical direction](docs/foundations/technical/design/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
 - [Roadmap](#roadmap) — Version 0 and Post-Version 0
 - [Open questions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
@@ -76,7 +76,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 ### Prerequisites
 
 - **Rust** stable toolchain with edition 2024 support (Rust 1.85 or newer), including `rustfmt` and `clippy`. Install via [rustup](https://rustup.rs/).
-- **Node.js** 22.17 or newer and **pnpm** 12.29. Install pnpm via [pnpm's installation guide](https://pnpm.io/installation).
+- **Node.js** 26 or newer and **pnpm** 12.29. Install pnpm via [pnpm's installation guide](https://pnpm.io/installation).
 - **Tauri 2 system prerequisites** for your OS: [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 - Optional: Chromium for rendering and reviewing static mocks.
 
@@ -91,11 +91,12 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The current app shell is blank tooling only; no authentication or product screens exist yet. Mobile targets are not configured yet.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app shell remains blank tooling aside from the design-system UI components and blocks; the Rust auth prototype exists, but no authentication UI or product screens exist yet. Mobile targets are not configured yet.
 
 Useful frontend commands, also from `apps/reader/`:
 
-- `pnpm dev` — SvelteKit/Vite frontend dev server only
+- `pnpm dev` — SvelteKit/Vite frontend dev server only; open `http://localhost:1420/components` for the unlinked design-system component and block preview
+- `pnpm test` — Vitest component tests
 - `pnpm build` — build the static SPA into `build/`
 - `pnpm tauri build` — build a release desktop app bundle
 
@@ -107,6 +108,7 @@ From `apps/reader/`:
 pnpm format:check
 pnpm lint
 pnpm check
+pnpm test
 pnpm build
 ```
 

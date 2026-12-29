@@ -1,6 +1,6 @@
-# Auth seam conformance
+# Auth conformance
 
-Conformance cases for the [Auth seam contract](README.md) and [model](model.md). Cases are language- and stack-neutral. A provider implements the model for one backend; the app/core scenario exercises orchestration across the provider. Details of how tests run belong to implementation docs and do not change these expected outcomes.
+Conformance cases for the [Auth contract](README.md) and [model](model.md). Cases are language- and stack-neutral. A provider implements the model for one backend; the app/core scenario exercises orchestration across the provider. Details of how tests run belong to implementation docs and do not change these expected outcomes.
 
 ## Common cases
 
@@ -35,7 +35,7 @@ Conformance cases for the [Auth seam contract](README.md) and [model](model.md).
 | AC-27 | Secrets are handled across UI, errors, logs, and storage boundaries. | No password, token, cookie, API key, redirect exchange secret, or session material appears in errors, labels/help, app-visible session data, logs, analytics, or other backends; secrets are cleared on failure/cancel. |
 | AC-28 | Auth flow runs during launch, validation, re-auth, and sign-out. | No feeds/articles are fetched, no reader state changes, no notifications/unread counts appear, no automatic refresh or engagement tracking occurs; only the selected backend/required identity provider is contacted. |
 | AC-29 | Backend returns raw error text/HTML/private content during auth. | Provider maps it to a closed `ErrorCategory`; raw text/content never reaches the app UI or logs as an error message. |
-| AC-30 | Reader needs account creation, password reset, or password change. | No operation exists at the seam; provider labels/help point to the backend/administrator and the app offers no such flow. |
+| AC-30 | Reader needs account creation, password reset, or password change. | No operation exists in the contract; provider labels/help point to the backend/administrator and the app offers no such flow. |
 
 ## Variant coverage
 
@@ -44,7 +44,7 @@ Every variant must pass the common cases applicable to its capabilities. Variant
 | Variant | Required coverage | Variant-specific expectations |
 | --- | --- | --- |
 | **GReader** (Version 0) | AC-01–AC-10, AC-15–AC-30 applicable | **GR-01** GReader API-password credentials across server web access-control modes: provider-supplied labels/help, success, invalid credentials, expiry, local-only sign-out; server web mode never adds redirect or none options. Plain FreshRSS works through its standard GReader API. |
-| **FreshRSS extension** (Post-Version 0; unimplemented) | AC-01–AC-30 applicable when implemented | FreshRSS accounts; SSO/redirect sign-in through the same Auth seam; server-side preferences; migration from GReader/plain FreshRSS deferred; enforces FreshRSS access rules for extension endpoints. No Version 0 implementation. |
+| **FreshRSS extension** (Post-Version 0; unimplemented) | AC-01–AC-30 applicable when implemented | FreshRSS accounts; SSO/redirect sign-in through the same Auth behavior; server-side preferences; migration from GReader/plain FreshRSS deferred; enforces FreshRSS access rules for extension endpoints. No Version 0 implementation. |
 | **Fully local** (future) | AC-01–AC-11, AC-15–AC-18, AC-20–AC-23, AC-25–AC-30 as applicable | **LOC-01** Multiple local users are supported from the start: each has a distinct opaque `userId`, selectable/credential auth options (with `none` only for a specific implicit/default user if offered), and isolated data, preferences, queues, sessions, and credentials; switching users never exposes the previous user's data. No network address; restore/validate always work offline; no expiry; sign-out is local-only for the active scope. Account/first-user provisioning and switching UX remain open under OQ-34, not hidden auth operations. |
 | **Fully self-hosted** (future) | AC-01–AC-30 | Own accounts/sessions from start; multiple options may include token-only credentials, redirect/OIDC/passkey handoff, and deliberately configured `none`; silent renewal and remote sign-out where supported; no FreshRSS concepts; Otienne HTTP wire details remain outside this contract. |
 

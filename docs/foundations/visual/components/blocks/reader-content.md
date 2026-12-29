@@ -20,7 +20,7 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 - Dismiss from Reader closes to the previous list, removes the card, and offers Undo without reopening the article; Back preserves list/scroll/state and origin (Later, Favourites, Dismissed, Source view).
 - Immersive: default tap page toggles chrome; no auto-hide on scroll; links/controls work; Escape/keyboard focus reveals; screen-reader access kept; reduced motion instant.
 - Reading settings open from Account (S-24) with live preview; no Aa button in Reader; changes persist per user and never change content or state.
-- Loading (uncached): static skeleton title/body lines matching article geometry — no shimmer, pulse, or looping; calm crossfade to content; no blocking spinner. Cached/saved content renders immediately with no skeleton; reduced motion makes the crossfade instant.
+- Loading (uncached): skeleton title/body lines matching article geometry — slow, low-contrast opacity pulse (no shimmer); calm crossfade to content; no blocking spinner. Cached/saved content renders immediately with no skeleton; reduced motion keeps skeleton shapes static and makes the crossfade instant.
 
 ## Tokens
 

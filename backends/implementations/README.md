@@ -9,4 +9,4 @@ The endgame backend variants, each split into its own independently tooled folde
 | [`local/`](local/README.md) | On-device backend (future) |
 | [`self-hosted/`](self-hosted/README.md) | Standalone Otienne self-hosted backend (future) |
 
-All implement the same approved seams: [Auth](../../docs/foundations/technical/seams/auth.md) and [Backend](../../docs/foundations/technical/seams/backend.md). The GReader auth provider prototype exists; Backend adapters and other variants are placeholders.
+All implement the same approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs. The GReader auth provider prototype exists; Backend adapters and other variants are placeholders.

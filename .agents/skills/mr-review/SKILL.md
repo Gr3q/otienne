@@ -166,9 +166,9 @@ Apply the project-specific guidance from `lenses` alongside the questions below.
      third parties) and e2e speed regressions, but only when they start to affect the MR
      pipeline (more retries, a noticeably slower pipeline than on the target branch). We
      keep MR pipelines fast.
-4. **Architecture & seams** (see `conventions` and `constraints`)
-   - Does the change respect our architectural boundaries, ADRs, and module ownership
-     (right logic on the right side of the seam)?
+4. **Architecture & ownership** (see `conventions` and `constraints`)
+   - Does the change respect our architecture, ADRs, and module ownership
+     (is logic in the right module)?
    - Also surface any genuine correctness issue that would change the approval decision.
 5. **Security & privacy**
    - Unsafe HTML or unsanitised user, CMS or URL input; CSP changes or new inline scripts;

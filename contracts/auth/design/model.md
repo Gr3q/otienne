@@ -1,6 +1,6 @@
-# Auth seam model
+# Auth model
 
-Semantic model for the [Auth seam contract](README.md). Terms are language-neutral; no transport, wire format, or storage schema is implied. Normative keywords are **MUST**, **MUST NOT**, **SHOULD**, and **MAY**.
+Semantic model for the [Auth contract](README.md). Terms are language-neutral; no transport, wire format, or storage schema is implied. Normative keywords are **MUST**, **MUST NOT**, **SHOULD**, and **MAY**.
 
 ## 1. Terms and records
 
@@ -46,7 +46,7 @@ A `begin` operation creates a short-lived **attempt**, identified by `attemptId`
 
 A **`Session`** is an opaque reference plus the signed-in identity:
 
-- `sessionRef` — opaque, non-secret handle used by the app/core and Backend seam to refer to provider-held session material (cookies, session ID, API key, tokens, or equivalent). The actual material never crosses the seam to the app UI or Backend adapter.
+- `sessionRef` — opaque, non-secret handle used by the app/core and Backend to refer to provider-held session material (cookies, session ID, API key, tokens, or equivalent). The actual material never crosses the contract boundary to the app UI or Backend adapter.
 - `connectionId` — the connection the session belongs to.
 - `identity` — `{ userId, displayName?, username?, avatar? }`. `userId` is opaque and stable within the connection; it is the key for per-user isolation. Optional profile fields are supplied only when the backend provides them.
 
@@ -128,7 +128,7 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 - **Session expiry during use**
   - Any provider or Backend adapter operation that receives an invalid/expired session MUST map it to `session_expired`.
   - The Backend adapter reports it to the app and does not attempt interactive sign-in itself.
-  - Silently renewable sessions are renewed by the provider; reader-interactive re-authentication always goes back through this seam.
+  - Silently renewable sessions are renewed by the provider; reader-interactive re-authentication always goes back through this contract.
 
 - **`signOut(sessionRef) -> SignOutOutcome`**
   - Attempts to end the backend session where the provider supports it.
@@ -165,12 +165,12 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
    - Multiple users or servers over time stay isolated; no cross-connection/session resolution.
    - Credentials, tokens, cookies, redirect exchanges, and private content are never logged, tracked, sent to third-party analytics, or shown outside the auth flow.
    - Auth accepts only explicit reader actions and session-validity checks; it never adds unread counts, notifications, automatic refresh, or feed changes.
-   - No account creation, password reset, or password change operation exists at this seam; provider metadata may direct the reader to the backend/administrator.
+   - No account creation, password reset, or password change operation exists in this contract; provider metadata may direct the reader to the backend/administrator.
 
 6. **Auth is not the Backend adapter.**
    - The Backend adapter receives the established `sessionRef` or an opaque data-only session capability; it MUST NOT perform sign-in, read credentials, store cookies, invoke auth operations, or know backend auth modes.
    - Where a client library bundles auth and data, a private runtime may own that library instance and expose auth control only to the provider and a data-only capability to the Backend adapter; secrets stay inside the runtime and cannot be read through the capability.
-   - Provider-specific identifiers and auth concepts never reach UI or other backends; only provider-supplied generic labels/help and opaque ids cross the seam.
+   - Provider-specific identifiers and auth concepts never reach UI or other backends; only provider-supplied generic labels/help and opaque ids cross the contract boundary.
 
 ## 4. Variant mappings
 
@@ -197,7 +197,7 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 
 ### Research compatibility check (informative, no adapters planned)
 
-The surveyed self-hosted servers map onto the contract without adding seam kinds:
+The surveyed self-hosted servers map onto the contract without adding new behaviors:
 
 | Server | Patterns observed | Contract support |
 | --- | --- | --- |

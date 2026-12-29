@@ -6,7 +6,7 @@ Single-choice option surfaces: limit selectors (All / First 1 / 3 / 5 / 10 / Cus
 
 Group label/heading, option rows or cards with title and optional description, a selection indicator (radio dot or check), and optional follow-up field for Custom with helper/error. Preset pills sit in a horizontal row. Selected options use fill, border weight, indicator fill, and title weight together — never colour alone.
 
-- **Selectable card/row** — `color.background.surface` + `color.border.default` at rest; selected uses `color.background.soft`, stronger border, filled indicator, heavier title.
+- **Selectable card/row** — `color.background.surface` + `color.border.default` at rest; selected uses `color.background.soft`, stronger border, filled indicator, heavier title. The radio indicator aligns with the first title line when a description is present; single-line rows center the indicator vertically with the label.
 - **Radio option** — compact selection row for dialogs/sheets.
 - **Preset pill/segmented row** — e.g. Compact / Open / Relaxed in Reading settings; selected pill uses strong fill/inverse contrast, unselected uses soft surface/muted text.
 - **Custom follow-up** — numeric field with helper and inline validation ("Enter a whole number from 1 to 100, or choose All."); invalid values do not save.

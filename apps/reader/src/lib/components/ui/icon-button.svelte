@@ -72,6 +72,7 @@
     pending = false,
     disabled = false,
     class: className,
+    'aria-label': ariaLabel = label,
     onfocus,
     onblur,
     onclick,
@@ -140,7 +141,7 @@
     {...rest}
     bind:this={button}
     type="button"
-    aria-label={label}
+    aria-label={ariaLabel}
     aria-pressed={pressed === undefined ? undefined : pressed ? 'true' : 'false'}
     class={cn(
       iconButtonVariants({ active: pressed === true || selected, appearance, pending }),

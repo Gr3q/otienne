@@ -51,6 +51,7 @@
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/svelte": "5.4.2",
     "@testing-library/user-event": "14.6.15",
+    "@types/lodash-es": "^4.17.12",
     "@types/node": "26.6.12",
     "acorn": "8.19.2",
     "jsdom": "31.3.0",
@@ -69,6 +70,9 @@
   "dependencies": {
     "@floating-ui/dom": "1.8.1",
     "class-variance-authority": "0.7.1",
+    "i18next": "27.2.17",
+    "lodash-es": "^4.18.1",
+    "svelte-gestures": "5.2.2",
     "tailwind-merge": "3.7.3"
   }
 }

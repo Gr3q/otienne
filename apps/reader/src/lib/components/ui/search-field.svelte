@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
 
   interface Props extends Omit<
@@ -20,7 +21,7 @@
     id = generatedId,
     label,
     value = $bindable(''),
-    placeholder = 'Find a source',
+    placeholder,
     name,
     disabled = false,
     error,
@@ -28,6 +29,8 @@
     class: className,
     ...rest
   }: Props = $props();
+
+  const resolvedPlaceholder = $derived(placeholder ?? $i18n.t('search.placeholder'));
 </script>
 
 <div class="flex flex-col gap-1.5">
@@ -59,7 +62,7 @@
       )}
       type="search"
       {value}
-      {placeholder}
+      placeholder={resolvedPlaceholder}
       {name}
       {disabled}
       aria-invalid={error ? 'true' : undefined}

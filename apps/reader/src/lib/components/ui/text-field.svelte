@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
 
   type FieldType = 'text' | 'password' | 'email' | 'url' | 'number' | 'search' | 'tel';
@@ -105,7 +106,9 @@
           'enabled:hover:bg-background-soft enabled:hover:text-text-primary',
           'disabled:cursor-not-allowed disabled:opacity-45',
         ])}
-        aria-label={revealed ? 'Hide password' : 'Show password'}
+        aria-label={revealed
+          ? $i18n.t('textField.hidePassword')
+          : $i18n.t('textField.showPassword')}
         {disabled}
         onclick={() => {
           revealed = !revealed;

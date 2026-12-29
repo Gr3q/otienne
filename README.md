@@ -91,11 +91,11 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app shell remains blank tooling aside from the design-system UI components; no authentication or product screens exist yet. Mobile targets are not configured yet.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app shell remains blank tooling aside from the design-system UI components and blocks; no authentication or product screens exist yet. Mobile targets are not configured yet.
 
 Useful frontend commands, also from `apps/reader/`:
 
-- `pnpm dev` — SvelteKit/Vite frontend dev server only; open `http://localhost:1420/components` for the unlinked design-system component preview
+- `pnpm dev` — SvelteKit/Vite frontend dev server only; open `http://localhost:1420/components` for the unlinked design-system component and block preview
 - `pnpm test` — Vitest component tests
 - `pnpm build` — build the static SPA into `build/`
 - `pnpm tauri build` — build a release desktop app bundle

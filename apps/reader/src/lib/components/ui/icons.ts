@@ -43,6 +43,10 @@ export const iconClasses = {
     filled: 'icon-[ph--newspaper]',
     outline: 'icon-[ph--newspaper]',
   },
+  more: {
+    filled: 'icon-[ph--dots-three]',
+    outline: 'icon-[ph--dots-three]',
+  },
   offline: {
     filled: 'icon-[ph--cloud-slash]',
     outline: 'icon-[ph--cloud-slash]',

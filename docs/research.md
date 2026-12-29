@@ -169,6 +169,22 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** Use `@iconify/tailwind4` with Phosphor (`ph`) for app icons, keeping logical app icon names in one local map. Phosphor supplies outline and fill variants for active/selected states and is MIT licensed. Static mocks embed the same Phosphor glyphs as inline SVG symbols so the design references and app share one icon family.
 
+## Client gestures and utilities
+
+**Sources:** `svelte-gestures@5.2.2` README, repository, types, and package source (MIT, zero runtime dependencies, ~3 KB gzipped); `@use-gesture/vanilla@10.3.1` docs and metadata (MIT, vanilla API documented as experimental); `lodash-es@4.18.1` metadata (MIT, ES modules); `es-toolkit@1.54.0` metadata/documentation (MIT, tree-shakable).
+
+**Observed:** `svelte-gestures` 5.2.2 targets Svelte 5 attachments, exposes pointer-event base handlers (`pandown`/`panmove`/`panup`) alongside higher-level `useSwipe` and composition/scroll helpers, applies `touch-action`, and handles pointerup/lostpointercapture/pointerleave. Its `useSwipe` fires only after pointer-up within a distance/time window and exposes direction rather than live drag offset; `usePan` exposes live pointer events but the main recognition event checks element bounds. `@use-gesture/vanilla` is platform-agnostic but its vanilla API is marked experimental and has no Svelte 5 binding. `lodash-es` exports tree-shakable ES modules, including `clamp`; `es-toolkit` is a newer alternative with a smaller bundle but would add another utility dependency for one function.
+
+**Implications:** use `svelte-gestures` `usePan` base events for card pointer tracking with `touchAction: 'pan-y'`, keeping the app's card-specific axis/commit/underlay/click-suppression logic. Use `lodash-es` for `clamp` and percentage normalization instead of a custom clamp helper. Keep `svelte-gestures` out of components where simple DOM events suffice; do not add `@use-gesture/vanilla`. The small custom logic describes card interaction constraints rather than reimplementing generic gesture recognition.
+
+## Translations and localization
+
+**Sources:** i18next *Introduction*, *Getting started*, *Typed keys*, *Configuration options*, *Methods and events*, *Interpolation*, *Formatting*, *Plurals*, *Best practices*, *Security notes*, and *Migration guide*; i18next *Supported frameworks*; `i18next@27.2.17` npm metadata (MIT, Node.js ≥22); Svelte *Basic markup*; `svelte-i18next` repository, README, and npm metadata (2.2.2, last published 2023).
+
+**Observed:** i18next 27.2.17 supports TypeScript `^5 || ^6 || ^7` and Node.js 22 or newer, and requires `Intl`. With resources passed inline to `init()`, the getting-started example states the instance is ready at once; `fallbackLng` defaults to `false` in v27, so the app must set English as both initial and fallback language. Typed keys come from a declaration file augmenting `CustomTypeOptions` with `defaultNS` and `resources` exported `as const`; v27 enables `strictInterpolationChecks` by default, making missing keys and missing interpolation variables compile-time errors (`defaultVariables` can mark app-wide variables optional). i18next's best practices say to name keys by meaning, keep one key per meaning, keep sentences whole with placeholders only for runtime values, use context rather than sentence fragments for variants, use plural forms via `count`, and format numbers and dates through `Intl`-backed formats. i18next escapes interpolated values by default and warns that `escapeValue: false` is only safe when output is not HTML or another layer escapes it; Svelte docs state that text expressions are stringified and escaped by default, while `{@html}` renders raw HTML and requires caller escaping. The Svelte community wrapper `svelte-i18next` wraps an i18next instance in a Svelte store listening to i18next events, but its last npm release was 2023 and Svelte 5 compatibility is unverified.
+
+**Implications:** use `i18next@27.2.17` directly with bundled resources and English as the canonical default/fallback language; add no HTTP backend, detector, or extra framework wrapper dependency yet. Keep the English resource in a TypeScript module exported `as const`, and augment i18next's `CustomTypeOptions` so keys and interpolation variables are type-checked. Use a thin app-local reactive adapter (a Svelte store/`readable` over the instance that updates on `languageChanged`, or equivalent runes) so components re-render when language changes while calling the instance's typed `t`. Set `interpolation.escapeValue: false` because Svelte escapes markup expressions and we never render translated strings through `{@html}`; keep `skipOnVariables` at its safe default. Keep all user-facing copy in the translation resource, remove hardcoded component copy, keep whole sentences with interpolation for runtime article/source names, and name keys by meaning (`card.actions.star`, not `starWord`). Root layout applies the resolved language to `<html lang>` (and direction later). Pass preformatted display labels for article dates/reading metadata now, formatting them with `Intl` at the app boundary when the data layer exists; do not translate user content. Static mocks and design specs remain the canonical English reference; add other locales later without changing components.
+
 ## Open research questions
 
 1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
@@ -354,3 +370,21 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://oxc.rs/docs/guide/usage/linter/type-aware.html
 - https://oxc.rs/docs/guide/usage/linter/config.html
 - https://oxc.rs/compatibility.html
+- https://www.i18next.com/overview/typescript
+- https://www.i18next.com/overview/configuration-options
+- https://www.i18next.com/overview/api
+- https://www.i18next.com/overview/getting-started
+- https://www.i18next.com/overview/supported-frameworks
+- https://www.i18next.com/translation-function/interpolation
+- https://www.i18next.com/translation-function/formatting
+- https://www.i18next.com/translation-function/plurals
+- https://www.i18next.com/principles/best-practices
+- https://www.i18next.com/misc/security-notes
+- https://www.i18next.com/misc/migration-guide
+- https://github.com/NishuGoel/svelte-i18next
+- https://svelte.dev/docs/svelte/basic-markup
+- https://github.com/Rezi/svelte-gestures
+- https://www.npmjs.com/package/svelte-gestures/v/5.2.2
+- https://use-gesture.netlify.app/docs/
+- https://www.npmjs.com/package/lodash-es/v/4.18.1
+- https://www.npmjs.com/package/es-toolkit/v/1.54.0

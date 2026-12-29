@@ -1,5 +1,6 @@
 <script lang="ts">
   import ChoiceGroup from '../../lib/components/ui/choice-group.svelte';
+  import Blocks from './blocks.svelte';
   import Controls from './controls.svelte';
   import Feedback from './feedback.svelte';
 
@@ -56,4 +57,5 @@
 
   <Controls />
   <Feedback />
+  <Blocks />
 </main>

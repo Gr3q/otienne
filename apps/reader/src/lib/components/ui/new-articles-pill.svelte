@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
 
   interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class' | 'type'> {
@@ -8,7 +9,9 @@
     class?: string;
   }
 
-  let { label = 'New articles', onclick, class: className, ...rest }: Props = $props();
+  let { label, onclick, class: className, ...rest }: Props = $props();
+
+  const resolvedLabel = $derived(label ?? $i18n.t('newArticlesPill.label'));
 </script>
 
 <button
@@ -31,7 +34,7 @@
   }}
 >
   <Icon name="chevron-down" size="xsmall" />
-  {label}
+  {resolvedLabel}
 </button>
 
 <style>

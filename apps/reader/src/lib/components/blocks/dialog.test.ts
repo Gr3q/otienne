@@ -1,0 +1,102 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { createRawSnippet } from 'svelte';
+import { expect, test, vi } from 'vitest';
+import Dialog from './dialog.svelte';
+
+const textSnippet = (text: string) => createRawSnippet(() => ({ render: () => text }));
+
+test('Dialog renders an alert dialog with description and safe default focus', () => {
+  render(Dialog, {
+    actions: [
+      { label: 'Cancel', variant: 'ghost' },
+      { label: 'Reset', variant: 'primary' },
+    ],
+    children: textSnippet("This won't change your read articles."),
+    oncancel: vi.fn(),
+    open: true,
+    title: 'Reset Feed controls?',
+  });
+
+  const dialog = screen.getByRole('alertdialog', { name: 'Reset Feed controls?' });
+
+  expect(dialog).toHaveAccessibleDescription("This won't change your read articles.");
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
+});
+
+test('Dialog actions call their handlers and cancel handles Escape', async () => {
+  const onReset = vi.fn();
+  const oncancel = vi.fn();
+  const user = userEvent.setup();
+
+  render(Dialog, {
+    actions: [
+      { label: 'Cancel', variant: 'ghost' },
+      { label: 'Reset', onclick: onReset, variant: 'primary' },
+    ],
+    children: textSnippet('Dialog body'),
+    oncancel,
+    open: true,
+    title: 'Reset Feed controls?',
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(onReset).toHaveBeenCalledOnce();
+
+  await user.keyboard('{Escape}');
+  expect(oncancel).toHaveBeenCalledOnce();
+});
+
+test('Dialog scrim click cancels and error/disabled states render', async () => {
+  const oncancel = vi.fn();
+
+  const { container } = render(Dialog, {
+    actions: [
+      { disabled: true, label: 'Keep me signed in', variant: 'ghost' },
+      { label: 'Sign out anyway', pending: true, variant: 'primary' },
+    ],
+    children: textSnippet('Sign out body'),
+    error: 'Sign-out failed.',
+    oncancel,
+    open: true,
+    title: 'Sign out?',
+  });
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Sign-out failed.');
+  expect(screen.getByRole('button', { name: 'Keep me signed in' })).toBeDisabled();
+
+  expect(screen.getByRole('button', { name: 'Sign out anyway' })).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
+
+  const scrim = container.querySelector('[role="presentation"]');
+
+  if (scrim !== null) {
+    await fireEvent.click(scrim);
+  }
+
+  expect(oncancel).toHaveBeenCalledOnce();
+});
+
+test('Dialog supports dialog role and renders nothing when closed', () => {
+  render(Dialog, {
+    actions: [{ label: 'OK', variant: 'primary' }],
+    children: textSnippet('Dialog body'),
+    open: true,
+    role: 'dialog',
+    title: 'Notice',
+  });
+
+  expect(screen.getByRole('dialog', { name: 'Notice' })).toBeInTheDocument();
+
+  render(Dialog, {
+    actions: [{ label: 'OK', variant: 'primary' }],
+    children: textSnippet('Hidden'),
+    open: false,
+    title: 'Hidden',
+  });
+
+  expect(screen.queryByRole('dialog', { name: 'Hidden' })).not.toBeInTheDocument();
+});

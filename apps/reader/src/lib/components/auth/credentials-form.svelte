@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { CredentialField, CredentialValues } from '../../auth/types';
   import Button from '../ui/button.svelte';
-  import Icon from '../ui/icon.svelte';
   import TextField from '../ui/text-field.svelte';
   import { i18n } from '../../i18n';
 
@@ -18,6 +17,8 @@
 
   let values = $state<Record<string, string>>({});
   let lastError = '';
+
+  const lastFieldIndex = $derived(fields.length - 1);
 
   $effect(() => {
     const next: Record<string, string> = {};
@@ -60,35 +61,25 @@
     submit();
   }}
 >
-  {#each fields as field (field.id)}
+  {#each fields as field, index (field.id)}
     <TextField
       {...field.help === undefined ? {} : { helper: field.help }}
       autocapitalize="none"
       autocomplete={field.secret ? 'current-password' : 'username'}
       disabled={busy}
+      error={index === lastFieldIndex ? error : undefined}
       label={field.label}
       name={field.id}
       oninput={(value) => {
         values[field.id] = value;
       }}
       required
+      reserveMessage={index === lastFieldIndex && field.help === undefined}
       spellcheck={false}
       type={field.secret ? 'password' : 'text'}
       value={values[field.id] ?? ''}
     />
   {/each}
-
-  {#if error !== undefined && error.length > 0}
-    <p
-      class="flex items-start gap-1 font-ui text-meta leading-[1.35] font-semibold text-accent-caution-text"
-      role="alert"
-    >
-      <span class="mt-px inline-flex shrink-0" aria-hidden="true">
-        <Icon name="close" size="xsmall" />
-      </span>
-      <span>{error}</span>
-    </p>
-  {/if}
 
   <Button fullWidth pending={busy} type="submit">
     {busy ? $i18n.t('auth.credentials.submitting') : $i18n.t('auth.credentials.submit')}

@@ -291,7 +291,7 @@ Key microcopy table:
 - **Text scaling:** 200% no clipping critical controls; titles wrap; no fixed-height truncating actions.
 - **Help:** durable Account item + `?` desktop explains gestures/read later/progress/refresh/shortcuts; no trap.
 - **Media:** alt text from source; missing images don't break layout.
-- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Credential sign-in uses backend-supplied labels/help, password show/hide with accessible name, autofill/password-manager support, and never echoes the password; invalid credentials preserve username and clear password.
+- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Helper and error share one reserved message slot; an error replaces the helper in place without shifting layout, and fields without a helper reserve a message line if an error can appear. Credential sign-in uses backend-supplied labels/help, password show/hide with accessible name, autofill/password-manager support, and never echoes the password; invalid credentials preserve username and clear password.
 
 ---
 

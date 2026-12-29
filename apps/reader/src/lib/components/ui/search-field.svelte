@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import MessageSlot from './message-slot.svelte';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
 
@@ -10,7 +11,7 @@
   > {
     label: string;
     value?: string;
-    error?: string;
+    error?: string | undefined;
     oninput?: (value: string) => void;
     class?: string;
   }
@@ -73,16 +74,5 @@
       }}
     />
   </div>
-  {#if error}
-    <p
-      id={`${id}-error`}
-      class="flex items-start gap-1 font-ui text-meta text-accent-caution-text"
-      role="alert"
-    >
-      <span class="mt-px inline-flex shrink-0" aria-hidden="true">
-        <Icon name="close" size="xsmall" />
-      </span>
-      {error}
-    </p>
-  {/if}
+  <MessageSlot {error} errorId={`${id}-error`} reserve />
 </div>

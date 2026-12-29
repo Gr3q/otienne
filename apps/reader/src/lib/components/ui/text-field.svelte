@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import MessageSlot from './message-slot.svelte';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
 
@@ -13,8 +14,9 @@
   > {
     label: string;
     value?: string;
-    helper?: string;
-    error?: string;
+    helper?: string | undefined;
+    error?: string | undefined;
+    reserveMessage?: boolean | undefined;
     type?: FieldType;
     leading?: Snippet;
     trailing?: Snippet;
@@ -33,6 +35,7 @@
     placeholder,
     helper,
     error,
+    reserveMessage = false,
     disabled = false,
     readonly = false,
     required = false,
@@ -121,20 +124,13 @@
       {@render trailing()}
     {/if}
   </div>
-  {#if error}
-    <p
-      id={`${id}-error`}
-      class="flex items-start gap-1 font-ui text-meta text-accent-caution-text"
-      role="alert"
-    >
-      <span class="mt-px inline-flex shrink-0" aria-hidden="true">
-        <Icon name="close" size="xsmall" />
-      </span>
-      {error}
-    </p>
-  {:else if helper}
-    <p id={`${id}-helper`} class="font-ui text-meta text-text-muted">{helper}</p>
-  {/if}
+  <MessageSlot
+    {error}
+    errorId={`${id}-error`}
+    {helper}
+    helperId={`${id}-helper`}
+    reserve={reserveMessage}
+  />
 </div>
 
 <style>

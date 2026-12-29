@@ -54,7 +54,12 @@ test('CredentialsForm keeps the username, clears the secret, and announces an er
   expect(screen.getByLabelText('API password')).toHaveValue('');
 
   expect(screen.getByLabelText('API password')).toHaveAccessibleDescription(
-    'Use the API password from your reader profile.',
+    "That username or password didn't work.",
+  );
+
+  expect(screen.getByText('Use the API password from your reader profile.')).toHaveAttribute(
+    'aria-hidden',
+    'true',
   );
 });
 

@@ -4,7 +4,7 @@ Text entry, search, and select fields used in sign-in, content controls, Content
 
 ## Anatomy
 
-Label (sentence case, `typography.label`), optional helper, field container with optional leading icon, placeholder, optional trailing control (password show/hide, picker chevron), inline error associated with the field.
+Label (sentence case, `typography.label`), optional helper, field container with optional leading icon, placeholder, optional trailing control (password show/hide, picker chevron), and one inline message slot for helper or error. Helper and error occupy the same reserved cell, so an error replaces the helper in place without shifting layout; when a field has no helper, reserve one message line if an error can appear.
 
 - **Standard field** — mock height ~46px; used for server address, username, password, feed URL/name (deferred), custom numeric values.
 - **Search field** — leading search icon, placeholder "Find a source" (Feed controls) or Contents search; mock height ~42px.

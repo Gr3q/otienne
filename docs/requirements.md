@@ -263,7 +263,6 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 - Dismissed page restore; Favourites page.
 - Reader: unread until meaningful scroll, resume, end/manual read/unread, metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle.
 - Reading settings Account live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive.
-- Privacy note Account/Help (no tracking/ads/engagement optimisation).
 - Loading/empty/error/offline/session-expiry behaviors.
 - Manual-only refresh; no notifications.
 - Accessible gestures/keyboard.

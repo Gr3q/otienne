@@ -25,7 +25,7 @@ Each `CredentialField` has:
 - `fieldId` — opaque within the option.
 - `label` — plain-language provider-supplied label.
 - `help` — optional plain-language help.
-- `secret` — boolean. Secret fields are masked in UI, cleared on failure/cancel, and never returned, logged, or included in errors. Non-secret fields may be preserved across failed attempts per UI rules.
+- `secret` — boolean. Secret fields are masked in UI and never returned, logged, or included in errors. The app may preserve entered values, including masked secret fields, across a failed attempt so a typo can be corrected; providers clear temporary secret state on failure/cancel.
 
 The provider supplies all options the deployment supports. It MUST NOT collapse multiple options into a guessed default or fabricate fields to match a fixed username/password shape. The app auto-starts when there is one option and shows a choice when there are several (choice UI is designed when such a backend is in scope). For `credentials`, the app shows the provider's fields; for `redirect`, it performs the handoff; for `none`, it establishes the implicit session without input.
 

@@ -5,7 +5,7 @@ Decisions grounded in [Research](../research.md); contradictions with proposals 
 ## Principles
 
 ### Privacy by design
-No tracking, profiling, ads, engagement optimisation, or behavioural profiling. Feeds/reading state/progress/preferences stay with the chosen backend. Core promise, stated plainly and surfaced quietly in Help/Account — not a marketing deck. External article sharing is later convenience; social feeds/comments/shared discovery are non-goals.
+No tracking, profiling, ads, engagement optimisation, or behavioural profiling. Feeds/reading state/progress/preferences stay with the chosen backend. Core promise upheld through behaviour, without privacy marketing copy. External article sharing is later convenience; social feeds/comments/shared discovery are non-goals.
 
 ### No unread counts
 No numeric unread counts/badges anywhere (navigation, titles, browser/app icons, widgets, messages, labels). Read state shown quietly via contrast + Read marker; only count-like value allowed is utility (e.g. character count). Deliberate value choice, not empirical claim: RSS surveys value counts; badge research mixed; no direct unread-count harm study. See [Research](../research.md).

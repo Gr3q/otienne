@@ -88,7 +88,7 @@ Rules:
 - All preferences are per user and validated; invalid values return `validation` with field ids and leave prior values unchanged.
 - Writes are idempotent/replay-safe; repeated/out-of-order writes for quick toggles resolve by latest intent where applicable.
 - **Reset presentation settings** resets Include in Feed and First X/overrides only; it MUST NOT change reading state, progress, read later, starred, dismissed, gesture hint, or onboarding state.
-- When a backend supports server-side preferences, the Backend doc's Post-Version 0 migration/reconciliation rules apply (server empty → migrate local atomically; local uncustomized → adopt server; both customized/differ → one-time reader choice; failure/offline → keep local/retry; extension removal → keep last-synced local copy; extension active → reconcile; sign-out clears local cache/prefs; sign-in pulls server prefs). These are idempotent and per user, with no notifications/badges/counts.
+- When a backend supports server-side preferences, the Backend doc's Post-Version 0 migration/reconciliation rules apply (server empty → migrate local atomically; local uncustomized → adopt server; both customized/differ → one-time reader choice; failure/offline → keep local/retry; extension removal → keep last-synced local copy; extension active → reconcile; sign-out keeps per-user local cache/prefs hidden; sign-in pulls/reconciles server prefs). These are idempotent and per user, with no notifications/badges/counts.
 - `Capabilities` reports whether preferences sync server-side; when unavailable, prefs are device-local per user. The app may show the approved quiet device-local note.
 
 ### Capabilities

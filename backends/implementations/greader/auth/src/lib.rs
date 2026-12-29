@@ -259,10 +259,9 @@ impl AuthProvider for GreaderAuthProvider {
                 })
             }
             Err(RuntimeError::SessionExpired) => {
-                self.sessions.remove(&session.session_ref);
-                self.runtime.clear_session(&session.session_ref.0).await;
-
                 let Some(credentials) = self.credentials.get(&account).cloned() else {
+                    self.sessions.remove(&session.session_ref);
+                    self.runtime.clear_session(&session.session_ref.0).await;
                     return Err(AuthError::new(AuthErrorCategory::SessionExpired));
                 };
 
@@ -276,6 +275,8 @@ impl AuthProvider for GreaderAuthProvider {
                     .await
                 {
                     Ok(auth_session) => {
+                        self.sessions.remove(&session.session_ref);
+                        self.runtime.clear_session(&session.session_ref.0).await;
                         let identity = identity_from_user(auth_session.user);
                         let session_ref = SessionRef(auth_session.session_ref);
                         self.sessions.insert(
@@ -294,6 +295,8 @@ impl AuthProvider for GreaderAuthProvider {
                         })
                     }
                     Err(RuntimeError::InvalidCredentials | RuntimeError::SessionExpired) => {
+                        self.sessions.remove(&session.session_ref);
+                        self.runtime.clear_session(&session.session_ref.0).await;
                         self.credentials.remove(&account);
                         Err(AuthError::new(AuthErrorCategory::SessionExpired))
                     }
@@ -484,13 +487,14 @@ mod tests {
     use std::collections::{BTreeMap, HashSet};
     use std::io::{Read, Write};
     use std::net::TcpListener;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::{Arc, Mutex};
     use std::thread;
 
     struct FakeState {
         tokens: Mutex<HashSet<String>>,
         sequence: AtomicU64,
+        fail_logins: AtomicBool,
     }
 
     struct FakeGreader {
@@ -505,6 +509,7 @@ mod tests {
             let state = Arc::new(FakeState {
                 tokens: Mutex::new(HashSet::new()),
                 sequence: AtomicU64::new(0),
+                fail_logins: AtomicBool::new(false),
             });
             let worker_state = Arc::clone(&state);
             thread::spawn(move || {
@@ -520,6 +525,10 @@ mod tests {
 
         fn expire(&self) {
             self.state.tokens.lock().expect("tokens").clear();
+        }
+
+        fn set_login_failure(&self, failed: bool) {
+            self.state.fail_logins.store(failed, Ordering::SeqCst);
         }
     }
 
@@ -569,22 +578,30 @@ mod tests {
         let response = match (method, path) {
             ("GET", "/api/greader.php") => ("200 OK", "text/plain", "OK".to_string()),
             ("POST", "/api/greader.php/accounts/ClientLogin") => {
-                let values = parse_form(&body);
-                if values.get("Email").map(String::as_str) == Some("alice")
-                    && values.get("Passwd").map(String::as_str) == Some("secret")
-                {
-                    let token = issue_token(state);
+                if state.fail_logins.load(Ordering::SeqCst) {
                     (
-                        "200 OK",
+                        "503 Service Unavailable",
                         "text/plain",
-                        format!("SID=alice/{token}\nLSID=null\nAuth=alice/{token}\n"),
+                        "Unavailable".to_string(),
                     )
                 } else {
-                    (
-                        "401 Unauthorized",
-                        "text/plain",
-                        "Unauthorized!".to_string(),
-                    )
+                    let values = parse_form(&body);
+                    if values.get("Email").map(String::as_str) == Some("alice")
+                        && values.get("Passwd").map(String::as_str) == Some("secret")
+                    {
+                        let token = issue_token(state);
+                        (
+                            "200 OK",
+                            "text/plain",
+                            format!("SID=alice/{token}\nLSID=null\nAuth=alice/{token}\n"),
+                        )
+                    } else {
+                        (
+                            "401 Unauthorized",
+                            "text/plain",
+                            "Unauthorized!".to_string(),
+                        )
+                    }
                 }
             }
             ("GET", "/api/greader.php/reader/api/0/token") => {
@@ -797,6 +814,36 @@ mod tests {
                 .session_ref,
             renewed.session_ref
         );
+    }
+
+    #[tokio::test]
+    async fn transient_failure_during_silent_renewal_keeps_session_retryable() {
+        let model = FakeGreader::start();
+        let mut provider = provider();
+        let session = sign_in(&mut provider, &model).await;
+        model.expire();
+        model.set_login_failure(true);
+
+        let error = provider
+            .validate_session(&session)
+            .await
+            .expect_err("transient failure");
+        assert_eq!(error.category, AuthErrorCategory::AccountUnavailable);
+        assert!(
+            provider
+                .restore_session(&account_ref(&session))
+                .await
+                .expect("restore")
+                .is_some()
+        );
+
+        model.set_login_failure(false);
+        let renewed = provider
+            .validate_session(&session)
+            .await
+            .expect("retry renewal");
+        assert_eq!(renewed.identity.user_id, "alice");
+        assert_ne!(renewed.session_ref, session.session_ref);
     }
 
     #[tokio::test]

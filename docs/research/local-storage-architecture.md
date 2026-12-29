@@ -31,7 +31,7 @@ Grounded in the approved Backend doc's variant table and Ownership sections; phy
 | **Offline queue** | Actions touching server state (mark read/unread, star/unstar, future prefs) + app-state writes are local anyway. | All mutations queued; replay idempotent (Backend doc). | Mostly unnecessary locally; export/import replaces sync. |
 | **Auth vault (OS keychain / Tauri-safe store)** | Server URL, account label, GReader API-password credential (Auth doc: Version 0 uses GReader API-password via `ClientLogin`). | Same, plus redirect/SSO session material where that backend lands. | Local user secrets if any. |
 
-**[Fact — repo]** The Auth doc assigns to the app: "Backend connection selection … and local stored connection/session state", and on sign-out: "always clears local credentials, per-user caches/queues/settings, and backend connection; a no-auth backend has no session to end but still clears local state. Multiple users or servers over time on one device stay fully isolated."
+**[Fact — repo]** The Auth doc assigns to the app: "Backend connection selection … and local stored connection/session state", and on sign-out: "always clears that account's saved credentials/session material and active connection while leaving a credential-less saved-account entry and keeping per-user local data (caches, queues, settings, reader state) isolated and hidden until the same user signs in again. A no-auth backend has no session to end but still clears session material. Multiple saved accounts, users, or servers over time on one device stay fully isolated."
 **[Recommendation]** Consequence for the schema: (a) secrets never in SQLite; (b) every table keyed by an opaque local `account_id`; (c) account removal must cascade-wipe all per-account rows in one transaction (foreign keys with `ON DELETE CASCADE`), while vault deletion is a separate step — so a crash between the two cannot leak credentials into a "signed-out" database or orphan data.
 
 ---
@@ -118,7 +118,7 @@ CREATE TABLE account (
 );
 ```
 
-- Local, stable, never reused (repo ID rule: never renumber; account ids immutable). Sign-out clears rows via cascade; the vault entry is deleted separately.
+- Local, stable, never reused (repo ID rule: never renumber; account ids immutable). Sign-out keeps per-user rows hidden and clears the vault entry; account removal deletes rows via cascade and the vault entry separately.
 - **Ownership registry** — the piece that makes one schema serve all three models:
 
 ```sql
@@ -286,7 +286,7 @@ Enqueue is always inside the state-change transaction (§4.1). Replay on reconne
 
 **[Recommendation]** Three tiers, enforced by *where writes flow*, recorded by `store_ownership`:
 
-1. **Cache tier** (`feed`, `article` server-mirrored fields, `article_content`, cursors): rebuildable from the backend. Wipe-on-sign-out is complete and lossless by definition (Auth doc). On corruption, quarantine + full refetch on next explicit refresh is an acceptable recovery *for cache-only loss*.
+1. **Cache tier** (`feed`, `article` server-mirrored fields, `article_content`, cursors): rebuildable from the backend. Sign-out hides it per user and account removal clears it (Auth doc), so cache loss is lossless. On corruption, quarantine + full refetch on next explicit refresh is an acceptable recovery *for cache-only loss*.
 2. **App-durable tier** (Model 1/2: `read_later`, `dismissed_at`, `reading_progress`, Version 0 `preference` rows): authoritative *only locally*; every mutation writes dirty flags + outbox rows (when a server mirror exists or will exist); exportable via `VACUUM INTO`; loss here is real data loss → backup/export affordances and corruption recovery must prioritize it.
 3. **Local-backend tier** (Model 3): tiers 1–2 collapse — everything is tier 2 semantics. Export/import and defensive backups become user-facing obligations, and integrity failures need calm, explicit recovery UX (never silent auto-wipe; repo rule: no autonomous content decisions).
 

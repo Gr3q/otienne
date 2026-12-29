@@ -1,11 +1,55 @@
 import java.util.Properties
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    }
+}
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("rust")
 }
+
+val dependencyJson = providers.exec {
+    workingDir = project.rootDir
+    commandLine(
+        "cargo",
+        "metadata",
+        "--format-version",
+        "1",
+        "--filter-platform",
+        "aarch64-linux-android",
+        "--manifest-path",
+        project.rootDir.resolve("../../Cargo.toml").absolutePath,
+    )
+}.standardOutput.asText
+
+val verifierPackage = Json.decodeFromString<JsonObject>(dependencyJson.get())
+    .getValue("packages")
+    .jsonArray
+    .first { element ->
+        element.jsonObject.getValue("name").jsonPrimitive.content ==
+            "rustls-platform-verifier-android"
+    }
+    .jsonObject
+
+val verifierMaven = File(verifierPackage.getValue("manifest_path").jsonPrimitive.content)
+    .parentFile
+    .resolve("maven")
+
+val verifierVersion = verifierPackage.getValue("version").jsonPrimitive.content
 
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")
@@ -69,7 +113,14 @@ rust {
     rootDirRel = "../../../"
 }
 
+repositories {
+    maven {
+        url = uri(verifierMaven.path)
+    }
+}
+
 dependencies {
+    implementation("rustls:rustls-platform-verifier:$verifierVersion")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.10.1")

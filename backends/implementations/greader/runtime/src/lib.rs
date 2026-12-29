@@ -83,14 +83,13 @@ impl GReaderRuntime {
         let response = self
             .inner
             .client
-            .get(api_base)
+            .get(format!("{api_base}/reader/api/0/user-info"))
             .send()
             .await
             .map_err(|_| RuntimeError::Unreachable)?;
         match response.status() {
-            status if status.is_success() => Ok(()),
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Ok(()),
             StatusCode::SERVICE_UNAVAILABLE => Err(RuntimeError::AccountUnavailable),
-            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(RuntimeError::Unauthorized),
             StatusCode::NOT_FOUND => Err(RuntimeError::Unreachable),
             _ => Err(RuntimeError::Unsupported),
         }
@@ -361,43 +360,51 @@ mod tests {
             .unwrap_or_default()
             .trim()
             .to_string();
-        let response = match (method, path) {
-            ("GET", "/api/greader.php") => ("200 OK", "text/plain", "OK".to_string()),
-            ("POST", "/api/greader.php/accounts/ClientLogin") => {
-                let values = parse_form(&body);
-                if values.get("Email").map(String::as_str) == Some("alice")
-                    && values.get("Passwd").map(String::as_str) == Some("secret")
-                {
-                    ("200 OK", "text/plain", "Auth=alice/token\n".to_string())
-                } else {
-                    (
-                        "401 Unauthorized",
-                        "text/plain",
-                        "Unauthorized!".to_string(),
-                    )
+        let response = if path.starts_with("/not-greader/") {
+            (
+                "200 OK",
+                "text/html",
+                "<!doctype html><title>Reader</title>".to_string(),
+            )
+        } else {
+            match (method, path) {
+                ("GET", "/api/greader.php") => ("200 OK", "text/plain", "OK".to_string()),
+                ("POST", "/api/greader.php/accounts/ClientLogin") => {
+                    let values = parse_form(&body);
+                    if values.get("Email").map(String::as_str) == Some("alice")
+                        && values.get("Passwd").map(String::as_str) == Some("secret")
+                    {
+                        ("200 OK", "text/plain", "Auth=alice/token\n".to_string())
+                    } else {
+                        (
+                            "401 Unauthorized",
+                            "text/plain",
+                            "Unauthorized!".to_string(),
+                        )
+                    }
                 }
-            }
-            ("GET", "/api/greader.php/reader/api/0/token") => {
-                ("200 OK", "text/plain", "post-token\n".to_string())
-            }
-            ("GET", "/api/greader.php/reader/api/0/user-info") => {
-                if headers.get("authorization").map(String::as_str)
-                    == Some("GoogleLogin auth=alice/token")
-                {
-                    (
-                        "200 OK",
-                        "application/json",
-                        "{\"userId\":\"alice\",\"userName\":\"Alice\"}".to_string(),
-                    )
-                } else {
-                    (
-                        "401 Unauthorized",
-                        "text/plain",
-                        "Unauthorized!".to_string(),
-                    )
+                ("GET", "/api/greader.php/reader/api/0/token") => {
+                    ("200 OK", "text/plain", "post-token\n".to_string())
                 }
+                ("GET", "/api/greader.php/reader/api/0/user-info") => {
+                    if headers.get("authorization").map(String::as_str)
+                        == Some("GoogleLogin auth=alice/token")
+                    {
+                        (
+                            "200 OK",
+                            "application/json",
+                            "{\"userId\":\"alice\",\"userName\":\"Alice\"}".to_string(),
+                        )
+                    } else {
+                        (
+                            "401 Unauthorized",
+                            "text/plain",
+                            "Unauthorized!".to_string(),
+                        )
+                    }
+                }
+                _ => ("404 Not Found", "text/plain", "Not found".to_string()),
             }
-            _ => ("404 Not Found", "text/plain", "Not found".to_string()),
         };
         let reply = format!(
             "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -414,6 +421,22 @@ mod tests {
             .filter_map(|pair| pair.split_once('='))
             .map(|(key, value)| (key.to_string(), value.to_string()))
             .collect()
+    }
+
+    #[tokio::test]
+    async fn probe_rejects_pages_that_are_not_greader_endpoints() {
+        let server = FakeServer::start();
+        let runtime = GReaderRuntime::new().expect("runtime");
+        let html = runtime
+            .probe(&format!("{}/not-greader/api/greader.php", server.base_url))
+            .await
+            .expect_err("HTML page");
+        assert_eq!(html, RuntimeError::Unsupported);
+        let missing = runtime
+            .probe(&format!("{}/missing/api/greader.php", server.base_url))
+            .await
+            .expect_err("missing endpoint");
+        assert_eq!(missing, RuntimeError::Unreachable);
     }
 
     #[tokio::test]

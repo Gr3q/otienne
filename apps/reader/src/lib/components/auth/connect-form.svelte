@@ -52,6 +52,7 @@
   <TextField
     autocapitalize="none"
     autocomplete="url"
+    disabled={busy}
     helper={$i18n.t('auth.connect.serverHelp')}
     inputmode="url"
     label={$i18n.t('auth.connect.serverLabel')}

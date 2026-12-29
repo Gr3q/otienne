@@ -85,7 +85,9 @@
   <title>Otienne</title>
 </svelte:head>
 
-<div class="relative flex h-dvh w-full flex-col overflow-hidden bg-background-screen">
+<div
+  class="relative flex h-dvh w-full flex-col overflow-hidden bg-background-screen pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+>
   {#if flow.phase === 'loading'}
     <div class="flex flex-1 items-center justify-center" aria-busy="true"></div>
   {:else if flow.phase === 'connect'}

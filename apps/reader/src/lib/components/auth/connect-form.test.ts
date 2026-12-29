@@ -44,6 +44,7 @@ test('ConnectForm supports a prefilled address, busy state, and returning to acc
 
   expect(screen.getByRole('button', { name: 'Connecting…' })).toHaveAttribute('aria-busy', 'true');
   expect(screen.getByLabelText('Server address')).toHaveValue('https://reader.example');
+  expect(screen.getByLabelText('Server address')).toBeDisabled();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
   expect(onback).toHaveBeenCalledOnce();
 });

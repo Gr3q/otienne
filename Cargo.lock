@@ -2175,9 +2175,11 @@ dependencies = [
 name = "otienne-reader"
 version = "0.0.0"
 dependencies = [
+ "jni 0.22.4",
  "otienne-greader-auth",
  "otienne-greader-runtime",
  "otienne-reader-core",
+ "rustls-platform-verifier",
  "tauri",
  "tauri-build",
  "tokio",

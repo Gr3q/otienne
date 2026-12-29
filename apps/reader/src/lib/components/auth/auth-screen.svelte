@@ -16,13 +16,13 @@
 
 <div
   class={cn(
-    'flex min-h-dvh w-full flex-col overflow-y-auto bg-background-screen font-ui text-text-primary',
+    'flex min-h-full w-full flex-col overflow-y-auto bg-background-screen font-ui text-text-primary',
     className,
   )}
 >
   <div
     class={cn(
-      'mx-auto flex w-full max-w-107.5 flex-1 flex-col gap-3.5 px-6 pt-7 pb-6',
+      'mx-auto flex w-full max-w-107.5 flex-1 flex-col gap-3.5 px-6 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))]',
       centered ? 'justify-center' : '',
     )}
   >

@@ -65,6 +65,8 @@ test('CredentialsForm exposes busy state and the change-server action', async ()
   render(CredentialsForm, { busy: true, fields, onback, onsubmit });
 
   expect(screen.getByRole('button', { name: 'Signing in…' })).toHaveAttribute('aria-busy', 'true');
+  expect(screen.getByLabelText('Username')).toBeDisabled();
+  expect(screen.getByLabelText('API password')).toBeDisabled();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Change server' }));
   expect(onback).toHaveBeenCalledOnce();
 });

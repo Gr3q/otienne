@@ -19,5 +19,9 @@ otienne-reader-core = { path = "../core" }
 tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["sync"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22", default-features = false }
+rustls-platform-verifier = "0.7"
+
 [lints]
 workspace = true

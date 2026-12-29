@@ -65,6 +65,7 @@
       {...field.help === undefined ? {} : { helper: field.help }}
       autocapitalize="none"
       autocomplete={field.secret ? 'current-password' : 'username'}
+      disabled={busy}
       label={field.label}
       name={field.id}
       oninput={(value) => {

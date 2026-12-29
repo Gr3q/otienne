@@ -8,6 +8,9 @@ use otienne_reader_core::{
 use tauri::{Manager, State};
 use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 
+#[cfg(target_os = "android")]
+mod android;
+
 type AuthState = Mutex<AuthCoordinator<GreaderAuthProvider>>;
 
 async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator<GreaderAuthProvider>> {

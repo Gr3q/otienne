@@ -10,7 +10,7 @@ Label (sentence case, `typography.label`), optional helper, field container with
 - **Search field** — leading search icon, placeholder "Find a source" (Feed controls) or Contents search; mock height ~42px.
 - **Select/disclosure row** — current value, chevron, and optional summary; used for Newest per feed selection, source rows, More options (deferred); mock height at least 44px.
 - **Compact numeric field** — used inside single-choice flows (Feed controls/Source controls custom limit) with label and numeric keyboard expectation.
-- **Password field** — show/hide control with accessible name; invalid credentials preserve username, clear password, and never echo it.
+- **Password field** — show/hide control with accessible name; invalid credentials preserve entered values (password stays masked) and never echo it.
 
 Deferred Add feed fields (URL, name, server/feed details) are Post-Version 0 and reuse this anatomy.
 
@@ -25,7 +25,7 @@ Rest, hover, focus (inset `color.focus.ring` border plus inset `focus.halo.width
 ## Accessibility
 
 - Visible labels, not placeholder-only; helper and errors programmatically linked; errors announced; required/optional clear.
-- Correct input types/autocomplete/password-manager support; password show/hide keyboard operable and named; never echo passwords; preserve username on credential failure (AUTH-03, AUTH-09).
+- Correct input types/autocomplete/password-manager support; password show/hide keyboard operable and named; never echo passwords; preserve entered values on credential failure, with the password masked (AUTH-03, AUTH-09).
 - Numeric input uses numeric input mode; validation message is plain and linked.
 - Targets at least 44×44px; visible focus; logical tab order; 200% scaling without horizontal scroll or clipped text; contrast AA both themes.
 - Autofocus only where the flow expects it (deferred Add feed field; credential screen first field as appropriate).

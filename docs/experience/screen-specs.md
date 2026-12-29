@@ -94,7 +94,7 @@ Purpose: connect to a reader backend, switch between saved accounts, or remove a
 | Redirecting | Centred mark/name; "Signing you in…"; "Taking you to your reader's sign-in. You'll come straight back here."; subtle non-blocking progress; no fields |
 | Credentials | "Sign in to your reader"; backend-supplied credential labels and plain-language help; username/password fields; password show/hide; password-manager-friendly; primary **Sign in**; no sign-up or password reset in app |
 | Server unreachable | "Couldn't reach your reader"; "Check the server address and your connection, then try again."; **Try again**; **Change server** returns to Connect preserving the address; optional details disclosure |
-| Invalid credentials | "That username or password didn't work."; "Check your details and try again."; username preserved, password cleared; **Try again**; error replaces the last credential field's helper in place |
+| Invalid credentials | "That username or password didn't work."; "Check your details and try again."; entered username and password kept, password masked; **Try again**; error replaces the last credential field's helper in place |
 | Cancelled/denied | "Sign-in wasn't completed"; "You can try again whenever you're ready."; primary **Try again**; secondary backend/admin help |
 | Account not authorised | "Access isn't set up for this account"; "Your sign-in worked, but this account isn't enabled for this reader. Contact your administrator to get access."; **Try again**; **Sign out** |
 | Signed out | "You're signed out"; saved accounts view when saved accounts exist (choose an account or add another), otherwise Connect; no private content |

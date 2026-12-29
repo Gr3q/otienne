@@ -136,7 +136,7 @@
         </div>
         <div class="form-field">
           <span class="label">Password</span>
-          <div class="input" style="border-color:var(--accent-caution-border);"><span class="placeholder">Enter password</span><span class="caret"></span></div>
+          <div class="input" style="border-color:var(--accent-caution-border);"><span>••••••••••••</span><span style="margin-left:auto;color:var(--muted);"><svg class="icon small"><use href="#i-eye"/></svg></span></div>
           <p class="helper" style="color:var(--accent-caution-text);font-weight:650;">That username or password didn't work. Check your details and try again.</p>
         </div>
         <span class="btn btn-primary btn-full">Try again</span>
@@ -145,7 +145,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-94</span><strong>Sign in — credential error</strong>
-      <p>Plain-language error in the credential form: username is preserved, password is cleared and never echoed, and the error replaces the last field's helper in place without shifting layout. Server-unreachable errors use the same shell with Try again and Change server.</p>
+      <p>Plain-language error in the credential form: entered username and password are kept (password stays masked) and the password is never echoed in text, and the error replaces the last field's helper in place without shifting layout. Server-unreachable errors use the same shell with Try again and Change server.</p>
     </figcaption>
   </figure>
   <figure id="M-109" class="mock">

@@ -57,7 +57,7 @@ The app stores only non-secret saved-account metadata (backend kind, server addr
 ## Auth capabilities
 
 ### Connection & auth options
-First use selects backend type and server address; the auth provider reports available auth option(s) and metadata. With saved accounts and no active session the app shows the saved-accounts view and offers Add another account / Connect. The chosen option runs (or **None** proceeds directly); success reaches the requested screen or Feed. Already connected and signed in opens the requested screen directly. Cancelled/denied/invalid credentials/unavailable/network errors return a plain-language explanation and next step, never a raw error; invalid credentials preserve username, clear password, and never echo password. No app account creation, password reset, or password change; point to the backend or administrator.
+First use selects backend type and server address; the auth provider reports available auth option(s) and metadata. With saved accounts and no active session the app shows the saved-accounts view and offers Add another account / Connect. The chosen option runs (or **None** proceeds directly); success reaches the requested screen or Feed. Already connected and signed in opens the requested screen directly. Cancelled/denied/invalid credentials/unavailable/network errors return a plain-language explanation and next step, never a raw error; invalid credentials preserve entered values (password stays masked) and never echo password. No app account creation, password reset, or password change; point to the backend or administrator.
 
 ### Session lifecycle
 - Establish a per-user session and expose signed-in identity/profile information the app needs.

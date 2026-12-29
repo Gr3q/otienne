@@ -35,7 +35,7 @@
   <div class="flex flex-col gap-2.5">
     {#each accounts as account (accountKey(account.account))}
       <div
-        class="flex flex-col gap-1.5 rounded-medium border border-border-default bg-background-surface p-2.75"
+        class="flex flex-col gap-1.5 rounded-medium border border-border-default bg-background-surface px-2.75 pt-2.75 pb-1.75"
       >
         <button
           type="button"

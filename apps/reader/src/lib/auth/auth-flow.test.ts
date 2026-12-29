@@ -179,7 +179,7 @@ test('invalid credentials stay in the form with a fresh attempt and plain error 
   expect(flow.phase).toBe('credentials');
   expect(flow.credentials?.attemptId).toBe('attempt-2');
   expect(flow.credentials?.busy).toBe(false);
-  expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
+  expect(flow.credentials?.initialValues).toEqual({ api_password: 'wrong', username: 'maya' });
 
   expect(flow.credentials?.error).toBe(
     "That username or password didn't work. Check your details and try again.",

@@ -14,7 +14,7 @@
 - **Extensions:**
   - *Already signed in:* skip connect/sign-in, open Feed.
   - *Server unreachable/invalid address:* inline explanation + Try again / Change server; never show private content.
-  - *Invalid credentials:* "That username or password didn't work."; preserve username, clear password; retry; error replaces the last field's helper in place.
+  - *Invalid credentials:* "That username or password didn't work."; preserve entered values (password stays masked); retry; error replaces the last field's helper in place.
   - *Cancelled/denied:* explain sign-in not completed + Try again.
   - *Account not set up/disabled:* explain access unavailable + who to contact; Sign out.
   - *Network failure:* retry state; never show private content.

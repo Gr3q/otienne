@@ -343,7 +343,7 @@ class AuthFlow {
           error: get(i18n).t('auth.errors.invalidCredentials'),
           fields: step.fields,
           help,
-          initialValues: this.preservedNonSecretValues(step.fields, submittedValues),
+          initialValues: this.preservedCredentialValues(step.fields, submittedValues),
         };
 
         return;
@@ -355,7 +355,7 @@ class AuthFlow {
     }
   }
 
-  private preservedNonSecretValues(
+  private preservedCredentialValues(
     fields: readonly CredentialField[],
     submitted: CredentialValues,
   ): CredentialValues {
@@ -364,7 +364,7 @@ class AuthFlow {
     for (const field of fields) {
       const value = submitted[field.id];
 
-      if (!field.secret && value !== undefined) {
+      if (value !== undefined) {
         values[field.id] = value;
       }
     }

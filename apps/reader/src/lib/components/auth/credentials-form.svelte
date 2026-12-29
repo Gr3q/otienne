@@ -15,35 +15,19 @@
 
   let { fields, initialValues, error, busy = false, onback, onsubmit }: Props = $props();
 
-  let values = $state<Record<string, string>>({});
-  let lastError = '';
-
-  const lastFieldIndex = $derived(fields.length - 1);
-
-  $effect(() => {
+  const initialFieldValues = (): Record<string, string> => {
     const next: Record<string, string> = {};
 
     for (const field of fields) {
-      const initial = field.secret ? undefined : initialValues?.[field.id];
-      next[field.id] = initial ?? '';
+      next[field.id] = initialValues?.[field.id] ?? '';
     }
 
-    values = next;
-  });
+    return next;
+  };
 
-  $effect(() => {
-    const currentError = error ?? '';
+  let values = $state(initialFieldValues());
 
-    if (currentError.length > 0 && currentError !== lastError) {
-      for (const field of fields) {
-        if (field.secret) {
-          values[field.id] = '';
-        }
-      }
-    }
-
-    lastError = currentError;
-  });
+  const lastFieldIndex = $derived(fields.length - 1);
 
   const submit = () => {
     if (busy) {

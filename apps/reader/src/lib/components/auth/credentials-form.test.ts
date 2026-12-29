@@ -30,13 +30,14 @@ test('CredentialsForm renders provider-supplied fields and submits their values'
   expect(onsubmit).toHaveBeenCalledWith({ api_password: 'secret', username: 'maya' });
 });
 
-test('CredentialsForm keeps the username, clears the secret, and announces an error', async () => {
+test('CredentialsForm keeps entered values when an error appears', async () => {
   const onsubmit = vi.fn();
   const user = userEvent.setup();
+  const initialValues = { username: 'maya' };
 
   const { rerender } = render(CredentialsForm, {
     fields,
-    initialValues: { username: 'maya' },
+    initialValues,
     onsubmit,
   });
 
@@ -45,13 +46,26 @@ test('CredentialsForm keeps the username, clears the secret, and announces an er
   await rerender({
     error: "That username or password didn't work.",
     fields,
-    initialValues: { username: 'maya' },
+    initialValues,
     onsubmit,
   });
 
   expect(screen.getByRole('alert')).toHaveTextContent("That username or password didn't work.");
   expect(screen.getByLabelText('Username')).toHaveValue('maya');
-  expect(screen.getByLabelText('API password')).toHaveValue('');
+  expect(screen.getByLabelText('API password')).toHaveValue('wrong');
+});
+
+test('CredentialsForm restores preserved values after an invalid attempt', () => {
+  render(CredentialsForm, {
+    error: "That username or password didn't work.",
+    fields,
+    initialValues: { api_password: 'wrong', username: 'maya' },
+    onsubmit: vi.fn(),
+  });
+
+  expect(screen.getByRole('alert')).toHaveTextContent("That username or password didn't work.");
+  expect(screen.getByLabelText('Username')).toHaveValue('maya');
+  expect(screen.getByLabelText('API password')).toHaveValue('wrong');
 
   expect(screen.getByLabelText('API password')).toHaveAccessibleDescription(
     "That username or password didn't work.",

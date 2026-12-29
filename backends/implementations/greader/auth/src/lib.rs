@@ -397,10 +397,7 @@ fn address_candidates(raw: &str) -> Result<Vec<AddressCandidate>, AuthError> {
         return Ok(vec![normalize_address(trimmed)?]);
     }
 
-    ["https", "http"]
-        .into_iter()
-        .map(|scheme| normalize_address(&format!("{scheme}://{trimmed}")))
-        .collect()
+    Ok(vec![normalize_address(&format!("https://{trimmed}"))?])
 }
 
 fn normalize_address(raw: &str) -> Result<AddressCandidate, AuthError> {
@@ -971,16 +968,10 @@ mod tests {
         );
         assert_eq!(
             address_candidates("reader.example/freshrss/i").expect("scheme optional"),
-            vec![
-                candidate(
-                    "https://reader.example/freshrss/i",
-                    "https://reader.example/freshrss/api/greader.php"
-                ),
-                candidate(
-                    "http://reader.example/freshrss/i",
-                    "http://reader.example/freshrss/api/greader.php"
-                ),
-            ]
+            vec![candidate(
+                "https://reader.example/freshrss/i",
+                "https://reader.example/freshrss/api/greader.php"
+            )]
         );
         assert_eq!(
             address_candidates("reader.example/reader?x=1")
@@ -997,20 +988,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn schemeless_address_falls_back_to_http() {
+    async fn schemeless_address_requires_explicit_http() {
         let model = FakeGreader::start();
         let address = model
             .base_url
             .strip_prefix("http://")
             .expect("HTTP fake base");
         let mut provider = provider();
-        let connection = provider
+        let error = provider
             .describe_connection(ConnectionDraft {
                 backend_kind: BACKEND_KIND.to_string(),
                 server_address: Some(address.to_string()),
             })
             .await
-            .expect("HTTP fallback");
+            .expect_err("scheme-less address uses HTTPS");
+        assert_eq!(error.category, AuthErrorCategory::Unreachable);
+
+        let connection = provider
+            .describe_connection(ConnectionDraft {
+                backend_kind: BACKEND_KIND.to_string(),
+                server_address: Some(model.base_url.clone()),
+            })
+            .await
+            .expect("explicit HTTP");
         assert_eq!(connection.display_address, model.base_url);
         assert_eq!(
             connection.id.0,

@@ -7,7 +7,7 @@ Provisional Rust crate `otienne-greader-auth` (edition 2024) in the repository C
 ## Prototype status
 
 - Async provider built on the private runtime and `greader_api` 0.8 (GPL-3.0-or-later).
-- `describe_connection` normalizes a reader base URL or explicit GReader API endpoint URL, checks that the GReader API endpoint is reachable/enabled, and exposes one API-password credentials option. For plain FreshRSS, a base URL resolves to `/api/greader.php`.
+- `describe_connection` normalizes a reader base URL or explicit GReader API endpoint URL, checks that the GReader API endpoint is reachable/enabled, and exposes one API-password credentials option. For plain FreshRSS, a base URL resolves to `/api/greader.php`. Scheme-less addresses use HTTPS; plain HTTP requires an explicit `http://`.
 - Credentials sign in with username + API password through `greader_api` client login, validate via `user_info`, support local restore, re-validation, session expiry mapping, and local sign-out clearing. GReader API-password authentication has no remote logout endpoint, so sign-out reports `not_supported`.
 - The runtime stores a token-only client after login (empty password retained only as a guard), so expiry maps to `SessionExpired` rather than silently re-authenticating.
 - FreshRSS extension-only auth (including SSO/redirect) is Post-Version 0 and unimplemented; it remains a first-class option for the future fully self-hosted backend. This Version 0 provider does not expose redirect or `none`.

@@ -2,6 +2,10 @@
 
 All UX, visual, and technical choices must be grounded in real research/verified evidence. This records sources, implications, and separation of observed evidence vs proposals. Design docs stay stack-agnostic; implementation-stack sources are recorded here as evidence for technical decisions. Contradictions with proposals are raised/discussed. All URLs used across sections are consolidated at [Source links](#source-links).
 
+## Detailed implementation research notes
+
+Detailed cited reports for implementation architecture (RSS API landscape, FreshRSS/GReader, feed standards, local storage, HTTP wire contract, credential storage/device unlock, and domain contract) live in [research/](research/README.md). They record evidence and proposals, not approved design direction; review decisions taken after the research are noted there and supersede report proposals where they conflict.
+
 ## Evidence quality and limits
 
 Evidence levels used: **Normative/platform** (WCAG 2.2, COGA, Apple HIG, Material); **peer-reviewed empirical** (quality varies; some small/lab/abstract-only); **HCI/UX guidance** (NN/g, Baymard; recurring findings, not controlled); **vendor/self-selected RSS surveys** (Feeder; relevant but tech-skewed); **essays/community** (Dynomight, Lobsters, The Verge; framing not proof); **our proposals** (design choices, not findings).

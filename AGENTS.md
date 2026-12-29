@@ -68,7 +68,7 @@ The design rules and validation checklist in this file still apply alongside the
 
 ## Non-negotiable product rules
 
-- **No unread counts anywhere.** No numeric unread badges, counts, counters, or guilt copy in any screen, state, mock, label, or title. Do not introduce a count disguised as "hidden items".
+- **No unread counts shown to the reader.** No numeric unread badges, counts, counters, or guilt copy in any screen, state, mock, label, title, or other user-facing surface. Do not introduce a count disguised as "hidden items". Internal storage/use of counts (for example sync metadata or cached values) is allowed when useful; counts must never be displayed or required as a UX/contract foundation.
 - **Dismissed is a distinct state from reading progress, starred, and read later.** Dismissing does not mark read, unstar, or un-defer. Dismissed articles never appear in Feed, Later, Favourites, or Source views; the Dismissed page is the only place they appear.
 - **Read later is an explicit state, not unread.** Deferring removes an article from the main Feed only and adds it to Later; it remains in Source and Favourites where eligible. The Later page has explicit **Read later** and **In progress** sections. Do not use unread as a read-later proxy.
 - **Reading has three states: unread, in progress, read (finished).** A first meaningful scroll (about one viewport into the article) moves unread to in progress; opening and leaving at the top leaves it unread. In-progress articles stay in Feed and other lists until finished. Reaching the end (or content fitting without scrolling) marks read; manual Mark as read / Mark as unread is available. Mark as unread clears saved progress.
@@ -119,7 +119,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/experience/onboarding.md` — onboarding behavior if first-run/first-feed changes
 - `docs/experience/content-controls.md` — controls/precedence if shown-content rules change
 - `docs/requirements.md` — requirements, acceptance criteria, traceability, scope, assumptions
-- `docs/research.md` — research sources and design implications; every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
+- `docs/research.md` — research sources and design implications; detailed implementation research reports live in `docs/research/` (evidence and proposals, not approved design direction); every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
 - `docs/decisions.md` — unresolved open questions only; resolved decisions live in the canonical docs
 - `docs/glossary.md` — vocabulary
 - `mocks/index.html` + `mocks/README.md` + `mocks/mock.css` — mock directory, index/checklist, shared local styles
@@ -147,7 +147,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ### Research
 
-- Cite sources for every external claim and design choice across UX, visual design, and technical architecture; put references and implications in `docs/research.md`.
+- Cite sources for every external claim and design choice across UX, visual design, and technical architecture; put references and implications in `docs/research.md`. Detailed implementation research reports live in `docs/research/` as evidence and proposals, not approved design direction.
 - Clearly separate observed research from our proposal.
 - Do not claim an external product/backend capability without checking its docs/source.
 - If evidence contradicts a proposal or its assumptions, stop and raise it for discussion instead of quietly working around it.

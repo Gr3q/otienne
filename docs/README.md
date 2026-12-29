@@ -49,7 +49,7 @@ Every UX, visual, and technical choice must be backed by real research/verified 
 | Document | Covers |
 | --- | --- |
 | [Requirements](requirements.md) | IDs, acceptance, traceability, scope, assumptions |
-| [Research](research.md) | Sources, implications |
+| [Research](research.md) | Sources, implications; detailed [implementation research notes](research/README.md) |
 | [Open questions](decisions.md) | Unresolved questions |
 | [Glossary](glossary.md) | Vocabulary |
 

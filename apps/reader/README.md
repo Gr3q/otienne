@@ -24,7 +24,7 @@ Install the prerequisites in the [root README](../../README.md#development), the
 - `pnpm test:watch` — run component tests in watch mode
 - `pnpm tauri build` — build the release desktop app bundle
 
-The Tauri CLI is available as `pnpm tauri ...`. Mobile targets are not configured yet.
+The Tauri CLI is available as `pnpm tauri ...`. The Android project lives in `src-tauri/gen/android`; with the [Tauri Android prerequisites](https://v2.tauri.app/start/prerequisites/#android) installed, `pnpm tauri android build --debug --apk --target aarch64` builds an arm64 debug APK. The manual [Android workflow](../../.github/workflows/android.yml) builds the same APK as a downloadable artifact.
 
 ## Checks
 

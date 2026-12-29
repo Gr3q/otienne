@@ -91,7 +91,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to a GReader-compatible reader, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out in the current session, and lands on an empty authenticated shell with top bar and bottom navigation. Persistent credential/account storage, feed content, and the Backend adapter are not built yet. Mobile targets are not configured yet.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to a GReader-compatible reader, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out in the current session, and lands on an empty authenticated shell with top bar and bottom navigation. Persistent credential/account storage, feed content, and the Backend adapter are not built yet. Android is configured for arm64 debug builds; the manual [Android workflow](.github/workflows/android.yml) produces an APK artifact.
 
 Useful frontend commands, also from `apps/reader/`:
 

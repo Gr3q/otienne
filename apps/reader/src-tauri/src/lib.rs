@@ -131,13 +131,11 @@ async fn auth_forget_account(
         .await)
 }
 
-/// Starts the Otienne application.
+/// # Panics
 ///
-/// # Errors
-///
-/// Returns an error when Tauri cannot initialise or run the app.
+/// Panics when Tauri cannot initialize or run the application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() -> tauri::Result<()> {
+pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
@@ -158,4 +156,5 @@ pub fn run() -> tauri::Result<()> {
             auth_forget_account,
         ])
         .run(tauri::generate_context!())
+        .expect("error while running Otienne");
 }

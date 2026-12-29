@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Icon from '../icon.svelte';
+  import Icon from './icon.svelte';
+  import cn from '../../utils/cn';
 
   interface Props {
     value: string;
@@ -13,7 +14,14 @@
 
 <button
   type="button"
-  class="select-row flex min-h-[44px] w-full items-center gap-2 rounded-control border border-border-strong bg-background-surface px-3 text-left font-ui text-body-ui text-text-primary transition-[border-color,box-shadow] duration-[var(--motion-duration-micro)] ease-out select-none enabled:hover:border-text-control disabled:cursor-not-allowed disabled:bg-background-soft disabled:text-text-muted disabled:opacity-55 motion-reduce:transition-none"
+  class={cn([
+    'select-row flex min-h-11 w-full items-center gap-2 rounded-control border border-border-strong bg-background-surface px-3 text-left font-ui text-body-ui text-text-primary select-none',
+    'transition-[border-color,box-shadow] duration-(--motion-duration-micro) ease-out',
+    'enabled:hover:border-text-control',
+    'disabled:cursor-not-allowed disabled:bg-background-soft',
+    'disabled:text-text-muted disabled:opacity-55',
+    'motion-reduce:transition-none',
+  ])}
   {disabled}
   onclick={(event) => {
     if (disabled) {

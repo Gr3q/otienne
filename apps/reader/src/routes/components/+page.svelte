@@ -29,7 +29,7 @@
 </svelte:head>
 
 <main
-  class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col gap-10 bg-background-screen px-4 py-6 font-ui text-text-primary"
+  class="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col gap-10 bg-background-screen px-4 py-6 font-ui text-text-primary"
 >
   <header class="flex flex-col gap-5 border-b border-border-default pb-5">
     <div class="flex flex-col gap-1.5">

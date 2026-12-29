@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { FullAutoFill } from 'svelte/elements';
-  import Icon from '../icon.svelte';
+  import Icon from './icon.svelte';
+  import cn from '../../utils/cn';
 
   type FieldType = 'text' | 'password' | 'email' | 'url' | 'number' | 'search' | 'tel';
   type InputMode = 'text' | 'numeric' | 'decimal' | 'email' | 'url' | 'search' | 'tel';
@@ -27,41 +28,42 @@
 
   const generatedId = $props.id();
 
-  let revealed = $state(false),
-    {
-      id = generatedId,
-      label,
-      value = $bindable(''),
-      placeholder,
-      helper,
-      error,
-      disabled = false,
-      readonly = false,
-      required = false,
-      type = 'text',
-      inputmode,
-      autocomplete,
-      name,
-      leading,
-      trailing,
-      oninput,
-    }: Props = $props();
+  let revealed = $state(false);
+  let {
+    id = generatedId,
+    label,
+    value = $bindable(''),
+    placeholder,
+    helper,
+    error,
+    disabled = false,
+    readonly = false,
+    required = false,
+    type = 'text',
+    inputmode,
+    autocomplete,
+    name,
+    leading,
+    trailing,
+    oninput,
+  }: Props = $props();
 </script>
 
 <div class="flex flex-col gap-1.5">
   <label for={id} class="font-ui text-label text-text-control">{label}</label>
   <div
-    class={[
-      'flex min-h-[46px] items-center gap-2 rounded-control border bg-background-surface px-[13px] text-body-ui text-text-primary transition-[border-color,box-shadow] duration-[var(--motion-duration-micro)] ease-out focus-within:border-focus-ring focus-within:shadow-[inset_0_0_0_var(--focus-halo-width)_var(--color-focus-halo)] motion-reduce:transition-none',
+    class={cn([
+      'flex min-h-11.5 items-center gap-2 rounded-control border bg-background-surface px-3.25 text-body-ui text-text-primary',
+      'transition-[border-color,box-shadow] duration-(--motion-duration-micro) ease-out',
+      'focus-within:border-focus-ring focus-within:shadow-[inset_0_0_0_var(--focus-halo-width)_var(--color-focus-halo)]',
+      'motion-reduce:transition-none',
       disabled
         ? 'border-border-strong bg-background-soft text-text-muted opacity-55'
         : error
           ? 'border-accent-caution-text'
           : 'border-border-strong hover:border-text-control',
       readonly && !disabled ? 'bg-background-soft' : '',
-    ]
-      .filter(Boolean)
-      .join(' ')}
+    ])}
   >
     {#if leading}
       <span class="inline-flex shrink-0 items-center text-text-muted" aria-hidden="true">
@@ -70,7 +72,11 @@
     {/if}
     <input
       {id}
-      class="min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none placeholder:text-text-faint disabled:cursor-not-allowed"
+      class={cn([
+        'min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none',
+        'placeholder:text-text-faint',
+        'disabled:cursor-not-allowed',
+      ])}
       type={type === 'password' && revealed ? 'text' : type}
       {value}
       {placeholder}
@@ -90,7 +96,13 @@
     {#if type === 'password'}
       <button
         type="button"
-        class="password-toggle relative inline-grid size-7 shrink-0 place-items-center rounded-small text-text-muted enabled:hover:bg-background-soft enabled:hover:text-text-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+        class={cn([
+          'password-toggle relative inline-grid size-7 shrink-0 place-items-center rounded-small',
+          'text-text-muted',
+          'focus-visible:outline-none',
+          'enabled:hover:bg-background-soft enabled:hover:text-text-primary',
+          'disabled:cursor-not-allowed disabled:opacity-45',
+        ])}
         aria-label={revealed ? 'Hide password' : 'Show password'}
         {disabled}
         onclick={() => {

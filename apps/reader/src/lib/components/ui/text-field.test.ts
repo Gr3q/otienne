@@ -50,8 +50,8 @@ test('TextField disabled and required states are exposed', () => {
 test('TextField password control toggles visibility and names the action', async () => {
   render(TextField, { label: 'Password', type: 'password', value: 'secret' });
 
-  const input = screen.getByLabelText('Password'),
-    toggle = screen.getByRole('button', { name: 'Show password' });
+  const input = screen.getByLabelText('Password');
+  const toggle = screen.getByRole('button', { name: 'Show password' });
   expect(input).toHaveAttribute('type', 'password');
   await userEvent.setup().click(toggle);
   expect(input).toHaveAttribute('type', 'text');

@@ -40,13 +40,19 @@ If you are about to edit a matching file and have **not** read its convention in
 | If you touch… | You MUST have read first |
 | --- | --- |
 | **anything** — always, before any other convention | [maintenance.md](.agents/conventions/maintenance.md) |
+| any `.ts` or `.svelte` file | [typescript.md](.agents/conventions/typescript.md) |
+| any styling, Tailwind, or `.css` change | [styling.md](.agents/conventions/styling.md) |
+| Tailwind, Svelte transitions, jsdom tests, icons, or generated tokens | [gotchas.md](.agents/conventions/gotchas.md) |
 | any mock page, `mocks/mock.css`, or `mocks/index.html` | [testing.md](.agents/conventions/testing.md) |
 | adding or changing a check, validation process, or behaviour that needs verification | [maintenance.md](.agents/conventions/maintenance.md), then [testing.md](.agents/conventions/testing.md) |
 | creating or updating a PR | [conventional-commits.md](.agents/conventions/conventional-commits.md) |
 
 One-line summaries of what each covers (pointers only — read the file):
 
-- **maintenance.md** — read always: checks guide or block; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; solve today's problem; prefer documented/researched approaches over custom ones; structure follows the design and roadmap.
+- **maintenance.md** — read always: checks guide or block; types first; no ritual-based programming; guards only where drift is silent/costly/likely; migrations get a guard; understand before you change; every suppression says why; solve today's problem; prefer documented/researched approaches over custom ones; structure follows the design and roadmap.
+- **typescript.md** — interfaces over types; no casts, `any`, or non-null assertions; early guards; independent declarations; blank lines around multiline statements; named functions use `function`.
+- **styling.md** — Tailwind utilities over custom CSS; token-backed canonical classes; `cn`/CVA only; icons through the registry; reduced motion; generated token files stay untouched.
+- **gotchas.md** — Svelte WAAPI reduced motion, jsdom `Element.animate`, headless hover media, Tailwind canonical-class warnings, generated Tailwind files, Iconify masks, tooltip descriptions.
 - **testing.md** — check order for docs and mocks, fallback reasons, where checks live, no coverage targets, UI matches the design corpus.
 - **conventional-commits.md** — PR titles use Conventional Commits; `feat`/`fix` only for user-facing changes.
 

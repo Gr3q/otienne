@@ -1,40 +1,48 @@
 <script module lang="ts">
   import { cva } from 'class-variance-authority';
+  import cn from '../../utils/cn';
 
-  const TOOLTIP_OFFSET_PX = 6,
-    TOOLTIP_VIEWPORT_PADDING_PX = 8,
-    iconButtonVariants = cva(
-      'icon-button relative inline-grid size-[32px] shrink-0 place-items-center rounded-small border-0 bg-transparent p-0 transition-[background-color,border-color,color,opacity] duration-[var(--motion-duration-micro)] ease-out select-none focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 enabled:hover:bg-background-soft enabled:hover:text-text-primary enabled:active:bg-border-default enabled:active:text-text-primary motion-reduce:transition-none',
-      {
-        defaultVariants: {
-          active: false,
-          appearance: 'default',
-          pending: false,
+  const TOOLTIP_OFFSET_PX = 6;
+  const TOOLTIP_VIEWPORT_PADDING_PX = 8;
+  const iconButtonVariants = cva(
+    cn([
+      'icon-button relative inline-grid size-[32px] shrink-0 place-items-center rounded-small border-0 bg-transparent p-0 select-none',
+      'transition-[background-color,border-color,color,opacity] duration-(--motion-duration-micro) ease-out',
+      'focus-visible:outline-none',
+      'enabled:hover:bg-background-soft enabled:hover:text-text-primary',
+      'enabled:active:bg-border-default enabled:active:text-text-primary',
+      'disabled:cursor-not-allowed disabled:opacity-45',
+      'motion-reduce:transition-none',
+    ]),
+    {
+      defaultVariants: {
+        active: false,
+        appearance: 'default',
+        pending: false,
+      },
+      variants: {
+        active: {
+          false: '',
+          true: 'text-text-primary',
         },
-        variants: {
-          active: {
-            false: '',
-            true: 'text-text-primary',
-          },
-          appearance: {
-            default: 'text-text-control',
-            subtle: 'text-text-muted',
-          },
-          pending: {
-            false: 'cursor-pointer',
-            true: 'cursor-progress text-text-muted',
-          },
+        appearance: {
+          default: 'text-text-control',
+          subtle: 'text-text-muted',
+        },
+        pending: {
+          false: 'cursor-pointer',
+          true: 'cursor-progress text-text-muted',
         },
       },
-    );
+    },
+  );
 </script>
 
 <script lang="ts">
   import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-  import Icon from '../icon.svelte';
-  import cn from '../../utils/cn';
+  import Icon from './icon.svelte';
 
-  type IconName = keyof typeof import('../icons').default;
+  type IconName = keyof typeof import('./icons').default;
 
   interface Props {
     label: string;
@@ -49,23 +57,23 @@
     onclick?: (event: MouseEvent) => void;
   }
 
-  let button = $state<HTMLButtonElement>(),
-    open = $state(false),
-    tooltip = $state<HTMLSpanElement>(),
-    tooltipX = $state(0),
-    tooltipY = $state(0),
-    {
-      label,
-      icon,
-      appearance = 'default',
-      size = 'standard',
-      selected = false,
-      pressed,
-      pending = false,
-      disabled = false,
-      class: className,
-      onclick,
-    }: Props = $props();
+  let button = $state<HTMLButtonElement>();
+  let open = $state(false);
+  let tooltip = $state<HTMLSpanElement>();
+  let tooltipX = $state(0);
+  let tooltipY = $state(0);
+  let {
+    label,
+    icon,
+    appearance = 'default',
+    size = 'standard',
+    selected = false,
+    pressed,
+    pending = false,
+    disabled = false,
+    class: className,
+    onclick,
+  }: Props = $props();
 
   $effect(() => {
     if (!open || button === undefined || tooltip === undefined) {
@@ -157,7 +165,12 @@
     data-open={open ? 'true' : 'false'}
     style:left={`${tooltipX}px`}
     style:top={`${tooltipY}px`}
-    class="icon-button-tooltip pointer-events-none fixed top-0 left-0 z-50 w-max rounded-[6px] border border-border-default bg-background-surface px-1.5 py-1 font-ui text-meta whitespace-nowrap text-text-primary opacity-0 shadow-card transition-opacity duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none"
+    class={cn([
+      'icon-button-tooltip pointer-events-none fixed top-0 left-0 z-50 w-max rounded-[6px] border px-1.5 py-1',
+      'border-border-default bg-background-surface font-ui text-meta whitespace-nowrap text-text-primary opacity-0 shadow-card',
+      'transition-opacity duration-(--motion-duration-micro) ease-out',
+      'motion-reduce:transition-none',
+    ])}
   >
     {label}
   </span>

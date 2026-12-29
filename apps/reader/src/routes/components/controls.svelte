@@ -9,29 +9,29 @@
   import TogglePill from '../../lib/components/ui/toggle-pill.svelte';
 
   const limitOptions = [
-      { description: 'Show every article from each source.', label: 'All', value: 'all' },
-      { description: 'The newest 5 from each source.', label: 'First 5', value: '5' },
-      { description: 'Choose a number from 1 to 100.', label: 'Custom…', value: 'custom' },
-    ],
-    presetOptions = [
-      { label: 'Compact', value: 'compact' },
-      { label: 'Open', value: 'open' },
-      { label: 'Relaxed', value: 'relaxed' },
-    ],
-    readingOptions = [
-      { description: 'Follows the device setting.', label: 'System', value: 'system' },
-      { description: 'Always light.', label: 'Light', value: 'light' },
-      { description: 'Always dark.', label: 'Dark', value: 'dark' },
-    ];
+    { description: 'Show every article from each source.', label: 'All', value: 'all' },
+    { description: 'The newest 5 from each source.', label: 'First 5', value: '5' },
+    { description: 'Choose a number from 1 to 100.', label: 'Custom…', value: 'custom' },
+  ];
+  const presetOptions = [
+    { label: 'Compact', value: 'compact' },
+    { label: 'Open', value: 'open' },
+    { label: 'Relaxed', value: 'relaxed' },
+  ];
+  const readingOptions = [
+    { description: 'Follows the device setting.', label: 'System', value: 'system' },
+    { description: 'Always light.', label: 'Light', value: 'light' },
+    { description: 'Always dark.', label: 'Dark', value: 'dark' },
+  ];
 
-  let density = $state('open'),
-    includeInFeed = $state(true),
-    limit = $state('all'),
-    readPill = $state(false),
-    readingPreset = $state('system'),
-    searchQuery = $state(''),
-    serverAddress = $state(''),
-    showRead = $state(false);
+  let density = $state('open');
+  let includeInFeed = $state(true);
+  let limit = $state('all');
+  let readPill = $state(false);
+  let readingPreset = $state('system');
+  let searchQuery = $state('');
+  let serverAddress = $state('');
+  let showRead = $state(false);
 </script>
 
 <section class="flex flex-col gap-3">
@@ -48,7 +48,7 @@
     <Button disabled>Continue</Button>
     <Button pending>Signing in…</Button>
   </div>
-  <div class="flex w-[240px] flex-col gap-2.5">
+  <div class="flex w-60 flex-col gap-2.5">
     <Button fullWidth>Refresh</Button>
     <Button fullWidth variant="ghost">Feed controls</Button>
   </div>

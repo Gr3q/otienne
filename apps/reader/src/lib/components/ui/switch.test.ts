@@ -30,8 +30,8 @@ test('Switch toggles checked state and reports changes', async () => {
 test('Switch supports Space and Enter keyboard toggling', async () => {
   render(Switch, { checked: false, label: 'Show read' });
 
-  const control = screen.getByRole('switch', { name: 'Show read' }),
-    user = userEvent.setup();
+  const control = screen.getByRole('switch', { name: 'Show read' });
+  const user = userEvent.setup();
   control.focus();
 
   await user.keyboard(' ');

@@ -1,17 +1,17 @@
 <script module lang="ts">
-  const SNACKBAR_DURATION_MS = 6000,
-    SNACKBAR_ENTER_MS = 240,
-    SNACKBAR_EXIT_MS = 150,
-    SNACKBAR_SLIDE_PX = 8;
+  const SNACKBAR_DURATION_MS = 6000;
+  const SNACKBAR_ENTER_MS = 240;
+  const SNACKBAR_EXIT_MS = 150;
+  const SNACKBAR_SLIDE_PX = 8;
 </script>
 
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion';
   import { fade, fly } from 'svelte/transition';
-  import Icon from '../icon.svelte';
+  import Icon from './icon.svelte';
   import cn from '../../utils/cn';
 
-  type IconName = keyof typeof import('../icons').default;
+  type IconName = keyof typeof import('./icons').default;
 
   interface Props {
     message: string;
@@ -45,7 +45,11 @@
     }}
     out:fade={{ duration: prefersReducedMotion.current ? 0 : SNACKBAR_EXIT_MS }}
     class={cn(
-      'fixed bottom-[72px] left-1/2 z-50 flex w-[calc(100%-28px)] max-w-[360px] -translate-x-1/2 items-center justify-between gap-3 rounded-medium bg-snackbar-background px-3.5 py-3 font-ui text-[12.5px] leading-[1.35] font-[550] text-snackbar-foreground shadow-[0_10px_30px_hsl(30_18%_7%/0.28)]',
+      [
+        'fixed bottom-18 left-1/2 z-50 flex w-[calc(100%-28px)] max-w-90 -translate-x-1/2 items-center justify-between gap-3',
+        'rounded-medium bg-snackbar-background px-3.5 py-3 font-ui text-[12.5px] leading-[1.35] font-[550] text-snackbar-foreground',
+        'shadow-[0_10px_30px_hsl(30_18%_7%/0.28)]',
+      ],
       className,
     )}
   >
@@ -58,7 +62,11 @@
     {#if actionLabel}
       <button
         type="button"
-        class="snackbar-action relative shrink-0 rounded-[6px] px-2 py-1.5 font-[700] text-[12.5px] tracking-[0.01em] text-snackbar-action underline underline-offset-2 focus-visible:outline-none"
+        class={cn([
+          'snackbar-action relative shrink-0 rounded-[6px] px-2 py-1.5 text-[12.5px] font-bold tracking-[0.01em] text-snackbar-action',
+          'underline underline-offset-2',
+          'focus-visible:outline-none',
+        ])}
         onclick={() => {
           onaction?.();
         }}

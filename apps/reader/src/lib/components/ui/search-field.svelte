@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Icon from '../icon.svelte';
+  import Icon from './icon.svelte';
+  import cn from '../../utils/cn';
 
   interface Props {
     label: string;
@@ -27,21 +28,26 @@
 <div class="flex flex-col gap-1.5">
   <label for={generatedId} class="sr-only">{label}</label>
   <div
-    class={[
-      'flex min-h-[44px] items-center gap-2 rounded-control border bg-background-surface px-3 font-ui text-body-ui text-text-primary transition-[border-color,box-shadow] duration-[var(--motion-duration-micro)] ease-out focus-within:border-focus-ring focus-within:shadow-[inset_0_0_0_var(--focus-halo-width)_var(--color-focus-halo)] motion-reduce:transition-none',
+    class={cn([
+      'flex min-h-11 items-center gap-2 rounded-control border bg-background-surface px-3 font-ui text-body-ui text-text-primary',
+      'transition-[border-color,box-shadow] duration-(--motion-duration-micro) ease-out',
+      'focus-within:border-focus-ring focus-within:shadow-[inset_0_0_0_var(--focus-halo-width)_var(--color-focus-halo)]',
+      'motion-reduce:transition-none',
       disabled
         ? 'border-border-strong bg-background-soft text-text-muted opacity-55'
         : error
           ? 'border-accent-caution-text'
           : 'border-border-default hover:border-border-strong',
-    ]
-      .filter(Boolean)
-      .join(' ')}
+    ])}
   >
     <Icon name="search" size="small" />
     <input
       id={generatedId}
-      class="min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none placeholder:text-text-faint disabled:cursor-not-allowed"
+      class={cn([
+        'min-w-0 flex-1 border-0 bg-transparent p-0 font-ui text-body-ui text-text-primary outline-none',
+        'placeholder:text-text-faint',
+        'disabled:cursor-not-allowed',
+      ])}
       type="search"
       {value}
       {placeholder}

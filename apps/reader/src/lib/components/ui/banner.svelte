@@ -6,7 +6,7 @@
   import { cva } from 'class-variance-authority';
   import { prefersReducedMotion } from 'svelte/motion';
   import { fade } from 'svelte/transition';
-  import Icon from '../icon.svelte';
+  import Icon from './icon.svelte';
   import cn from '../../utils/cn';
 
   interface Props {
@@ -21,11 +21,18 @@
     defaultVariants: { variant: 'offline' },
     variants: {
       variant: {
-        error:
-          'flex flex-wrap items-center justify-center gap-1.5 rounded-small border border-accent-caution-border bg-accent-caution-soft px-2.5 py-[7px] text-center font-[600] text-accent-caution-text',
-        info: 'flex items-center gap-2 rounded-control border border-border-default bg-background-surface px-2.5 py-2 text-left text-text-control',
-        offline:
-          'flex flex-wrap items-center justify-center gap-1.5 rounded-small border border-border-default bg-background-soft px-2.5 py-[7px] text-center font-[600] text-text-muted',
+        error: cn([
+          'flex flex-wrap items-center justify-center gap-1.5 rounded-small border px-2.5 py-[7px] text-center font-semibold',
+          'border-accent-caution-border bg-accent-caution-soft text-accent-caution-text',
+        ]),
+        info: cn([
+          'flex items-center gap-2 rounded-control border px-2.5 py-2 text-left',
+          'border-border-default bg-background-surface text-text-control',
+        ]),
+        offline: cn([
+          'flex flex-wrap items-center justify-center gap-1.5 rounded-small border px-2.5 py-[7px] text-center font-semibold',
+          'border-border-default bg-background-soft text-text-muted',
+        ]),
       },
     },
   });
@@ -46,7 +53,11 @@
     <button
       type="button"
       class={cn(
-        'banner-action relative inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-1 font-[700] underline underline-offset-2 focus-visible:outline-none',
+        [
+          'banner-action relative inline-flex shrink-0 items-center rounded-[5px] px-1.5 py-1',
+          'font-bold underline underline-offset-2',
+          'focus-visible:outline-none',
+        ],
         variant === 'info' ? 'ml-auto' : '',
       )}
       onclick={() => {

@@ -11,7 +11,10 @@
 
 <p
   role="status"
-  class={cn('text-center font-ui text-meta leading-[1.35] font-[600] text-text-muted', className)}
+  class={cn(
+    'text-center font-ui text-meta leading-[1.35] font-semibold text-text-muted',
+    className,
+  )}
 >
   {message}
 </p>

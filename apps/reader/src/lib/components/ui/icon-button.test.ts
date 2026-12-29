@@ -6,8 +6,8 @@ import IconButton from './icon-button.svelte';
 test('IconButton renders an icon-only button with a tooltip and accessible name', () => {
   render(IconButton, { icon: 'refresh', label: 'Refresh articles' });
 
-  const button = screen.getByRole('button', { name: 'Refresh articles' }),
-    tooltip = screen.getByRole('tooltip', { hidden: true });
+  const button = screen.getByRole('button', { name: 'Refresh articles' });
+  const tooltip = screen.getByRole('tooltip', { hidden: true });
   expect(button).toHaveAttribute('type', 'button');
   expect(button).not.toHaveAttribute('aria-pressed');
   expect(button).not.toHaveAttribute('aria-describedby');
@@ -18,9 +18,9 @@ test('IconButton renders an icon-only button with a tooltip and accessible name'
 
 test('IconButton tooltip opens on hover, positions, and closes on leave', async () => {
   render(IconButton, { icon: 'back', label: 'Back' });
-  const button = screen.getByRole('button', { name: 'Back' }),
-    tooltip = screen.getByRole('tooltip', { hidden: true }),
-    user = userEvent.setup();
+  const button = screen.getByRole('button', { name: 'Back' });
+  const tooltip = screen.getByRole('tooltip', { hidden: true });
+  const user = userEvent.setup();
 
   await user.hover(button);
   expect(tooltip).toHaveAttribute('data-open', 'true');
@@ -34,9 +34,9 @@ test('IconButton tooltip opens on hover, positions, and closes on leave', async 
 
 test('IconButton tooltip opens on keyboard focus and dismisses with Escape', async () => {
   render(IconButton, { icon: 'back', label: 'Back' });
-  const button = screen.getByRole('button', { name: 'Back' }),
-    tooltip = screen.getByRole('tooltip', { hidden: true }),
-    user = userEvent.setup();
+  const button = screen.getByRole('button', { name: 'Back' });
+  const tooltip = screen.getByRole('tooltip', { hidden: true });
+  const user = userEvent.setup();
 
   await user.tab();
   expect(button).toHaveFocus();

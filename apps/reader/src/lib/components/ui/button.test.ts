@@ -5,13 +5,13 @@ import { expect, test, vi } from 'vitest';
 import Button from './button.svelte';
 
 const buttonVariants: readonly ['primary', 'secondary', 'ghost', 'soft', 'attention'] = [
-    'primary',
-    'secondary',
-    'ghost',
-    'soft',
-    'attention',
-  ],
-  label = (text: string) => createRawSnippet(() => ({ render: () => text }));
+  'primary',
+  'secondary',
+  'ghost',
+  'soft',
+  'attention',
+];
+const label = (text: string) => createRawSnippet(() => ({ render: () => text }));
 
 test('Button renders a labelled button with button type by default', () => {
   render(Button, { children: label('Continue') });
@@ -43,8 +43,8 @@ test('Button calls the click callback', async () => {
 });
 
 test('Button supports keyboard activation', async () => {
-  const onclick = vi.fn(),
-    user = userEvent.setup();
+  const onclick = vi.fn();
+  const user = userEvent.setup();
   render(Button, { children: label('Continue'), onclick });
 
   screen.getByRole('button', { name: 'Continue' }).focus();
@@ -99,6 +99,6 @@ test('Button merges caller class overrides', () => {
   const button = screen.getByRole('button', { name: 'Continue' });
   expect(button).toHaveClass('min-h-[50px]');
   expect(button).toHaveClass('bg-background-surface');
-  expect(button).not.toHaveClass('min-h-[46px]');
+  expect(button).not.toHaveClass('min-h-11.5');
   expect(button).not.toHaveClass('bg-text-primary');
 });

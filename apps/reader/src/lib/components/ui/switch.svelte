@@ -26,7 +26,7 @@
 
 <div
   class={cn(
-    'flex min-h-[44px] items-start justify-between gap-3 py-2 select-none',
+    'flex min-h-11 items-start justify-between gap-3 py-2 select-none',
     disabled ? 'cursor-not-allowed opacity-60' : pending ? 'cursor-progress' : 'cursor-pointer',
     className,
   )}
@@ -35,7 +35,7 @@
     <label
       for={generatedId}
       class={cn(
-        'font-ui text-body-ui font-[650] leading-[1.25] text-text-primary',
+        'font-ui text-body-ui leading-tight font-[650] text-text-primary',
         disabled ? 'cursor-not-allowed' : pending ? 'cursor-progress' : 'cursor-pointer',
       )}
     >
@@ -45,7 +45,7 @@
       <span id={`${generatedId}-helper`} class="font-ui text-meta text-text-muted">{helper}</span>
     {/if}
   </span>
-  <span class="relative mt-[2px] inline-flex shrink-0">
+  <span class="relative mt-0.5 inline-flex shrink-0">
     <input
       id={generatedId}
       type="checkbox"
@@ -82,12 +82,20 @@
       for={generatedId}
       aria-hidden="true"
       class={cn(
-        'switch-track relative inline-flex h-[21px] w-[34px] shrink-0 items-center rounded-pill bg-border-strong transition-[background-color,opacity,filter] duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none',
+        [
+          'switch-track relative inline-flex h-5.25 w-8.5 shrink-0 items-center rounded-pill bg-border-strong',
+          'transition-[background-color,opacity,filter] duration-(--motion-duration-micro) ease-out',
+          'motion-reduce:transition-none',
+        ],
         disabled ? 'cursor-not-allowed' : pending ? 'cursor-progress' : 'cursor-pointer',
       )}
     >
       <span
-        class="switch-knob absolute left-[2px] top-[2px] size-[17px] rounded-full bg-background-screen shadow-[0_1px_2px_hsl(0_0%_0%/0.18)] transition-transform duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none"
+        class={cn([
+          'switch-knob absolute top-0.5 left-0.5 size-4.25 rounded-full bg-background-screen shadow-[0_1px_2px_hsl(0_0%_0%/0.18)]',
+          'transition-transform duration-(--motion-duration-micro) ease-out',
+          'motion-reduce:transition-none',
+        ])}
       ></span>
     </label>
   </span>

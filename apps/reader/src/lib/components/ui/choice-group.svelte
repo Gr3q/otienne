@@ -1,15 +1,23 @@
 <script module lang="ts">
   import { cva } from 'class-variance-authority';
+  import cn from '../../utils/cn';
 
   const surfaceVariants = cva(
-    'choice-surface relative flex border border-border-default bg-background-surface text-left transition-[border-color,background-color,box-shadow] duration-[var(--motion-duration-micro)] ease-out motion-reduce:transition-none',
+    cn([
+      'choice-surface relative flex border border-border-default bg-background-surface text-left',
+      'transition-[border-color,background-color,box-shadow] duration-(--motion-duration-micro) ease-out',
+      'motion-reduce:transition-none',
+    ]),
     {
       defaultVariants: { variant: 'card' },
       variants: {
         variant: {
-          card: 'min-h-[44px] grow items-start gap-2 rounded-control px-[9px] py-[7px]',
-          pill: 'h-[26px] items-center justify-center rounded-pill bg-background-soft px-[10px] py-0 font-ui text-[10.5px] leading-none font-[650] text-text-muted',
-          radio: 'min-h-[44px] grow items-start gap-2 rounded-control px-[9px] py-[7px]',
+          card: 'min-h-11 grow items-start gap-2 rounded-control px-[9px] py-[7px]',
+          pill: cn([
+            'h-[26px] items-center justify-center rounded-pill bg-background-soft px-[10px] py-0',
+            'font-ui text-[10.5px] leading-none font-[650] text-text-muted',
+          ]),
+          radio: 'min-h-11 grow items-start gap-2 rounded-control px-[9px] py-[7px]',
         },
       },
     },
@@ -17,8 +25,6 @@
 </script>
 
 <script lang="ts">
-  import cn from '../../utils/cn';
-
   interface ChoiceOption {
     label: string;
     value: string;
@@ -58,7 +64,7 @@
   <span id={`${generatedId}-label`} class="font-reading text-title-card text-text-primary">
     {label}
   </span>
-  <div class={variant === 'pill' ? 'flex flex-wrap gap-1.5' : 'flex flex-col gap-[5px]'}>
+  <div class={variant === 'pill' ? 'flex flex-wrap gap-1.5' : 'flex flex-col gap-1.25'}>
     {#each options as option, index (option.value)}
       <label
         class={cn(
@@ -102,7 +108,7 @@
             <span class="flex min-w-0 flex-1 flex-col gap-px">
               <span
                 id={`${generatedId}-option-${index}-label`}
-                class="choice-title font-ui text-label leading-[15px] text-text-primary"
+                class="choice-title font-ui text-label leading-3.75 text-text-primary"
               >
                 {option.label}
               </span>

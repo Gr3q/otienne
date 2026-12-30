@@ -1,8 +1,16 @@
 import type { Connection, CredentialField, CredentialValues, SavedAccount } from './types';
 
-type FlowPhase = 'loading' | 'connect' | 'credentials' | 'message' | 'saved-accounts' | 'shell';
-
 type TabDestination = 'feed' | 'later' | 'favourites';
+
+type AuthEvent =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'credentials' }
+  | { readonly kind: 'message' }
+  | { readonly kind: 'signed-in' }
+  | { readonly kind: 'accounts'; readonly navigation: 'back' | 'reset' }
+  | { readonly kind: 'connect'; readonly navigation: 'back' | 'replace' | 'reset' }
+  | { readonly kind: 'signed-out'; readonly destination: 'accounts' | 'connect' }
+  | { readonly kind: 'shell' };
 
 interface ConnectContext {
   readonly fromAccounts: boolean;
@@ -29,7 +37,7 @@ interface CredentialsState {
 
 interface MessageAction {
   readonly label: string;
-  readonly onclick: () => void;
+  readonly run: () => Promise<AuthEvent>;
   readonly variant?: 'primary' | 'ghost' | 'secondary';
 }
 
@@ -47,16 +55,16 @@ interface StartAuthRequest {
 }
 
 interface ErrorActions {
-  readonly changeServer?: () => void;
-  readonly retry?: () => void;
+  readonly changeServer?: () => Promise<AuthEvent>;
+  readonly retry?: () => Promise<AuthEvent>;
 }
 
 export type {
+  AuthEvent,
   ConnectContext,
   CredentialsState,
   ErrorActions,
   FlowContext,
-  FlowPhase,
   MessageAction,
   MessageState,
   StartAuthRequest,

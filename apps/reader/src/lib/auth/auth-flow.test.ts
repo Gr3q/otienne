@@ -15,6 +15,7 @@ import type {
 } from './types';
 
 const EXPECTED_ATTEMPTS = 2;
+const EXPECTED_SIGN_OUT_CALLS = 2;
 const SERVER_ADDRESS = 'https://reader.example';
 
 const usernameField: CredentialField = { id: 'username', label: 'Username', secret: false };
@@ -113,15 +114,15 @@ const reachCredentials = async (flow: Readonly<AuthFlow>): Promise<void> => {
 const createSavedAccountFlow = async (account: SavedAccount) => {
   const fake = createFakeAuth({ accounts: [account] });
   const flow = new AuthFlow(fake.platform, fake.local);
-  await flow.initialize();
-  return { fake, flow };
+  const event = await flow.initialize();
+  return { event, fake, flow };
 };
 
 const createSignedInFlow = async () => {
   const fake = createFakeAuth({ accounts: [savedAccount], activeSession: session });
   const flow = new AuthFlow(fake.platform, fake.local);
-  await flow.initialize();
-  return { fake, flow };
+  const event = await flow.initialize();
+  return { event, fake, flow };
 };
 
 const createInvalidCredentialsFlow = () => {
@@ -145,13 +146,36 @@ const createInvalidCredentialsFlow = () => {
   return { beginAuth, flow: new AuthFlow(fake.platform, fake.local) };
 };
 
-test('empty snapshot opens the connect screen', async () => {
+test('empty snapshot lands on connect', async () => {
   const fake = createFakeAuth({ accounts: [] });
   const flow = new AuthFlow(fake.platform, fake.local);
 
-  await flow.initialize();
+  const event = await flow.initialize();
 
-  expect(flow.phase).toBe('connect');
+  expect(event).toEqual({ kind: 'connect', navigation: 'reset' });
+  expect(flow.ready).toBe(true);
+});
+
+test('saved accounts land on the saved-accounts screen', async () => {
+  const { event, flow } = await createSavedAccountFlow(signedOutAccount);
+
+  expect(event).toEqual({ kind: 'accounts', navigation: 'reset' });
+  expect(flow.ready).toBe(true);
+});
+
+test('signed-in snapshot opens the shell and loads stored show-read preferences', async () => {
+  const fake = createFakeAuth(
+    { accounts: [savedAccount], activeSession: session },
+    { values: { 'show_read.feed': true, 'show_read.later': false } },
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  const event = await flow.initialize();
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(fake.local.getPreferences).toHaveBeenCalledWith();
+  expect(flow.showReadByTab).toEqual({ favourites: true, feed: true, later: false });
 });
 
 test('connecting probes the server and shows provider credential fields', async () => {
@@ -167,11 +191,10 @@ test('connecting probes the server and shows provider credential fields', async 
     serviceId: 'freshrss-greader',
   });
 
-  expect(flow.phase).toBe('credentials');
   expect(flow.credentials?.fields).toEqual(freshrssCredentialFields);
 });
 
-test('submitting credentials saves the account and opens the empty shell', async () => {
+test('submitting credentials saves the account and signs in', async () => {
   const fake = createFakeAuth({ accounts: [] });
 
   const submitCredentials = vi.fn(() => {
@@ -183,25 +206,26 @@ test('submitting credentials saves the account and opens the empty shell', async
   const flow = new AuthFlow(fake.platform, fake.local);
 
   await reachCredentials(flow);
-  await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+  const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
 
   expect(submitCredentials).toHaveBeenCalledWith('attempt-1', {
     api_password: 'secret',
     username: 'maya',
   });
 
-  expect(flow.phase).toBe('shell');
+  expect(event).toEqual({ kind: 'signed-in' });
   expect(flow.snapshot).toEqual({ accounts: [savedAccount], activeSession: session });
+  expect(flow.credentials).toBeUndefined();
 });
 
 test('invalid credentials stay in the form with a fresh attempt and plain error copy', async () => {
   const { beginAuth, flow } = createInvalidCredentialsFlow();
 
   await reachCredentials(flow);
-  await flow.submitCredentials({ api_password: 'wrong', username: 'maya' });
+  const event = await flow.submitCredentials({ api_password: 'wrong', username: 'maya' });
 
   expect(beginAuth).toHaveBeenCalledTimes(EXPECTED_ATTEMPTS);
-  expect(flow.phase).toBe('credentials');
+  expect(event).toEqual({ kind: 'credentials' });
   expect(flow.credentials?.attemptId).toBe('attempt-2');
   expect(flow.credentials?.busy).toBe(false);
   expect(flow.credentials?.initialValues).toEqual({ api_password: 'wrong', username: 'maya' });
@@ -216,150 +240,116 @@ test('a signed-out saved account opens sign-in with its username prefilled', asy
   const selectAccount = vi.fn(() => Promise.resolve({ result: 'sign_in_required' as const }));
   fake.platform.selectAccount = selectAccount;
 
-  expect(flow.phase).toBe('saved-accounts');
-  await flow.selectAccount(signedOutAccount);
+  const event = await flow.selectAccount(signedOutAccount);
 
   expect(selectAccount).toHaveBeenCalledWith(signedOutAccount.account);
-  expect(flow.phase).toBe('credentials');
+  expect(event).toEqual({ kind: 'credentials' });
   expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
   expect(flow.savedAccountsBusyKey).toBeUndefined();
 });
 
-test('sign-out request waits for confirmation and cancel keeps the session', async () => {
-  const { fake, flow } = await createSignedInFlow();
-  flow.accountMenuOpen = true;
-  flow.requestSignOut();
-
-  expect(flow.accountMenuOpen).toBe(true);
-  expect(flow.signOutConfirmOpen).toBe(true);
-
-  flow.cancelSignOut();
-
-  expect(flow.accountMenuOpen).toBe(true);
-  expect(flow.signOutConfirmOpen).toBe(false);
-  expect(fake.platform.signOut).not.toHaveBeenCalled();
-  expect(flow.snapshot.activeSession).toEqual(session);
-});
-
-test('sign out keeps the account without stored access and opens saved accounts', async () => {
+test('sign out keeps the account without stored access and returns to saved accounts', async () => {
   const { fake, flow } = await createSignedInFlow();
   const signOut = vi.fn(notSupported);
   fake.platform.signOut = signOut;
   fake.setSnapshot({ accounts: [signedOutAccount] });
 
-  await flow.signOut();
+  const event = await flow.signOut();
 
   expect(signOut).toHaveBeenCalledWith(session);
-  expect(flow.phase).toBe('saved-accounts');
+  expect(event).toEqual({ destination: 'accounts', kind: 'signed-out' });
   expect(flow.snapshot).toEqual({ accounts: [signedOutAccount] });
+  expect(flow.signingOut).toBe(false);
+});
+
+test('sign-out failure shows a retryable error screen', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  fake.platform.signOut = vi.fn(() => Promise.reject(new AuthCallError('network_failure')));
+
+  const event = await flow.signOut();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.message?.actions.map((action) => action.variant)).toEqual(['primary']);
+  expect(flow.snapshot.activeSession).toEqual(session);
 });
 
 test('removing the last saved account returns to the connect screen', async () => {
   const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
   const forgetAccount = vi.fn(notSupported);
   fake.platform.forgetAccount = forgetAccount;
-  flow.requestRemove(signedOutAccount);
   fake.setSnapshot({ accounts: [] });
 
-  await flow.confirmRemove();
+  const event = await flow.removeAccount(signedOutAccount);
 
   expect(forgetAccount).toHaveBeenCalledWith(signedOutAccount.account);
   expect(flow.snapshot.accounts).toEqual([]);
-  expect(flow.phase).toBe('connect');
+  expect(event).toEqual({ destination: 'connect', kind: 'signed-out' });
 });
 
-test('signed-in shell loads stored show-read preferences', async () => {
-  const fake = createFakeAuth(
-    { accounts: [savedAccount], activeSession: session },
-    { values: { 'show_read.feed': true, 'show_read.later': false } },
-  );
-
-  const flow = new AuthFlow(fake.platform, fake.local);
-
-  await flow.initialize();
-
-  expect(fake.local.getPreferences).toHaveBeenCalledWith();
-  expect(flow.showReadByTab).toEqual({ favourites: true, feed: true, later: false });
-});
-
-test('changing show read saves it for the active account', async () => {
+test('removing another account while signed in returns to the shell', async () => {
   const { fake, flow } = await createSignedInFlow();
-  await flow.initialize();
-  flow.navigate('later');
+  const forgetAccount = vi.fn(notSupported);
+  fake.platform.forgetAccount = forgetAccount;
 
-  flow.setShowRead(false);
+  const event = await flow.removeAccount(signedOutAccount);
+
+  expect(forgetAccount).toHaveBeenCalledWith(signedOutAccount.account);
+  expect(event).toEqual({ kind: 'shell' });
+});
+
+test('removing an account failure keeps the saved account and reports the error inline', async () => {
+  const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
+  fake.platform.forgetAccount = vi.fn(() => Promise.reject(new AuthCallError('network_failure')));
+
+  const event = await flow.removeAccount(signedOutAccount);
+
+  expect(event).toBeUndefined();
+  expect(flow.snapshot.accounts).toEqual([signedOutAccount]);
+  expect(flow.savedAccountsError).toBeTruthy();
+});
+
+test('changing show read saves it for the selected page', async () => {
+  const { fake, flow } = await createSignedInFlow();
+
+  flow.setShowRead('later', false);
 
   expect(flow.showReadByTab.later).toBe(false);
 
   expect(fake.local.setPreference).toHaveBeenCalledWith('show_read.later', false);
 });
 
-test('restoring history state applies shell tab and overlay stack', async () => {
-  const { flow } = await createSignedInFlow();
-
-  const restored = flow.restoreNavigation({
-    connect: { fromAccounts: false, serverAddress: '' },
-    overlays: ['account-menu', 'sign-out'],
-    screen: 'shell',
-    tab: 'later',
-  });
-
-  expect(restored).toBe(true);
-  expect(flow.phase).toBe('shell');
-  expect(flow.activeTab).toBe('later');
-  expect(flow.accountMenuOpen).toBe(true);
-  expect(flow.signOutConfirmOpen).toBe(true);
-});
-
-test('restoring shell without an active session is rejected', async () => {
-  const { flow } = await createSavedAccountFlow(signedOutAccount);
-
-  const restored = flow.restoreNavigation({
-    connect: { fromAccounts: false, serverAddress: '' },
-    overlays: [],
-    screen: 'shell',
-    tab: 'feed',
-  });
-
-  expect(restored).toBe(false);
-  expect(flow.phase).toBe('saved-accounts');
-});
-
-test('restoring an earlier entry from credentials cancels the attempt', async () => {
+test('changing server from credentials cancels the attempt and returns to connect', async () => {
   const fake = createFakeAuth({ accounts: [] });
   const flow = new AuthFlow(fake.platform, fake.local);
 
   await reachCredentials(flow);
 
-  const restored = flow.restoreNavigation({
-    connect: { fromAccounts: false, serverAddress: SERVER_ADDRESS },
-    overlays: [],
-    screen: 'connect',
-    tab: 'feed',
-  });
+  const event = flow.changeServer();
 
-  expect(restored).toBe(true);
-  expect(flow.phase).toBe('connect');
+  expect(event).toEqual({ kind: 'connect', navigation: 'back' });
   expect(flow.credentials).toBeUndefined();
-
-  expect(flow.connectContext).toEqual({
-    fromAccounts: false,
-    serverAddress: SERVER_ADDRESS,
-  });
+  expect(flow.connectContext.serverAddress).toBe(SERVER_ADDRESS);
 
   expect(fake.platform.cancelAuth).toHaveBeenCalledWith('attempt-1');
 });
 
-test('restoring credentials without an active attempt is rejected', async () => {
-  const { flow } = await createSignedInFlow();
+test('message actions run retries and report the next auth event', async () => {
+  const { fake, flow } = await createSignedInFlow();
 
-  const restored = flow.restoreNavigation({
-    connect: { fromAccounts: false, serverAddress: '' },
-    overlays: [],
-    screen: 'credentials',
-    tab: 'feed',
-  });
+  const signOut = vi
+    .fn()
+    .mockRejectedValueOnce(new AuthCallError('network_failure'))
+    .mockResolvedValue(await notSupported());
 
-  expect(restored).toBe(false);
-  expect(flow.phase).toBe('shell');
+  fake.platform.signOut = signOut;
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  const firstEvent = await flow.signOut();
+  expect(firstEvent).toEqual({ kind: 'message' });
+  expect(signOut).toHaveBeenCalledTimes(1);
+
+  const nextEvent = await flow.message?.actions[0]?.run();
+
+  expect(signOut).toHaveBeenCalledTimes(EXPECTED_SIGN_OUT_CALLS);
+  expect(nextEvent).toEqual({ destination: 'accounts', kind: 'signed-out' });
 });

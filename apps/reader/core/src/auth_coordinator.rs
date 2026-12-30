@@ -264,11 +264,14 @@ impl AuthCoordinator {
         self.record_step(step, &backend_kind)
     }
 
-    /// Restores and validates a saved account, silently renewing it where the provider can.
+    /// Restores a saved account, validating and silently renewing it where possible.
+    ///
+    /// Inconclusive validation failures keep the locally restored session active so the
+    /// account can open offline; only genuine auth rejection requires sign-in.
     ///
     /// # Errors
     ///
-    /// Returns a structured category when the target is unreachable or validation fails unexpectedly.
+    /// Returns a structured category when local session state cannot be read or validated state is invalid.
     pub async fn select_account(
         &mut self,
         account: &AccountRef,
@@ -295,12 +298,12 @@ impl AuthCoordinator {
             self.clear_active_if_account(account)?;
             return Ok(AccountSelection::SignInRequired);
         };
-
-        match self
+        let validation = self
             .provider_mut(&backend_kind)?
             .validate_session(&session)
-            .await
-        {
+            .await;
+
+        match validation {
             Ok(validated) => {
                 if validated.connection_id != account.connection_id
                     || validated.identity.user_id != account.user_id
@@ -313,18 +316,18 @@ impl AuthCoordinator {
                 self.active_session = Some(validated.clone());
                 Ok(AccountSelection::Active { session: validated })
             }
-            Err(error)
-                if matches!(
-                    error.category,
-                    AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
-                ) =>
-            {
+            Err(error) if is_auth_rejection(error.category) => {
                 self.clear_provider_access(&backend_kind, account).await;
                 self.mark_sign_in_required(account)?;
                 self.clear_active_if_account(account)?;
                 Ok(AccountSelection::SignInRequired)
             }
-            Err(error) => Err(error),
+            Err(_) => {
+                self.update_account(&session, true)?;
+                self.set_active_account(account)?;
+                self.active_session = Some(session.clone());
+                Ok(AccountSelection::Active { session })
+            }
         }
     }
 
@@ -348,10 +351,7 @@ impl AuthCoordinator {
                 Ok(validated)
             }
             Err(error) => {
-                if matches!(
-                    error.category,
-                    AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
-                ) {
+                if is_auth_rejection(error.category) {
                     self.clear_provider_access(&backend_kind, &account).await;
                     self.mark_sign_in_required(&account)?;
                     self.clear_active_if_account(&account)?;
@@ -543,6 +543,13 @@ fn account_ref(session: &Session) -> AccountRef {
         connection_id: session.connection_id.clone(),
         user_id: session.identity.user_id.clone(),
     }
+}
+
+fn is_auth_rejection(category: AuthErrorCategory) -> bool {
+    matches!(
+        category,
+        AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
+    )
 }
 
 #[cfg(test)]
@@ -958,7 +965,7 @@ mod tests {
         );
         let fake = state.lock().expect("fake state");
         assert!(!fake.credentials.contains_key(&account));
-        assert!(fake.sessions.is_empty());
+        assert_eq!(fake.sessions.len(), 0);
     }
 
     #[tokio::test]
@@ -996,7 +1003,7 @@ mod tests {
         assert!(coordinator.snapshot().active_session.is_none());
         let fake = state.lock().expect("fake state");
         assert!(!fake.credentials.contains_key(&account));
-        assert!(fake.sessions.is_empty());
+        assert_eq!(fake.sessions.len(), 0);
     }
 
     #[tokio::test]
@@ -1354,6 +1361,141 @@ mod tests {
             storage.load_active_account().expect("maya active"),
             Some(account_ref(&maya))
         );
+    }
+
+    #[tokio::test]
+    async fn selecting_account_offline_activates_locally_and_persists_selection() {
+        for category in [
+            AuthErrorCategory::Unreachable,
+            AuthErrorCategory::NetworkFailure,
+            AuthErrorCategory::AccountUnavailable,
+            AuthErrorCategory::Internal,
+        ] {
+            let storage = Arc::new(MemoryAppStorage::new());
+            let state = Arc::new(Mutex::new(FakeState::default()));
+            let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            let maya = sign_in(&mut first, "maya").await;
+            let sam = sign_in(&mut first, "sam").await;
+            drop(first);
+            let mut coordinator =
+                coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            state.lock().expect("fake state").validate_error = Some(category);
+
+            assert_eq!(
+                coordinator
+                    .select_account(&account_ref(&maya))
+                    .await
+                    .expect("select maya offline"),
+                AccountSelection::Active {
+                    session: maya.clone()
+                }
+            );
+            assert_eq!(coordinator.snapshot().active_session, Some(maya.clone()));
+            assert_eq!(
+                storage.load_active_account().expect("maya active"),
+                Some(account_ref(&maya))
+            );
+            assert!(
+                coordinator
+                    .snapshot()
+                    .accounts
+                    .iter()
+                    .all(|saved| saved.has_stored_access)
+            );
+            {
+                let fake = state.lock().expect("fake state");
+                assert!(fake.credentials.contains_key(&account_ref(&maya)));
+                assert!(fake.credentials.contains_key(&account_ref(&sam)));
+                assert!(fake.sessions.contains_key(&maya.session_ref.0));
+                assert!(fake.sessions.contains_key(&sam.session_ref.0));
+            }
+
+            assert_eq!(
+                coordinator
+                    .select_account(&account_ref(&sam))
+                    .await
+                    .expect("select sam offline"),
+                AccountSelection::Active {
+                    session: sam.clone()
+                }
+            );
+            assert_eq!(coordinator.snapshot().active_session, Some(sam.clone()));
+            assert_eq!(
+                storage.load_active_account().expect("sam active"),
+                Some(account_ref(&sam))
+            );
+
+            state.lock().expect("fake state").validate_error = None;
+            assert_eq!(
+                coordinator
+                    .validate_session(&sam)
+                    .await
+                    .expect("online validation"),
+                sam
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn validating_session_with_auth_rejection_clears_active_and_stored_access() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut coordinator, "maya").await;
+        let account = account_ref(&session);
+        state.lock().expect("fake state").validate_error = Some(AuthErrorCategory::SessionExpired);
+
+        let error = coordinator
+            .validate_session(&session)
+            .await
+            .expect_err("rejected session");
+        assert_eq!(error.category, AuthErrorCategory::SessionExpired);
+        let snapshot = coordinator.snapshot();
+        assert!(snapshot.active_session.is_none());
+        assert_eq!(storage.load_active_account().expect("cleared active"), None);
+        assert!(!snapshot.accounts[0].has_stored_access);
+        let fake = state.lock().expect("fake state");
+        assert!(!fake.credentials.contains_key(&account));
+        assert!(!fake.sessions.contains_key(&session.session_ref.0));
+    }
+
+    #[tokio::test]
+    async fn selecting_account_with_rejected_validation_requires_sign_in_and_clears_access() {
+        for category in [
+            AuthErrorCategory::SessionExpired,
+            AuthErrorCategory::InvalidCredentials,
+        ] {
+            let storage = Arc::new(MemoryAppStorage::new());
+            let state = Arc::new(Mutex::new(FakeState::default()));
+            let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            let session = sign_in(&mut first, "maya").await;
+            let account = account_ref(&session);
+            drop(first);
+            let mut coordinator =
+                coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            state.lock().expect("fake state").validate_error = Some(category);
+
+            assert_eq!(
+                coordinator
+                    .select_account(&account)
+                    .await
+                    .expect("select rejected"),
+                AccountSelection::SignInRequired
+            );
+            let snapshot = coordinator.snapshot();
+            assert!(snapshot.active_session.is_none());
+            assert_eq!(storage.load_active_account().expect("cleared active"), None);
+            let saved = snapshot
+                .accounts
+                .iter()
+                .find(|saved| saved.account == account)
+                .expect("saved account");
+            assert!(!saved.has_stored_access);
+            let fake = state.lock().expect("fake state");
+            assert!(!fake.credentials.contains_key(&account));
+            assert!(!fake.sessions.contains_key(&session.session_ref.0));
+        }
     }
 
     #[tokio::test]

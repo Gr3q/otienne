@@ -700,6 +700,7 @@ mod tests {
         sequence: AtomicU64,
         login_attempts: AtomicU64,
         fail_logins: AtomicBool,
+        fail_validation: AtomicBool,
     }
 
     struct FakeGreader {
@@ -716,6 +717,7 @@ mod tests {
                 sequence: AtomicU64::new(0),
                 login_attempts: AtomicU64::new(0),
                 fail_logins: AtomicBool::new(false),
+                fail_validation: AtomicBool::new(false),
             });
             let worker_state = Arc::clone(&state);
             thread::spawn(move || {
@@ -735,6 +737,10 @@ mod tests {
 
         fn set_login_failure(&self, failed: bool) {
             self.state.fail_logins.store(failed, Ordering::SeqCst);
+        }
+
+        fn set_validation_failure(&self, failed: bool) {
+            self.state.fail_validation.store(failed, Ordering::SeqCst);
         }
 
         fn login_count(&self) -> u64 {
@@ -827,7 +833,13 @@ mod tests {
                 }
             }
             ("GET", "/api/greader.php/reader/api/0/user-info") => {
-                if authorization_valid(state, &headers) {
+                if state.fail_validation.load(Ordering::SeqCst) {
+                    (
+                        "503 Service Unavailable",
+                        "text/plain",
+                        "Unavailable".to_string(),
+                    )
+                } else if authorization_valid(state, &headers) {
                     (
                         "200 OK",
                         "application/json",
@@ -1638,6 +1650,72 @@ mod tests {
         .expect("third coordinator");
         third.restore_active_account().await;
         assert!(third.snapshot().active_session.is_none());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn selecting_account_activates_stored_session_when_validation_server_unavailable() {
+        let model = FakeGreader::start();
+        let root = temporary_directory();
+        let secrets = persistent_secrets();
+        let storage = Arc::new(SqliteAppStorage::new(root.clone()));
+        let mut first =
+            AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+                .expect("first coordinator");
+        let session = coordinator_sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        assert_eq!(model.login_count(), 1);
+        drop(first);
+
+        model.set_validation_failure(true);
+        let mut second =
+            AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+                .expect("second coordinator");
+        assert!(second.snapshot().active_session.is_none());
+        assert_eq!(
+            second
+                .select_account(&account)
+                .await
+                .expect("select offline"),
+            AccountSelection::Active {
+                session: session.clone()
+            }
+        );
+        assert_eq!(second.snapshot().active_session, Some(session.clone()));
+        assert_eq!(
+            storage
+                .load_active_account()
+                .expect("persisted active account"),
+            Some(account.clone())
+        );
+        assert!(
+            second
+                .snapshot()
+                .accounts
+                .iter()
+                .all(|saved| saved.has_stored_access)
+        );
+        assert_eq!(model.login_count(), 1);
+        assert!(
+            secrets
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("stored credentials")
+                .is_some()
+        );
+        assert!(
+            secrets
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("stored session")
+                .is_some()
+        );
+
+        model.set_validation_failure(false);
+        let validated = second
+            .validate_session(&session)
+            .await
+            .expect("online validation");
+        assert_eq!(validated.identity.user_id, "alice");
+        assert_eq!(model.login_count(), 1);
         let _ = std::fs::remove_dir_all(root);
     }
 

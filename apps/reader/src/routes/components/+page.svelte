@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-  <title>Components — Otienne</title>
+  <title>Components — Otium</title>
 </svelte:head>
 
 <main

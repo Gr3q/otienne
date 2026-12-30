@@ -1,4 +1,4 @@
-/// Starts the Otienne application.
+/// Starts the Otium application.
 ///
 /// # Errors
 ///

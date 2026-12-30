@@ -1,6 +1,6 @@
 # Visual design system
 
-Platform/framework-agnostic visual requirements for Otienne: tone, colour, themes, typography, spacing, motion, visual states. Interaction: [interaction-spec](../../experience/interaction-spec.md); screens: [screen-specs](../../experience/screen-specs.md); evidence: [research](../../research.md). Structured values: [tokens](tokens/README.md) and [themes](themes/README.md) (DTCG 2025.10, HSL); component catalogue: [components](components/README.md); component state designs: [component state mocks](components/mocks.html).
+Platform/framework-agnostic visual requirements for Otium: tone, colour, themes, typography, spacing, motion, visual states. Interaction: [interaction-spec](../../experience/interaction-spec.md); screens: [screen-specs](../../experience/screen-specs.md); evidence: [research](../../research.md). Structured values: [tokens](tokens/README.md) and [themes](themes/README.md) (DTCG 2025.10, HSL); component catalogue: [components](components/README.md); component state designs: [component state mocks](components/mocks.html).
 
 ## Colour and tone
 

@@ -1,6 +1,6 @@
-# Otienne reader app
+# Otium reader app
 
-The native reader app for Otienne: a calm, mobile-first feed reader on desktop and mobile. It currently provides the tooling, typed translations, the design-system UI components and composed blocks with tests, and an internal component preview. Authentication, product screens, and product logic come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
+The native reader app for Otium: a calm, mobile-first feed reader on desktop and mobile. It currently provides the tooling, typed translations, the design-system UI components and composed blocks with tests, and an internal component preview. Authentication, product screens, and product logic come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
 
 ## Rules
 

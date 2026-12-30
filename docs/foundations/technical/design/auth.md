@@ -59,7 +59,7 @@ Credentials and redirect exchanges are used only to establish the session; they 
 
 ## FreshRSS
 - All FreshRSS access-control modes work through the same auth behavior: Form Authentication (credentials; FreshRSS API access uses the API password from Profile, with backend-supplied help), HTTP Authentication including reverse-proxy SSO/OIDC (redirect or credentials as configured), and No Authentication (none).
-- Version 0 works without the optional extension. The FreshRSS auth adapter handles plain FreshRSS and any optional extension path; if the extension adds server-side endpoints for Otienne, FreshRSS authentication stays inside that adapter and the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport.
+- Version 0 works without the optional extension. The FreshRSS auth adapter handles plain FreshRSS and any optional extension path; if the extension adds server-side endpoints for Otium, FreshRSS authentication stays inside that adapter and the extension must enforce FreshRSS access rules for its endpoint rather than assuming authentication from transport.
 - Session expiry and sign-out follow F-01/F-02/F-13; sign-out ends the FreshRSS session where supported.
 - No FreshRSS-specific auth labels, modes, identifiers, or concepts leak into UI or other backends.
 

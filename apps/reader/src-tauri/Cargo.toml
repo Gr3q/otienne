@@ -1,12 +1,12 @@
 [package]
-name = "otienne-reader"
+name = "otium-reader"
 version = "0.0.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
 
 [lib]
-name = "otienne_reader_lib"
+name = "otium_reader_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

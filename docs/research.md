@@ -4,7 +4,7 @@ All UX, visual, and technical choices must be grounded in real research/verified
 
 ## Detailed implementation research notes
 
-Detailed cited reports for implementation architecture (RSS API landscape, FreshRSS/GReader, feed standards, local storage, HTTP wire contract, credential storage/device unlock, and domain contract) live in [research/](research/README.md). They record evidence and proposals, not approved design direction; review decisions taken after the research are noted there and supersede report proposals where they conflict.
+Detailed cited reports for implementation architecture (RSS API landscape, FreshRSS/GReader, feed standards, local storage, HTTP wire contract, credential storage/device unlock, domain contract, and Rust deadlock prevention) live in [research/](research/README.md). They record evidence and proposals, not approved design direction; review decisions taken after the research are noted there and supersede report proposals where they conflict.
 
 ## Evidence quality and limits
 
@@ -97,6 +97,14 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 **Observed:** `greader_api` 0.8.0 is a GPL-3.0-or-later Rust Google Reader API implementation used by NewsFlash, listing FreshRSS, FeedHQ, Inoreader, and The Old Reader as supported servers. It provides login/auth helpers, subscriptions, stream/items, tags, preferences, and OPML; uses async `reqwest` 0.13 with caller-supplied TLS-enabled client; does not enable a TLS backend itself; MSRV 1.88. Its `GReaderApi` embeds `AuthData::Google` with username/password/auth token/post token and automatically retries rejected requests through a stored-credential relogin. Its API surface also exposes unread-count helpers/models.
 
 **Implications:** adopt `greader_api` for the GReader backend, switch the repository license to GPL-3.0-or-later, keep Auth as a mandatory app-facing boundary, and wrap the library in a private GReader session runtime: auth provider is the only component that logs in/validates/clears sessions; Backend adapter gets a data-only capability; runtime stores a token-only client after login so expiry maps to session expiry instead of silent re-authentication. Adapt the Auth/Backend traits and Tauri commands to async, and never call or surface unread-count helpers.
+
+## Rust deadlock prevention and Surelock
+
+**Sources:** Brooklyn Zelenka *Surelock*; `surelock` 0.3.1 docs.rs; Coffman, Elphick, and Shoshani *System Deadlocks* (1971, via Wikipedia deadlock-prevention summary); *How HappyLock Works* and `happylock` crate; detailed report in [research/concurrency-deadlock-prevention.md](research/concurrency-deadlock-prevention.md).
+
+**Observed:** Deadlock requires all four Coffman conditions simultaneously (mutual exclusion, hold-and-wait, no preemption, circular wait); preventing any one prevents deadlocks. Surelock prevents circular wait among its own locks with `LockSet` (same-level locks sorted by a monotonic `LockId`) and `Level<N>`/`LockAfter` type bounds with a move-only `MutexKey` for incremental cross-level acquisition; it supports sync and async locks (`AsyncMutex` with per-task `async_key::run`). Its docs state it only prevents lock-order deadlocks among Surelock locks and cannot see joins, channels, `Condvar`, barriers, or other libraries' locks; mixing sync and async worlds can still deadlock (on `std`, taking an async lock while holding a sync guard panics), and the crate is pre-release. The Auth implementation currently has one `tokio` mutex in the Tauri layer (held across provider/network awaits; serializes all auth commands) and one short-lived `std` mutex in the GReader runtime (map insert/remove/clone only, never held across an await), nested one way only; the coordinator and provider hold no locks, so no circular wait exists. Holding the global auth mutex across network calls blocks other auth commands (including `auth_get_snapshot`) until the request times out — contention, not deadlock.
+
+**Implications:** do not adopt Surelock in Auth now; it solves a lock-ordering problem the code does not have and does not fix the contention issue. Re-evaluate when Auth/runtime state has two or more locks acquired in one path, conflicting lock orders, or dynamic multi-lock acquisition (or async tasks sharing multiple locks across awaits); prefer a single-owner task/message passing before adding lock-ordering machinery. If adopted later, convert every lock participating in an ordering to Surelock or keep non-Surelock locks outside paths that wait on Surelock locks. The held-across-network-await contention should be handled separately when it matters (narrow lock scope or single-owner task).
 
 ## GReader-compatible service landscape
 
@@ -454,3 +462,10 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://www.nngroup.com/articles/skeleton-screens/
 - https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
 - https://www.gsb.stanford.edu/faculty-research/publications/optimizing-animation-speed-convex-effects-perceived-waiting-time
+- https://notes.brooklynzelenka.com/blog/surelock
+- https://docs.rs/surelock/latest/surelock/
+- https://crates.io/crates/surelock
+- https://uobdv.github.io/Design-Verification/Supplementary/System_Deadlocks-Four_necessary_and_sufficient_conditions_for_deadlock.pdf
+- https://en.wikipedia.org/wiki/Deadlock_(computer_science)#Prevention
+- https://botahamec.dev/blog/how-happylock-works.html
+- https://crates.io/crates/happylock

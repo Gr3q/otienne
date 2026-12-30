@@ -1,6 +1,6 @@
 # Implementation research notes
 
-Detailed cited research reports prepared on 2026-12-29 for implementation architecture decisions: backend contract, RSS API landscape, local storage, HTTP wire contract, credentials/device unlock, and domain modeling.
+Detailed cited research reports prepared 2026-12-29–30 for implementation architecture decisions: backend contract, RSS API landscape, local storage, HTTP wire contract, credentials/device unlock, domain modeling, and Rust deadlock prevention.
 
 These are **evidence and proposals, not approved design direction**. Canonical behavior lives in the approved [Auth](../foundations/technical/design/auth.md) and [Backend](../foundations/technical/design/backend.md) docs and the design corpus; the summarized research record is [docs/research.md](../research.md). Where a report proposal conflicts with approved docs or the review decisions below, the docs/decisions win. Each report lists its primary sources and flags unverified items.
 
@@ -16,6 +16,7 @@ These are **evidence and proposals, not approved design direction**. Canonical b
 | [Local storage architecture](local-storage-architecture.md) | SQLite/Rust findings, schema patterns, outbox/offline sync, migrations, storage ownership models |
 | [HTTP wire contract](http-wire-contract.md) | OpenAPI 3.2/3.1 subset, HTTP semantics, sync/delta patterns, resource model, versioning, errors |
 | [Backend contract architecture](backend-contract-architecture.md) | Domain modeling, capability/contract surface, authority matrix, conformance and evolution strategy |
+| [Rust deadlock prevention and Surelock](concurrency-deadlock-prevention.md) | Coffman conditions, Surelock 0.3.1 mechanisms/async/caveats, Auth lock inventory, applicability and trigger conditions |
 
 ## Review decisions
 
@@ -32,6 +33,7 @@ Choices made while reviewing the research (to be reflected in canonical docs and
 - **Backend errors:** closed 13-category semantic taxonomy (`unreachable`, `network_failure`, `unavailable`, `rate_limited`, `session_expired`, `unauthorized`, `unsupported`, `not_found`, `validation`, `storage_unavailable`, `cancelled`, `conflict`, `internal`). Errors carry no raw backend text; `validation` carries field ids only; `rate_limited` carries optional relative retry-after metadata; batch operations return per-target `OperationOutcome` rather than a `partial_failure` category.
 - **GReader implementation:** keep the shared GReader adapter for Version 0 and keep `greader_api` isolated behind the runtime for now. Do not replace it just to add FreshRSS-specific fields; add a dedicated FreshRSS/extension adapter only if FreshRSS-specific behavior later requires it. Cross-server research shows GReader is a family of subsets, not one wire contract: app/core resolves a service representation to backend kind plus an explicit behavior profile; the provider receives the resolved profile and backend target (not the reader-facing service id) so base paths, auth/token policy, IDs, timestamp units, limits, and endpoint coverage are not guessed or probed destructively.
 - **List filtering:** the Backend contract fixes list/filter/ordering semantics; Version 0 executes list views in the app-local SQLite store so GReader, local, offline, and future backends behave identically. Server-side query pushdown is an optional future performance capability with the same semantics.
+- **Deadlock prevention (Surelock):** do not adopt Surelock in Auth now. Auth has one `tokio` mutex in the Tauri layer and one short-lived `std` mutex in the GReader runtime, nested one way only, so no lock-order cycle exists and Surelock only orders its own locks. Re-evaluate when Auth/runtime state has two or more locks acquired in one path, conflicting lock orders, or dynamic multi-lock acquisition; prefer a single-owner task/message passing first. The global auth mutex being held across network calls is contention, not deadlock, and is not solved by Surelock.
 
 - **State sync scope:** Version 0 has no public delta/state-reconciliation operation in the Backend contract; a new device is assumed to start from clean local state and sync through normal backend queries/refresh.
 

@@ -195,6 +195,14 @@ impl SecretStore for KeyringSecretStore {
             Err(error) => Err(map_keyring_error(&error)),
         }
     }
+
+    fn delete_persisted_all(&self, account: &AccountRef) -> Result<(), StorageError> {
+        self.delete_all(account)
+    }
+
+    fn persists_writes(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

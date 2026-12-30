@@ -1,11 +1,11 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use refinery::Migration;
 use rusqlite::Connection;
+use tempfile::tempdir;
 
 use super::*;
-use crate::storage::test_support::temporary_directory;
 
 fn history_rows(connection: &Connection) -> Vec<(i32, String, String, String)> {
     let mut statement = connection
@@ -61,10 +61,9 @@ fn table_exists(connection: &Connection, table: &str) -> bool {
     count > 0
 }
 
-fn metadata_with_pending_v2() -> (PathBuf, Connection, Vec<Migration>) {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+fn metadata_with_pending_v2() -> (tempfile::TempDir, Connection, Vec<Migration>) {
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     let first = metadata_runner().get_migrations()[0].clone();
     let second = Migration::unapplied("V2__future", "CREATE TABLE future_table (id INTEGER);")
@@ -80,9 +79,8 @@ fn metadata_with_pending_v2() -> (PathBuf, Connection, Vec<Migration>) {
 
 #[test]
 fn fresh_metadata_database_applies_migrations_and_records_history() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     migrate_metadata(&mut connection, &path).expect("migrate");
     assert_history_matches(&connection, &metadata_runner());
@@ -100,36 +98,32 @@ fn fresh_metadata_database_applies_migrations_and_records_history() {
         )
         .expect("accounts columns");
     assert_eq!(has_stored_access, 1);
-    assert_eq!(snapshot_names(&root).len(), 0);
+    assert_eq!(snapshot_names(root.path()).len(), 0);
 
     migrate_metadata(&mut connection, &path).expect("reopen migrate");
     assert_eq!(history_rows(&connection).len(), 1);
-    assert_eq!(snapshot_names(&root).len(), 0);
+    assert_eq!(snapshot_names(root.path()).len(), 0);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn fresh_account_database_applies_migrations_and_records_history() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("account.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("account.db");
     let mut connection = Connection::open(&path).expect("account");
     migrate_account(&mut connection, &path).expect("migrate");
     assert_history_matches(&connection, &account_runner());
     assert_eq!(account_runner().get_migrations().len(), 1);
     assert_eq!(account_runner().get_migrations()[0].name(), "preferences");
     assert!(table_exists(&connection, "preferences"));
-    assert_eq!(snapshot_names(&root).len(), 0);
+    assert_eq!(snapshot_names(root.path()).len(), 0);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn rejects_pre_refinery_metadata_database_without_deleting_data() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     connection
         .execute_batch(
@@ -160,16 +154,14 @@ fn rejects_pre_refinery_metadata_database_without_deleting_data() {
         .expect("accounts preserved");
     assert_eq!(rows, 1);
     assert!(!table_exists(&connection, HISTORY_TABLE));
-    assert_eq!(snapshot_names(&root).len(), 0);
+    assert_eq!(snapshot_names(root.path()).len(), 0);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn rejects_pre_refinery_account_database_without_deleting_data() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("account.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("account.db");
     let mut connection = Connection::open(&path).expect("account");
     connection
         .execute_batch(
@@ -190,16 +182,14 @@ fn rejects_pre_refinery_account_database_without_deleting_data() {
         .expect("preferences preserved");
     assert_eq!(rows, 1);
     assert!(!table_exists(&connection, HISTORY_TABLE));
-    assert_eq!(snapshot_names(&root).len(), 0);
+    assert_eq!(snapshot_names(root.path()).len(), 0);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn rejects_divergent_migration_history() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     migrate_metadata(&mut connection, &path).expect("migrate");
     let migration = metadata_runner().get_migrations()[0].clone();
@@ -235,14 +225,12 @@ fn rejects_divergent_migration_history() {
         StorageError::InvalidData
     );
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn rejects_missing_applied_migration() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     let migrations = vec![
         Migration::unapplied("V1__first", "CREATE TABLE first_table (id INTEGER);")
@@ -257,14 +245,12 @@ fn rejects_missing_applied_migration() {
         StorageError::InvalidData
     );
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn rejects_future_applied_migration() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     migrate_metadata(&mut connection, &path).expect("migrate");
     connection
@@ -279,15 +265,14 @@ fn rejects_future_applied_migration() {
         StorageError::InvalidData
     );
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn snapshot_precedes_pending_migration_on_existing_refinery_database() {
     let (root, mut connection, migrations) = metadata_with_pending_v2();
-    let path = root.join("metadata.db");
+    let path = root.path().join("metadata.db");
     migrate_database(&mut connection, &path, &Runner::new(&migrations)).expect("pending migrate");
-    let snapshot = Connection::open(root.join("metadata.db.pre-v2.bak")).expect("snapshot");
+    let snapshot = Connection::open(root.path().join("metadata.db.pre-v2.bak")).expect("snapshot");
     let snapshot_history: i64 = snapshot
         .query_row("SELECT COUNT(*) FROM refinery_schema_history", [], |row| {
             row.get(0)
@@ -299,14 +284,13 @@ fn snapshot_precedes_pending_migration_on_existing_refinery_database() {
     assert!(table_exists(&connection, "future_table"));
     drop(snapshot);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn snapshot_preserves_existing_snapshot_and_avoids_overwrite() {
     let (root, mut connection, migrations) = metadata_with_pending_v2();
-    let path = root.join("metadata.db");
-    let first_snapshot = root.join("metadata.db.pre-v2.bak");
+    let path = root.path().join("metadata.db");
+    let first_snapshot = root.path().join("metadata.db.pre-v2.bak");
     fs::write(&first_snapshot, b"existing snapshot").expect("existing snapshot");
 
     migrate_database(&mut connection, &path, &Runner::new(&migrations)).expect("pending migrate");
@@ -314,7 +298,7 @@ fn snapshot_preserves_existing_snapshot_and_avoids_overwrite() {
         fs::read(&first_snapshot).expect("existing snapshot preserved"),
         b"existing snapshot"
     );
-    let next_snapshot = root.join("metadata.db.pre-v2.1.bak");
+    let next_snapshot = root.path().join("metadata.db.pre-v2.1.bak");
     assert!(next_snapshot.exists());
     let snapshot = Connection::open(&next_snapshot).expect("snapshot");
     let snapshot_history: i64 = snapshot
@@ -326,13 +310,12 @@ fn snapshot_preserves_existing_snapshot_and_avoids_overwrite() {
     assert!(!table_exists(&snapshot, "future_table"));
     drop(snapshot);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn snapshot_failure_aborts_migration() {
     let (root, mut connection, migrations) = metadata_with_pending_v2();
-    let missing_parent = root.join("missing").join("metadata.db");
+    let missing_parent = root.path().join("missing").join("metadata.db");
     assert_eq!(
         migrate_database(&mut connection, &missing_parent, &Runner::new(&migrations))
             .expect_err("snapshot failure"),
@@ -341,14 +324,12 @@ fn snapshot_failure_aborts_migration() {
     assert_eq!(history_rows(&connection).len(), 1);
     assert!(!table_exists(&connection, "future_table"));
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn failed_migration_is_atomic_and_maps_errors() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     let migrations = vec![
         Migration::unapplied("V1__ok", "CREATE TABLE ok (id INTEGER);").expect("first migration"),
@@ -367,14 +348,12 @@ fn failed_migration_is_atomic_and_maps_errors() {
     assert!(table_exists(&connection, "ok"));
     assert!(!table_exists(&connection, "broken"));
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn migration_sql_rolls_back_when_history_record_fails() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
+    let root = tempdir().expect("temporary directory");
+    let path = root.path().join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     let migrations = vec![
         Migration::unapplied(
@@ -402,5 +381,4 @@ fn migration_sql_rolls_back_when_history_record_fails() {
     assert!(table_exists(&connection, "first_table"));
     assert!(!table_exists(&connection, "second_table"));
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }

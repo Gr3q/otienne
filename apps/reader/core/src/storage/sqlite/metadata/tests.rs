@@ -1,11 +1,12 @@
 use std::fs;
 
 use rusqlite::Connection;
+use tempfile::tempdir;
 
 use super::*;
 use crate::storage::migrations::{HISTORY_TABLE, metadata_runner};
 use crate::storage::sqlite::SqliteAppStorage;
-use crate::storage::test_support::{account, saved_account, temporary_directory};
+use crate::storage::test_support::{account, saved_account};
 use crate::storage::{AppStorage, PendingSecretCleanup, StorageError};
 
 fn assert_metadata_current(root: &Path) {
@@ -52,12 +53,12 @@ fn table_exists(connection: &Connection, table: &str) -> bool {
 
 #[test]
 fn sqlite_storage_fresh_metadata_creates_final_v1_schema_without_snapshot() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     assert_eq!(storage.load_accounts().expect("accounts").len(), 0);
-    assert_metadata_current(&root);
-    assert_no_metadata_snapshot(&root);
-    let connection = Connection::open(root.join(METADATA_FILE)).expect("metadata");
+    assert_metadata_current(root.path());
+    assert_no_metadata_snapshot(root.path());
+    let connection = Connection::open(root.path().join(METADATA_FILE)).expect("metadata");
     assert!(table_exists(&connection, "accounts"));
     assert!(table_exists(&connection, "active_account"));
     assert!(table_exists(&connection, "pending_secret_cleanup"));
@@ -71,15 +72,13 @@ fn sqlite_storage_fresh_metadata_creates_final_v1_schema_without_snapshot() {
         .expect("accounts columns");
     assert_eq!(has_stored_access, 1);
     drop(connection);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_refuses_pre_refinery_metadata_without_deleting_data() {
     for version in [1_i64, 5_i64] {
-        let root = temporary_directory();
-        fs::create_dir_all(&root).expect("create root");
-        let legacy = Connection::open(root.join(METADATA_FILE)).expect("legacy metadata");
+        let root = tempdir().expect("temporary directory");
+        let legacy = Connection::open(root.path().join(METADATA_FILE)).expect("legacy metadata");
         legacy
             .execute_batch(
                 "CREATE TABLE accounts (
@@ -120,30 +119,29 @@ fn sqlite_storage_refuses_pre_refinery_metadata_without_deleting_data() {
             .expect("legacy version");
         drop(legacy);
 
-        let storage = SqliteAppStorage::new(root.clone());
+        let storage = SqliteAppStorage::new(root.path().to_path_buf());
         assert_eq!(
             storage
                 .load_accounts()
                 .expect_err("legacy metadata refused"),
             StorageError::InvalidData
         );
-        let connection = Connection::open(root.join(METADATA_FILE)).expect("metadata");
+        let connection = Connection::open(root.path().join(METADATA_FILE)).expect("metadata");
         let accounts: i64 = connection
             .query_row("SELECT COUNT(*) FROM accounts", [], |row| row.get(0))
             .expect("preserved accounts");
         assert_eq!(accounts, 1);
         assert!(!table_exists(&connection, HISTORY_TABLE));
         drop(connection);
-        let _ = fs::remove_dir_all(root);
     }
 }
 
 #[test]
 fn sqlite_storage_rejects_tampered_migration_history() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     assert_eq!(storage.load_accounts().expect("fresh accounts").len(), 0);
-    let connection = Connection::open(root.join(METADATA_FILE)).expect("metadata");
+    let connection = Connection::open(root.path().join(METADATA_FILE)).expect("metadata");
     connection
         .execute(
             "UPDATE refinery_schema_history SET checksum = 'tampered' WHERE version = 1",
@@ -155,15 +153,14 @@ fn sqlite_storage_rejects_tampered_migration_history() {
         storage.load_accounts().expect_err("tampered history"),
         StorageError::InvalidData
     );
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_rejects_newer_refinery_history() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     assert_eq!(storage.load_accounts().expect("fresh accounts").len(), 0);
-    let connection = Connection::open(root.join(METADATA_FILE)).expect("metadata");
+    let connection = Connection::open(root.path().join(METADATA_FILE)).expect("metadata");
     connection
         .execute(
             "INSERT INTO refinery_schema_history (version, name, applied_on, checksum)
@@ -176,13 +173,12 @@ fn sqlite_storage_rejects_newer_refinery_history() {
         storage.load_accounts().expect_err("future metadata"),
         StorageError::InvalidData
     );
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_scrubs_removed_account_from_metadata_snapshots() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     let maya = account("maya");
     let sam = account("sam");
     storage
@@ -203,8 +199,8 @@ fn sqlite_storage_scrubs_removed_account_from_metadata_snapshots() {
             backend_kind: "greader".to_string(),
         })
         .expect("save sam cleanup");
-    let metadata = Connection::open(root.join(METADATA_FILE)).expect("metadata");
-    let snapshot_path = root.join("metadata.db.pre-v1.bak");
+    let metadata = Connection::open(root.path().join(METADATA_FILE)).expect("metadata");
+    let snapshot_path = root.path().join("metadata.db.pre-v1.bak");
     metadata
         .execute(
             "VACUUM INTO ?1",
@@ -249,22 +245,20 @@ fn sqlite_storage_scrubs_removed_account_from_metadata_snapshots() {
     drop(snapshot);
     let snapshot_bytes = fs::read(&snapshot_path).expect("snapshot bytes");
     assert!(!String::from_utf8_lossy(&snapshot_bytes).contains("maya"));
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_removes_unreadable_metadata_snapshots_on_account_removal() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     storage
         .save_accounts(&[saved_account("maya")])
         .expect("save account");
-    let snapshot_path = root.join("metadata.db.pre-v1.bak");
+    let snapshot_path = root.path().join("metadata.db.pre-v1.bak");
     fs::write(&snapshot_path, b"corrupt snapshot").expect("corrupt snapshot");
 
     storage
         .delete_user_data(&account("maya"))
         .expect("delete user data");
     assert!(!snapshot_path.exists());
-    let _ = fs::remove_dir_all(root);
 }

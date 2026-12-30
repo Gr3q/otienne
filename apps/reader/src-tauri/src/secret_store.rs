@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use keyring_core::CredentialStore;
-use otium_reader_core::{SecretStore, secret_store_or_session_with_modifiers};
+use otium_reader_core::{PlatformStoreAvailability, SecretStore, secret_store_with_platform};
 
 #[cfg(target_os = "android")]
 use crate::android;
@@ -12,36 +12,59 @@ const ENTRY_MODIFIERS: &[(&str, &str)] = &[("access-policy", "when-unlocked-this
 const ENTRY_MODIFIERS: &[(&str, &str)] = &[];
 
 pub fn open() -> Arc<dyn SecretStore> {
-    secret_store_or_session_with_modifiers(platform_store, ENTRY_MODIFIERS)
+    secret_store_with_platform(platform_store, ENTRY_MODIFIERS)
 }
 
 #[cfg(target_os = "android")]
-fn platform_store() -> Option<Arc<CredentialStore>> {
-    android::keyring_store()
+fn platform_store() -> PlatformStoreAvailability {
+    android::keyring_store().map_or(
+        PlatformStoreAvailability::Unavailable,
+        PlatformStoreAvailability::Available,
+    )
 }
 
 #[cfg(target_os = "ios")]
-fn platform_store() -> Option<Arc<CredentialStore>> {
-    let store: Arc<CredentialStore> = apple_native_keyring_store::protected::Store::new().ok()?;
-    Some(store)
+fn platform_store() -> PlatformStoreAvailability {
+    match apple_native_keyring_store::protected::Store::new() {
+        Ok(store) => {
+            let store: Arc<CredentialStore> = store;
+            PlatformStoreAvailability::Available(store)
+        }
+        Err(_) => PlatformStoreAvailability::Unavailable,
+    }
 }
 
 #[cfg(target_os = "linux")]
-fn platform_store() -> Option<Arc<CredentialStore>> {
-    let store: Arc<CredentialStore> = zbus_secret_service_keyring_store::Store::new().ok()?;
-    Some(store)
+fn platform_store() -> PlatformStoreAvailability {
+    match zbus_secret_service_keyring_store::Store::new() {
+        Ok(store) => {
+            let store: Arc<CredentialStore> = store;
+            PlatformStoreAvailability::Available(store)
+        }
+        Err(_) => PlatformStoreAvailability::Unavailable,
+    }
 }
 
 #[cfg(target_os = "macos")]
-fn platform_store() -> Option<Arc<CredentialStore>> {
-    let store: Arc<CredentialStore> = apple_native_keyring_store::keychain::Store::new().ok()?;
-    Some(store)
+fn platform_store() -> PlatformStoreAvailability {
+    match apple_native_keyring_store::keychain::Store::new() {
+        Ok(store) => {
+            let store: Arc<CredentialStore> = store;
+            PlatformStoreAvailability::Available(store)
+        }
+        Err(_) => PlatformStoreAvailability::Unavailable,
+    }
 }
 
 #[cfg(target_os = "windows")]
-fn platform_store() -> Option<Arc<CredentialStore>> {
-    let store: Arc<CredentialStore> = windows_native_keyring_store::Store::new().ok()?;
-    Some(store)
+fn platform_store() -> PlatformStoreAvailability {
+    match windows_native_keyring_store::Store::new() {
+        Ok(store) => {
+            let store: Arc<CredentialStore> = store;
+            PlatformStoreAvailability::Available(store)
+        }
+        Err(_) => PlatformStoreAvailability::Unavailable,
+    }
 }
 
 #[cfg(not(any(
@@ -51,6 +74,6 @@ fn platform_store() -> Option<Arc<CredentialStore>> {
     target_os = "macos",
     target_os = "windows"
 )))]
-fn platform_store() -> Option<Arc<CredentialStore>> {
-    None
+fn platform_store() -> PlatformStoreAvailability {
+    PlatformStoreAvailability::Unsupported
 }

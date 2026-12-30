@@ -159,6 +159,7 @@ const accountSelectionSchema = discriminatedUnion('result', [
   object({
     result: literal('active'),
     session: sessionSchema,
+    validation: literal(['validated', 'deferred']),
   }),
   object({
     result: literal('signInRequired'),
@@ -168,7 +169,11 @@ const accountSelectionSchema = discriminatedUnion('result', [
   .transform((selection): AccountSelection => {
     switch (selection.result) {
       case 'active': {
-        return { result: selection.result, session: selection.session };
+        return {
+          result: selection.result,
+          session: selection.session,
+          validation: selection.validation,
+        };
       }
       case 'signInRequired': {
         return { result: selection.result };

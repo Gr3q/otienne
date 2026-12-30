@@ -248,6 +248,20 @@ test('a signed-out saved account opens sign-in with its username prefilled', asy
   expect(flow.savedAccountsBusyKey).toBeUndefined();
 });
 
+test('selecting a stored account preserves selection validation status', async () => {
+  const { fake, flow } = await createSavedAccountFlow(savedAccount);
+  fake.setSnapshot({ accounts: [savedAccount], activeSession: session });
+
+  fake.platform.selectAccount = vi.fn(() =>
+    Promise.resolve({ result: 'active', session, validation: 'deferred' } as const),
+  );
+
+  const event = await flow.selectAccount(savedAccount);
+
+  expect(event).toEqual({ kind: 'signed-in', validation: 'deferred' });
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
 test('sign out keeps the account without stored access and returns to saved accounts', async () => {
   const { fake, flow } = await createSignedInFlow();
   const signOut = vi.fn(notSupported);

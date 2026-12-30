@@ -224,20 +224,32 @@ test('parseSnapshot maps saved accounts and handles active session presence', ()
   });
 });
 
-test('parseAccountSelection maps both selection results', () => {
-  expect(
-    parseAccountSelection({
+test('parseAccountSelection maps both selection results and validation states', () => {
+  for (const validation of ['validated', 'deferred']) {
+    expect(
+      parseAccountSelection({
+        result: 'active',
+        session: rawSession,
+        validation,
+      }),
+    ).toStrictEqual({
       result: 'active',
-      session: rawSession,
-    }),
-  ).toStrictEqual({
-    result: 'active',
-    session: parsedSession,
-  });
+      session: parsedSession,
+      validation,
+    });
+  }
 
   expect(parseAccountSelection({ result: 'signInRequired' })).toStrictEqual({
     result: 'signInRequired',
   });
+
+  expect(() =>
+    parseAccountSelection({
+      result: 'active',
+      session: rawSession,
+      validation: 'unknown',
+    }),
+  ).toThrow(ZodError);
 });
 
 test('parseSignOutOutcome maps remote results and validates categories', () => {

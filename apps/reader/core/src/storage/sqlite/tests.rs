@@ -1,13 +1,15 @@
 use std::collections::BTreeMap;
 use std::fs;
 
+use tempfile::tempdir;
+
 use super::*;
-use crate::storage::test_support::{account, saved_account, temporary_directory};
+use crate::storage::test_support::{account, saved_account};
 
 #[test]
 fn sqlite_storage_persists_accounts_and_per_user_preferences() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     let maya = account("maya");
     let sam = account("sam");
 
@@ -21,7 +23,7 @@ fn sqlite_storage_persists_accounts_and_per_user_preferences() {
         .set_preference(&sam, "show_read.feed", &serde_json::json!(false))
         .expect("set sam");
 
-    let reopened = SqliteAppStorage::new(root.clone());
+    let reopened = SqliteAppStorage::new(root.path().to_path_buf());
     assert_eq!(
         reopened.load_accounts().expect("load accounts"),
         vec![saved_account("maya"), saved_account("sam")]
@@ -50,27 +52,23 @@ fn sqlite_storage_persists_accounts_and_per_user_preferences() {
             values: BTreeMap::from([("show_read.feed".to_string(), serde_json::json!(false))])
         }
     );
-
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_reports_corrupt_data() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    fs::write(root.join(METADATA_FILE), b"not a database").expect("write corrupt");
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    fs::write(root.path().join(METADATA_FILE), b"not a database").expect("write corrupt");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     assert_eq!(
         storage.load_accounts().expect_err("corrupt metadata"),
         StorageError::InvalidData
     );
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_persists_pending_secret_cleanups() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     let cleanup = PendingSecretCleanup {
         account: account("maya"),
         backend_kind: "greader".to_string(),
@@ -79,7 +77,7 @@ fn sqlite_storage_persists_pending_secret_cleanups() {
         .save_pending_secret_cleanup(&cleanup)
         .expect("save pending cleanup");
 
-    let reopened = SqliteAppStorage::new(root.clone());
+    let reopened = SqliteAppStorage::new(root.path().to_path_buf());
     assert_eq!(
         reopened
             .load_pending_secret_cleanups()
@@ -111,5 +109,4 @@ fn sqlite_storage_persists_pending_secret_cleanups() {
             .len(),
         0
     );
-    let _ = fs::remove_dir_all(root);
 }

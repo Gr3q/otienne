@@ -1,4 +1,4 @@
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use super::super::keyring::KeyringSecretStore;
 use super::*;
@@ -36,6 +36,7 @@ fn unavailable_configured_platform_store_falls_back_preserving_access() {
 
     fail_probe_entry(&typed);
     let secrets = secret_store_or_session(Some(typed.clone()));
+    assert!(!secrets.persists_writes());
     let maya = account("maya");
     secrets
         .write(&maya, "credentials", b"session-only")
@@ -220,4 +221,117 @@ fn fallback_store_retries_platform_cleanup_when_store_becomes_available() {
         platform.read(&maya, "session").expect("platform session"),
         None
     );
+}
+
+#[test]
+fn unavailable_platform_open_preserves_access_and_retries_cleanup_when_available() {
+    let (_raw, typed) = mock_keyring_store();
+    let platform = KeyringSecretStore::open(typed.clone()).expect("open platform");
+    assert!(platform.persists_writes());
+    let maya = account("maya");
+    platform
+        .write(&maya, "credentials", b"old-credentials")
+        .expect("old credentials");
+    platform
+        .write(&maya, "session", b"old-session")
+        .expect("old session");
+
+    let available = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&available);
+    let open_store = typed.clone();
+    let fallback = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect_err("missing configured access"),
+        StorageError::Unavailable
+    );
+    fallback
+        .write(&maya, "session", b"new-session")
+        .expect("session write");
+    assert_eq!(
+        fallback.read(&maya, "session").expect("session read"),
+        Some(b"new-session".to_vec())
+    );
+    assert_eq!(
+        fallback
+            .delete_persisted_all(&maya)
+            .expect_err("persistent cleanup unavailable"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        fallback.delete_all(&maya).expect_err("cleanup unavailable"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "session")
+            .expect_err("session cleared"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        Some(b"old-credentials".to_vec())
+    );
+
+    fallback
+        .write(&maya, "session", b"new-session")
+        .expect("session write");
+    available.store(true, Ordering::SeqCst);
+    fallback
+        .delete_persisted_all(&maya)
+        .expect("recovered persistent cleanup");
+    assert_eq!(
+        fallback.read(&maya, "session").expect("session preserved"),
+        Some(b"new-session".to_vec())
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        None
+    );
+    assert_eq!(
+        platform.read(&maya, "session").expect("platform session"),
+        None
+    );
+}
+
+#[test]
+fn unsupported_platform_stays_session_only_for_access_and_cleanup() {
+    let fallback = secret_store_with_platform(|| PlatformStoreAvailability::Unsupported, &[]);
+    let maya = account("maya");
+    assert_eq!(
+        fallback.read(&maya, "credentials").expect("missing access"),
+        None
+    );
+    fallback
+        .write(&maya, "credentials", b"session-secret")
+        .expect("session write");
+    fallback
+        .delete_persisted_all(&maya)
+        .expect("no persistent store to clear");
+    assert_eq!(
+        fallback.read(&maya, "credentials").expect("session kept"),
+        Some(b"session-secret".to_vec())
+    );
+    fallback.delete_all(&maya).expect("session cleanup");
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect("session cleared"),
+        None
+    );
+    assert!(!fallback.persists_writes());
 }

@@ -1,4 +1,10 @@
-import type { Connection, CredentialField, CredentialValues, SavedAccount } from './types';
+import type {
+  Connection,
+  CredentialField,
+  CredentialValues,
+  SavedAccount,
+  ValidationStatus,
+} from './types';
 
 type TabDestination = 'feed' | 'later' | 'favourites';
 
@@ -6,7 +12,7 @@ type AuthEvent =
   | { readonly kind: 'none' }
   | { readonly kind: 'credentials' }
   | { readonly kind: 'message' }
-  | { readonly kind: 'signed-in' }
+  | { readonly kind: 'signed-in'; readonly validation?: ValidationStatus }
   | { readonly kind: 'accounts'; readonly navigation: 'back' | 'reset' }
   | { readonly kind: 'connect'; readonly navigation: 'back' | 'replace' | 'reset' }
   | { readonly kind: 'signed-out'; readonly destination: 'accounts' | 'connect' }

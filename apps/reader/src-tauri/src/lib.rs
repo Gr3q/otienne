@@ -7,14 +7,14 @@ use otium_reader_core::{
     AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
     RedirectResult, Session, SignOutOutcome, SqliteAppStorage, UserPreferences,
 };
-use tauri::{Manager, State};
+use tauri::{Manager, RunEvent, State, WindowEvent};
 use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 
 #[cfg(target_os = "android")]
 mod android;
 mod secret_store;
 
-type AuthState = Mutex<AuthCoordinator>;
+type AuthState = Arc<Mutex<AuthCoordinator>>;
 
 async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
     state.lock().await
@@ -22,7 +22,9 @@ async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
 
 #[tauri::command]
 async fn auth_get_snapshot(state: State<'_, AuthState>) -> Result<AuthSnapshot, AuthError> {
-    Ok(lock_auth(state.inner()).await.snapshot())
+    let mut coordinator = lock_auth(state.inner()).await;
+    coordinator.retry_pending_secret_cleanups().await;
+    Ok(coordinator.snapshot())
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -157,7 +159,7 @@ async fn preferences_set_preference(
 /// Panics when Tauri cannot initialize or run the application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .setup(|app| {
             let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
             let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
@@ -168,7 +170,7 @@ pub fn run() {
             let mut coordinator =
                 AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
             tauri::async_runtime::block_on(coordinator.restore_active_account());
-            app.manage(Mutex::new(coordinator));
+            app.manage(Arc::new(Mutex::new(coordinator)));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -185,6 +187,23 @@ pub fn run() {
             preferences_get,
             preferences_set_preference,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Otium");
+        .build(tauri::generate_context!())
+        .expect("error while building Otium");
+    app.run(|app_handle, event| {
+        let retry_cleanup = matches!(
+            event,
+            RunEvent::Resumed
+                | RunEvent::WindowEvent {
+                    event: WindowEvent::Focused(true),
+                    ..
+                }
+        );
+        if retry_cleanup {
+            let state = app_handle.state::<AuthState>().inner().clone();
+            tauri::async_runtime::spawn(async move {
+                let mut coordinator = state.lock().await;
+                coordinator.retry_pending_secret_cleanups().await;
+            });
+        }
+    });
 }

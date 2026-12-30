@@ -5,7 +5,7 @@ use crate::{
     AccountRef, AccountSelection, AppStorage, AttemptId, AuthError, AuthErrorCategory,
     AuthProvider, AuthSnapshot, AuthStep, BackendConnectionDraft, Connection, ConnectionDraft,
     ConnectionId, CredentialValues, OptionId, PendingSecretCleanup, RedirectResult, RemoteSignOut,
-    SavedAccount, Session, SignOutOutcome, UserPreferences, service_definition,
+    SavedAccount, Session, SignOutOutcome, UserPreferences, ValidationStatus, service_definition,
 };
 
 #[derive(Debug, Clone)]
@@ -65,7 +65,10 @@ impl AuthCoordinator {
         };
         for cleanup in cleanups {
             let cleared = match self.providers.get_mut(&cleanup.backend_kind) {
-                Some(provider) => provider.forget_account(&cleanup.account).await.is_ok(),
+                Some(provider) => provider
+                    .clear_pending_secret_cleanup(&cleanup.account)
+                    .await
+                    .is_ok(),
                 None => false,
             };
             if cleared {
@@ -366,7 +369,10 @@ impl AuthCoordinator {
                 self.update_account(&validated, true)?;
                 self.set_active_account(account)?;
                 self.active_session = Some(validated.clone());
-                Ok(AccountSelection::Active { session: validated })
+                Ok(AccountSelection::Active {
+                    session: validated,
+                    validation: ValidationStatus::Validated,
+                })
             }
             Err(error) if is_auth_rejection(error.category) => {
                 self.clear_provider_access(&backend_kind, account).await;
@@ -378,7 +384,10 @@ impl AuthCoordinator {
                 self.update_account(&session, true)?;
                 self.set_active_account(account)?;
                 self.active_session = Some(session.clone());
-                Ok(AccountSelection::Active { session })
+                Ok(AccountSelection::Active {
+                    session,
+                    validation: ValidationStatus::Deferred,
+                })
             }
         }
     }
@@ -538,6 +547,7 @@ impl AuthCoordinator {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         };
         let account = account_ref(&session);
+        let backend_kind = info.backend_kind.clone();
         let mut accounts = self.accounts.clone();
 
         if let Some(saved) = accounts.iter_mut().find(|saved| saved.account == account) {
@@ -559,7 +569,13 @@ impl AuthCoordinator {
 
         self.storage.save_accounts(&accounts)?;
         self.storage.save_active_account(Some(&account))?;
-        self.storage.delete_pending_secret_cleanup(&account)?;
+        let persists_secrets = self
+            .providers
+            .get(&backend_kind)
+            .is_some_and(|provider| provider.has_persistent_secret_storage());
+        if persists_secrets {
+            self.storage.delete_pending_secret_cleanup(&account)?;
+        }
         self.accounts = accounts;
         self.active_account = Some(account);
         self.active_session = Some(session);

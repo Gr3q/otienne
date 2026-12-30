@@ -127,6 +127,27 @@ fn auth_wire_enums_and_steps_serialize_camel_case() {
         json!({ "result": "signInRequired" })
     );
     assert_eq!(
+        serde_json::to_value(AccountSelection::Active {
+            session: sample_session(),
+            validation: ValidationStatus::Deferred,
+        })
+        .expect("active selection json"),
+        json!({
+            "result": "active",
+            "session": {
+                "sessionRef": "session-1",
+                "connectionId": "connection-1",
+                "identity": {
+                    "userId": "maya",
+                    "displayName": "Maya",
+                    "username": "maya",
+                    "avatar": null
+                }
+            },
+            "validation": "deferred"
+        })
+    );
+    assert_eq!(
         serde_json::to_value(RemoteSignOut::NotSupported).expect("sign out json"),
         json!({ "status": "notSupported" })
     );

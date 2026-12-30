@@ -62,3 +62,27 @@ test('sends camelCase connection draft arguments', async () => {
     serviceId: 'freshrss-greader',
   });
 });
+
+test('preserves selection validation status', async () => {
+  const platform = createTauriAuthPlatform();
+
+  const rawSession = {
+    connectionId: 'connection-1',
+    identity: { userId: 'maya' },
+    sessionRef: 'session-1',
+  };
+
+  invoke.mockResolvedValueOnce({
+    result: 'active',
+    session: rawSession,
+    validation: 'deferred',
+  });
+
+  const selection = await platform.selectAccount(account);
+
+  expect(selection).toEqual({
+    result: 'active',
+    session: rawSession,
+    validation: 'deferred',
+  });
+});

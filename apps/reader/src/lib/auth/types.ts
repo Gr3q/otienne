@@ -102,8 +102,15 @@ type AuthStep =
       readonly attemptId: string;
     };
 
+type ValidationStatus = 'validated' | 'deferred';
+
 type AccountSelection =
-  { readonly result: 'active'; readonly session: Session } | { readonly result: 'signInRequired' };
+  | {
+      readonly result: 'active';
+      readonly session: Session;
+      readonly validation: ValidationStatus;
+    }
+  | { readonly result: 'signInRequired' };
 
 type RemoteSignOut =
   | { readonly status: 'ended' }
@@ -131,4 +138,5 @@ export type {
   Session,
   SignOutOutcome,
   UserIdentity,
+  ValidationStatus,
 };

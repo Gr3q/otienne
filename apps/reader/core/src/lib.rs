@@ -9,9 +9,10 @@ use serde::{Deserialize, Serialize};
 
 pub use auth_coordinator::AuthCoordinator;
 pub use storage::{
-    AppStorage, KeyringSecretStore, PendingSecretCleanup, SecretStore, SessionSecretStore,
-    SqliteAppStorage, StorageError, UserPreferences, secret_store_or_session,
+    AppStorage, KeyringSecretStore, PendingSecretCleanup, PlatformStoreAvailability, SecretStore,
+    SessionSecretStore, SqliteAppStorage, StorageError, UserPreferences, secret_store_or_session,
     secret_store_or_session_with, secret_store_or_session_with_modifiers,
+    secret_store_with_platform,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -205,6 +206,13 @@ pub struct AuthSnapshot {
     pub active_session: Option<Session>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ValidationStatus {
+    Validated,
+    Deferred,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
     tag = "result",
@@ -212,7 +220,10 @@ pub struct AuthSnapshot {
     rename_all_fields = "camelCase"
 )]
 pub enum AccountSelection {
-    Active { session: Session },
+    Active {
+        session: Session,
+        validation: ValidationStatus,
+    },
     SignInRequired,
 }
 
@@ -358,4 +369,21 @@ pub trait AuthProvider: Send {
     ///
     /// Returns a structured category when local provider storage cannot be cleared.
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError>;
+
+    /// Returns whether saved access is written to persistent platform storage.
+    fn has_persistent_secret_storage(&self) -> bool {
+        false
+    }
+
+    /// Clears stale persistent provider secrets without disturbing current-session secrets.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the persistent secret store cannot be cleared.
+    async fn clear_pending_secret_cleanup(
+        &mut self,
+        account: &AccountRef,
+    ) -> Result<(), AuthError> {
+        self.forget_account(account).await.map(|_| ())
+    }
 }

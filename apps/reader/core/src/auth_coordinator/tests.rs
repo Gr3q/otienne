@@ -15,7 +15,6 @@ const OPTION_ID: &str = "greader-api-password";
 const USERNAME_FIELD: &str = "username";
 const PASSWORD_FIELD: &str = "api_password";
 
-#[derive(Default)]
 struct FakeState {
     attempts: u8,
     failures: FakeFailures,
@@ -24,6 +23,22 @@ struct FakeState {
     begin_completed_user: Option<String>,
     restore_error: Option<AuthErrorCategory>,
     validate_error: Option<AuthErrorCategory>,
+    persistent_secret_storage: bool,
+}
+
+impl Default for FakeState {
+    fn default() -> Self {
+        Self {
+            attempts: 0,
+            failures: FakeFailures::default(),
+            sessions: HashMap::new(),
+            credentials: HashMap::new(),
+            begin_completed_user: None,
+            restore_error: None,
+            validate_error: None,
+            persistent_secret_storage: true,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -204,6 +219,13 @@ impl AuthProvider for FakeProvider {
             remote: RemoteSignOut::NotSupported,
         })
     }
+
+    fn has_persistent_secret_storage(&self) -> bool {
+        self.state
+            .lock()
+            .expect("fake state")
+            .persistent_secret_storage
+    }
 }
 
 fn fake_provider_with_state(
@@ -373,7 +395,10 @@ async fn selecting_signed_out_account_requires_sign_in_and_stored_access_restore
     let mut reopened = coordinator_with_shared_state(storage, state);
     assert_eq!(
         reopened.select_account(&account).await.expect("select"),
-        AccountSelection::Active { session: restored }
+        AccountSelection::Active {
+            session: restored,
+            validation: ValidationStatus::Validated,
+        }
     );
 }
 
@@ -707,7 +732,8 @@ async fn routes_accounts_and_sessions_to_the_provider_for_their_backend_kind() {
             .await
             .expect("select local"),
         AccountSelection::Active {
-            session: local_session.clone()
+            session: local_session.clone(),
+            validation: ValidationStatus::Validated,
         }
     );
     coordinator
@@ -827,7 +853,8 @@ async fn switching_accounts_persists_active_selection() {
             .await
             .expect("select maya"),
         AccountSelection::Active {
-            session: maya.clone()
+            session: maya.clone(),
+            validation: ValidationStatus::Validated,
         }
     );
     assert_eq!(
@@ -860,7 +887,8 @@ async fn selecting_account_offline_activates_locally_and_persists_selection() {
                 .await
                 .expect("select maya offline"),
             AccountSelection::Active {
-                session: maya.clone()
+                session: maya.clone(),
+                validation: ValidationStatus::Deferred,
             }
         );
         assert_eq!(coordinator.snapshot().active_session, Some(maya.clone()));
@@ -889,7 +917,8 @@ async fn selecting_account_offline_activates_locally_and_persists_selection() {
                 .await
                 .expect("select sam offline"),
             AccountSelection::Active {
-                session: sam.clone()
+                session: sam.clone(),
+                validation: ValidationStatus::Deferred,
             }
         );
         assert_eq!(coordinator.snapshot().active_session, Some(sam.clone()));
@@ -1122,7 +1151,8 @@ async fn secret_store_error_during_selection_preserves_stored_access_and_secrets
             .await
             .expect("select retry"),
         AccountSelection::Active {
-            session: session.clone()
+            session: session.clone(),
+            validation: ValidationStatus::Validated,
         }
     );
 }
@@ -1267,4 +1297,95 @@ async fn stale_persisted_active_account_is_ignored() {
     coordinator.restore_active_account().await;
     assert!(coordinator.snapshot().active_session.is_none());
     assert_eq!(storage.load_active_account().expect("cleared"), None);
+}
+
+#[tokio::test]
+async fn retry_pending_secret_cleanups_resolves_recovered_store_without_losing_entries() {
+    let storage = Arc::new(MemoryAppStorage::new());
+    let state = Arc::new(Mutex::new(FakeState::default()));
+    let maya = AccountRef {
+        connection_id: ConnectionId(CONNECTION_ID.to_string()),
+        user_id: "maya".to_string(),
+    };
+    let sam = AccountRef {
+        connection_id: ConnectionId(CONNECTION_ID.to_string()),
+        user_id: "sam".to_string(),
+    };
+    for account in [&maya, &sam] {
+        storage
+            .save_pending_secret_cleanup(&PendingSecretCleanup {
+                account: account.clone(),
+                backend_kind: "greader".to_string(),
+            })
+            .expect("pending cleanup");
+        state
+            .lock()
+            .expect("fake state")
+            .credentials
+            .insert(account.clone(), credentials(&account.user_id));
+    }
+    state.lock().expect("fake state").failures.forget_account = true;
+    let mut coordinator = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+
+    coordinator.retry_pending_secret_cleanups().await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanups")
+            .len(),
+        2
+    );
+    {
+        let fake = state.lock().expect("fake state");
+        assert!(fake.credentials.contains_key(&maya));
+        assert!(fake.credentials.contains_key(&sam));
+    }
+
+    state.lock().expect("fake state").failures.forget_account = false;
+    coordinator.retry_pending_secret_cleanups().await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("cleared pending cleanups")
+            .len(),
+        0
+    );
+    let fake = state.lock().expect("fake state");
+    assert!(!fake.credentials.contains_key(&maya));
+    assert!(!fake.credentials.contains_key(&sam));
+}
+
+#[tokio::test]
+async fn sign_in_preserves_pending_cleanup_without_persistent_storage() {
+    let storage = Arc::new(MemoryAppStorage::new());
+    let state = Arc::new(Mutex::new(FakeState::default()));
+    let mut coordinator = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+    let session = sign_in(&mut coordinator, "maya").await;
+    let account = account_ref(&session);
+    storage
+        .save_pending_secret_cleanup(&PendingSecretCleanup {
+            account: account.clone(),
+            backend_kind: "greader".to_string(),
+        })
+        .expect("pending cleanup");
+    state.lock().expect("fake state").persistent_secret_storage = false;
+
+    let _ = sign_in(&mut coordinator, "maya").await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup preserved")
+            .len(),
+        1
+    );
+
+    state.lock().expect("fake state").persistent_secret_storage = true;
+    let _ = sign_in(&mut coordinator, "maya").await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup resolved")
+            .len(),
+        0
+    );
 }

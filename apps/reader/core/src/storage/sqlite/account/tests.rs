@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
 use std::fs;
 
+use tempfile::tempdir;
+
 use super::*;
 use crate::storage::migrations::{HISTORY_TABLE, account_runner};
 use crate::storage::sqlite::{METADATA_FILE, SqliteAppStorage};
-use crate::storage::test_support::{account, saved_account, temporary_directory};
+use crate::storage::test_support::{account, saved_account};
 use crate::storage::{AppStorage, StorageError, UserPreferences};
 
 fn table_exists(connection: &Connection, table: &str) -> bool {
@@ -31,8 +33,8 @@ fn local_id_for(root: &Path, user_id: &str) -> String {
 
 #[test]
 fn sqlite_storage_fresh_account_database_uses_initial_v1_history_without_snapshot() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     storage
         .save_accounts(&[saved_account("maya")])
         .expect("save account");
@@ -47,8 +49,8 @@ fn sqlite_storage_fresh_account_database_uses_initial_v1_history_without_snapsho
             values: BTreeMap::from([("show_read.feed".to_string(), serde_json::json!(true))])
         }
     );
-    let local_id = local_id_for(&root, "maya");
-    let account_path = database_path(&root, &local_id);
+    let local_id = local_id_for(root.path(), "maya");
+    let account_path = database_path(root.path(), &local_id);
     let connection = Connection::open(&account_path).expect("account");
     let history_count: i64 = connection
         .query_row("SELECT COUNT(*) FROM refinery_schema_history", [], |row| {
@@ -63,24 +65,23 @@ fn sqlite_storage_fresh_account_database_uses_initial_v1_history_without_snapsho
     assert_eq!(account_runner().get_migrations()[0].name(), "preferences");
     assert!(table_exists(&connection, "preferences"));
     drop(connection);
-    let has_snapshot = fs::read_dir(root.join("accounts"))
+    let has_snapshot = fs::read_dir(root.path().join("accounts"))
         .expect("accounts directory")
         .flatten()
         .any(|entry| entry.file_name().to_string_lossy().contains(".pre-v"));
     assert!(!has_snapshot);
-    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
 fn sqlite_storage_refuses_pre_refinery_account_database_without_deleting_data() {
     for version in [1_i64, 2_i64] {
-        let root = temporary_directory();
-        let storage = SqliteAppStorage::new(root.clone());
+        let root = tempdir().expect("temporary directory");
+        let storage = SqliteAppStorage::new(root.path().to_path_buf());
         storage
             .save_accounts(&[saved_account("maya")])
             .expect("save account");
-        let local_id = local_id_for(&root, "maya");
-        let account_path = database_path(&root, &local_id);
+        let local_id = local_id_for(root.path(), "maya");
+        let account_path = database_path(root.path(), &local_id);
         fs::create_dir_all(account_path.parent().expect("accounts directory"))
             .expect("create accounts");
         let legacy = Connection::open(&account_path).expect("legacy account");
@@ -122,19 +123,18 @@ fn sqlite_storage_refuses_pre_refinery_account_database_without_deleting_data() 
         assert_eq!(preferences, 1);
         assert!(!table_exists(&connection, HISTORY_TABLE));
         drop(connection);
-        let has_snapshot = fs::read_dir(root.join("accounts"))
+        let has_snapshot = fs::read_dir(root.path().join("accounts"))
             .expect("accounts directory")
             .flatten()
             .any(|entry| entry.file_name().to_string_lossy().contains(".pre-v"));
         assert!(!has_snapshot);
-        let _ = fs::remove_dir_all(root);
     }
 }
 
 #[test]
 fn sqlite_storage_deletes_account_database_and_snapshots_on_removal() {
-    let root = temporary_directory();
-    let storage = SqliteAppStorage::new(root.clone());
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
     storage
         .save_accounts(&[saved_account("maya"), saved_account("sam")])
         .expect("save accounts");
@@ -144,11 +144,11 @@ fn sqlite_storage_deletes_account_database_and_snapshots_on_removal() {
     storage
         .set_preference(&account("sam"), "show_read.feed", &serde_json::json!(true))
         .expect("sam preference");
-    let maya_local_id = local_id_for(&root, "maya");
-    let sam_local_id = local_id_for(&root, "sam");
-    let maya_path = database_path(&root, &maya_local_id);
-    let sam_path = database_path(&root, &sam_local_id);
-    let accounts_dir = root.join("accounts");
+    let maya_local_id = local_id_for(root.path(), "maya");
+    let sam_local_id = local_id_for(root.path(), "sam");
+    let maya_path = database_path(root.path(), &maya_local_id);
+    let sam_path = database_path(root.path(), &sam_local_id);
+    let accounts_dir = root.path().join("accounts");
     let maya_snapshot = accounts_dir.join(format!("{maya_local_id}.db.pre-v1.bak"));
     let maya_extra_snapshot = accounts_dir.join(format!("{maya_local_id}.db.pre-v1.1.bak"));
     let sam_snapshot = accounts_dir.join(format!("{sam_local_id}.db.pre-v1.bak"));
@@ -164,5 +164,4 @@ fn sqlite_storage_deletes_account_database_and_snapshots_on_removal() {
     assert!(!maya_extra_snapshot.exists());
     assert!(sam_path.exists());
     assert!(sam_snapshot.exists());
-    let _ = fs::remove_dir_all(root);
 }

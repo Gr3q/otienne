@@ -1,8 +1,9 @@
 use super::*;
 use otium_reader_core::{
     AccountSelection, AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore,
-    PendingSecretCleanup, SecretStore, SessionSecretStore, SqliteAppStorage, StorageError,
-    secret_store_or_session, secret_store_or_session_with,
+    PendingSecretCleanup, PlatformStoreAvailability, SecretStore, SessionSecretStore,
+    SqliteAppStorage, StorageError, ValidationStatus, secret_store_or_session,
+    secret_store_or_session_with, secret_store_with_platform,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -995,7 +996,8 @@ async fn selecting_account_activates_stored_session_when_validation_server_unava
             .await
             .expect("select offline"),
         AccountSelection::Active {
-            session: session.clone()
+            session: session.clone(),
+            validation: ValidationStatus::Deferred,
         }
     );
     assert_eq!(second.snapshot().active_session, Some(session.clone()));
@@ -1543,6 +1545,288 @@ async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_sessio
     );
     assert_eq!(
         persistent
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("cleared session"),
+        None
+    );
+}
+
+#[tokio::test]
+async fn pending_cleanup_survives_fallback_sign_in_and_clears_old_secrets_on_recovery() {
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+    let store: Arc<keyring_core::CredentialStore> = raw;
+    let secrets = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
+        as Arc<dyn SecretStore>;
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
+    let mut first =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("first coordinator");
+    let session = coordinator_sign_in(&mut first, &model).await;
+    let account = account_ref(&session);
+    drop(first);
+
+    fail_probe(&store);
+    fail_account_entry(&store, &account);
+    let fallback = secret_store_or_session(Some(store.clone()));
+    let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("cleanup coordinator");
+    let outcome = second.sign_out(&session).await.expect("sign out");
+    assert_eq!(
+        outcome.remote,
+        RemoteSignOut::Failed {
+            category: AuthErrorCategory::Internal
+        }
+    );
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup")
+            .len(),
+        1
+    );
+    assert!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("old credentials")
+            .is_some()
+    );
+    drop(second);
+
+    fail_probe(&store);
+    let fallback = secret_store_or_session(Some(store.clone()));
+    let mut third = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("fallback coordinator");
+    let new_session = coordinator_sign_in(&mut third, &model).await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup preserved")
+            .len(),
+        1
+    );
+    assert!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("old credentials remain")
+            .is_some()
+    );
+    let validated = third
+        .validate_session(&new_session)
+        .await
+        .expect("session-only session");
+    assert_eq!(validated.identity.user_id, "alice");
+    drop(third);
+
+    let mut fourth =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("recovered coordinator");
+    fourth.restore_active_account().await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup cleared")
+            .len(),
+        0
+    );
+    assert_eq!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("old credentials cleared"),
+        None
+    );
+    assert_eq!(
+        secrets
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("old session cleared"),
+        None
+    );
+    assert!(fourth.snapshot().active_session.is_none());
+    assert!(!storage.load_accounts().expect("stored accounts")[0].has_stored_access);
+}
+
+#[tokio::test]
+async fn persistent_sign_in_resolves_pending_cleanup_without_deleting_new_access() {
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+    let store: Arc<keyring_core::CredentialStore> = raw;
+    let secrets = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
+        as Arc<dyn SecretStore>;
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
+    let mut first =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("first coordinator");
+    let session = coordinator_sign_in(&mut first, &model).await;
+    let account = account_ref(&session);
+    drop(first);
+
+    fail_probe(&store);
+    fail_account_entry(&store, &account);
+    let fallback = secret_store_or_session(Some(store.clone()));
+    let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("cleanup coordinator");
+    let outcome = second.sign_out(&session).await.expect("sign out");
+    assert_eq!(
+        outcome.remote,
+        RemoteSignOut::Failed {
+            category: AuthErrorCategory::Internal
+        }
+    );
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup")
+            .len(),
+        1
+    );
+    drop(second);
+
+    let mut third =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("persistent coordinator");
+    let new_session = coordinator_sign_in(&mut third, &model).await;
+    assert_ne!(new_session.session_ref, session.session_ref);
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup resolved")
+            .len(),
+        0
+    );
+    assert!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("new credentials")
+            .is_some()
+    );
+    assert!(
+        secrets
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("new session")
+            .is_some()
+    );
+    drop(third);
+
+    let mut fourth =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("restart coordinator");
+    fourth.restore_active_account().await;
+    assert_eq!(fourth.snapshot().active_session, Some(new_session));
+    assert!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("new credentials kept")
+            .is_some()
+    );
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("no pending cleanup")
+            .len(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn supported_platform_open_failure_preserves_access_and_retries_cleanup() {
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+    let store: Arc<keyring_core::CredentialStore> = raw;
+    let secrets = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
+        as Arc<dyn SecretStore>;
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
+    let mut first =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("first coordinator");
+    let session = coordinator_sign_in(&mut first, &model).await;
+    let account = account_ref(&session);
+    drop(first);
+
+    let available = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&available);
+    let open_store = store.clone();
+    let fallback = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
+    let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("open-failure coordinator");
+    second.restore_active_account().await;
+    let snapshot = second.snapshot();
+    assert!(snapshot.active_session.is_none());
+    assert_eq!(snapshot.accounts.len(), 1);
+    assert!(snapshot.accounts[0].has_stored_access);
+    assert_eq!(
+        storage.load_active_account().expect("active account"),
+        Some(account.clone())
+    );
+    let error = second
+        .select_account(&account)
+        .await
+        .expect_err("open failure preserves access");
+    assert_eq!(error.category, AuthErrorCategory::Internal);
+    assert!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("stored credentials")
+            .is_some()
+    );
+
+    let outcome = second.sign_out(&session).await.expect("sign out");
+    assert_eq!(
+        outcome.remote,
+        RemoteSignOut::Failed {
+            category: AuthErrorCategory::Internal
+        }
+    );
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup")
+            .len(),
+        1
+    );
+    second.retry_pending_secret_cleanups().await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("still pending")
+            .len(),
+        1
+    );
+    assert!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("old credentials remain")
+            .is_some()
+    );
+
+    available.store(true, Ordering::SeqCst);
+    second.retry_pending_secret_cleanups().await;
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("cleanup resolved")
+            .len(),
+        0
+    );
+    assert_eq!(
+        secrets
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("cleared credentials"),
+        None
+    );
+    assert_eq!(
+        secrets
             .read(&account, SESSION_SECRET_KEY)
             .expect("cleared session"),
         None

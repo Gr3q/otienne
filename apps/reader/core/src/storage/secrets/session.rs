@@ -54,6 +54,14 @@ impl SecretStore for SessionSecretStore {
         secrets.retain(|secret, _| &secret.account != account);
         Ok(())
     }
+
+    fn delete_persisted_all(&self, _account: &AccountRef) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn persists_writes(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]

@@ -424,7 +424,7 @@ class AuthFlow {
 
     if (selection.result === 'active') {
       await this.loadPreferencesForActiveAccount();
-      return { kind: 'signed-in' };
+      return { kind: 'signed-in', validation: selection.validation };
     }
 
     return this.startConnectionAuth({

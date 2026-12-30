@@ -16,8 +16,9 @@ pub(crate) mod test_support;
 #[cfg(test)]
 pub(crate) use memory::MemoryAppStorage;
 pub use secrets::{
-    KeyringSecretStore, SessionSecretStore, secret_store_or_session, secret_store_or_session_with,
-    secret_store_or_session_with_modifiers,
+    KeyringSecretStore, PlatformStoreAvailability, SessionSecretStore, secret_store_or_session,
+    secret_store_or_session_with, secret_store_or_session_with_modifiers,
+    secret_store_with_platform,
 };
 pub use sqlite::SqliteAppStorage;
 
@@ -167,4 +168,14 @@ pub trait SecretStore: Send + Sync {
     ///
     /// Returns an error when the secret store is unavailable.
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError>;
+
+    /// Deletes persistent provider-held secrets for an account without clearing current-session secrets.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the persistent secret store is unavailable.
+    fn delete_persisted_all(&self, account: &AccountRef) -> Result<(), StorageError>;
+
+    /// Returns whether writes are stored outside the current session.
+    fn persists_writes(&self) -> bool;
 }

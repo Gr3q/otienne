@@ -566,6 +566,19 @@ impl AuthProvider for GreaderAuthProvider {
             remote: RemoteSignOut::NotSupported,
         })
     }
+
+    fn has_persistent_secret_storage(&self) -> bool {
+        self.secrets.persists_writes()
+    }
+
+    async fn clear_pending_secret_cleanup(
+        &mut self,
+        account: &AccountRef,
+    ) -> Result<(), AuthError> {
+        self.secrets
+            .delete_persisted_all(account)
+            .map_err(AuthError::from)
+    }
 }
 
 fn map_secret_error(error: StorageError) -> AuthError {

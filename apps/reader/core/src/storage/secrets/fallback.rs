@@ -7,18 +7,53 @@ use super::session::SessionSecretStore;
 use crate::AccountRef;
 use crate::storage::{SecretStore, StorageError};
 
+pub enum PlatformStoreAvailability {
+    Unsupported,
+    Unavailable,
+    Available(Arc<CredentialStore>),
+}
+
+enum PlatformState {
+    Unsupported,
+    Unavailable,
+    Store(Arc<CredentialStore>),
+}
+
 struct FallbackSecretStore {
     session: SessionSecretStore,
-    platform_store: Option<Arc<CredentialStore>>,
+    platform: PlatformState,
+    open_platform_store: Box<dyn Fn() -> PlatformStoreAvailability + Send + Sync>,
     modifiers: EntryModifiers,
+}
+
+impl FallbackSecretStore {
+    fn clear_persisted(&self, account: &AccountRef) -> Result<(), StorageError> {
+        match &self.platform {
+            PlatformState::Unsupported => Ok(()),
+            PlatformState::Store(store) => {
+                KeyringSecretStore::new(store.clone(), self.modifiers.clone()).delete_all(account)
+            }
+            PlatformState::Unavailable => match (self.open_platform_store)() {
+                PlatformStoreAvailability::Available(store) => {
+                    KeyringSecretStore::new(store, self.modifiers.clone()).delete_all(account)
+                }
+                PlatformStoreAvailability::Unavailable => Err(StorageError::Unavailable),
+                PlatformStoreAvailability::Unsupported => Ok(()),
+            },
+        }
+    }
 }
 
 impl SecretStore for FallbackSecretStore {
     fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
         match self.session.read(account, key)? {
             Some(value) => Ok(Some(value)),
-            None if self.platform_store.is_some() => Err(StorageError::Unavailable),
-            None => Ok(None),
+            None => match &self.platform {
+                PlatformState::Unsupported => Ok(None),
+                PlatformState::Unavailable | PlatformState::Store(_) => {
+                    Err(StorageError::Unavailable)
+                }
+            },
         }
     }
 
@@ -32,14 +67,17 @@ impl SecretStore for FallbackSecretStore {
 
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
         let session_result = self.session.delete_all(account);
-        let platform_result = match &self.platform_store {
-            Some(store) => {
-                KeyringSecretStore::new(store.clone(), self.modifiers.clone()).delete_all(account)
-            }
-            None => Ok(()),
-        };
+        let persisted_result = self.clear_persisted(account);
         session_result?;
-        platform_result
+        persisted_result
+    }
+
+    fn delete_persisted_all(&self, account: &AccountRef) -> Result<(), StorageError> {
+        self.clear_persisted(account)
+    }
+
+    fn persists_writes(&self) -> bool {
+        false
     }
 }
 
@@ -66,15 +104,38 @@ pub fn secret_store_or_session_with_modifiers<F>(
 where
     F: Fn() -> Option<Arc<CredentialStore>> + Send + Sync + 'static,
 {
-    let initial_platform_store = open_platform_store();
-    if let Some(store) = initial_platform_store.clone()
-        && let Ok(secrets) = KeyringSecretStore::open_with_modifiers(store, modifiers)
-    {
-        return Arc::new(secrets);
-    }
+    secret_store_with_platform(
+        move || match open_platform_store() {
+            Some(store) => PlatformStoreAvailability::Available(store),
+            None => PlatformStoreAvailability::Unsupported,
+        },
+        modifiers,
+    )
+}
+
+#[must_use]
+pub fn secret_store_with_platform<F>(
+    open_platform_store: F,
+    modifiers: &[(&str, &str)],
+) -> Arc<dyn SecretStore>
+where
+    F: Fn() -> PlatformStoreAvailability + Send + Sync + 'static,
+{
+    let initial = open_platform_store();
+    let platform = match initial {
+        PlatformStoreAvailability::Available(store) => {
+            if let Ok(secrets) = KeyringSecretStore::open_with_modifiers(store.clone(), modifiers) {
+                return Arc::new(secrets);
+            }
+            PlatformState::Store(store)
+        }
+        PlatformStoreAvailability::Unavailable => PlatformState::Unavailable,
+        PlatformStoreAvailability::Unsupported => PlatformState::Unsupported,
+    };
     Arc::new(FallbackSecretStore {
         session: SessionSecretStore::new(),
-        platform_store: initial_platform_store,
+        platform,
+        open_platform_store: Box::new(open_platform_store),
         modifiers: owned_modifiers(modifiers),
     })
 }

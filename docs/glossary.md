@@ -8,8 +8,9 @@
 | **Feed** | Main newest-first card list screen (capitalised as screen). |
 | **Card** | One article as displayed in a list. |
 | **Article** | Content behind a card, opened in Reader. |
-| **Saved account** | A per-user account entry kept on device with backend/service metadata; credentials may be protected by the Auth provider in OS secure storage or absent after sign-out. |
-| **Switch account** | Change the active saved account without deleting credentials or local data; target with stored access restores/signs in, missing access opens its sign-in prefilled. |
+| **Saved account** | A per-user account entry kept on device with backend/service metadata; stored access (credentials/session material) may be protected by the Auth provider in OS secure storage or absent after sign-out. |
+| **Stored access** | Provider-held credentials/session material for a saved account that can restore its session locally without network; enables offline launch/switch to cached content with the offline indicator. |
+| **Switch account** | Change the active saved account without deleting credentials or local data; target with stored access restores/activates locally (including offline or when validation cannot connect, times out, or is inconclusive, showing cached content + offline indicator); missing, genuinely rejected/expired, or interactive-required access opens its sign-in prefilled. |
 | **Remove account** | Destructive action deleting one saved account's credentials, local data, and connection; other accounts stay. |
 | **Favourites** | Starred, non-dismissed articles. |
 | **Later** | Card list with **Read later** (explicitly deferred) and **In progress** (started, unfinished, not deferred) sections. |

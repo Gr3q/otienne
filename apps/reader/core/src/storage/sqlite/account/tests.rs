@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use super::*;
-use crate::storage::migrations::ACCOUNT_MIGRATIONS;
+use crate::storage::migrations::account_runner;
 use crate::storage::sqlite::{METADATA_FILE, SqliteAppStorage};
 use crate::storage::test_support::{account, saved_account, temporary_directory};
 use crate::storage::{AppStorage, UserPreferences};
@@ -51,21 +51,20 @@ fn sqlite_storage_migrates_legacy_account_database_with_history_and_snapshot() {
     );
 
     let migrated = Connection::open(&account_path).expect("migrated account");
-    let version: i64 = migrated
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .expect("account version");
-    assert_eq!(version, ACCOUNT_MIGRATIONS.latest_version());
     let history_count: i64 = migrated
-        .query_row("SELECT COUNT(*) FROM schema_migration", [], |row| {
+        .query_row("SELECT COUNT(*) FROM refinery_schema_history", [], |row| {
             row.get(0)
         })
         .expect("account history");
-    assert_eq!(history_count, ACCOUNT_MIGRATIONS.latest_version());
+    assert_eq!(
+        usize::try_from(history_count).expect("history count"),
+        account_runner().get_migrations().len()
+    );
     drop(migrated);
 
     let snapshot_path = root
         .join("accounts")
-        .join(format!("{local_id}.db.pre-v2.bak"));
+        .join(format!("{local_id}.db.pre-v1.bak"));
     assert!(snapshot_path.exists());
     let snapshot = Connection::open(&snapshot_path).expect("account snapshot");
     let snapshot_version: i64 = snapshot

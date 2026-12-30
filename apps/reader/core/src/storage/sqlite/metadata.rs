@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::{Connection, params};
 use uuid::Uuid;
 
-use crate::storage::migrations::{METADATA_MIGRATIONS, migrate};
+use crate::storage::migrations::migrate_metadata;
 use crate::storage::sqlite::{METADATA_FILE, map_sqlite_error, open_connection};
 use crate::storage::{PendingSecretCleanup, StorageError};
 use crate::{AccountRef, SavedAccount};
@@ -13,7 +13,7 @@ use crate::{AccountRef, SavedAccount};
 pub(super) fn open(root: &Path) -> Result<Connection, StorageError> {
     let path = root.join(METADATA_FILE);
     let mut connection = open_connection(&path)?;
-    migrate(&mut connection, &path, &METADATA_MIGRATIONS)?;
+    migrate_metadata(&mut connection, &path)?;
     Ok(connection)
 }
 

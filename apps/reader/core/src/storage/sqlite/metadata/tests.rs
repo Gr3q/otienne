@@ -3,27 +3,27 @@ use std::fs;
 use rusqlite::Connection;
 
 use super::*;
-use crate::storage::migrations::METADATA_MIGRATIONS;
+use crate::storage::migrations::metadata_runner;
 use crate::storage::sqlite::SqliteAppStorage;
 use crate::storage::test_support::{account, saved_account, temporary_directory};
 use crate::storage::{AppStorage, StorageError};
 
 fn assert_metadata_current(root: &Path) {
     let connection = Connection::open(root.join(METADATA_FILE)).expect("metadata");
-    let version: i64 = connection
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .expect("user version");
-    let latest = METADATA_MIGRATIONS.latest_version();
-    assert_eq!(version, latest);
     let mut statement = connection
-        .prepare("SELECT version FROM schema_migration ORDER BY version")
+        .prepare("SELECT version FROM refinery_schema_history ORDER BY version")
         .expect("history statement");
-    let versions: Vec<i64> = statement
+    let versions: Vec<i32> = statement
         .query_map([], |row| row.get(0))
         .expect("history rows")
         .collect::<Result<_, _>>()
         .expect("history versions");
-    assert_eq!(versions, (1..=latest).collect::<Vec<_>>());
+    let expected: Vec<i32> = metadata_runner()
+        .get_migrations()
+        .iter()
+        .map(refinery::Migration::version)
+        .collect();
+    assert_eq!(versions, expected);
 }
 
 fn assert_no_metadata_snapshot(root: &Path) {
@@ -108,7 +108,7 @@ fn sqlite_storage_migrates_metadata_and_preserves_accounts_and_active_selection(
         None
     );
     assert_metadata_current(&root);
-    assert!(root.join("metadata.db.pre-v5.bak").exists());
+    assert!(root.join("metadata.db.pre-v4.bak").exists());
     let maya = account("maya");
     let mut stored_maya = saved_account("maya");
     stored_maya.has_stored_access = true;
@@ -402,7 +402,7 @@ fn sqlite_storage_migrates_v4_metadata_with_snapshot_and_history() {
     );
     assert_metadata_current(&root);
 
-    let snapshot_path = root.join("metadata.db.pre-v5.bak");
+    let snapshot_path = root.join("metadata.db.pre-v4.bak");
     assert!(snapshot_path.exists());
     let snapshot = Connection::open(&snapshot_path).expect("snapshot");
     let snapshot_version: i64 = snapshot
@@ -445,7 +445,7 @@ fn sqlite_storage_rejects_tampered_migration_history() {
     let connection = Connection::open(root.join(METADATA_FILE)).expect("metadata");
     connection
         .execute(
-            "UPDATE schema_migration SET checksum = 'tampered' WHERE version = 2",
+            "UPDATE refinery_schema_history SET checksum = 'tampered' WHERE version = 2",
             [],
         )
         .expect("tamper checksum");
@@ -454,5 +454,45 @@ fn sqlite_storage_rejects_tampered_migration_history() {
         storage.load_accounts().expect_err("tampered history"),
         StorageError::InvalidData
     );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn sqlite_storage_upgrades_current_branch_custom_history_metadata() {
+    let root = temporary_directory();
+    fs::create_dir_all(&root).expect("create root");
+    let saved = create_legacy_v4_metadata(&root);
+    let legacy = Connection::open(root.join(METADATA_FILE)).expect("legacy metadata");
+    legacy
+        .execute_batch(
+            "CREATE TABLE schema_migration (
+                version INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                checksum TEXT NOT NULL
+            ) STRICT;
+            INSERT INTO schema_migration (version, name, checksum)
+            VALUES (1, 'accounts', 'legacy');
+            PRAGMA user_version = 5;",
+        )
+        .expect("legacy custom history");
+    drop(legacy);
+
+    let storage = SqliteAppStorage::new(root.clone());
+    assert_eq!(
+        storage.load_accounts().expect("migrated accounts"),
+        vec![saved]
+    );
+    assert_metadata_current(&root);
+    assert!(root.join("metadata.db.pre-v4.bak").exists());
+    let migrated = Connection::open(root.join(METADATA_FILE)).expect("metadata");
+    let custom_history_table: i64 = migrated
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type = 'table' AND name = 'schema_migration'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("custom history table");
+    assert_eq!(custom_history_table, 0);
     let _ = fs::remove_dir_all(root);
 }

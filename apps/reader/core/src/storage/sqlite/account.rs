@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, params};
 
-use crate::storage::migrations::{ACCOUNT_MIGRATIONS, migrate};
+use crate::storage::migrations::migrate_account;
 use crate::storage::sqlite::{map_sqlite_error, open_connection};
 use crate::storage::{StorageError, UserPreferences};
 
@@ -14,7 +14,7 @@ pub(super) fn database_path(root: &Path, local_id: &str) -> PathBuf {
 pub(super) fn open(root: &Path, local_id: &str) -> Result<Connection, StorageError> {
     let path = database_path(root, local_id);
     let mut connection = open_connection(&path)?;
-    migrate(&mut connection, &path, &ACCOUNT_MIGRATIONS)?;
+    migrate_account(&mut connection, &path)?;
     Ok(connection)
 }
 

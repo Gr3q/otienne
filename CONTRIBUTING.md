@@ -1,6 +1,6 @@
-# Contributing to Otienne
+# Contributing to Otium
 
-Otienne is in the implementation phase, preparing **Version 0**. Contributions to the design corpus, research, mocks, and implementation are welcome. This document explains how contributions are judged, what I require, and how to get started.
+Otium is in the implementation phase, preparing **Version 0**. Contributions to the design corpus, research, mocks, and implementation are welcome. This document explains how contributions are judged, what I require, and how to get started.
 
 ## What I require
 

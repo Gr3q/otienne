@@ -31,18 +31,21 @@ pub struct AttemptId(pub String);
 pub struct SessionRef(pub String);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ConnectionDraft {
     pub service_id: String,
     pub server_address: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BackendConnectionDraft {
     pub profile: String,
     pub server_address: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BackendConnection {
     pub id: ConnectionId,
     pub display_address: String,
@@ -50,6 +53,7 @@ pub struct BackendConnection {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Connection {
     pub id: ConnectionId,
     pub service_id: String,
@@ -79,7 +83,7 @@ pub fn service_definition(service_id: &str) -> Option<ServiceDefinition> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "camelCase")]
 pub enum AuthOptionKind {
     Redirect,
     Credentials,
@@ -87,6 +91,7 @@ pub enum AuthOptionKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AuthOption {
     pub id: OptionId,
     pub kind: AuthOptionKind,
@@ -96,6 +101,7 @@ pub struct AuthOption {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CredentialField {
     pub id: String,
     pub label: String,
@@ -106,12 +112,17 @@ pub struct CredentialField {
 pub type CredentialValues = BTreeMap<String, String>;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RedirectHandoff {
     pub url: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "result", rename_all = "snake_case")]
+#[serde(
+    tag = "result",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum RedirectResult {
     Callback { url: String },
     Cancelled,
@@ -119,7 +130,11 @@ pub enum RedirectResult {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "step", rename_all = "snake_case")]
+#[serde(
+    tag = "step",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum AuthStep {
     CredentialsRequired {
         attempt_id: AttemptId,
@@ -143,27 +158,37 @@ pub enum AuthStep {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserIdentity {
+    #[serde(alias = "user_id")]
     pub user_id: String,
+    #[serde(alias = "display_name")]
     pub display_name: Option<String>,
     pub username: Option<String>,
     pub avatar: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AccountRef {
+    #[serde(alias = "connection_id")]
     pub connection_id: ConnectionId,
+    #[serde(alias = "user_id")]
     pub user_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Session {
+    #[serde(alias = "session_ref")]
     pub session_ref: SessionRef,
+    #[serde(alias = "connection_id")]
     pub connection_id: ConnectionId,
     pub identity: UserIdentity,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SavedAccount {
     pub account: AccountRef,
     pub service_id: String,
@@ -174,20 +199,25 @@ pub struct SavedAccount {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AuthSnapshot {
     pub accounts: Vec<SavedAccount>,
     pub active_session: Option<Session>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "result", rename_all = "snake_case")]
+#[serde(
+    tag = "result",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum AccountSelection {
     Active { session: Session },
     SignInRequired,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "camelCase")]
 pub enum AuthErrorCategory {
     Unreachable,
     NetworkFailure,
@@ -204,6 +234,7 @@ pub enum AuthErrorCategory {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AuthError {
     pub category: AuthErrorCategory,
 }
@@ -224,7 +255,11 @@ impl fmt::Display for AuthError {
 impl std::error::Error for AuthError {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "snake_case")]
+#[serde(
+    tag = "status",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum RemoteSignOut {
     Ended,
     NotSupported,
@@ -232,9 +267,13 @@ pub enum RemoteSignOut {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SignOutOutcome {
     pub remote: RemoteSignOut,
 }
+
+#[cfg(test)]
+mod tests;
 
 #[async_trait]
 pub trait AuthProvider: Send {

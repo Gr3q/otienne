@@ -1,9 +1,7 @@
-import { array, boolean, custom, discriminatedUnion, literal, object, string } from 'zod';
-import { AuthCallError, isAuthErrorCategory } from '../auth/errors';
+import { array, boolean, discriminatedUnion, literal, object, string } from 'zod';
+import { AuthCallError, authErrorCategorySchema } from '../auth/errors';
 import type {
-  AccountRef,
   AccountSelection,
-  AuthErrorCategory,
   AuthOption,
   AuthSnapshot,
   AuthStep,
@@ -11,7 +9,6 @@ import type {
   ConnectionDraft,
   CredentialField,
   RemoteSignOut,
-  SavedAccount,
   Session,
   SignOutOutcome,
   UserIdentity,
@@ -34,14 +31,14 @@ const credentialFieldSchema = object({
 const credentialFieldsSchema = array(credentialFieldSchema).readonly();
 
 const authOptionSchema = object({
-  credential_fields: credentialFieldsSchema,
+  credentialFields: credentialFieldsSchema,
   help: string().nullish(),
   id: string(),
   kind: literal(['redirect', 'credentials', 'none']),
   label: string(),
 })
   .readonly()
-  .transform(({ credential_fields: credentialFields, help, id, kind, label }): AuthOption => ({
+  .transform(({ credentialFields, help, id, kind, label }): AuthOption => ({
     credentialFields,
     ...(help === null || help === undefined ? {} : { help }),
     id,
@@ -50,29 +47,21 @@ const authOptionSchema = object({
   }));
 
 const connectionSchema = object({
-  auth_options: array(authOptionSchema).readonly(),
-  backend_kind: string(),
-  display_address: string(),
+  authOptions: array(authOptionSchema).readonly(),
+  backendKind: string(),
+  displayAddress: string(),
   id: string(),
-  service_id: string(),
-})
-  .readonly()
-  .transform((value): Connection => ({
-    authOptions: value.auth_options,
-    backendKind: value.backend_kind,
-    displayAddress: value.display_address,
-    id: value.id,
-    serviceId: value.service_id,
-  }));
+  serviceId: string(),
+}).readonly();
 
 const userIdentitySchema = object({
   avatar: string().nullish(),
-  display_name: string().nullish(),
-  user_id: string(),
+  displayName: string().nullish(),
+  userId: string(),
   username: string().nullish(),
 })
   .readonly()
-  .transform(({ avatar, display_name: displayName, user_id: userId, username }): UserIdentity => ({
+  .transform(({ avatar, displayName, userId, username }): UserIdentity => ({
     ...(avatar === null || avatar === undefined ? {} : { avatar }),
     ...(displayName === null || displayName === undefined ? {} : { displayName }),
     userId,
@@ -80,85 +69,66 @@ const userIdentitySchema = object({
   }));
 
 const sessionSchema = object({
-  connection_id: string(),
+  connectionId: string(),
   identity: userIdentitySchema,
-  session_ref: string(),
-})
-  .readonly()
-  .transform(({ connection_id: connectionId, identity, session_ref: sessionRef }): Session => ({
-    connectionId,
-    identity,
-    sessionRef,
-  }));
+  sessionRef: string(),
+}).readonly();
 
 const accountRefSchema = object({
-  connection_id: string(),
-  user_id: string(),
-})
-  .readonly()
-  .transform(({ connection_id: connectionId, user_id: userId }): AccountRef => ({
-    connectionId,
-    userId,
-  }));
+  connectionId: string(),
+  userId: string(),
+}).readonly();
 
 const handoffSchema = object({ url: string() }).readonly();
 
 const authStepSchema = discriminatedUnion('step', [
   object({
-    attempt_id: string(),
+    attemptId: string(),
     fields: credentialFieldsSchema,
-    step: literal('credentials_required'),
+    step: literal('credentialsRequired'),
   }),
   object({
-    attempt_id: string(),
+    attemptId: string(),
     fields: credentialFieldsSchema,
     help: string().nullish(),
-    step: literal('challenge_required'),
+    step: literal('challengeRequired'),
   }),
   object({
-    attempt_id: string(),
+    attemptId: string(),
     handoff: handoffSchema,
-    step: literal('redirect_required'),
+    step: literal('redirectRequired'),
   }),
   object({
     session: sessionSchema,
     step: literal('completed'),
   }),
   object({
-    attempt_id: string(),
+    attemptId: string(),
     step: literal('cancelled'),
   }),
 ])
   .readonly()
   .transform((step): AuthStep => {
     switch (step.step) {
-      case 'credentials_required': {
-        return {
-          attemptId: step.attempt_id,
-          fields: step.fields,
-          step: step.step,
-        };
+      case 'credentialsRequired': {
+        return { attemptId: step.attemptId, fields: step.fields, step: step.step };
       }
-      case 'challenge_required': {
+      case 'challengeRequired': {
         return {
-          attemptId: step.attempt_id,
+          attemptId: step.attemptId,
           fields: step.fields,
           ...(step.help === null || step.help === undefined ? {} : { help: step.help }),
           step: step.step,
         };
       }
-      case 'redirect_required': {
-        return {
-          attemptId: step.attempt_id,
-          handoffUrl: step.handoff.url,
-          step: step.step,
-        };
+      case 'redirectRequired': {
+        return { attemptId: step.attemptId, handoffUrl: step.handoff.url, step: step.step };
       }
       case 'completed': {
         return { session: step.session, step: step.step };
       }
       case 'cancelled': {
-        return { attemptId: step.attempt_id, step: step.step };
+        return { attemptId: step.attemptId, step: step.step };
       }
       default: {
         throw new AuthCallError('internal');
@@ -168,28 +138,19 @@ const authStepSchema = discriminatedUnion('step', [
 
 const savedAccountSchema = object({
   account: accountRefSchema,
-  backend_kind: string(),
-  display_address: string(),
-  has_stored_access: boolean(),
+  backendKind: string(),
+  displayAddress: string(),
+  hasStoredAccess: boolean(),
   identity: userIdentitySchema,
-  service_id: string(),
-})
-  .readonly()
-  .transform((value): SavedAccount => ({
-    account: value.account,
-    backendKind: value.backend_kind,
-    displayAddress: value.display_address,
-    hasStoredAccess: value.has_stored_access,
-    identity: value.identity,
-    serviceId: value.service_id,
-  }));
+  serviceId: string(),
+}).readonly();
 
 const snapshotSchema = object({
   accounts: array(savedAccountSchema).readonly(),
-  active_session: sessionSchema.nullish(),
+  activeSession: sessionSchema.nullish(),
 })
   .readonly()
-  .transform(({ accounts, active_session: activeSession }): AuthSnapshot => ({
+  .transform(({ accounts, activeSession }): AuthSnapshot => ({
     accounts,
     ...(activeSession === null || activeSession === undefined ? {} : { activeSession }),
   }));
@@ -200,7 +161,7 @@ const accountSelectionSchema = discriminatedUnion('result', [
     session: sessionSchema,
   }),
   object({
-    result: literal('sign_in_required'),
+    result: literal('signInRequired'),
   }),
 ])
   .readonly()
@@ -209,7 +170,7 @@ const accountSelectionSchema = discriminatedUnion('result', [
       case 'active': {
         return { result: selection.result, session: selection.session };
       }
-      case 'sign_in_required': {
+      case 'signInRequired': {
         return { result: selection.result };
       }
       default: {
@@ -218,14 +179,12 @@ const accountSelectionSchema = discriminatedUnion('result', [
     }
   });
 
-const authErrorCategorySchema = custom<AuthErrorCategory>((value) => isAuthErrorCategory(value));
-
 const remoteSignOutSchema = discriminatedUnion('status', [
   object({
     status: literal('ended'),
   }),
   object({
-    status: literal('not_supported'),
+    status: literal('notSupported'),
   }),
   object({
     category: authErrorCategorySchema,
@@ -236,7 +195,7 @@ const remoteSignOutSchema = discriminatedUnion('status', [
   .transform((remote): RemoteSignOut => {
     switch (remote.status) {
       case 'ended':
-      case 'not_supported': {
+      case 'notSupported': {
         return { status: remote.status };
       }
       case 'failed': {
@@ -248,9 +207,7 @@ const remoteSignOutSchema = discriminatedUnion('status', [
     }
   });
 
-const signOutOutcomeSchema = object({ remote: remoteSignOutSchema })
-  .readonly()
-  .transform(({ remote }): SignOutOutcome => ({ remote }));
+const signOutOutcomeSchema = object({ remote: remoteSignOutSchema }).readonly();
 
 const toRawConnectionDraft = (draft: Readonly<ConnectionDraft>) => ({
   ...(draft.serverAddress === undefined ? {} : { serverAddress: draft.serverAddress }),

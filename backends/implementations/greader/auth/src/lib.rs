@@ -127,12 +127,14 @@ impl GreaderAuthProvider {
         &self,
         account: &AccountRef,
     ) -> Result<Option<StoredCredentials>, AuthError> {
-        let Some(bytes) = self
-            .secrets
-            .read(account, CREDENTIALS_SECRET_KEY)
-            .map_err(map_secret_error)?
-        else {
-            return Ok(None);
+        let bytes = match self.secrets.read(account, CREDENTIALS_SECRET_KEY) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return Ok(None),
+            Err(StorageError::InvalidData) => {
+                let _ = self.clear_account_secrets(account);
+                return Ok(None);
+            }
+            Err(error) => return Err(map_secret_error(error)),
         };
         if let Ok(credentials) = serde_json::from_slice(&bytes) {
             Ok(Some(credentials))

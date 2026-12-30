@@ -3,13 +3,14 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
-use otium_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError};
+use otium_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError, SessionMaterial};
 use otium_reader_core::{
     AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
     AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
     CredentialValues, OptionId, RedirectResult, RemoteSignOut, SecretStore, Session, SessionRef,
     SignOutOutcome, UserIdentity,
 };
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 const BACKEND_KIND: &str = "greader";
@@ -18,6 +19,7 @@ const USERNAME_FIELD: &str = "username";
 const API_PASSWORD_FIELD: &str = "api_password";
 const API_OPTION_ID: &str = "greader-api-password";
 const CREDENTIALS_SECRET_KEY: &str = "credentials";
+const SESSION_SECRET_KEY: &str = "session";
 
 #[derive(Debug, Clone)]
 struct ConnectionState {
@@ -37,6 +39,45 @@ struct StoredCredentials {
     api_base: String,
     username: String,
     api_password: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct StoredSessionRecord {
+    account: AccountRef,
+    session_ref: SessionRef,
+    identity: UserIdentity,
+    created: u64,
+    material: StoredSessionMaterial,
+}
+
+#[derive(Serialize, Deserialize)]
+struct StoredSessionMaterial {
+    api_base: String,
+    username: String,
+    auth_token: String,
+    post_token: Option<String>,
+}
+
+impl From<SessionMaterial> for StoredSessionMaterial {
+    fn from(material: SessionMaterial) -> Self {
+        Self {
+            api_base: material.api_base,
+            username: material.username,
+            auth_token: material.auth_token,
+            post_token: material.post_token,
+        }
+    }
+}
+
+impl From<StoredSessionMaterial> for SessionMaterial {
+    fn from(material: StoredSessionMaterial) -> Self {
+        Self {
+            api_base: material.api_base,
+            username: material.username,
+            auth_token: material.auth_token,
+            post_token: material.post_token,
+        }
+    }
 }
 
 enum AttemptState {
@@ -70,15 +111,12 @@ impl GreaderAuthProvider {
         }
     }
 
-    fn load_credentials(
+    fn load_secret<T: DeserializeOwned>(
         &self,
         account: &AccountRef,
-    ) -> Result<Option<StoredCredentials>, AuthError> {
-        let Some(bytes) = self
-            .secrets
-            .read(account, CREDENTIALS_SECRET_KEY)
-            .map_err(AuthError::from)?
-        else {
+        key: &str,
+    ) -> Result<Option<T>, AuthError> {
+        let Some(bytes) = self.secrets.read(account, key).map_err(AuthError::from)? else {
             return Ok(None);
         };
         serde_json::from_slice(&bytes)
@@ -86,20 +124,69 @@ impl GreaderAuthProvider {
             .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
     }
 
+    fn save_secret<T: Serialize>(
+        &self,
+        account: &AccountRef,
+        key: &str,
+        value: &T,
+    ) -> Result<(), AuthError> {
+        let bytes =
+            serde_json::to_vec(value).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+        self.secrets
+            .write(account, key, &bytes)
+            .map_err(AuthError::from)
+    }
+
+    fn load_credentials(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<StoredCredentials>, AuthError> {
+        self.load_secret(account, CREDENTIALS_SECRET_KEY)
+    }
+
     fn save_credentials(
         &self,
         account: &AccountRef,
         credentials: &StoredCredentials,
     ) -> Result<(), AuthError> {
-        let bytes = serde_json::to_vec(credentials)
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
-        self.secrets
-            .write(account, CREDENTIALS_SECRET_KEY, &bytes)
-            .map_err(AuthError::from)
+        self.save_secret(account, CREDENTIALS_SECRET_KEY, credentials)
     }
 
-    fn clear_credentials(&self, account: &AccountRef) -> Result<(), AuthError> {
+    fn save_session_record(
+        &self,
+        account: &AccountRef,
+        record: &StoredSessionRecord,
+    ) -> Result<(), AuthError> {
+        self.save_secret(account, SESSION_SECRET_KEY, record)
+    }
+
+    fn clear_account_secrets(&self, account: &AccountRef) -> Result<(), AuthError> {
         self.secrets.delete_all(account).map_err(AuthError::from)
+    }
+
+    async fn export_session_material(
+        &self,
+        session_ref: &SessionRef,
+    ) -> Result<StoredSessionMaterial, AuthError> {
+        self.runtime
+            .export_session_material(&session_ref.0)
+            .await
+            .map(StoredSessionMaterial::from)
+            .map_err(map_runtime_error)
+    }
+
+    fn save_account_access(
+        &self,
+        account: &AccountRef,
+        credentials: &StoredCredentials,
+        record: &StoredSessionRecord,
+    ) -> Result<(), AuthError> {
+        self.save_credentials(account, credentials)?;
+        if let Err(error) = self.save_session_record(account, record) {
+            let _ = self.clear_account_secrets(account);
+            return Err(error);
+        }
+        Ok(())
     }
 
     fn next_id(&mut self, prefix: &str) -> String {
@@ -224,7 +311,22 @@ impl AuthProvider for GreaderAuthProvider {
             username: username.to_string(),
             api_password: api_password.to_string(),
         };
-        if let Err(error) = self.save_credentials(&account, &stored) {
+        let created = now_nanos();
+        let material = match self.export_session_material(&session_ref).await {
+            Ok(material) => material,
+            Err(error) => {
+                self.runtime.clear_session(&session_ref.0).await;
+                return Err(error);
+            }
+        };
+        let record = StoredSessionRecord {
+            account: account.clone(),
+            session_ref: session_ref.clone(),
+            identity: identity.clone(),
+            created,
+            material,
+        };
+        if let Err(error) = self.save_account_access(&account, &stored, &record) {
             self.runtime.clear_session(&session_ref.0).await;
             return Err(error);
         }
@@ -234,7 +336,7 @@ impl AuthProvider for GreaderAuthProvider {
                 account,
                 connection_id: connection_id.clone(),
                 identity: identity.clone(),
-                created: now_nanos(),
+                created,
             },
         );
         Ok(AuthStep::Completed {
@@ -265,18 +367,60 @@ impl AuthProvider for GreaderAuthProvider {
         &mut self,
         account: &AccountRef,
     ) -> Result<Option<Session>, AuthError> {
-        let Some((session_ref, stored)) = self
+        if let Some((session_ref, stored)) = self
             .sessions
             .iter()
             .filter(|(_, stored)| stored.account == *account)
             .max_by_key(|(_, stored)| stored.created)
+        {
+            return Ok(Some(Session {
+                session_ref: session_ref.clone(),
+                connection_id: stored.connection_id.clone(),
+                identity: stored.identity.clone(),
+            }));
+        }
+
+        let Some(bytes) = self
+            .secrets
+            .read(account, SESSION_SECRET_KEY)
+            .map_err(AuthError::from)?
         else {
             return Ok(None);
         };
+        let Ok(record) = serde_json::from_slice::<StoredSessionRecord>(&bytes) else {
+            let _ = self.secrets.delete(account, SESSION_SECRET_KEY);
+            return Ok(None);
+        };
+        if record.account != *account || record.identity.user_id != account.user_id {
+            let _ = self.secrets.delete(account, SESSION_SECRET_KEY);
+            return Ok(None);
+        }
+        let StoredSessionRecord {
+            session_ref,
+            identity,
+            created,
+            material,
+            ..
+        } = record;
+        if self
+            .runtime
+            .import_session(session_ref.0.clone(), SessionMaterial::from(material))
+            .is_err()
+        {
+            let _ = self.secrets.delete(account, SESSION_SECRET_KEY);
+            return Ok(None);
+        }
+        let stored = StoredSession {
+            account: account.clone(),
+            connection_id: account.connection_id.clone(),
+            identity: identity.clone(),
+            created,
+        };
+        self.sessions.insert(session_ref.clone(), stored);
         Ok(Some(Session {
-            session_ref: session_ref.clone(),
-            connection_id: stored.connection_id.clone(),
-            identity: stored.identity.clone(),
+            session_ref,
+            connection_id: account.connection_id.clone(),
+            identity,
         }))
     }
 
@@ -304,6 +448,7 @@ impl AuthProvider for GreaderAuthProvider {
                 let Some(credentials) = self.load_credentials(&account)? else {
                     self.sessions.remove(&session.session_ref);
                     self.runtime.clear_session(&session.session_ref.0).await;
+                    self.clear_account_secrets(&account)?;
                     return Err(AuthError::new(AuthErrorCategory::SessionExpired));
                 };
 
@@ -317,17 +462,36 @@ impl AuthProvider for GreaderAuthProvider {
                     .await
                 {
                     Ok(auth_session) => {
-                        self.sessions.remove(&session.session_ref);
-                        self.runtime.clear_session(&session.session_ref.0).await;
                         let identity = identity_from_user(auth_session.user);
                         let session_ref = SessionRef(auth_session.session_ref);
+                        let created = now_nanos();
+                        let material = match self.export_session_material(&session_ref).await {
+                            Ok(material) => material,
+                            Err(error) => {
+                                self.runtime.clear_session(&session_ref.0).await;
+                                return Err(error);
+                            }
+                        };
+                        let record = StoredSessionRecord {
+                            account: account.clone(),
+                            session_ref: session_ref.clone(),
+                            identity: identity.clone(),
+                            created,
+                            material,
+                        };
+                        if let Err(error) = self.save_session_record(&account, &record) {
+                            self.runtime.clear_session(&session_ref.0).await;
+                            return Err(error);
+                        }
+                        self.sessions.remove(&session.session_ref);
+                        self.runtime.clear_session(&session.session_ref.0).await;
                         self.sessions.insert(
                             session_ref.clone(),
                             StoredSession {
                                 account,
                                 connection_id: session.connection_id.clone(),
                                 identity: identity.clone(),
-                                created: now_nanos(),
+                                created,
                             },
                         );
                         Ok(Session {
@@ -339,7 +503,7 @@ impl AuthProvider for GreaderAuthProvider {
                     Err(RuntimeError::InvalidCredentials | RuntimeError::SessionExpired) => {
                         self.sessions.remove(&session.session_ref);
                         self.runtime.clear_session(&session.session_ref.0).await;
-                        self.clear_credentials(&account)?;
+                        self.clear_account_secrets(&account)?;
                         Err(AuthError::new(AuthErrorCategory::SessionExpired))
                     }
                     Err(error) => Err(map_runtime_error(error)),
@@ -357,7 +521,7 @@ impl AuthProvider for GreaderAuthProvider {
             },
             |stored| stored.account.clone(),
         );
-        self.clear_credentials(&account)?;
+        self.clear_account_secrets(&account)?;
 
         let session_refs: Vec<SessionRef> = self
             .sessions
@@ -382,7 +546,7 @@ impl AuthProvider for GreaderAuthProvider {
     }
 
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
-        self.clear_credentials(account)?;
+        self.clear_account_secrets(account)?;
 
         let session_refs: Vec<SessionRef> = self
             .sessions
@@ -520,7 +684,10 @@ fn api_password_option() -> AuthOption {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otium_reader_core::SessionSecretStore;
+    use otium_reader_core::{
+        AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore, SecretStore,
+        SessionSecretStore, SqliteAppStorage,
+    };
     use std::collections::{BTreeMap, HashSet};
     use std::io::{Read, Write};
     use std::net::TcpListener;
@@ -531,6 +698,7 @@ mod tests {
     struct FakeState {
         tokens: Mutex<HashSet<String>>,
         sequence: AtomicU64,
+        login_attempts: AtomicU64,
         fail_logins: AtomicBool,
     }
 
@@ -546,6 +714,7 @@ mod tests {
             let state = Arc::new(FakeState {
                 tokens: Mutex::new(HashSet::new()),
                 sequence: AtomicU64::new(0),
+                login_attempts: AtomicU64::new(0),
                 fail_logins: AtomicBool::new(false),
             });
             let worker_state = Arc::clone(&state);
@@ -566,6 +735,10 @@ mod tests {
 
         fn set_login_failure(&self, failed: bool) {
             self.state.fail_logins.store(failed, Ordering::SeqCst);
+        }
+
+        fn login_count(&self) -> u64 {
+            self.state.login_attempts.load(Ordering::SeqCst)
         }
     }
 
@@ -626,6 +799,7 @@ mod tests {
                     if values.get("Email").map(String::as_str) == Some("alice")
                         && values.get("Passwd").map(String::as_str) == Some("secret")
                     {
+                        state.login_attempts.fetch_add(1, Ordering::SeqCst);
                         let token = issue_token(state);
                         (
                             "200 OK",
@@ -698,12 +872,22 @@ mod tests {
         }
     }
 
-    fn provider_with_secrets(secrets: Arc<SessionSecretStore>) -> GreaderAuthProvider {
+    fn provider_with_secrets(secrets: Arc<dyn SecretStore>) -> GreaderAuthProvider {
         GreaderAuthProvider::new(GReaderRuntime::new().expect("runtime"), secrets)
     }
 
     fn provider() -> GreaderAuthProvider {
         provider_with_secrets(Arc::new(SessionSecretStore::new()))
+    }
+
+    fn boxed_provider(secrets: Arc<dyn SecretStore>) -> Box<dyn AuthProvider> {
+        Box::new(provider_with_secrets(secrets))
+    }
+
+    fn persistent_secrets() -> Arc<dyn SecretStore> {
+        let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+        let store: Arc<keyring_core::CredentialStore> = raw;
+        Arc::new(KeyringSecretStore::open(store).expect("open keyring secrets"))
     }
 
     fn credential_values(username: &str, password: &str) -> CredentialValues {
@@ -746,7 +930,7 @@ mod tests {
     #[tokio::test]
     async fn credentials_are_owned_by_the_injected_secret_store() {
         let model = FakeGreader::start();
-        let secrets = Arc::new(SessionSecretStore::new());
+        let secrets: Arc<dyn SecretStore> = Arc::new(SessionSecretStore::new());
         let mut provider = provider_with_secrets(Arc::clone(&secrets));
         let session = sign_in(&mut provider, &model).await;
         let account = account_ref(&session);
@@ -1120,5 +1304,240 @@ mod tests {
                 .await,
             Ok(AuthStep::Completed { .. })
         ));
+    }
+
+    #[tokio::test]
+    async fn stored_session_restores_and_validates_across_restart_without_login() {
+        let model = FakeGreader::start();
+        let secrets = persistent_secrets();
+        let mut first = provider_with_secrets(Arc::clone(&secrets));
+        let session = sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        assert_eq!(model.login_count(), 1);
+        drop(first);
+
+        let mut second = provider_with_secrets(Arc::clone(&secrets));
+        let restored = second
+            .restore_session(&account)
+            .await
+            .expect("restore")
+            .expect("stored session");
+        assert_eq!(restored.session_ref, session.session_ref);
+        assert_eq!(restored.identity, session.identity);
+        assert_eq!(model.login_count(), 1);
+        let validated = second
+            .validate_session(&restored)
+            .await
+            .expect("validate restored");
+        assert_eq!(validated.identity.display_name.as_deref(), Some("Alice"));
+        assert_eq!(model.login_count(), 1);
+    }
+
+    #[tokio::test]
+    async fn silent_renewal_persists_replacement_session_across_restart() {
+        let model = FakeGreader::start();
+        let secrets = persistent_secrets();
+        let mut first = provider_with_secrets(Arc::clone(&secrets));
+        let session = sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        model.expire();
+
+        let renewed = first
+            .validate_session(&session)
+            .await
+            .expect("silent renewal");
+        assert_ne!(renewed.session_ref, session.session_ref);
+        assert_eq!(model.login_count(), 2);
+        drop(first);
+
+        let mut second = provider_with_secrets(Arc::clone(&secrets));
+        let restored = second
+            .restore_session(&account)
+            .await
+            .expect("restore")
+            .expect("renewed stored session");
+        assert_eq!(restored.session_ref, renewed.session_ref);
+        let validated = second
+            .validate_session(&restored)
+            .await
+            .expect("validate renewed");
+        assert_eq!(validated.identity.user_id, "alice");
+        assert_eq!(model.login_count(), 2);
+    }
+
+    #[tokio::test]
+    async fn stored_session_material_never_contains_the_api_password() {
+        let model = FakeGreader::start();
+        let secrets = persistent_secrets();
+        let mut provider = provider_with_secrets(Arc::clone(&secrets));
+        let session = sign_in(&mut provider, &model).await;
+        let account = account_ref(&session);
+
+        let session_bytes = secrets
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("read session secret")
+            .expect("stored session secret");
+        let session_text = String::from_utf8(session_bytes).expect("session json");
+        assert!(!session_text.contains("api_password"));
+        assert!(!session_text.contains("secret"));
+        assert!(session_text.contains("auth_token"));
+    }
+
+    #[tokio::test]
+    async fn sign_out_and_forget_remove_credentials_and_session_secrets() {
+        let model = FakeGreader::start();
+        let secrets = persistent_secrets();
+        let mut first = provider_with_secrets(Arc::clone(&secrets));
+        let session = sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        assert!(
+            secrets
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("credentials")
+                .is_some()
+        );
+        assert!(
+            secrets
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("session")
+                .is_some()
+        );
+
+        first.sign_out(&session).await.expect("sign out");
+        assert_eq!(
+            secrets
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("credentials"),
+            None
+        );
+        assert_eq!(
+            secrets.read(&account, SESSION_SECRET_KEY).expect("session"),
+            None
+        );
+        let mut second = provider_with_secrets(Arc::clone(&secrets));
+        assert!(
+            second
+                .restore_session(&account)
+                .await
+                .expect("restore after sign out")
+                .is_none()
+        );
+
+        let session = sign_in(&mut second, &model).await;
+        second
+            .forget_account(&account_ref(&session))
+            .await
+            .expect("forget");
+        assert_eq!(
+            secrets
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("credentials"),
+            None
+        );
+        assert_eq!(
+            secrets.read(&account, SESSION_SECRET_KEY).expect("session"),
+            None
+        );
+        let mut third = provider_with_secrets(Arc::clone(&secrets));
+        assert!(
+            third
+                .restore_session(&account)
+                .await
+                .expect("restore after forget")
+                .is_none()
+        );
+    }
+
+    #[tokio::test]
+    async fn corrupt_stored_session_falls_back_to_missing_session() {
+        let model = FakeGreader::start();
+        let secrets = persistent_secrets();
+        let mut first = provider_with_secrets(Arc::clone(&secrets));
+        let session = sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        secrets
+            .write(&account, SESSION_SECRET_KEY, b"not valid json")
+            .expect("write corrupt session");
+
+        let mut second = provider_with_secrets(Arc::clone(&secrets));
+        assert!(
+            second
+                .restore_session(&account)
+                .await
+                .expect("restore corrupt")
+                .is_none()
+        );
+        assert_eq!(
+            secrets.read(&account, SESSION_SECRET_KEY).expect("session"),
+            None
+        );
+    }
+
+    fn temporary_directory() -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |duration| duration.as_nanos());
+        std::env::temp_dir().join(format!("otium-auth-test-{}-{nanos}", std::process::id()))
+    }
+
+    #[tokio::test]
+    async fn coordinator_restores_active_account_with_persistent_store_across_restart() {
+        let model = FakeGreader::start();
+        let root = temporary_directory();
+        let secrets = persistent_secrets();
+        let mut first = AuthCoordinator::new(
+            vec![boxed_provider(Arc::clone(&secrets))],
+            Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        )
+        .expect("first coordinator");
+        let connection = first
+            .describe_connection(ConnectionDraft {
+                service_id: "freshrss-greader".to_string(),
+                server_address: Some(model.base_url.clone()),
+            })
+            .await
+            .expect("describe");
+        let option_id = connection.auth_options[0].id.clone();
+        let AuthStep::CredentialsRequired { attempt_id, .. } = first
+            .begin_auth(&connection.id, &option_id)
+            .await
+            .expect("begin")
+        else {
+            panic!("expected credentials required");
+        };
+        let AuthStep::Completed { session } = first
+            .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+            .await
+            .expect("submit")
+        else {
+            panic!("expected completed");
+        };
+        drop(first);
+
+        let mut second = AuthCoordinator::new(
+            vec![boxed_provider(Arc::clone(&secrets))],
+            Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        )
+        .expect("second coordinator");
+        assert!(second.snapshot().active_session.is_none());
+        second.restore_active_account().await;
+        assert_eq!(second.snapshot().active_session, Some(session.clone()));
+        let validated = second
+            .validate_session(&session)
+            .await
+            .expect("validate restored session");
+        assert_eq!(validated.identity.user_id, "alice");
+        assert_eq!(model.login_count(), 1);
+
+        second.sign_out(&session).await.expect("sign out");
+        drop(second);
+        let mut third = AuthCoordinator::new(
+            vec![boxed_provider(Arc::clone(&secrets))],
+            Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        )
+        .expect("third coordinator");
+        third.restore_active_account().await;
+        assert!(third.snapshot().active_session.is_none());
+        let _ = std::fs::remove_dir_all(root);
     }
 }

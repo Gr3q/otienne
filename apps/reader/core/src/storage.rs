@@ -2,9 +2,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use keyring_core::{CredentialStore, Entry};
 use rusqlite::{Connection, ErrorCode};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -12,8 +15,11 @@ use uuid::Uuid;
 use crate::{AccountRef, AuthError, AuthErrorCategory, SavedAccount};
 
 const METADATA_FILE: &str = "metadata.db";
-const METADATA_SCHEMA_VERSION: i64 = 1;
+const METADATA_SCHEMA_VERSION: i64 = 2;
 const ACCOUNT_SCHEMA_VERSION: i64 = 1;
+const KEYRING_SERVICE: &str = "dev.otium.reader";
+const KEYRING_PROBE_SERVICE: &str = "dev.otium.reader.probe";
+const KEYRING_PROBE_USER: &str = "capability";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StorageError {
@@ -61,6 +67,20 @@ pub trait AppStorage: Send + Sync {
     ///
     /// Returns an error when the accounts cannot be written.
     fn save_accounts(&self, accounts: &[SavedAccount]) -> Result<(), StorageError>;
+
+    /// Loads the persisted active-account selection.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the active selection cannot be read or understood.
+    fn load_active_account(&self) -> Result<Option<AccountRef>, StorageError>;
+
+    /// Replaces or clears the persisted active-account selection.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the active selection cannot be written.
+    fn save_active_account(&self, account: Option<&AccountRef>) -> Result<(), StorageError>;
 
     /// Loads local preferences for one account.
     ///
@@ -171,6 +191,163 @@ impl SecretStore for SessionSecretStore {
     }
 }
 
+pub struct KeyringSecretStore {
+    store: Arc<CredentialStore>,
+    lock: Mutex<()>,
+}
+
+impl KeyringSecretStore {
+    /// Opens a persistent keyring-backed secret store after verifying it can write, read, and delete.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the credential store is unavailable or fails the capability probe.
+    pub fn open(store: Arc<CredentialStore>) -> Result<Self, StorageError> {
+        let secrets = Self {
+            store,
+            lock: Mutex::new(()),
+        };
+        secrets.probe()?;
+        Ok(secrets)
+    }
+
+    fn probe(&self) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let value = b"otium-secret-store-probe";
+        let entry = Entry::new_in_store(&self.store, KEYRING_PROBE_SERVICE, KEYRING_PROBE_USER)
+            .map_err(|error| map_keyring_error(&error))?;
+        entry
+            .set_secret(value)
+            .map_err(|error| map_keyring_error(&error))?;
+        let read = entry.get_secret();
+        let deleted = entry.delete_credential();
+        match (read, deleted) {
+            (Ok(read), Ok(())) if read == value => Ok(()),
+            (Ok(_), Ok(())) => Err(StorageError::InvalidData),
+            (Err(error), _) | (_, Err(error)) => Err(map_keyring_error(&error)),
+        }
+    }
+
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, ()>, StorageError> {
+        self.lock.lock().map_err(|_| StorageError::Unavailable)
+    }
+
+    fn entry(&self, account: &AccountRef) -> Result<Entry, StorageError> {
+        Entry::new_in_store(&self.store, KEYRING_SERVICE, &account_identifier(account))
+            .map_err(|error| map_keyring_error(&error))
+    }
+
+    fn read_map(&self, account: &AccountRef) -> Result<Option<SecretMap>, StorageError> {
+        let entry = self.entry(account)?;
+        match entry.get_secret() {
+            Ok(bytes) => {
+                let encoded: BTreeMap<String, String> =
+                    serde_json::from_slice(&bytes).map_err(|_| StorageError::InvalidData)?;
+                encoded
+                    .into_iter()
+                    .map(|(key, value)| {
+                        BASE64
+                            .decode(value)
+                            .map(|value| (key, value))
+                            .map_err(|_| StorageError::InvalidData)
+                    })
+                    .collect::<Result<_, _>>()
+                    .map(Some)
+            }
+            Err(keyring_core::Error::NoEntry) => Ok(None),
+            Err(error) => Err(map_keyring_error(&error)),
+        }
+    }
+
+    fn write_map(&self, account: &AccountRef, map: &SecretMap) -> Result<(), StorageError> {
+        let entry = self.entry(account)?;
+        let encoded: BTreeMap<&str, String> = map
+            .iter()
+            .map(|(key, value)| (key.as_str(), BASE64.encode(value)))
+            .collect();
+        let bytes = serde_json::to_vec(&encoded).map_err(|_| StorageError::InvalidData)?;
+        entry
+            .set_secret(&bytes)
+            .map_err(|error| map_keyring_error(&error))
+    }
+}
+
+type SecretMap = BTreeMap<String, Vec<u8>>;
+
+fn account_identifier(account: &AccountRef) -> String {
+    format!(
+        "{}:{}|{}",
+        account.connection_id.0.len(),
+        account.connection_id.0,
+        account.user_id
+    )
+}
+
+fn map_keyring_error(error: &keyring_core::Error) -> StorageError {
+    match error {
+        keyring_core::Error::BadDataFormat(..)
+        | keyring_core::Error::BadEncoding(_)
+        | keyring_core::Error::BadStoreFormat(_) => StorageError::InvalidData,
+        _ => StorageError::Unavailable,
+    }
+}
+
+impl SecretStore for KeyringSecretStore {
+    fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
+        let _guard = self.lock()?;
+        Ok(self
+            .read_map(account)?
+            .and_then(|map| map.get(key).cloned()))
+    }
+
+    fn write(&self, account: &AccountRef, key: &str, value: &[u8]) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let mut map = self.read_map(account)?.unwrap_or_default();
+        map.insert(key.to_string(), value.to_vec());
+        self.write_map(account, &map)
+    }
+
+    fn delete(&self, account: &AccountRef, key: &str) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let Some(mut map) = self.read_map(account)? else {
+            return Ok(());
+        };
+        if map.remove(key).is_none() {
+            return Ok(());
+        }
+        if map.is_empty() {
+            let entry = self.entry(account)?;
+            match entry.delete_credential() {
+                Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+                Err(error) => Err(map_keyring_error(&error)),
+            }
+        } else {
+            self.write_map(account, &map)
+        }
+    }
+
+    fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let entry = self.entry(account)?;
+        match entry.delete_credential() {
+            Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+            Err(error) => Err(map_keyring_error(&error)),
+        }
+    }
+}
+
+#[must_use]
+pub fn secret_store_or_session(
+    platform_store: Option<Arc<CredentialStore>>,
+) -> Arc<dyn SecretStore> {
+    platform_store
+        .and_then(|store| KeyringSecretStore::open(store).ok())
+        .map_or_else(
+            || Arc::new(SessionSecretStore::new()) as Arc<dyn SecretStore>,
+            |store| Arc::new(store) as Arc<dyn SecretStore>,
+        )
+}
+
 pub struct SqliteAppStorage {
     root: PathBuf,
     lock: Mutex<()>,
@@ -223,27 +400,48 @@ impl SqliteAppStorage {
 
     fn open_metadata(&self) -> Result<Connection, StorageError> {
         let connection = Self::open_connection(&self.metadata_path())?;
-        match Self::schema_version(&connection)? {
-            0 => {
-                connection
-                    .execute_batch(
-                        "CREATE TABLE accounts (
-                            connection_id TEXT NOT NULL,
-                            user_id TEXT NOT NULL,
-                            local_id TEXT NOT NULL UNIQUE,
-                            service_id TEXT NOT NULL,
-                            backend_kind TEXT NOT NULL,
-                            display_address TEXT NOT NULL,
-                            identity_json TEXT NOT NULL,
-                            created_at INTEGER NOT NULL,
-                            PRIMARY KEY (connection_id, user_id)
-                        ) STRICT;
-                        PRAGMA user_version = 1;",
-                    )
-                    .map_err(|error| map_sqlite_error(&error))?;
-            }
-            METADATA_SCHEMA_VERSION => {}
-            _ => return Err(StorageError::InvalidData),
+        let mut version = Self::schema_version(&connection)?;
+        if version > METADATA_SCHEMA_VERSION {
+            return Err(StorageError::InvalidData);
+        }
+        if version == 0 {
+            connection
+                .execute_batch(
+                    "BEGIN IMMEDIATE;
+                     CREATE TABLE accounts (
+                        connection_id TEXT NOT NULL,
+                        user_id TEXT NOT NULL,
+                        local_id TEXT NOT NULL UNIQUE,
+                        service_id TEXT NOT NULL,
+                        backend_kind TEXT NOT NULL,
+                        display_address TEXT NOT NULL,
+                        identity_json TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        PRIMARY KEY (connection_id, user_id)
+                     ) STRICT;
+                     PRAGMA user_version = 1;
+                     COMMIT;",
+                )
+                .map_err(|error| map_sqlite_error(&error))?;
+            version = 1;
+        }
+        if version == 1 {
+            connection
+                .execute_batch(
+                    "BEGIN IMMEDIATE;
+                     CREATE TABLE active_account (
+                        connection_id TEXT NOT NULL,
+                        user_id TEXT NOT NULL,
+                        PRIMARY KEY (connection_id, user_id)
+                     ) STRICT;
+                     PRAGMA user_version = 2;
+                     COMMIT;",
+                )
+                .map_err(|error| map_sqlite_error(&error))?;
+            version = 2;
+        }
+        if version != METADATA_SCHEMA_VERSION {
+            return Err(StorageError::InvalidData);
         }
         Ok(connection)
     }
@@ -423,6 +621,48 @@ impl AppStorage for SqliteAppStorage {
             .map_err(|error| map_sqlite_error(&error))
     }
 
+    fn load_active_account(&self) -> Result<Option<AccountRef>, StorageError> {
+        let _guard = self.lock()?;
+        let connection = self.open_metadata()?;
+        let mut statement = connection
+            .prepare("SELECT connection_id, user_id FROM active_account LIMIT 1")
+            .map_err(|error| map_sqlite_error(&error))?;
+        let mut rows = statement
+            .query([])
+            .map_err(|error| map_sqlite_error(&error))?;
+        match rows.next().map_err(|error| map_sqlite_error(&error))? {
+            Some(row) => Ok(Some(AccountRef {
+                connection_id: crate::ConnectionId(
+                    row.get(0).map_err(|error| map_sqlite_error(&error))?,
+                ),
+                user_id: row.get(1).map_err(|error| map_sqlite_error(&error))?,
+            })),
+            None => Ok(None),
+        }
+    }
+
+    fn save_active_account(&self, account: Option<&AccountRef>) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let mut connection = self.open_metadata()?;
+        let transaction = connection
+            .transaction()
+            .map_err(|error| map_sqlite_error(&error))?;
+        transaction
+            .execute("DELETE FROM active_account", [])
+            .map_err(|error| map_sqlite_error(&error))?;
+        if let Some(account) = account {
+            transaction
+                .execute(
+                    "INSERT INTO active_account (connection_id, user_id) VALUES (?1, ?2)",
+                    rusqlite::params![account.connection_id.0, account.user_id],
+                )
+                .map_err(|error| map_sqlite_error(&error))?;
+        }
+        transaction
+            .commit()
+            .map_err(|error| map_sqlite_error(&error))
+    }
+
     fn load_preferences(&self, account: &AccountRef) -> Result<UserPreferences, StorageError> {
         let _guard = self.lock()?;
         let metadata = self.open_metadata()?;
@@ -503,6 +743,7 @@ pub(crate) struct MemoryAppStorage {
 #[derive(Default)]
 struct MemoryStorageState {
     accounts: Vec<SavedAccount>,
+    active_account: Option<AccountRef>,
     preferences: HashMap<AccountRef, UserPreferences>,
 }
 
@@ -541,6 +782,15 @@ impl AppStorage for MemoryAppStorage {
                 account
             })
             .collect();
+        Ok(())
+    }
+
+    fn load_active_account(&self) -> Result<Option<AccountRef>, StorageError> {
+        Ok(self.state()?.active_account.clone())
+    }
+
+    fn save_active_account(&self, account: Option<&AccountRef>) -> Result<(), StorageError> {
+        self.state()?.active_account = account.cloned();
         Ok(())
     }
 
@@ -701,6 +951,228 @@ mod tests {
         assert_eq!(
             secrets.read(&sam, "credentials").expect("sam kept"),
             Some(b"sam-secret".to_vec())
+        );
+    }
+
+    #[test]
+    fn sqlite_storage_migrates_metadata_and_preserves_accounts_and_active_selection() {
+        let root = temporary_directory();
+        fs::create_dir_all(&root).expect("create root");
+        let legacy = Connection::open(root.join(METADATA_FILE)).expect("legacy metadata");
+        legacy
+            .execute_batch(
+                "CREATE TABLE accounts (
+                    connection_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    local_id TEXT NOT NULL UNIQUE,
+                    service_id TEXT NOT NULL,
+                    backend_kind TEXT NOT NULL,
+                    display_address TEXT NOT NULL,
+                    identity_json TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (connection_id, user_id)
+                ) STRICT;",
+            )
+            .expect("legacy schema");
+        for (user_id, local_id, created_at) in [("maya", "local-maya", 1), ("sam", "local-sam", 2)]
+        {
+            let saved = saved_account(user_id);
+            let identity_json = serde_json::to_string(&saved.identity).expect("identity json");
+            legacy
+                .execute(
+                    "INSERT INTO accounts (
+                        connection_id, user_id, local_id, service_id, backend_kind,
+                        display_address, identity_json, created_at
+                     ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                    rusqlite::params![
+                        saved.account.connection_id.0,
+                        saved.account.user_id,
+                        local_id,
+                        saved.service_id,
+                        saved.backend_kind,
+                        saved.display_address,
+                        identity_json,
+                        created_at,
+                    ],
+                )
+                .expect("legacy account");
+        }
+        legacy
+            .execute_batch("PRAGMA user_version = 1;")
+            .expect("legacy version");
+        drop(legacy);
+
+        let storage = SqliteAppStorage::new(root.clone());
+        assert_eq!(
+            storage.load_accounts().expect("migrated accounts"),
+            vec![saved_account("maya"), saved_account("sam")]
+        );
+        assert_eq!(
+            storage
+                .load_active_account()
+                .expect("initial active account"),
+            None
+        );
+        let maya = account("maya");
+        storage
+            .save_active_account(Some(&maya))
+            .expect("save active account");
+
+        let reopened = SqliteAppStorage::new(root.clone());
+        assert_eq!(
+            reopened.load_accounts().expect("reopened accounts"),
+            vec![saved_account("maya"), saved_account("sam")]
+        );
+        assert_eq!(
+            reopened
+                .load_active_account()
+                .expect("persisted active account"),
+            Some(maya)
+        );
+
+        reopened
+            .save_active_account(None)
+            .expect("clear active account");
+        let cleared = SqliteAppStorage::new(root.clone());
+        assert_eq!(
+            cleared
+                .load_active_account()
+                .expect("cleared active account"),
+            None
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    fn mock_keyring_store() -> (Arc<keyring_core::mock::Store>, Arc<CredentialStore>) {
+        let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+        let typed: Arc<CredentialStore> = raw.clone();
+        (raw, typed)
+    }
+
+    fn fail_probe_entry(store: &Arc<CredentialStore>) {
+        let entry = Entry::new_in_store(store, KEYRING_PROBE_SERVICE, KEYRING_PROBE_USER)
+            .expect("probe entry");
+        let cred = entry
+            .as_any()
+            .downcast_ref::<keyring_core::mock::Cred>()
+            .expect("mock credential");
+        cred.set_error(keyring_core::Error::NoStorageAccess(Box::new(
+            std::io::Error::other("store unavailable"),
+        )));
+    }
+
+    #[test]
+    fn keyring_secret_store_scopes_and_deletes_account_secrets() {
+        let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+        let typed: Arc<CredentialStore> = raw;
+        let store = KeyringSecretStore::open(typed).expect("open keyring secrets");
+        let maya = account("maya");
+        let sam = account("sam");
+
+        store
+            .write(&maya, "credentials", b"maya-credentials")
+            .expect("write maya credentials");
+        store
+            .write(&maya, "session", b"maya-session")
+            .expect("write maya session");
+        store
+            .write(&sam, "credentials", b"sam-credentials")
+            .expect("write sam credentials");
+
+        assert_eq!(
+            store.read(&maya, "credentials").expect("maya credentials"),
+            Some(b"maya-credentials".to_vec())
+        );
+        assert_eq!(
+            store.read(&maya, "session").expect("maya session"),
+            Some(b"maya-session".to_vec())
+        );
+        assert_eq!(
+            store.read(&sam, "credentials").expect("sam credentials"),
+            Some(b"sam-credentials".to_vec())
+        );
+        assert_eq!(store.read(&maya, "missing").expect("missing"), None);
+        store.delete(&maya, "missing").expect("delete missing");
+
+        store
+            .delete(&maya, "credentials")
+            .expect("delete maya credentials");
+        assert_eq!(
+            store
+                .read(&maya, "credentials")
+                .expect("deleted credentials"),
+            None
+        );
+        assert_eq!(
+            store.read(&maya, "session").expect("kept session"),
+            Some(b"maya-session".to_vec())
+        );
+
+        store.delete_all(&maya).expect("delete all maya");
+        assert_eq!(store.read(&maya, "session").expect("deleted session"), None);
+        assert_eq!(
+            store.read(&sam, "credentials").expect("sam kept"),
+            Some(b"sam-credentials".to_vec())
+        );
+    }
+
+    #[test]
+    fn keyring_secret_store_maps_unavailable_store_errors() {
+        let (_raw, typed) = mock_keyring_store();
+        let store = KeyringSecretStore::open(typed.clone()).expect("open keyring secrets");
+        let maya = account("maya");
+        let entry = Entry::new_in_store(&typed, KEYRING_SERVICE, &account_identifier(&maya))
+            .expect("account entry");
+        let cred = entry
+            .as_any()
+            .downcast_ref::<keyring_core::mock::Cred>()
+            .expect("mock credential");
+        cred.set_error(keyring_core::Error::NoStorageAccess(Box::new(
+            std::io::Error::other("locked"),
+        )));
+
+        assert_eq!(
+            store
+                .write(&maya, "credentials", b"value")
+                .expect_err("unavailable write"),
+            StorageError::Unavailable
+        );
+        cred.set_error(keyring_core::Error::NoStorageAccess(Box::new(
+            std::io::Error::other("locked"),
+        )));
+        assert_eq!(
+            store.delete_all(&maya).expect_err("unavailable delete"),
+            StorageError::Unavailable
+        );
+    }
+
+    #[test]
+    fn unavailable_platform_store_falls_back_to_session_only() {
+        let (_raw, typed) = mock_keyring_store();
+        fail_probe_entry(&typed);
+        let Err(error) = KeyringSecretStore::open(typed.clone()) else {
+            panic!("probe should fail");
+        };
+        assert_eq!(error, StorageError::Unavailable);
+
+        fail_probe_entry(&typed);
+        let secrets = secret_store_or_session(Some(typed.clone()));
+        let maya = account("maya");
+        secrets
+            .write(&maya, "credentials", b"session-only")
+            .expect("session fallback write");
+        assert_eq!(
+            secrets
+                .read(&maya, "credentials")
+                .expect("session fallback read"),
+            Some(b"session-only".to_vec())
+        );
+
+        fail_probe_entry(&typed);
+        let reopened = secret_store_or_session(Some(typed));
+        assert_eq!(
+            reopened.read(&maya, "credentials").expect("reopened read"),
+            None
         );
     }
 }

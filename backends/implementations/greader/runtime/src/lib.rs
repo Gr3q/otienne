@@ -6,7 +6,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub use greader_api::models;
 use greader_api::{
-    ApiError, AuthData, AuthInput, GReaderApi, GoogleAuth, GoogleAuthInput, models::StreamQuery,
+    ApiError, AuthData, AuthInput, GReaderApi, GoogleAuth, GoogleAuthInput,
+    models::{PostToken, StreamQuery},
 };
 use reqwest::{Client, StatusCode, Url};
 
@@ -42,9 +43,23 @@ pub struct AuthSession {
     pub user: GReaderUser,
 }
 
+#[derive(Clone, PartialEq, Eq)]
+pub struct SessionMaterial {
+    pub api_base: String,
+    pub username: String,
+    pub auth_token: String,
+    pub post_token: Option<String>,
+}
+
+#[derive(Clone)]
+struct SessionEntry {
+    api: Arc<GReaderApi>,
+    api_base: String,
+}
+
 struct RuntimeInner {
     client: Client,
-    sessions: Mutex<HashMap<String, Arc<GReaderApi>>>,
+    sessions: Mutex<HashMap<String, SessionEntry>>,
     sequence: AtomicU64,
 }
 
@@ -142,7 +157,13 @@ impl GReaderRuntime {
             .sessions
             .lock()
             .map_err(|_| RuntimeError::Internal)?
-            .insert(session_ref.clone(), Arc::new(api));
+            .insert(
+                session_ref.clone(),
+                SessionEntry {
+                    api: Arc::new(api),
+                    api_base: api_base.to_string(),
+                },
+            );
         Ok(AuthSession {
             session_ref,
             user: GReaderUser {
@@ -150,6 +171,72 @@ impl GReaderRuntime {
                 user_name: user.user_name,
             },
         })
+    }
+
+    /// Exports token-only session material for local restoration without network access.
+    ///
+    /// # Errors
+    ///
+    /// Returns `SessionExpired` when the session is not active, or another mapped error.
+    pub async fn export_session_material(
+        &self,
+        session_ref: &str,
+    ) -> Result<SessionMaterial, RuntimeError> {
+        let (api, api_base) = self.session_entry(session_ref)?;
+        match api.get_auth_data().await {
+            AuthData::Google(google) => {
+                let auth_token = google.auth_token.ok_or(RuntimeError::SessionExpired)?;
+                Ok(SessionMaterial {
+                    api_base,
+                    username: google.username,
+                    auth_token,
+                    post_token: google.post_token.map(|token| token.token),
+                })
+            }
+            _ => Err(RuntimeError::Internal),
+        }
+    }
+
+    /// Imports token-only session material locally without contacting the backend.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Internal` when the material is invalid or cannot be stored.
+    pub fn import_session(
+        &self,
+        session_ref: String,
+        material: SessionMaterial,
+    ) -> Result<(), RuntimeError> {
+        let url = Url::parse(&material.api_base).map_err(|_| RuntimeError::Internal)?;
+        if !matches!(url.scheme(), "http" | "https")
+            || url.host_str().is_none()
+            || material.username.is_empty()
+            || material.auth_token.is_empty()
+        {
+            return Err(RuntimeError::Internal);
+        }
+        let post_token = material.post_token.as_deref().map(PostToken::new);
+        let api = GReaderApi::new(
+            url,
+            AuthData::Google(GoogleAuth {
+                username: material.username,
+                password: String::new(),
+                auth_token: Some(material.auth_token),
+                post_token,
+            }),
+        );
+        self.inner
+            .sessions
+            .lock()
+            .map_err(|_| RuntimeError::Internal)?
+            .insert(
+                session_ref,
+                SessionEntry {
+                    api: Arc::new(api),
+                    api_base: material.api_base,
+                },
+            );
+        Ok(())
     }
 
     /// Validates a stored session against the `GReader` user-info endpoint.
@@ -189,9 +276,21 @@ impl GReaderRuntime {
         } else {
             None
         };
-        if let Some(api) = removed {
-            api.set_auth_data(AuthData::Uninitialized).await;
+        if let Some(entry) = removed {
+            entry.api.set_auth_data(AuthData::Uninitialized).await;
         }
+    }
+
+    fn session_entry(&self, session_ref: &str) -> Result<(GReaderApi, String), RuntimeError> {
+        let sessions = self
+            .inner
+            .sessions
+            .lock()
+            .map_err(|_| RuntimeError::Internal)?;
+        let entry = sessions
+            .get(session_ref)
+            .ok_or(RuntimeError::SessionExpired)?;
+        Ok(((*entry.api).clone(), entry.api_base.clone()))
     }
 
     fn session(&self, session_ref: &str) -> Result<GReaderApi, RuntimeError> {
@@ -200,10 +299,10 @@ impl GReaderRuntime {
             .sessions
             .lock()
             .map_err(|_| RuntimeError::Internal)?;
-        let api = sessions
+        let entry = sessions
             .get(session_ref)
             .ok_or(RuntimeError::SessionExpired)?;
-        Ok((**api).clone())
+        Ok((*entry.api).clone())
     }
 }
 
@@ -459,5 +558,50 @@ mod tests {
         let error = client.user_info().await.expect_err("cleared");
         assert_eq!(error, RuntimeError::SessionExpired);
         assert!(adapter_runtime.data_client(&session.session_ref).is_err());
+    }
+
+    #[tokio::test]
+    async fn token_only_session_material_round_trips_without_password() {
+        let server = FakeServer::start();
+        let api_base = format!("{}/api/greader.php", server.base_url);
+        let runtime = GReaderRuntime::new().expect("runtime");
+        let session = runtime
+            .login(&api_base, "alice", "secret")
+            .await
+            .expect("login");
+        let material = runtime
+            .export_session_material(&session.session_ref)
+            .await
+            .expect("export");
+        assert_eq!(material.api_base, api_base);
+        assert_eq!(material.username, "alice");
+        assert_eq!(material.auth_token, "alice/token");
+
+        let restored = GReaderRuntime::new().expect("restored runtime");
+        restored
+            .import_session(session.session_ref.clone(), material)
+            .expect("import");
+        let client = restored
+            .data_client(&session.session_ref)
+            .expect("restored data client");
+        let user = client.user_info().await.expect("user info");
+        assert_eq!(user.user_id, "alice");
+    }
+
+    #[tokio::test]
+    async fn invalid_session_material_is_rejected_on_import() {
+        let runtime = GReaderRuntime::new().expect("runtime");
+        let error = runtime
+            .import_session(
+                "session".to_string(),
+                SessionMaterial {
+                    api_base: "not-a-url".to_string(),
+                    username: "alice".to_string(),
+                    auth_token: "token".to_string(),
+                    post_token: None,
+                },
+            )
+            .expect_err("invalid material");
+        assert_eq!(error, RuntimeError::Internal);
     }
 }

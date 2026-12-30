@@ -21,6 +21,7 @@ pub struct AuthCoordinator {
     connections: HashMap<ConnectionId, ConnectionInfo>,
     attempts: HashMap<AttemptId, String>,
     accounts: Vec<SavedAccount>,
+    active_account: Option<AccountRef>,
     active_session: Option<Session>,
 }
 
@@ -45,14 +46,57 @@ impl AuthCoordinator {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
         let accounts = storage.load_accounts()?;
+        let active_account = storage.load_active_account()?;
         Ok(Self {
             providers: provider_map,
             storage,
             connections: HashMap::new(),
             attempts: HashMap::new(),
             accounts,
+            active_account,
             active_session: None,
         })
+    }
+
+    /// Restores the persisted active account's local session without network access.
+    ///
+    /// Missing or unreadable provider session material leaves the coordinator in the
+    /// saved-accounts flow instead of failing launch.
+    pub async fn restore_active_account(&mut self) {
+        let Some(account) = self.active_account.clone() else {
+            return;
+        };
+        if !self.accounts.iter().any(|saved| saved.account == account) {
+            let _ = self.storage.save_active_account(None);
+            self.active_account = None;
+            return;
+        }
+        let Ok(backend_kind) = self.account_backend_kind(&account) else {
+            return;
+        };
+        let restored = match self.provider_mut(&backend_kind) {
+            Ok(provider) => provider.restore_session(&account).await,
+            Err(error) => Err(error),
+        };
+        match restored {
+            Ok(Some(session))
+                if session.connection_id == account.connection_id
+                    && session.identity.user_id == account.user_id =>
+            {
+                let _ = self.update_account(&session, true);
+                self.active_session = Some(session);
+            }
+            _ => {
+                let _ = self.mark_sign_in_required(&account);
+                if self
+                    .active_session
+                    .as_ref()
+                    .is_some_and(|active| account_ref(active) == account)
+                {
+                    self.active_session = None;
+                }
+            }
+        }
     }
 
     #[must_use]
@@ -229,6 +273,7 @@ impl AuthCoordinator {
                 }
 
                 self.update_account(&validated, true)?;
+                self.set_active_account(account)?;
                 self.active_session = Some(validated.clone());
                 Ok(AccountSelection::Active { session: validated })
             }
@@ -239,7 +284,7 @@ impl AuthCoordinator {
                 ) =>
             {
                 self.mark_sign_in_required(account)?;
-                self.clear_active_if_account(account);
+                self.clear_active_if_account(account)?;
                 Ok(AccountSelection::SignInRequired)
             }
             Err(error) => Err(error),
@@ -261,6 +306,7 @@ impl AuthCoordinator {
         {
             Ok(validated) => {
                 self.update_account(&validated, true)?;
+                self.set_active_account(&account)?;
                 self.active_session = Some(validated.clone());
                 Ok(validated)
             }
@@ -270,7 +316,7 @@ impl AuthCoordinator {
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) {
                     self.mark_sign_in_required(&account)?;
-                    self.clear_active_if_account(&account);
+                    self.clear_active_if_account(&account)?;
                 }
 
                 Err(error)
@@ -288,7 +334,7 @@ impl AuthCoordinator {
         let backend_kind = self.account_backend_kind(&account)?;
         let outcome = self.provider_mut(&backend_kind)?.sign_out(session).await?;
         self.mark_sign_in_required(&account)?;
-        self.clear_active_if_account(&account);
+        self.clear_active_if_account(&account)?;
         Ok(outcome)
     }
 
@@ -311,7 +357,7 @@ impl AuthCoordinator {
         accounts.retain(|saved| saved.account != *account);
         self.storage.save_accounts(&accounts)?;
         self.accounts = accounts;
-        self.clear_active_if_account(account);
+        self.clear_active_if_account(account)?;
         Ok(outcome)
     }
 
@@ -383,7 +429,7 @@ impl AuthCoordinator {
             saved.has_stored_access = true;
         } else {
             accounts.push(SavedAccount {
-                account,
+                account: account.clone(),
                 service_id: info.service_id,
                 backend_kind: info.backend_kind,
                 display_address: info.display_address,
@@ -393,8 +439,16 @@ impl AuthCoordinator {
         }
 
         self.storage.save_accounts(&accounts)?;
+        self.storage.save_active_account(Some(&account))?;
         self.accounts = accounts;
+        self.active_account = Some(account);
         self.active_session = Some(session);
+        Ok(())
+    }
+
+    fn set_active_account(&mut self, account: &AccountRef) -> Result<(), AuthError> {
+        self.storage.save_active_account(Some(account))?;
+        self.active_account = Some(account.clone());
         Ok(())
     }
 
@@ -430,7 +484,7 @@ impl AuthCoordinator {
         Ok(())
     }
 
-    fn clear_active_if_account(&mut self, account: &AccountRef) {
+    fn clear_active_if_account(&mut self, account: &AccountRef) -> Result<(), AuthError> {
         if self
             .active_session
             .as_ref()
@@ -438,6 +492,11 @@ impl AuthCoordinator {
         {
             self.active_session = None;
         }
+        if self.active_account.as_ref() == Some(account) {
+            self.storage.save_active_account(None)?;
+            self.active_account = None;
+        }
+        Ok(())
     }
 }
 
@@ -474,6 +533,8 @@ mod tests {
         sessions: HashMap<String, Session>,
         credentials: HashMap<AccountRef, CredentialValues>,
         begin_completed_user: Option<String>,
+        restore_error: Option<AuthErrorCategory>,
+        validate_error: Option<AuthErrorCategory>,
     }
 
     #[derive(Default)]
@@ -603,6 +664,9 @@ mod tests {
             account: &AccountRef,
         ) -> Result<Option<Session>, AuthError> {
             let state = self.state.lock().expect("fake state");
+            if let Some(category) = state.restore_error {
+                return Err(AuthError::new(category));
+            }
             Ok(state
                 .sessions
                 .get(&format!("session-{}", account.user_id))
@@ -612,6 +676,9 @@ mod tests {
 
         async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
             let state = self.state.lock().expect("fake state");
+            if let Some(category) = state.validate_error {
+                return Err(AuthError::new(category));
+            }
             if state.credentials.contains_key(&account_ref(session)) {
                 Ok(session.clone())
             } else {
@@ -1080,5 +1147,146 @@ mod tests {
                 .credentials
                 .contains_key(&local_account)
         );
+    }
+
+    fn coordinator_with_shared_state(
+        storage: Arc<MemoryAppStorage>,
+        state: Arc<Mutex<FakeState>>,
+    ) -> AuthCoordinator {
+        let provider = fake_provider_with_state("greader", CONNECTION_ID, state);
+        AuthCoordinator::new(vec![provider], storage).expect("coordinator")
+    }
+
+    #[tokio::test]
+    async fn restores_persisted_active_account_locally_across_restart() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut first, "maya").await;
+        let account = account_ref(&session);
+        assert_eq!(
+            storage.load_active_account().expect("saved active account"),
+            Some(account.clone())
+        );
+
+        {
+            let mut fake = state.lock().expect("fake state");
+            fake.validate_error = Some(AuthErrorCategory::AccountUnavailable);
+        }
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        assert!(reopened.snapshot().active_session.is_none());
+        reopened.restore_active_account().await;
+        let snapshot = reopened.snapshot();
+        assert_eq!(snapshot.active_session, Some(session.clone()));
+        assert!(
+            snapshot
+                .accounts
+                .iter()
+                .any(|saved| saved.account == account && saved.has_stored_access)
+        );
+
+        let error = reopened
+            .validate_session(&session)
+            .await
+            .expect_err("network failure");
+        assert_eq!(error.category, AuthErrorCategory::AccountUnavailable);
+        assert_eq!(reopened.snapshot().active_session, Some(session));
+    }
+
+    #[tokio::test]
+    async fn switching_accounts_persists_active_selection() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let maya = sign_in(&mut coordinator, "maya").await;
+        let sam = sign_in(&mut coordinator, "sam").await;
+        assert_eq!(
+            storage.load_active_account().expect("sam active"),
+            Some(account_ref(&sam))
+        );
+
+        assert_eq!(
+            coordinator
+                .select_account(&account_ref(&maya))
+                .await
+                .expect("select maya"),
+            AccountSelection::Active {
+                session: maya.clone()
+            }
+        );
+        assert_eq!(
+            storage.load_active_account().expect("maya active"),
+            Some(account_ref(&maya))
+        );
+    }
+
+    #[tokio::test]
+    async fn sign_out_and_remove_clear_persisted_active_account() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut coordinator, "maya").await;
+
+        coordinator.sign_out(&session).await.expect("sign out");
+        assert_eq!(storage.load_active_account().expect("cleared"), None);
+        assert!(coordinator.snapshot().active_session.is_none());
+
+        let session = sign_in(&mut coordinator, "maya").await;
+        coordinator
+            .forget_account(&account_ref(&session))
+            .await
+            .expect("forget");
+        assert_eq!(storage.load_active_account().expect("cleared"), None);
+        assert!(coordinator.snapshot().active_session.is_none());
+        assert!(coordinator.snapshot().accounts.is_empty());
+    }
+
+    #[tokio::test]
+    async fn missing_or_corrupt_stored_access_falls_back_without_killing_launch() {
+        for restore_error in [None, Some(AuthErrorCategory::Internal)] {
+            let storage = Arc::new(MemoryAppStorage::new());
+            let state = Arc::new(Mutex::new(FakeState::default()));
+            let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            let session = sign_in(&mut first, "maya").await;
+            assert_eq!(
+                storage.load_active_account().expect("active account"),
+                Some(account_ref(&session))
+            );
+            drop(first);
+
+            if restore_error.is_some() {
+                state.lock().expect("fake state").restore_error = restore_error;
+            } else {
+                let mut fake = state.lock().expect("fake state");
+                fake.sessions.clear();
+                fake.credentials.clear();
+            }
+            let mut reopened =
+                coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            reopened.restore_active_account().await;
+            let snapshot = reopened.snapshot();
+            assert!(snapshot.active_session.is_none());
+            assert_eq!(snapshot.accounts.len(), 1);
+            assert!(!snapshot.accounts[0].has_stored_access);
+        }
+    }
+
+    #[tokio::test]
+    async fn stale_persisted_active_account_is_ignored() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        storage
+            .save_active_account(Some(&AccountRef {
+                connection_id: ConnectionId(CONNECTION_ID.to_string()),
+                user_id: "missing".to_string(),
+            }))
+            .expect("stale active account");
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        coordinator.restore_active_account().await;
+        assert!(coordinator.snapshot().active_session.is_none());
+        assert_eq!(storage.load_active_account().expect("cleared"), None);
     }
 }

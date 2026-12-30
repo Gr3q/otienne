@@ -5,13 +5,14 @@ use otium_greader_runtime::GReaderRuntime;
 use otium_reader_core::{
     AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthProvider,
     AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
-    RedirectResult, Session, SessionSecretStore, SignOutOutcome, SqliteAppStorage, UserPreferences,
+    RedirectResult, Session, SignOutOutcome, SqliteAppStorage, UserPreferences,
 };
 use tauri::{Manager, State};
 use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 
 #[cfg(target_os = "android")]
 mod android;
+mod secret_store;
 
 type AuthState = Mutex<AuthCoordinator>;
 
@@ -161,11 +162,12 @@ pub fn run() {
             let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
             let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
-            let secrets = Arc::new(SessionSecretStore::new());
+            let secrets = secret_store::open();
             let provider = GreaderAuthProvider::new(runtime, secrets);
             let providers: Vec<Box<dyn AuthProvider>> = vec![Box::new(provider)];
-            let coordinator =
+            let mut coordinator =
                 AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
+            tauri::async_runtime::block_on(coordinator.restore_active_account());
             app.manage(Mutex::new(coordinator));
             Ok(())
         })

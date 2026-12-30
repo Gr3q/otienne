@@ -515,7 +515,7 @@ mod tests {
             .await
             .expect_err("unsupported service");
         assert_eq!(error.category, AuthErrorCategory::Unsupported);
-        assert!(coordinator.snapshot().accounts.is_empty());
+        assert_eq!(coordinator.snapshot().accounts.len(), 0);
     }
 
     #[tokio::test]

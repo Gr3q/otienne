@@ -140,6 +140,8 @@ test('Card menu reflects state, dismisses, and returns focus to its trigger', as
     screen.getByRole('menuitem', { name: `Mark as unread: ${baseCard.title}` }),
   ).toBeInTheDocument();
 
+  expect(screen.queryByRole('menuitem', { name: /Mark as read:/u })).toBeNull();
+
   await user.click(screen.getByRole('menuitem', { name: `Dismiss article: ${baseCard.title}` }));
 
   expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus();
@@ -159,13 +161,13 @@ test('Card star button reports the toggle', async () => {
 });
 
 test('Card menu reports read-later and mark-read actions', async () => {
-  const ontoggleRead = vi.fn();
+  const onmarkRead = vi.fn();
   const ontoggleReadLater = vi.fn();
   const user = userEvent.setup();
 
   render(Card, {
     card: baseCard,
-    ontoggleRead,
+    onmarkRead,
     ontoggleReadLater,
   });
 
@@ -175,7 +177,27 @@ test('Card menu reports read-later and mark-read actions', async () => {
   await user.click(screen.getByRole('menuitem', { name: /Mark as read:/u }));
 
   expect(ontoggleReadLater).toHaveBeenCalledOnce();
-  expect(ontoggleRead).toHaveBeenCalledOnce();
+  expect(onmarkRead).toHaveBeenCalledOnce();
+});
+
+test('Card in-progress menu offers mark read and mark unread', async () => {
+  const onmarkRead = vi.fn();
+  const onmarkUnread = vi.fn();
+  const user = userEvent.setup();
+
+  render(Card, {
+    card: makeCard({ progress: 0.4, readingState: 'in-progress' }),
+    onmarkRead,
+    onmarkUnread,
+  });
+
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('menuitem', { name: `Mark as read: ${baseCard.title}` }));
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('menuitem', { name: `Mark as unread: ${baseCard.title}` }));
+
+  expect(onmarkRead).toHaveBeenCalledOnce();
+  expect(onmarkUnread).toHaveBeenCalledOnce();
 });
 
 test('Card supports left swipe to dismiss', async () => {

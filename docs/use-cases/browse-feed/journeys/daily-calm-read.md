@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | Open | Taps app icon. | Feed appears fast, same cards as left; no badge/count. | Restore saved view; no auto-refresh; no counts. |
 | Scan | Scrolls newest-first. | Readable titles; source/time/metadata small; Show read off; in-progress quiet line. | Clear hierarchy; no thumbnails/metrics/percentages. |
-| Decide | Opens article, reads first screen, backs out. | Reader calm; meaningful scroll → in progress with saved place; Back exact spot; card shows quiet line. | No mark-read-on-open; meaningful scroll starts progress; preserve scroll/place. |
+| Decide | Opens article, reads first screen, backs out. | Reader calm; first user-driven scroll → in progress with saved place; Back exact spot; card shows quiet line. | No mark-read-on-open; first user-driven scroll starts progress; preserve scroll/place. |
 | Dismiss | Swipes left on noisy "weekly roundup". | "Dismiss" underlay; card slides away; "Dismissed · Undo". | Threshold/underlay/undo; dismissal doesn't mark read. |
 | Save | Swipes right on essay. | Saves to Later; leaves Feed with Undo; star still visible. | Right swipe Read later; separate star; no jolt/counts. |
 | Wrap up | Scrolls to end. | List just ends; no count/guilt. | Natural end; no infinite loop/unread counts. |

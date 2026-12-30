@@ -7,16 +7,16 @@ One article as shown in a list (Feed, Later, Favourites, Dismissed, Source view)
 1. **Source line** — optional favicon (user content colour with monochrome initial fallback), source name button opening Source view, and relative publication time; source truncates first. Deferred bookmark glyph and Read marker (check + label) sit on this line. No Dismissed label: dismissed cards appear only on the Dismissed page, where the page title and Restore convey context.
 2. **Title** — up to 3 lines, reading-family serif; unread full contrast; read muted.
 3. **Optional excerpt** — up to 2 lines, muted; omitted when the feed has none.
-4. **State and controls** — always-visible star top-right; bookmark glyph when deferred; Read marker (check + label) on read; overflow `⋯` menu with Read later/Remove from Later, Star/Unstar, Dismiss/Restore, Mark read/unread; Restore button on Dismissed; desktop hover/focus reveals Dismiss/Read later/Star.
+4. **State and controls** — always-visible star top-right; bookmark glyph when deferred; Read marker (check + label) on read; overflow `⋯` menu with Read later/Remove from Later, Star/Unstar, Dismiss/Restore, and reading actions by state: unread offers Mark as read only; in progress offers both Mark as read (finish) and Mark as unread (clear saved progress, reset unread); read offers Mark as unread only; Restore button on Dismissed; desktop hover/focus reveals Dismiss/Read later/Star.
 5. **Reading footer** — below the excerpt (or title when there is no excerpt), when present: thin quiet progress line for in-progress cards followed by a quiet row with the "In progress" label and/or compact reading metadata ("6 min · 1.2k words") when content is available. The "In progress" label remains visible when Show reading progress hides visual progress lines; never percentages, countdowns, or time-left.
 
 No thumbnails in Version 0; no unread counts or badges anywhere.
 
 ## States
 
-- **Unread** — raised `color.background.surface`, `color.border.default`, `shadow.card`, full-contrast title.
-- **In progress** — same raised appearance plus progress line and "In progress" label in the reading footer; stays in Feed/lists until finished; no percentages or countdowns.
-- **Read** — `color.background.sunken`, no shadow, muted title, Read marker. Stays in place until the next explicit refresh even when Show read is off.
+- **Unread** — raised `color.background.surface`, `color.border.default`, `shadow.card`, full-contrast title; overflow menu offers Mark as read only.
+- **In progress** — same raised appearance plus progress line and "In progress" label in the reading footer; overflow menu offers both Mark as read (finish) and Mark as unread (clear saved progress, reset unread); stays in Feed/lists until finished; no percentages or countdowns.
+- **Read** — `color.background.sunken`, no shadow, muted title, Read marker; overflow menu offers Mark as unread only. Stays in place until the next explicit refresh even when Show read is off.
 - **Starred** — filled star and starred state; Favourites membership; independent of reading, progress, read later, dismissed.
 - **Deferred (read later)** — bookmark glyph; removed from Feed only; remains Source/Favourites where eligible; Later → Read later.
 - **Dismissed** — only on the Dismissed page; all states preserved; no per-card Dismissed label; explicit Restore; left swipe Restore.
@@ -39,4 +39,4 @@ Surfaces `color.background.surface` / `sunken` / `soft`; `color.border.default`;
 
 ## Related
 
-State designs: [M-102 — Cards](../mocks.html#M-102). Behavior: [interaction-spec](../../../../experience/interaction-spec.md) card anatomy, state model, swipes, Later and read state. Requirements: FEED-01–FEED-05, GEST-01–GEST-05, DIS-01–DIS-10, FAV-01–FAV-05, LATER-01–LATER-08, READ-01–READ-09. Mocks: M-02, M-03–M-08, M-17, M-24 (dark), M-27, M-28, M-30, M-31, journeys M-35–M-90. Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).
+State designs: [M-102 — Cards](../mocks.html#M-102). Behavior: [interaction-spec](../../../../experience/interaction-spec.md) card anatomy, state model, swipes, Later and read state. Requirements: FEED-01–FEED-05, GEST-01–GEST-05, DIS-01–DIS-10, FAV-01–FAV-05, LATER-01–LATER-08, READ-01–READ-09. Mocks: M-02, M-03–M-08, M-17, M-24 (dark), M-27, M-28, M-30, M-31; journeys M-35–M-90, M-110–M-163 (M-140–M-163 proposed — pending OQ-42 validation; J13 shows reading actions by state). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

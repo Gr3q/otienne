@@ -69,7 +69,7 @@ flowchart LR
 ```
 
 - **Top bar:** page title; Back+source in Source view; Show read; Refresh (Feed/Source only); Feed controls (sliders; Feed/Later/Favourites); Account avatar. No Add feed button/`+` Version 0.
-- **Card content:** shared card; source/time; reading metadata iff available in the reading footer; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, Mark read/unread.
+- **Card content:** shared card; source/time; reading metadata iff available in the reading footer; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only).
 - **Snackbar** above nav: message + Undo; live region.
 - **New articles pill** below top bar only after explicit refresh while scrolled; text only/no number.
 - **Offline/refresh banner** below top bar; offline automatic + sync promise; refresh-failure has Try again.
@@ -115,7 +115,7 @@ Overlay over preserved screen: if saved credentials exist, silent re-authenticat
 Purpose: calm newest-first menu of non-dismissed, non-deferred articles from included sources (Show read/First X applied); no unread counts.
 
 Top bar: Feed · Refresh · Show read · Feed controls · Account. Bottom nav Feed selected.
-Card content as shared; source/time; reading metadata in the reading footer iff available; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, Mark read/unread.
+Card content as shared; source/time; reading metadata in the reading footer iff available; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only).
 States:
 - Initial load (no saved view): 4 skeleton cards + bars.
 - Reopen/resume: restored exact; no skeleton/refresh.
@@ -154,7 +154,7 @@ Purpose: only place dismissed cards appear; review/restore.
 
 Entry: Account menu → **Dismissed articles** (top row). Top bar: compact Back + title Dismissed; Show read default on; Account (no Refresh/Feed controls). Bottom nav shows origin tab selected; Back returns to the previous list preserving scroll/state.
 Content: dismissed cards newest-dismissed-first; same card layout; reading state/progress/bookmark/star remain; no repeated Dismissed label (page title and Restore convey context).
-Actions: left swipe Restore (underlay icon+"Restore", leaves with "Restored · Undo"); right swipe Read later/Remove from Later (stays); overflow Read later/Star/Restore/Mark read/unread; explicit Restore button/menu always; card tap Reader; visible star toggles.
+Actions: left swipe Restore (underlay icon+"Restore", leaves with "Restored · Undo"); right swipe Read later/Remove from Later (stays); overflow Read later/Star/Restore/reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only); explicit Restore button/menu always; card tap Reader; visible star toggles.
 Empty: **"Nothing dismissed"** / "Swipe left on a card you don't want to see again. You can always find it here." / **Go to Feed**. Loading/error/offline as Feed; no bulk clear.
 Mock: M-08; entry in M-91.
 
@@ -200,9 +200,9 @@ Purpose: comfortable reading with quiet state controls.
 - Title prominent content face; body readable (measure ~50–75 chars, max 80), responsive images, scrollable code, styled quotes/lists/tables/figures, safe links; read-only.
 - Progress: slim quiet indicator for in-progress; reopen restores position with clear indicator; no percentage/timer/time-left.
 - Open original secondary link outside app (bottom and/or meta).
-- More: Contents (multi-heading), Mark read/unread, Dismiss, Open original.
+- More: Contents (multi-heading), reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only), Dismiss, Open original.
 - Outline/footnotes: Contents quiet headings sheet; selection scrolls/marks current; footnote/endnote opens readable note view or jumps with clear return-to-position/Back; accessible.
-- States: loading skeleton if uncached; loaded (unread top stays until meaningful scroll; in-progress restores; read opens top); end/content-fits marks read (no celebration); offline cached normal (slim offline chip/note if opened offline); unavailable metadata + "This article isn't available offline. Try again when you're connected." + Retry/Open original; error "This article couldn't be loaded." + Retry/Open original.
+- States: loading skeleton if uncached; loaded (unread top stays until first user-driven scroll; in-progress restores; read opens top); end/content-fits marks read (no celebration); offline cached normal (slim offline chip/note if opened offline); unavailable metadata + "This article isn't available offline. Try again when you're connected." + Retry/Open original; error "This article couldn't be loaded." + Retry/Open original.
 - Back: returns preserving list/scroll/toggle/position; in-progress remains with line; read card remains read-styled in place until next explicit refresh; origin Later/Favourites/Dismissed/Source preserved.
 - Reading state per interaction spec; Reading settings from Account S-24 with live preview; immersive toggles chrome on tap (not scroll; Escape/keyboard reveal).
 - Metadata quiet; bookmark toggles Read later/Remove from Later preserving other states; from Feed return removes Feed card with "Saved to Later · Undo"; dismiss from Reader closes to list + Undo no reopen.

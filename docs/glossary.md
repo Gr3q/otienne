@@ -16,7 +16,7 @@
 | **Read later / Deferred** | Explicit save state independent of reading/star/dismiss; removes from Feed only; stays Source/Favourites where eligible; appears Later. |
 | **Dismissed** | Dismissed articles only; excluded from every other list. |
 | **Source view** | One source's card list; all eligible items regardless of Feed limits (subject to Show read and Dismissed exclusion). |
-| **Read state** | **Unread** (not meaningfully started), **In progress** (meaningfully scrolled, not finished), **Read** (finished). Meaningful scroll ~one viewport starts in-progress; end or content fitting marks read; Mark unread clears progress. |
+| **Read state** | **Unread** (reading not started), **In progress** (started by a user-driven scroll, not finished), **Read** (finished). The first user-driven scroll (any actual movement) starts in-progress; end or content fitting marks read; Mark unread clears progress. |
 | **Reading progress** | Remembered position for resume + quiet started-item indicator only; no percentages/timers/streaks/recommendations. |
 | **Starred** | Marked favourite; independent of reading state/progress/read later/dismiss. |
 | **Show read** | Per-list toggle; off hides read/finished, keeps unread/in-progress; on shows read dimmed. Defaults Feed/Source off; Later/Favourites/Dismissed on. Never shows dismissed outside Dismissed. |

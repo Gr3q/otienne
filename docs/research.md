@@ -4,7 +4,7 @@ All UX, visual, and technical choices must be grounded in real research/verified
 
 ## Detailed implementation research notes
 
-Detailed cited reports for implementation architecture (RSS API landscape, FreshRSS/GReader, feed standards, local storage, HTTP wire contract, credential storage/device unlock, domain contract, and Rust deadlock prevention) live in [research/](research/README.md). They record evidence and proposals, not approved design direction; review decisions taken after the research are noted there and supersede report proposals where they conflict.
+Detailed cited reports for implementation architecture (RSS API landscape, FreshRSS/GReader, feed standards, reading state and external content, local storage, HTTP wire contract, credential storage/device unlock, domain contract, and Rust deadlock prevention) live in [research/](research/README.md). They record evidence and proposals, not approved design direction; review decisions taken after the research are noted there and supersede report proposals where they conflict.
 
 ## Evidence quality and limits
 
@@ -69,6 +69,14 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 **Observed:** ebook readers treat reading as long-form surface with durable personal state: position sync (Librera/KOReader/Kindle), optional progress display omitting pressure (Kindle None), typography/spacing/width, reading modes, notes/highlights/bookmarks, dictionary/translation, TTS highlighting, TOC/footnote nav. Typography/accessibility: Librera font/background/theme/CSS/day-night/tap zones/many modes; KOReader deep typography (margins/line spacing/fonts/hyphenation); research supports few well-designed presets + accessible spacing/larger text, not only infinite sliders; Kindle OpenDyslexic/font/colour/margin/layout. Annotations/export mature knowledge features; social/popular highlights/rainbow categories add pressure/noise. Reading modes: Librera scroll/book/musician auto-scroll; KOReader progress stats/speed estimates; auto-scroll/RSVP conflict calm non-automated stance; stats can create guilt/goals. Kindle Time to Read/time-left optional; many value length before starting; same info can cause avoidance ("83 min — close"); word count/read time quiet metadata user-requested not proven calm default. TTS/read-aloud with speed/highlighting supported; dyslexia/accessibility research supports TTS alternative; background playback/media controls need non-notification care. Link-only feeds: many RSS items title+link+commentary not full article; omit word count/read time when no content.
 
 **Implications:** Reading settings Account live preview/presets/type/spacing/width/accessible option/progress visibility/configurable immersive tap; word count/read time quiet metadata only, never countdown/time-left/goals/streaks/stats, omit for link-only/truncated; add outline/Contents + footnote handling; keep highlights/notes export + search later (user deferred); no stats/streaks/goals/auto-scroll/RSVP/popular highlights; link-only future.
+
+## Reading state, duration signals, and external content
+
+**Sources:** [Reading state and external content](research/reading-state-and-external-content.md) and its primary sources: Brysbaert 2019 meta-analysis; MDN Page Visibility API, visibilitychange/pagehide/beforeunload/unload/focus/blur, IntersectionObserver, ResizeObserver, scrollend, and CSP header; WCAG 2.2 SC 2.2.1; RSS 2.0; RFC 4287, RFC 4685, and IANA link relations; JSON Feed 1.1; Mozilla Readability README; `dom_smoothie` 0.20.0, `readability-rs` 0.5.0, and `ammonia` 4.2.8 docs/metadata; local feed-standards and GReader/FreshRSS research; installed `greader_api` 0.8.0 source; OQ-42.
+
+**Observed:** Browser lifecycle signals are partial: `visibilitychange` to hidden is the last reliably observable event, `beforeunload`/`pagehide` are unreliable especially on mobile, `unload` blocks bfcache, and no event is guaranteed on kill; `focus`/`blur` do not equal visibility. IntersectionObserver reports geometry thresholds (pixel-exact overlap unavailable), ResizeObserver reports box changes before paint and can loop, `scrollend` signals completed scrolling but also fires for programmatic scrolls. Brysbaert (2019), 190 studies/18,573 participants, estimates adult silent English reading at 238 wpm non-fiction and 260 wpm fiction (most 175–300/200–320), lower for children, older adults, second-language readers, varying by language and word length. Feed formats do not guarantee completeness or a single article link: RSS `description` may be full or synopsis with separate `link`/`comments`/`enclosure`; Atom has optional content/summary and multiple links with IANA relations including `replies`; JSON Feed has permalink `url`, linkblog `external_url`, and multiple attachments; FreshRSS GReader compat exposes a 500,000-character-truncated `summary` with no completeness marker and `greader_api` 0.8.0 drops fields such as `canonical`. Mozilla Readability extracts from a DOM but does not fetch, execute JavaScript, or sanitize untrusted input; its README recommends a sanitizer plus CSP, warns `isProbablyReaderable` is quick-and-dirty, and defaults to a 500-character threshold. `dom_smoothie` 0.20.0 (MIT, Rust 1.85), `readability-rs` 0.5.0 (MIT), and `ammonia` 4.2.8 (MIT/Apache-2.0, Rust 1.85) exist as Rust extraction/sanitization options, not benchmarked by Otium. WCAG 2.2 SC 2.2.1 treats user-untriggered timed changes as time limits and requires controls; JS-rendered, login/paywalled, anti-bot, and non-article pages limit extraction.
+
+**Implications:** **Approved and reflected in canonical docs:** scrollable text (short or long) starts in progress on the first user-driven scroll — any actual scroll movement by the reader, no distance threshold or scaling — and keyboard/assistive scrolling counts as user scroll, while non-user-driven movement (restore, anchor/footnote jumps, layout shifts, resize, programmatic scroll) never starts or finishes; existing canonical finish-on-end and content-fits behavior remain. **Proposals pending OQ-42 validation (not approved; current canonical content-fits-marks-read remains until validation):** fit-viewport flow change (accidental back unread; ambiguous dwell leave prompt with Mark as read/Mark in progress/Keep unread safe default; above fit confidence threshold auto-read); non-body/stub/external/media/summary handling (never auto-fit-read from stub height; external Open original enters in progress and active-session return shows one-time quiet Mark as read/Keep in progress confirmation, never finish from outside time/kill; media starts on play and finishes only on verified natural end/manual; summary scroll-start open); expanded local semantic reading-signal model stored separately from derived state and heuristic version; candidate-link preservation and **Read in Otium** explicit extraction capability needing its own design, never automatic fetch on refresh/open, no paywall/login bypass. Privacy limits: per-user reading state only, no telemetry/analytics/raw pointer or key logs/clipboard content/profiling, no timers/percentages/time pressure. Derive read-time estimates from sanitized text with cited WPM, never for stubs/external content. Extraction research covers sanitization/CSP, relative URL resolution, no automatic remote media loads, failure fallback, and cache/provenance. OQ-42 remains open for validation; fit in-progress indicator with no scroll offset is an open design question.
 
 ## Backend authentication and FreshRSS access modes
 
@@ -495,3 +503,36 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://en.wikipedia.org/wiki/Deadlock_(computer_science)#Prevention
 - https://botahamec.dev/blog/how-happylock-works.html
 - https://crates.io/crates/happylock
+- https://doi.org/10.1016/j.jml.2019.104047
+- https://biblio.ugent.be/publication/8647789
+- https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API
+- https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event
+- https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event
+- https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event
+- https://developer.mozilla.org/en-US/docs/Web/API/Window/unload_event
+- https://developer.mozilla.org/en-US/docs/Web/API/Window/blur_event
+- https://developer.mozilla.org/en-US/docs/Web/API/Window/focus_event
+- https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API
+- https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver
+- https://developer.mozilla.org/en-US/docs/Web/API/Document/scrollend_event
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy
+- https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html
+- https://www.rssboard.org/rss-specification
+- https://www.rfc-editor.org/rfc/rfc4287.html
+- https://www.rfc-editor.org/rfc/rfc4685.html
+- https://www.iana.org/assignments/link-relations/link-relations.xhtml
+- https://jsonfeed.org/version/1.1
+- https://github.com/mozilla/readability/blob/main/README.md
+- https://registry.npmjs.org/@mozilla/readability
+- https://docs.rs/dom_smoothie/latest/dom_smoothie/
+- https://docs.rs/crate/dom_smoothie/latest
+- https://github.com/niklak/dom_smoothie
+- https://docs.rs/readability-rs/latest/readability/
+- https://docs.rs/crate/readability-rs/latest
+- https://github.com/quambene/readability-rs
+- https://docs.rs/ammonia/latest/ammonia/
+- https://docs.rs/crate/ammonia/latest
+- https://github.com/rust-ammonia/ammonia
+- https://crates.io/api/v1/crates/dom_smoothie/versions
+- https://crates.io/api/v1/crates/readability-rs/versions
+- https://crates.io/api/v1/crates/ammonia/versions

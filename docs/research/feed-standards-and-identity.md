@@ -218,7 +218,7 @@ Facts:
 - JF: linkblog pattern (`url` + `external_url`) with possibly no meaningful body text; `summary` optional.
 - No format carries word count, reading time, or completeness markers. (Media RSS/enclosures say nothing about article completeness.)
 
-**[R]** Word count / estimated read time must be *derived* from sanitized text (strip tags → count words → divide by a words-per-minute constant). This is a product derivation, not a standard; the WPM constant needs a research citation before shipping (docs/research.md) — flagged **[U]**. Derived read-time from truncated feeds will systematically undercount; display design should avoid implying completeness. Content availability is tri-state in practice: full content / summary-only / link-only — model it explicitly rather than inferring.
+**[R]** Word count / estimated read time must be *derived* from sanitized text (strip tags → count words → divide by a words-per-minute constant). This is a product derivation, not a standard. WPM evidence (Brysbaert 2019 meta-analysis, 190 studies/18,573 participants): 238 wpm for adult silent English non-fiction and 260 wpm for fiction (most adults 175–300 / 200–320; lower for children, older adults, second-language readers, varying by language and word length), recorded in [Reading state and external content](reading-state-and-external-content.md) §3. Derived read-time from truncated feeds will systematically undercount; display design should avoid implying completeness and never derive an estimate for external-only/stub content. Content availability is tri-state in practice: full content / summary-only / link-only — model it explicitly rather than inferring; the reading-state report proposes the fuller content-class and candidate-link model for OQ-42.
 
 ---
 
@@ -341,7 +341,7 @@ Everything in this section is **[R]** (engineering synthesis of the facts above)
 
 - Identity: `article_id` (Otium-assigned), `feed_id`, `native_id` (verbatim string; nullable only for guid-less RSS → weak hash per §3.7-3), `native_id_is_weak` flag, `permalink` (resolved absolute), plus optional syndication provenance (`source_feed_url` / `atom:source` metadata).
 - Content: `title_text`, `summary_text` (plain), `content_html` / `content_text` (nullable, mutually derived from source type), `content_completeness` ∈ {full, summary_only, link_only, unknown}, `language`, `authors[]`, `published_at`, `updated_at`, `categories_raw[]`, `attachments[]`, `preview_image`.
-- Derivations (computed, not stored as truth): word count / read-time estimate from `content_text`-equivalent sanitized text (research-flagged), sanitized render-ready HTML.
+- Derivations (computed, not stored as truth): word count / read-time estimate from `content_text`-equivalent sanitized text (WPM evidence in §4.8; never derived from missing/external-only content), sanitized render-ready HTML.
 - Reader state lives in separate per-user tables keyed by `article_id` (dismissed / read-state / position / starred / read-later), so re-parsing content on refresh can never touch state — mechanical enforcement of state independence.
 
 ### 7.3 Backend adapters (local raw feeds vs server APIs)
@@ -364,7 +364,7 @@ Everything in this section is **[R]** (engineering synthesis of the facts above)
 - **OQ-A (identity fallback):** exact weak-id recipe for guid-less RSS items (hash inputs: normalized link? title+date? both, with precedence?) and whether weak-identity rows may later merge into a strong id. Recommended: link-hash first, title+date fallback, merge allowed weak→strong only.
 - **OQ-B (cross-feed duplicates):** whether identical permalinks appearing in two subscribed feeds display as one card (which feed wins for state) or as separate articles. Recommendation: separate articles (state isolation), optional quiet duplicate marker; avoids RFC 4287 §8.4-style spoof merges.
 - **OQ-C (updated-content policy):** when `updated_at`/content changes after the reader started, refresh stored content silently (restore-as-you-left applies to position/state, not to freezing old text) vs. snapshot-at-first-read. Recommendation: live content + quiet "edited" indicator only if `updated_at` advanced.
-- **OQ-D (read-time WPM constant + truncation disclosure):** needs a cited WPM value in docs/research.md before any estimate is shown.
+- **OQ-D (read-time WPM constant + truncation disclosure):** WPM evidence is cited in §4.8 and [Reading state and external content](reading-state-and-external-content.md) §3 (Brysbaert 2019: 238 wpm non-fiction / 260 fiction); truncation/excerpt disclosure and whether/when estimates are shown remain design/validation work under OQ-42.
 - **OQ-E (remote images / privacy):** default-gate remote images (privacy promise) vs. render inline; and whether gating is global or per-feed.
 - **OQ-F (item retention):** how long articles stay listed after dropping out of the feed window (feeds don't signal deletion); interacts with Later/Favourites/Dismissed longevity.
 - **OQ-G (WebSub timing):** confirm Post-Version-0; only meaningful for service-style backends.

@@ -728,7 +728,7 @@
     </div>
     <figcaption>
       <span class="id">M-102</span><strong>Cards — reading, star, defer, dismiss, swipe</strong>
-      <p>One article card with independent states: unread, in progress (quiet progress line + In progress label in the reading footer), read (sunken tone + Read marker), starred, deferred bookmark, dismissed (Restore; no repeated label), reading metadata in the footer, focus, hover/pressed, and swipe underlays (left Dismiss / Restore, right Read later). Long-title, long-excerpt, long-source, long-word, and URL cases show 3-line title and 2-line excerpt clamps, source ellipsis, and wrapping without horizontal overflow. State combinations are shown together; no state changes another, and no percentages, timers, or counts appear. Underlays use icon + label + side, never hue.</p>
+      <p>One article card with independent states: unread, in progress (quiet progress line + In progress label in the reading footer), read (sunken tone + Read marker), starred, deferred bookmark, dismissed (Restore; no repeated label), reading metadata in the footer, focus, hover/pressed, and swipe underlays (left Dismiss / Restore, right Read later). Reading actions follow UC-06 by state: unread offers Mark as read only; in progress offers both Mark as read (finish) and Mark as unread (clear saved progress, reset unread); read offers Mark as unread only (shown in J13). Long-title, long-excerpt, long-source, long-word, and URL cases show 3-line title and 2-line excerpt clamps, source ellipsis, and wrapping without horizontal overflow. State combinations are shown together; no state changes another, and no percentages, timers, or counts appear. Underlays use icon + label + side, never hue.</p>
     </figcaption>
   </figure>
   <!-- ============ M-103 Card list ============ -->
@@ -1509,7 +1509,7 @@
   <figure id="M-108" class="mock board">
     <div class="board-grid wide">
       <div class="specimen">
-        <span class="state-label">Unread at top — no progress indicator until meaningful scroll</span>
+        <span class="state-label">Unread at top — no progress indicator until first user-driven scroll</span>
         <div class="preview-screen tall">
           <div class="top-bar">
             <span class="icon-btn back-btn" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></span>
@@ -1716,7 +1716,7 @@
     </div>
     <figcaption>
       <span class="id">M-108</span><strong>Reader content — reading states, loading, offline, error, immersive</strong>
-      <p>Unread at top (no progress indicator until meaningful scroll), in-progress resumed with quiet line and resume note, in-progress with the progress indicator hidden by setting, offline cached with a quiet note, unavailable/offline and load-error notices with Retry / Open original, uncached loading skeleton (slow low-contrast pulse, no shimmer or blocking spinner), immersive chrome-hidden reading, and long-form body structure. No percentages, timers, countdowns, streaks, or statistics; Reading settings and Contents live in the sheets board (M-106). Focus remains keyboard-visible and Escape/Back restores controls.</p>
+      <p>Unread at top (no progress indicator until first user-driven scroll), in-progress resumed with quiet line and resume note, in-progress with the progress indicator hidden by setting, offline cached with a quiet note, unavailable/offline and load-error notices with Retry / Open original, uncached loading skeleton (slow low-contrast pulse, no shimmer or blocking spinner), immersive chrome-hidden reading, and long-form body structure. No percentages, timers, countdowns, streaks, or statistics; Reading settings and Contents live in the sheets board (M-106). Focus remains keyboard-visible and Escape/Back restores controls.</p>
     </figcaption>
   </figure>
 </main>

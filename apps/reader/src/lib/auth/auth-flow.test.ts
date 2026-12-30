@@ -14,9 +14,21 @@ import type {
 const EXPECTED_ATTEMPTS = 2;
 const SERVER_ADDRESS = 'https://reader.example';
 
+const usernameField: CredentialField = { id: 'username', label: 'Username', secret: false };
+
 const credentialFields: readonly CredentialField[] = [
-  { id: 'username', label: 'Username', secret: false },
+  usernameField,
   { id: 'api_password', label: 'API password', secret: true },
+];
+
+const freshrssCredentialFields: readonly CredentialField[] = [
+  usernameField,
+  {
+    help: 'Enable API access in your FreshRSS profile and use its API password.',
+    id: 'api_password',
+    label: 'API password',
+    secret: true,
+  },
 ];
 
 const connection: Connection = {
@@ -146,7 +158,7 @@ test('connecting probes the server and shows provider credential fields', async 
   });
 
   expect(flow.phase).toBe('credentials');
-  expect(flow.credentials?.fields).toEqual(credentialFields);
+  expect(flow.credentials?.fields).toEqual(freshrssCredentialFields);
 });
 
 test('submitting credentials saves the account and opens the empty shell', async () => {

@@ -31,12 +31,45 @@ pub struct ConnectionDraft {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendConnectionDraft {
+    pub profile: String,
+    pub server_address: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendConnection {
+    pub id: ConnectionId,
+    pub display_address: String,
+    pub auth_options: Vec<AuthOption>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Connection {
     pub id: ConnectionId,
     pub service_id: String,
     pub backend_kind: String,
     pub display_address: String,
     pub auth_options: Vec<AuthOption>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServiceDefinition {
+    pub id: &'static str,
+    pub backend_kind: &'static str,
+    pub backend_profile: &'static str,
+}
+
+const SERVICES: [ServiceDefinition; 1] = [ServiceDefinition {
+    id: "freshrss-greader",
+    backend_kind: "greader",
+    backend_profile: "freshrss",
+}];
+
+#[must_use]
+pub fn service_definition(service_id: &str) -> Option<ServiceDefinition> {
+    SERVICES
+        .into_iter()
+        .find(|service| service.id == service_id)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -199,15 +232,18 @@ pub struct SignOutOutcome {
 
 #[async_trait]
 pub trait AuthProvider {
-    /// Describes a connection and its available sign-in options.
+    /// The actual backend implementation served by this provider.
+    fn backend_kind(&self) -> &'static str;
+
+    /// Describes a backend target and its available sign-in options.
     ///
     /// # Errors
     ///
     /// Returns a structured category when the target is invalid, unreachable, or unsupported.
     async fn describe_connection(
         &mut self,
-        draft: ConnectionDraft,
-    ) -> Result<Connection, AuthError>;
+        draft: BackendConnectionDraft,
+    ) -> Result<BackendConnection, AuthError>;
 
     /// Starts the selected sign-in option.
     ///

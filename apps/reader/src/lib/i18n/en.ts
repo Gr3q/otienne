@@ -131,7 +131,10 @@ export const en = {
       title: 'Choose an account',
     },
     services: {
-      freshrssGreader: 'FreshRSS (GReader)',
+      freshrssGreader: {
+        apiPasswordHelp: 'Enable API access in your FreshRSS profile and use its API password.',
+        label: 'FreshRSS (GReader)',
+      },
     },
   },
   card: {

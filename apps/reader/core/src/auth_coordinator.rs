@@ -2,8 +2,9 @@ use std::collections::HashMap;
 
 use crate::{
     AccountRef, AccountSelection, AttemptId, AuthError, AuthErrorCategory, AuthProvider,
-    AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
-    RedirectResult, SavedAccount, Session, SignOutOutcome,
+    AuthSnapshot, AuthStep, BackendConnectionDraft, Connection, ConnectionDraft, ConnectionId,
+    CredentialValues, OptionId, RedirectResult, SavedAccount, Session, SignOutOutcome,
+    service_definition,
 };
 
 #[derive(Debug, Clone)]
@@ -48,7 +49,25 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         &mut self,
         draft: ConnectionDraft,
     ) -> Result<Connection, AuthError> {
-        let connection = self.provider.describe_connection(draft).await?;
+        let service = service_definition(&draft.service_id)
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Unsupported))?;
+        if service.backend_kind != self.provider.backend_kind() {
+            return Err(AuthError::new(AuthErrorCategory::Unsupported));
+        }
+        let backend = self
+            .provider
+            .describe_connection(BackendConnectionDraft {
+                profile: service.backend_profile.to_string(),
+                server_address: draft.server_address,
+            })
+            .await?;
+        let connection = Connection {
+            id: backend.id,
+            service_id: service.id.to_string(),
+            backend_kind: service.backend_kind.to_string(),
+            display_address: backend.display_address,
+            auth_options: backend.auth_options,
+        };
         self.connections.insert(
             connection.id.clone(),
             ConnectionInfo {
@@ -287,8 +306,8 @@ mod tests {
 
     use super::*;
     use crate::{
-        AuthOption, AuthOptionKind, CredentialField, RemoteSignOut, SessionRef, SignOutOutcome,
-        UserIdentity,
+        AuthOption, AuthOptionKind, BackendConnection, CredentialField, RemoteSignOut, SessionRef,
+        SignOutOutcome, UserIdentity,
     };
 
     const CONNECTION_ID: &str = "greader:https://reader.example";
@@ -327,14 +346,16 @@ mod tests {
 
     #[async_trait]
     impl AuthProvider for FakeProvider {
+        fn backend_kind(&self) -> &'static str {
+            "greader"
+        }
+
         async fn describe_connection(
             &mut self,
-            _draft: ConnectionDraft,
-        ) -> Result<Connection, AuthError> {
-            Ok(Connection {
+            _draft: BackendConnectionDraft,
+        ) -> Result<BackendConnection, AuthError> {
+            Ok(BackendConnection {
                 id: ConnectionId(CONNECTION_ID.to_string()),
-                service_id: "freshrss-greader".to_string(),
-                backend_kind: "greader".to_string(),
                 display_address: "https://reader.example".to_string(),
                 auth_options: vec![AuthOption {
                     id: OptionId(OPTION_ID.to_string()),
@@ -481,6 +502,20 @@ mod tests {
             panic!("expected completion");
         };
         session
+    }
+
+    #[tokio::test]
+    async fn unknown_service_representation_is_rejected_before_the_backend_is_called() {
+        let mut coordinator = AuthCoordinator::new(FakeProvider::new());
+        let error = coordinator
+            .describe_connection(ConnectionDraft {
+                service_id: "unknown-service".to_string(),
+                server_address: Some("https://reader.example".to_string()),
+            })
+            .await
+            .expect_err("unsupported service");
+        assert_eq!(error.category, AuthErrorCategory::Unsupported);
+        assert!(coordinator.snapshot().accounts.is_empty());
     }
 
     #[tokio::test]

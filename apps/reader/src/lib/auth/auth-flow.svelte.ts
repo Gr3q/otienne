@@ -17,7 +17,7 @@ import type {
 import { accountKey } from './display';
 import { errorCopy } from './error-copy';
 import { AuthCallError, toAuthCallError } from './errors';
-import { defaultService } from './services';
+import { credentialHelpKey, defaultService } from './services';
 import type {
   AuthErrorCategory,
   AuthSnapshot,
@@ -338,13 +338,15 @@ class AuthFlow {
       const step = await this.#auth.beginAuth(context.connection.id, context.optionId);
 
       if (step.step === 'credentials_required') {
+        const fields = this.withServiceHelp(step.fields, context.serviceId);
+
         this.credentials = {
           attemptId: step.attemptId,
           busy: false,
           error: get(i18n).t('auth.errors.invalidCredentials'),
-          fields: step.fields,
+          fields,
           help,
-          initialValues: this.preservedCredentialValues(step.fields, submittedValues),
+          initialValues: this.preservedCredentialValues(fields, submittedValues),
         };
 
         return;
@@ -493,7 +495,7 @@ class AuthFlow {
     switch (step.step) {
       case 'credentials_required':
       case 'challenge_required': {
-        this.showCredentialsStep(step);
+        this.showCredentialsStep(step, context);
         return;
       }
       case 'redirect_required': {
@@ -512,17 +514,31 @@ class AuthFlow {
 
   private showCredentialsStep(
     step: Readonly<Extract<AuthStep, { step: 'credentials_required' | 'challenge_required' }>>,
+    context: Readonly<FlowContext>,
   ): void {
+    const fields = this.withServiceHelp(step.fields, context.serviceId);
+
     this.credentials = {
       attemptId: step.attemptId,
       busy: false,
       error: undefined,
-      fields: step.fields,
+      fields,
       help: step.step === 'challenge_required' ? step.help : undefined,
-      initialValues: this.initialCredentialValues(step.fields),
+      initialValues: this.initialCredentialValues(fields),
     };
 
     this.phase = 'credentials';
+  }
+
+  private withServiceHelp(
+    fields: readonly CredentialField[],
+    serviceId: string,
+  ): readonly CredentialField[] {
+    return fields.map((field) => {
+      const helpKey = credentialHelpKey(serviceId, field.id);
+
+      return helpKey === undefined ? field : { ...field, help: get(i18n).t(helpKey) };
+    });
   }
 
   private initialCredentialValues(fields: readonly CredentialField[]): CredentialValues {

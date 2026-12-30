@@ -4,14 +4,14 @@ interface BackendService {
   readonly id: string;
   readonly backendKind: string;
   readonly dataLocation: ServiceDataLocation;
-  readonly labelKey: 'auth.services.freshrssGreader';
+  readonly labelKey: 'auth.services.freshrssGreader.label';
 }
 
 const freshrssGreaderService: BackendService = {
   backendKind: 'greader',
   dataLocation: 'mixed',
   id: 'freshrss-greader',
-  labelKey: 'auth.services.freshrssGreader',
+  labelKey: 'auth.services.freshrssGreader.label',
 };
 
 const services: readonly BackendService[] = [freshrssGreaderService];
@@ -32,5 +32,17 @@ const DATA_LOCATION_HELP_KEYS = {
 
 const dataLocationHelpKey = (location: ServiceDataLocation) => DATA_LOCATION_HELP_KEYS[location];
 
-export { dataLocationHelpKey, defaultService, serviceLabelKey, services };
+const CREDENTIAL_HELP_KEYS = [
+  {
+    fieldId: 'api_password',
+    key: 'auth.services.freshrssGreader.apiPasswordHelp',
+    serviceId: freshrssGreaderService.id,
+  },
+] as const;
+
+const credentialHelpKey = (serviceId: string, fieldId: string) =>
+  CREDENTIAL_HELP_KEYS.find((entry) => entry.serviceId === serviceId && entry.fieldId === fieldId)
+    ?.key;
+
+export { credentialHelpKey, dataLocationHelpKey, defaultService, serviceLabelKey, services };
 export type { BackendService, ServiceDataLocation };

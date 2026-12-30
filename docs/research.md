@@ -98,6 +98,14 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 **Implications:** adopt `greader_api` for the GReader backend, switch the repository license to GPL-3.0-or-later, keep Auth as a mandatory app-facing boundary, and wrap the library in a private GReader session runtime: auth provider is the only component that logs in/validates/clears sessions; Backend adapter gets a data-only capability; runtime stores a token-only client after login so expiry maps to session expiry instead of silent re-authentication. Adapt the Auth/Backend traits and Tauri commands to async, and never call or surface unread-count helpers.
 
+## GReader-compatible service landscape
+
+**Sources:** [GReader-compatible services research](research/greader-compatible-services.md) and its cited server/service docs and client source: FreshRSS, Miniflux, CommaFeed, Stringer, Fusion, RSSMonster, FeedHQ, Ebi Furai, FeedFerret, Konpeito, Near-RSS, TT-RSS FreshAPI, Inoreader, The Old Reader, BazQux, Birchfeed, Castor Feed, Feedmesh, Lion Reader; client evidence from RSS Guard, Read You, Fluent Reader, Newsboat, `greader_api`, and `google-reader-api-tests`.
+
+**Observed:** GReader-compatible servers are a family of overlapping subsets, not one wire contract. Base paths, credential models (API password, integration password, API key, app password, account password, OAuth Bearer), token/CSRF rules, endpoint coverage, feed/item ID forms, pagination, timestamp/cutoff units, mutation limits, folders/labels, content fields, error shapes, and unknown-route behavior vary materially. Some servers return `200 []` for unknown routes or default unknown streams to the reading list; several require profile-specific IDs or timestamp units. Real clients encode server identity explicitly (separate FreshRSS/Inoreader/The Old Reader/etc. service types or settings).
+
+**Implications:** GReader needs a shared transport/normalization core plus an explicit per-service behavior profile. App/core resolves a service representation to backend kind + profile and passes the profile (not the reader-facing service id) to the provider. Profiles carry base path, auth/token policy, ID/stream conventions, timestamp units, endpoint support/limits, and server-specific streams; optional read-only probing is only for safe feature discovery. Version 0 keeps only the FreshRSS-over-GReader profile until other profiles are implemented and tested.
+
 ## Auth and HTTP wire contract
 
 **Sources:** FreshRSS Developer manual *Writing extensions* (extension controllers, hooks, and API endpoint support); FreshRSS source `p/api/misc.php` (extension API endpoint); OpenAPI Specification 3.2.1 (latest).

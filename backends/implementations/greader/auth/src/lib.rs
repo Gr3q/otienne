@@ -5,12 +5,13 @@ use async_trait::async_trait;
 use otienne_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError};
 use otienne_reader_core::{
     AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
-    AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialField, CredentialValues,
-    OptionId, RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome, UserIdentity,
+    AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
+    CredentialValues, OptionId, RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome,
+    UserIdentity,
 };
 
 const BACKEND_KIND: &str = "greader";
-const SERVICE_ID: &str = "freshrss-greader";
+const BACKEND_PROFILE: &str = "freshrss";
 const USERNAME_FIELD: &str = "username";
 const API_PASSWORD_FIELD: &str = "api_password";
 const API_OPTION_ID: &str = "greader-api-password";
@@ -74,11 +75,15 @@ impl GreaderAuthProvider {
 
 #[async_trait]
 impl AuthProvider for GreaderAuthProvider {
+    fn backend_kind(&self) -> &'static str {
+        BACKEND_KIND
+    }
+
     async fn describe_connection(
         &mut self,
-        draft: ConnectionDraft,
-    ) -> Result<Connection, AuthError> {
-        if draft.service_id != SERVICE_ID {
+        draft: BackendConnectionDraft,
+    ) -> Result<BackendConnection, AuthError> {
+        if draft.profile != BACKEND_PROFILE {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
         }
         let raw_address = draft
@@ -98,10 +103,8 @@ impl AuthProvider for GreaderAuthProvider {
                             api_base: candidate.api_base,
                         },
                     );
-                    return Ok(Connection {
+                    return Ok(BackendConnection {
                         id,
-                        service_id: SERVICE_ID.to_string(),
-                        backend_kind: BACKEND_KIND.to_string(),
                         display_address: candidate.display_address,
                         auth_options: vec![api_password_option()],
                     });
@@ -462,9 +465,7 @@ fn api_password_fields() -> Vec<CredentialField> {
         CredentialField {
             id: API_PASSWORD_FIELD.to_string(),
             label: "API password".to_string(),
-            help: Some(
-                "Enable API access in your FreshRSS profile and use its API password.".to_string(),
-            ),
+            help: Some("Enable API access in your reader and use its API password.".to_string()),
             secret: true,
         },
     ]
@@ -475,7 +476,7 @@ fn api_password_option() -> AuthOption {
         id: OptionId(API_OPTION_ID.to_string()),
         kind: AuthOptionKind::Credentials,
         label: "Sign in with API password".to_string(),
-        help: Some("Use your FreshRSS username and API password.".to_string()),
+        help: Some("Use your reader's username and API password.".to_string()),
         credential_fields: api_password_fields(),
     }
 }
@@ -653,9 +654,9 @@ mod tests {
             .collect()
     }
 
-    fn draft(model: &FakeGreader) -> ConnectionDraft {
-        ConnectionDraft {
-            service_id: SERVICE_ID.to_string(),
+    fn draft(model: &FakeGreader) -> BackendConnectionDraft {
+        BackendConnectionDraft {
+            profile: BACKEND_PROFILE.to_string(),
             server_address: Some(model.base_url.clone()),
         }
     }
@@ -709,15 +710,14 @@ mod tests {
             .describe_connection(draft(&model))
             .await
             .expect("describe");
-        assert_eq!(connection.service_id, SERVICE_ID);
-        assert_eq!(connection.backend_kind, BACKEND_KIND);
+        assert_eq!(provider.backend_kind(), BACKEND_KIND);
         assert_eq!(connection.auth_options.len(), 1);
         assert_eq!(connection.auth_options[0].kind, AuthOptionKind::Credentials);
         assert!(
             connection.auth_options[0].credential_fields[1]
                 .help
                 .as_deref()
-                .is_some_and(|help| help.contains("FreshRSS"))
+                .is_some_and(|help| help.contains("API password"))
         );
         let session = sign_in(&mut provider, &model).await;
         assert_eq!(session.identity.user_id, "alice");
@@ -916,16 +916,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_freshrss_service_representation_is_supported() {
+    async fn unsupported_backend_profile_is_rejected() {
         let model = FakeGreader::start();
         let mut provider = provider();
         let error = provider
-            .describe_connection(ConnectionDraft {
-                service_id: "unknown-service".to_string(),
+            .describe_connection(BackendConnectionDraft {
+                profile: "other".to_string(),
                 server_address: Some(model.base_url.clone()),
             })
             .await
-            .expect_err("unsupported service representation");
+            .expect_err("unsupported profile");
         assert_eq!(error.category, AuthErrorCategory::Unsupported);
     }
 
@@ -1020,8 +1020,8 @@ mod tests {
             .expect("HTTP fake base");
         let mut provider = provider();
         let error = provider
-            .describe_connection(ConnectionDraft {
-                service_id: SERVICE_ID.to_string(),
+            .describe_connection(BackendConnectionDraft {
+                profile: BACKEND_PROFILE.to_string(),
                 server_address: Some(address.to_string()),
             })
             .await
@@ -1029,8 +1029,8 @@ mod tests {
         assert_eq!(error.category, AuthErrorCategory::Unreachable);
 
         let connection = provider
-            .describe_connection(ConnectionDraft {
-                service_id: SERVICE_ID.to_string(),
+            .describe_connection(BackendConnectionDraft {
+                profile: BACKEND_PROFILE.to_string(),
                 server_address: Some(model.base_url.clone()),
             })
             .await

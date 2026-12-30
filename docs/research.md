@@ -235,6 +235,14 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** use `i18next@27.2.17` directly with bundled resources and English as the canonical default/fallback language; add no HTTP backend, detector, or extra framework wrapper dependency yet. Keep the English resource in a TypeScript module exported `as const`, and augment i18next's `CustomTypeOptions` so keys and interpolation variables are type-checked. Use a thin app-local reactive adapter (a Svelte store/`readable` over the instance that updates on `languageChanged`, or equivalent runes) so components re-render when language changes while calling the instance's typed `t`. Set `interpolation.escapeValue: false` because Svelte escapes markup expressions and we never render translated strings through `{@html}`; keep `skipOnVariables` at its safe default. Keep all user-facing copy in the translation resource, remove hardcoded component copy, keep whole sentences with interpolation for runtime article/source names, and name keys by meaning (`card.actions.star`, not `starWord`). Root layout applies the resolved language to `<html lang>` (and direction later). Pass preformatted display labels for article dates/reading metadata now, formatting them with `Intl` at the app boundary when the data layer exists; do not translate user content. Static mocks and design specs remain the canonical English reference; add other locales later without changing components.
 
+## Runtime validation
+
+**Sources:** Zod 4 documentation *Basic usage* and *Defining schemas*; `zod@4.6.7` npm metadata.
+
+**Observed:** Zod 4.6.7 is MIT-licensed with no runtime dependencies and ships ESM, CommonJS, and TypeScript declarations. The documented API supports runtime schemas with inferred output types, discriminated unions, transforms, strict/exact optional properties, and unknown-key stripping on object schemas; `z.toZod<T>()` can enforce exact schema/interface agreement at compile time. Its baked-in validation covers JSON boundary shapes without custom parser helpers for primitives, optionals, arrays, literal unions, or discriminated unions.
+
+**Implications:** use Zod to validate untrusted external JSON at app boundaries, starting with Tauri auth command responses in `tauri-auth-codec.ts`. Keep wire schemas on the raw snake_case payloads and transform them into the app's camelCase interfaces, treating malformed payloads as the existing internal auth error. Keep manual runtime guards where they already serve as shared type predicates (for example `isAuthErrorCategory`) rather than duplicating them as schema literals.
+
 ## Open research questions
 
 1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
@@ -446,6 +454,9 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://www.i18next.com/overview/api
 - https://www.i18next.com/overview/getting-started
 - https://www.i18next.com/overview/supported-frameworks
+- https://zod.dev/basics
+- https://zod.dev/api
+- https://www.npmjs.com/package/zod/v/4.6.7
 - https://www.i18next.com/translation-function/interpolation
 - https://www.i18next.com/translation-function/formatting
 - https://www.i18next.com/translation-function/plurals

@@ -209,6 +209,9 @@ importers:
       tailwind-merge:
         specifier: 3.7.3
         version: 3.7.3
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@iconify-json/ph':
         specifier: 1.2.2
@@ -2112,6 +2115,9 @@ packages:
   zimmerframe@1.1.5:
     resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@adobe/css-tools@4.5.0': {}
@@ -3491,3 +3497,5 @@ snapshots:
   yaml@2.9.1: {}
 
   zimmerframe@1.1.5: {}
+
+  zod@4.6.7: {}

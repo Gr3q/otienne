@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::{Path, PathBuf};
 
 use refinery::Migration;
 use rusqlite::Connection;
@@ -49,6 +50,34 @@ fn snapshot_names(root: &Path) -> Vec<String> {
         .collect()
 }
 
+fn table_exists(connection: &Connection, table: &str) -> bool {
+    let count: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            params![table],
+            |row| row.get(0),
+        )
+        .expect("table count");
+    count > 0
+}
+
+fn metadata_with_pending_v2() -> (PathBuf, Connection, Vec<Migration>) {
+    let root = temporary_directory();
+    fs::create_dir_all(&root).expect("create root");
+    let path = root.join("metadata.db");
+    let mut connection = Connection::open(&path).expect("metadata");
+    let first = metadata_runner().get_migrations()[0].clone();
+    let second = Migration::unapplied("V2__future", "CREATE TABLE future_table (id INTEGER);")
+        .expect("future migration");
+    migrate_database(
+        &mut connection,
+        &path,
+        &Runner::new(std::slice::from_ref(&first)),
+    )
+    .expect("initial migrate");
+    (root, connection, vec![first, second])
+}
+
 #[test]
 fn fresh_metadata_database_applies_migrations_and_records_history() {
     let root = temporary_directory();
@@ -57,13 +86,24 @@ fn fresh_metadata_database_applies_migrations_and_records_history() {
     let mut connection = Connection::open(&path).expect("metadata");
     migrate_metadata(&mut connection, &path).expect("migrate");
     assert_history_matches(&connection, &metadata_runner());
+    assert_eq!(metadata_runner().get_migrations().len(), 1);
+    assert_eq!(metadata_runner().get_migrations()[0].name(), "initial");
+    assert!(table_exists(&connection, "accounts"));
+    assert!(table_exists(&connection, "active_account"));
+    assert!(table_exists(&connection, "pending_secret_cleanup"));
+    let has_stored_access: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('accounts')
+             WHERE name = 'has_stored_access'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("accounts columns");
+    assert_eq!(has_stored_access, 1);
     assert_eq!(snapshot_names(&root).len(), 0);
 
     migrate_metadata(&mut connection, &path).expect("reopen migrate");
-    assert_eq!(
-        history_rows(&connection).len(),
-        metadata_runner().get_migrations().len()
-    );
+    assert_eq!(history_rows(&connection).len(), 1);
     assert_eq!(snapshot_names(&root).len(), 0);
     drop(connection);
     let _ = fs::remove_dir_all(root);
@@ -77,50 +117,96 @@ fn fresh_account_database_applies_migrations_and_records_history() {
     let mut connection = Connection::open(&path).expect("account");
     migrate_account(&mut connection, &path).expect("migrate");
     assert_history_matches(&connection, &account_runner());
-    let preferences_table: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'preferences'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("preferences table");
-    assert_eq!(preferences_table, 1);
+    assert_eq!(account_runner().get_migrations().len(), 1);
+    assert_eq!(account_runner().get_migrations()[0].name(), "preferences");
+    assert!(table_exists(&connection, "preferences"));
     assert_eq!(snapshot_names(&root).len(), 0);
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }
 
 #[test]
-fn rejects_newer_database_version() {
+fn rejects_pre_refinery_metadata_database_without_deleting_data() {
     let root = temporary_directory();
     fs::create_dir_all(&root).expect("create root");
     let path = root.join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     connection
-        .execute_batch("PRAGMA user_version = 6;")
-        .expect("newer version");
+        .execute_batch(
+            "CREATE TABLE accounts (
+                connection_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                local_id TEXT NOT NULL UNIQUE,
+                service_id TEXT NOT NULL,
+                backend_kind TEXT NOT NULL,
+                display_address TEXT NOT NULL,
+                identity_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (connection_id, user_id)
+            ) STRICT;
+            INSERT INTO accounts VALUES (
+                'connection', 'maya', 'local', 'freshrss-greader', 'greader',
+                'https://reader.example', '{}', 1
+            );
+            PRAGMA user_version = 1;",
+        )
+        .expect("legacy metadata");
     assert_eq!(
-        migrate_metadata(&mut connection, &path).expect_err("newer metadata version"),
+        migrate_metadata(&mut connection, &path).expect_err("legacy metadata refused"),
         StorageError::InvalidData
     );
+    let rows: i64 = connection
+        .query_row("SELECT COUNT(*) FROM accounts", [], |row| row.get(0))
+        .expect("accounts preserved");
+    assert_eq!(rows, 1);
+    assert!(!table_exists(&connection, HISTORY_TABLE));
+    assert_eq!(snapshot_names(&root).len(), 0);
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }
 
 #[test]
-fn rejects_divergent_or_missing_migration_history() {
+fn rejects_pre_refinery_account_database_without_deleting_data() {
+    let root = temporary_directory();
+    fs::create_dir_all(&root).expect("create root");
+    let path = root.join("account.db");
+    let mut connection = Connection::open(&path).expect("account");
+    connection
+        .execute_batch(
+            "CREATE TABLE preferences (
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL
+            ) STRICT;
+            INSERT INTO preferences (key, value_json) VALUES ('show_read.feed', 'true');
+            PRAGMA user_version = 1;",
+        )
+        .expect("legacy account");
+    assert_eq!(
+        migrate_account(&mut connection, &path).expect_err("legacy account refused"),
+        StorageError::InvalidData
+    );
+    let rows: i64 = connection
+        .query_row("SELECT COUNT(*) FROM preferences", [], |row| row.get(0))
+        .expect("preferences preserved");
+    assert_eq!(rows, 1);
+    assert!(!table_exists(&connection, HISTORY_TABLE));
+    assert_eq!(snapshot_names(&root).len(), 0);
+    drop(connection);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn rejects_divergent_migration_history() {
     let root = temporary_directory();
     fs::create_dir_all(&root).expect("create root");
     let path = root.join("metadata.db");
     let mut connection = Connection::open(&path).expect("metadata");
     migrate_metadata(&mut connection, &path).expect("migrate");
-    let migrations = metadata_runner().get_migrations().clone();
-    let second = &migrations[1];
-    assert_eq!(second.version(), 2);
+    let migration = metadata_runner().get_migrations()[0].clone();
 
     connection
         .execute(
-            "UPDATE refinery_schema_history SET checksum = 'tampered' WHERE version = 2",
+            "UPDATE refinery_schema_history SET checksum = 'tampered' WHERE version = 1",
             [],
         )
         .expect("tamper checksum");
@@ -130,7 +216,7 @@ fn rejects_divergent_or_missing_migration_history() {
     );
     connection
         .execute(
-            "UPDATE refinery_schema_history SET checksum = '0' WHERE version = 2",
+            "UPDATE refinery_schema_history SET checksum = '0' WHERE version = 1",
             [],
         )
         .expect("divergent checksum");
@@ -140,25 +226,34 @@ fn rejects_divergent_or_missing_migration_history() {
     );
     connection
         .execute(
-            "UPDATE refinery_schema_history SET checksum = ?1, name = 'wrong' WHERE version = 2",
-            params![second.checksum().to_string()],
+            "UPDATE refinery_schema_history SET checksum = ?1, name = 'wrong' WHERE version = 1",
+            params![migration.checksum().to_string()],
         )
         .expect("tamper name");
     assert_eq!(
         migrate_metadata(&mut connection, &path).expect_err("divergent name"),
         StorageError::InvalidData
     );
-    connection
-        .execute(
-            "UPDATE refinery_schema_history SET name = ?1 WHERE version = 2",
-            params![second.name()],
-        )
-        .expect("restore name");
-    connection
-        .execute("DELETE FROM refinery_schema_history WHERE version = 2", [])
-        .expect("remove history row");
+    drop(connection);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn rejects_missing_applied_migration() {
+    let root = temporary_directory();
+    fs::create_dir_all(&root).expect("create root");
+    let path = root.join("metadata.db");
+    let mut connection = Connection::open(&path).expect("metadata");
+    let migrations = vec![
+        Migration::unapplied("V1__first", "CREATE TABLE first_table (id INTEGER);")
+            .expect("first migration"),
+        Migration::unapplied("V2__second", "CREATE TABLE second_table (id INTEGER);")
+            .expect("second migration"),
+    ];
+    migrate_database(&mut connection, &path, &Runner::new(&migrations)).expect("migrate");
     assert_eq!(
-        migrate_metadata(&mut connection, &path).expect_err("missing migration"),
+        migrate_database(&mut connection, &path, &Runner::new(&migrations[..1]))
+            .expect_err("missing applied migration"),
         StorageError::InvalidData
     );
     drop(connection);
@@ -188,80 +283,47 @@ fn rejects_future_applied_migration() {
 }
 
 #[test]
-fn snapshot_preserves_existing_snapshot_and_avoids_overwrite() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
+fn snapshot_precedes_pending_migration_on_existing_refinery_database() {
+    let (root, mut connection, migrations) = metadata_with_pending_v2();
     let path = root.join("metadata.db");
-    let mut connection = Connection::open(&path).expect("metadata");
-    connection
-        .execute_batch(
-            "CREATE TABLE legacy (id INTEGER);
-             PRAGMA user_version = 4;",
-        )
-        .expect("legacy metadata");
-    let first_snapshot = root.join("metadata.db.pre-v4.bak");
-    fs::write(&first_snapshot, b"existing snapshot").expect("existing snapshot");
-
-    migrate_metadata(&mut connection, &path).expect("migrate");
-    assert_eq!(
-        fs::read(&first_snapshot).expect("existing snapshot preserved"),
-        b"existing snapshot"
-    );
-    let next_snapshot = root.join("metadata.db.pre-v4.1.bak");
-    assert!(next_snapshot.exists());
-    let snapshot = Connection::open(&next_snapshot).expect("snapshot");
-    let snapshot_version: i64 = snapshot
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .expect("snapshot version");
-    assert_eq!(snapshot_version, 4);
-    let legacy_table: i64 = snapshot
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'legacy'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("snapshot legacy table");
-    assert_eq!(legacy_table, 1);
+    migrate_database(&mut connection, &path, &Runner::new(&migrations)).expect("pending migrate");
+    let snapshot = Connection::open(root.join("metadata.db.pre-v2.bak")).expect("snapshot");
+    let snapshot_history: i64 = snapshot
+        .query_row("SELECT COUNT(*) FROM refinery_schema_history", [], |row| {
+            row.get(0)
+        })
+        .expect("snapshot history");
+    assert_eq!(snapshot_history, 1);
+    assert!(!table_exists(&snapshot, "future_table"));
+    assert_eq!(history_rows(&connection).len(), 2);
+    assert!(table_exists(&connection, "future_table"));
     drop(snapshot);
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }
 
 #[test]
-fn snapshot_precedes_pending_migration_on_existing_refinery_database() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
+fn snapshot_preserves_existing_snapshot_and_avoids_overwrite() {
+    let (root, mut connection, migrations) = metadata_with_pending_v2();
     let path = root.join("metadata.db");
-    let mut connection = Connection::open(&path).expect("metadata");
-    migrate_metadata(&mut connection, &path).expect("initial migrate");
-    connection
-        .execute_batch(
-            "DROP TABLE pending_secret_cleanup;
-             DELETE FROM refinery_schema_history WHERE version = 4;",
-        )
-        .expect("prepare pending migration");
+    let first_snapshot = root.join("metadata.db.pre-v2.bak");
+    fs::write(&first_snapshot, b"existing snapshot").expect("existing snapshot");
 
-    migrate_metadata(&mut connection, &path).expect("pending migrate");
-    let snapshot = Connection::open(root.join("metadata.db.pre-v4.bak")).expect("snapshot");
+    migrate_database(&mut connection, &path, &Runner::new(&migrations)).expect("pending migrate");
+    assert_eq!(
+        fs::read(&first_snapshot).expect("existing snapshot preserved"),
+        b"existing snapshot"
+    );
+    let next_snapshot = root.join("metadata.db.pre-v2.1.bak");
+    assert!(next_snapshot.exists());
+    let snapshot = Connection::open(&next_snapshot).expect("snapshot");
     let snapshot_history: i64 = snapshot
         .query_row("SELECT COUNT(*) FROM refinery_schema_history", [], |row| {
             row.get(0)
         })
         .expect("snapshot history");
-    assert_eq!(snapshot_history, 3);
-    let snapshot_pending: i64 = snapshot
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master
-             WHERE type = 'table' AND name = 'pending_secret_cleanup'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("snapshot pending table");
-    assert_eq!(snapshot_pending, 0);
-    assert_eq!(
-        history_rows(&connection).len(),
-        metadata_runner().get_migrations().len()
-    );
+    assert_eq!(snapshot_history, 1);
+    assert!(!table_exists(&snapshot, "future_table"));
     drop(snapshot);
     drop(connection);
     let _ = fs::remove_dir_all(root);
@@ -269,34 +331,15 @@ fn snapshot_precedes_pending_migration_on_existing_refinery_database() {
 
 #[test]
 fn snapshot_failure_aborts_migration() {
-    let root = temporary_directory();
-    fs::create_dir_all(&root).expect("create root");
-    let path = root.join("metadata.db");
-    let mut connection = Connection::open(&path).expect("metadata");
-    connection
-        .execute_batch(
-            "CREATE TABLE legacy (id INTEGER);
-             PRAGMA user_version = 4;",
-        )
-        .expect("legacy metadata");
+    let (root, mut connection, migrations) = metadata_with_pending_v2();
     let missing_parent = root.join("missing").join("metadata.db");
     assert_eq!(
-        migrate_metadata(&mut connection, &missing_parent).expect_err("snapshot failure"),
+        migrate_database(&mut connection, &missing_parent, &Runner::new(&migrations))
+            .expect_err("snapshot failure"),
         StorageError::Io
     );
-    let version: i64 = connection
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .expect("user version");
-    assert_eq!(version, 4);
-    let history_table: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master
-             WHERE type = 'table' AND name = 'refinery_schema_history'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("history table");
-    assert_eq!(history_table, 0);
+    assert_eq!(history_rows(&connection).len(), 1);
+    assert!(!table_exists(&connection, "future_table"));
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }
@@ -316,32 +359,13 @@ fn failed_migration_is_atomic_and_maps_errors() {
         .expect("second migration"),
     ];
     assert_eq!(
-        migrate_database(
-            &mut connection,
-            &path,
-            Runner::new(&migrations),
-            DatabaseKind::Metadata
-        )
-        .expect_err("broken migration"),
+        migrate_database(&mut connection, &path, &Runner::new(&migrations))
+            .expect_err("broken migration"),
         StorageError::Io
     );
     assert_eq!(history_rows(&connection).len(), 1);
-    let ok_table: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ok'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("ok table");
-    assert_eq!(ok_table, 1);
-    let broken_table: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'broken'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("broken table");
-    assert_eq!(broken_table, 0);
+    assert!(table_exists(&connection, "ok"));
+    assert!(!table_exists(&connection, "broken"));
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }
@@ -368,34 +392,15 @@ fn migration_sql_rolls_back_when_history_record_fails() {
             .expect("second migration"),
     ];
     assert_eq!(
-        migrate_database(
-            &mut connection,
-            &path,
-            Runner::new(&migrations),
-            DatabaseKind::Metadata
-        )
-        .expect_err("history insert failure"),
+        migrate_database(&mut connection, &path, &Runner::new(&migrations))
+            .expect_err("history insert failure"),
         StorageError::Io
     );
     let history = history_rows(&connection);
     assert_eq!(history.len(), 1);
     assert_eq!(history[0].0, 1);
-    let first_table: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'first_table'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("first table");
-    assert_eq!(first_table, 1);
-    let second_table: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'second_table'",
-            [],
-            |row| row.get(0),
-        )
-        .expect("second table");
-    assert_eq!(second_table, 0);
+    assert!(table_exists(&connection, "first_table"));
+    assert!(!table_exists(&connection, "second_table"));
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }

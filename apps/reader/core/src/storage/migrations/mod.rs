@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use refinery::error::Kind;
-use refinery::{Error as RefineryError, Runner, Target};
+use refinery::{Error as RefineryError, Runner};
 use rusqlite::{Connection, params};
 
 use crate::storage::StorageError;
@@ -14,12 +14,6 @@ mod embedded;
 use driver::{DriverError, MigrationConnection};
 
 pub(crate) const HISTORY_TABLE: &str = "refinery_schema_history";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DatabaseKind {
-    Metadata,
-    Account,
-}
 
 pub(crate) fn metadata_runner() -> Runner {
     embedded::metadata::migrations::runner()
@@ -33,31 +27,20 @@ pub(crate) fn migrate_metadata(
     connection: &mut Connection,
     database_path: &Path,
 ) -> Result<(), StorageError> {
-    migrate_database(
-        connection,
-        database_path,
-        metadata_runner(),
-        DatabaseKind::Metadata,
-    )
+    migrate_database(connection, database_path, &metadata_runner())
 }
 
 pub(crate) fn migrate_account(
     connection: &mut Connection,
     database_path: &Path,
 ) -> Result<(), StorageError> {
-    migrate_database(
-        connection,
-        database_path,
-        account_runner(),
-        DatabaseKind::Account,
-    )
+    migrate_database(connection, database_path, &account_runner())
 }
 
 fn migrate_database(
     connection: &mut Connection,
     database_path: &Path,
-    runner: Runner,
-    kind: DatabaseKind,
+    runner: &Runner,
 ) -> Result<(), StorageError> {
     let migrations = runner.get_migrations().clone();
     let latest_version = migrations
@@ -83,66 +66,13 @@ fn migrate_database(
         return Ok(());
     }
 
-    let has_objects = database_has_objects(connection)?;
-    let user_version = user_version(connection)?;
-    if !has_objects && user_version == 0 {
-        runner
-            .run(&mut MigrationConnection::new(connection))
-            .map_err(|error| map_refinery_error(&error))?;
-        return Ok(());
+    if database_has_objects(connection)? {
+        return Err(StorageError::InvalidData);
     }
-
-    let legacy_version = legacy_version(connection, user_version, kind)?;
-    snapshot_for_migration(connection, database_path, latest_version)?;
-    let target_version = i32::try_from(legacy_version).map_err(|_| StorageError::InvalidData)?;
     runner
-        .set_target(Target::FakeVersion(target_version))
         .run(&mut MigrationConnection::new(connection))
         .map_err(|error| map_refinery_error(&error))?;
-    Runner::new(&migrations)
-        .run(&mut MigrationConnection::new(connection))
-        .map_err(|error| map_refinery_error(&error))?;
-    if legacy_uses_custom_history(kind, user_version) {
-        connection
-            .execute("DROP TABLE schema_migration", [])
-            .map_err(|error| map_sqlite_error(&error))?;
-    }
     Ok(())
-}
-
-fn legacy_version(
-    connection: &Connection,
-    user_version: i64,
-    kind: DatabaseKind,
-) -> Result<i64, StorageError> {
-    match kind {
-        DatabaseKind::Metadata if (1..=4).contains(&user_version) => Ok(user_version),
-        DatabaseKind::Metadata
-            if user_version == 5 && table_exists(connection, "schema_migration")? =>
-        {
-            Ok(4)
-        }
-        DatabaseKind::Account if user_version == 1 => Ok(1),
-        DatabaseKind::Account
-            if user_version == 2 && table_exists(connection, "schema_migration")? =>
-        {
-            Ok(1)
-        }
-        _ => Err(StorageError::InvalidData),
-    }
-}
-
-fn legacy_uses_custom_history(kind: DatabaseKind, user_version: i64) -> bool {
-    matches!(
-        (kind, user_version),
-        (DatabaseKind::Metadata, 5) | (DatabaseKind::Account, 2)
-    )
-}
-
-fn user_version(connection: &Connection) -> Result<i64, StorageError> {
-    connection
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .map_err(|error| map_sqlite_error(&error))
 }
 
 fn table_exists(connection: &Connection, table: &str) -> Result<bool, StorageError> {

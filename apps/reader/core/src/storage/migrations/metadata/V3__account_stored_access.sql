@@ -1,1 +1,0 @@
-ALTER TABLE accounts ADD COLUMN has_stored_access INTEGER NOT NULL DEFAULT 0;

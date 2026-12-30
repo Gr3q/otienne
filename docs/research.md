@@ -243,6 +243,14 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** use Zod to validate untrusted external JSON at app boundaries, starting with Tauri auth command responses in `tauri-auth-codec.ts`. Keep wire schemas on the raw snake_case payloads and transform them into the app's camelCase interfaces, treating malformed payloads as the existing internal auth error. Keep manual runtime guards where they already serve as shared type predicates (for example `isAuthErrorCategory`) rather than duplicating them as schema literals.
 
+## History, back navigation, and overlays
+
+**Sources:** SvelteKit 3 *Page state & shallow routing*, *`$app/navigation`*, *`$app/state`*, *Snapshots*, *State management*, and *Migrating to SvelteKit v3*; installed Tauri 2.13.1 `TauriActivity.kt` and `AppPlugin.kt`; installed Wry 0.58.2 `WryActivity.kt`, `RustWebViewClient.kt`, and changelog; Tauri `@tauri-apps/api/app` `onBackButtonPress` docs.
+
+**Observed:** SvelteKit 3 associates state with history entries through `goto(url, { state, shallow: true })` and exposes reactive `page.state` from `$app/state`; `pushState`/`replaceState` are deprecated in favour of `goto`, and `replace: true` replaces the current entry. The documentation explicitly uses shallow routing so a modal can be dismissed with the browser/device back action or `history.back()`. Shallow navigation preserves scroll position and focused element by default (`reset: false`), fires normal navigation hooks with `shallow: true`, and restores `page.state` on popstate; reload discards state by default and navigates to the shallow URL if one was set. `snapshot()` can additionally preserve component-local DOM state per history entry through `devalue`/`sessionStorage`. SvelteKit 3 also rejects `goto` to unresolvable routes. On Android, Tauri's `TauriActivity` disables Wry's own back callback, while `AppPlugin` enables an `OnBackPressedCallback` only when the WebView has history (`canGoBack()`) or the app listens for the `back-button` event; back calls `webView.goBack()` when history exists and otherwise calls the activity's back action (finishing the app). Wry notifies history changes on pushState/back/forward so that callback updates. Tauri's `onBackButtonPress` listener takes over that default handling entirely and is Android-only.
+
+**Implications:** the current Android exit is expected: the app renders tabs, sheets, dialogs, and auth steps from local `AuthFlow` state on one `/` route, so no WebView history entries exist and Android sees nothing to go back to. Use SvelteKit shallow history entries as the single navigation history for tabs, pushed screens, sheets, and dialogs; Android back then works through WebView history without a native back handler. Do not register `onBackButtonPress` unless an Android-only root override is later required. Keep `App.PageState` minimal, serializable, and non-secret (screen/tab/overlay identifiers only; never credentials or session material), and validate it at the boundary with Zod on popstate. Open overlays with a pushed entry and close them via back/replace; keep the Account sheet mounted beneath the sign-out dialog so cancel/back returns to the sheet and focus returns to its opener. Decide tab history behaviour (push each tab switch versus resetting to Feed) and define reconciliation for auth entries that become invalid after sign-out, sign-in, or removal, because browser history cannot be truncated directly.
+
 ## Open research questions
 
 1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
@@ -457,6 +465,13 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://zod.dev/basics
 - https://zod.dev/api
 - https://www.npmjs.com/package/zod/v/4.6.7
+- https://svelte.dev/docs/kit/shallow-routing
+- https://svelte.dev/docs/kit/$app-navigation
+- https://svelte.dev/docs/kit/$app-state
+- https://svelte.dev/docs/kit/snapshots
+- https://svelte.dev/docs/kit/state-management
+- https://svelte.dev/docs/kit/migrating-to-sveltekit-3
+- https://v2.tauri.app/reference/javascript/api/namespaceapp/
 - https://www.i18next.com/translation-function/interpolation
 - https://www.i18next.com/translation-function/formatting
 - https://www.i18next.com/translation-function/plurals

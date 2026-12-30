@@ -3,7 +3,7 @@
 - **Goal:** See recent non-dismissed/non-deferred articles without pressure/counts.
 - **Preconditions:** Signed in; sources may/may not exist. Trigger: open app or select Feed.
 - **Main scenario:**
-  1. Feed shows cards newest-first (or calm empty state for no sources/nothing new/no cards/no included sources/waiting).
+  1. Feed shows cards newest-first (or calm empty state for no sources/all caught up/no cards/no included sources/waiting).
   2. Card shows source, relative time, title, optional excerpt, star, later/read state/progress, overflow; no counts.
   3. Scroll loads progressively; list ends quietly.
 - **Extensions:**

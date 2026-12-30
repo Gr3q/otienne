@@ -2,7 +2,7 @@
 
 > **Status: deferred to Post-Version 0.** First-run onboarding (Welcome → first feed → First-feed success) and Add feed moved to **Post-Version 0**. Design kept below as Post-Version 0 proposal.
 >
-> **Version 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed. No sources → Feed **"No sources yet"** empty state · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Version 0.
+> **Version 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed. No sources → Feed **"No sources yet"** empty state: *"Feeds available to your account will appear here after you refresh."* · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Version 0.
 
 > **Priority:** first-run/first-feed is a first-class calm, visual, effortless, respectful surface; reach value quickly; never force tutorial/personalisation gauntlet.
 
@@ -110,7 +110,7 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 | Scenario | Experience |
 | --- | --- |
 | Existing reader first sign-in with feeds | No Welcome/tutorial; Feed with cards; quiet hint on first populated list if not shown; recallable Help |
-| Reader skips onboarding, no feeds | Empty Feed shows "No sources yet" (Version 0; Add a feed/Feed controls if Post-Version 0). No repeat Welcome |
+| Reader skips onboarding, no feeds | Empty Feed shows "No sources yet" / "Feeds available to your account will appear here after you refresh." (Version 0 copy; Add a feed/Feed controls if Post-Version 0). No repeat Welcome |
 | Adds first feed later after skip | Normal add feed; if skipped no full S-18; quiet success; hint on first populated list if not shown |
 | No sources included in Feed | Empty "No sources are included in Feed" / "Turn a source back on in Feed controls to see its articles here." · **Open Feed controls**; no counts |
 | First feed has no articles | "Waiting for new articles" empty state above |

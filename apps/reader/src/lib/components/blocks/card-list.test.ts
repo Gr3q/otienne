@@ -116,7 +116,11 @@ test('CardList Feed empty states follow Show read and report actions', async () 
     },
   });
 
-  expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: "You're all caught up" })).toBeInTheDocument();
+
+  expect(
+    screen.getByText("Nothing new right now. Take a break, or look back at what you've read."),
+  ).toBeInTheDocument();
 
   const emptyShowRead = screen.getAllByRole('button', { name: 'Show read' }).at(LAST_ITEM);
 
@@ -128,7 +132,7 @@ test('CardList Feed empty states follow Show read and report actions', async () 
   expect(onemptyaction).toHaveBeenCalledWith('show-read');
 });
 
-test('CardList explicit empty states render heading and ordered actions', async () => {
+test('CardList explicit empty states render context copy and ordered actions', async () => {
   const onemptyaction = vi.fn();
 
   render(CardList, {
@@ -141,6 +145,10 @@ test('CardList explicit empty states render heading and ordered actions', async 
   });
 
   expect(screen.getByRole('heading', { name: 'No sources yet' })).toBeInTheDocument();
+
+  expect(
+    screen.getByText('Feeds available to your account will appear here after you refresh.'),
+  ).toBeInTheDocument();
 
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Feed controls' })).toBeInTheDocument();

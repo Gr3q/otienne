@@ -121,8 +121,8 @@ States:
 - Reopen/resume: restored exact; no skeleton/refresh.
 - Populated Show read off/on.
 - New items after explicit refresh while scrolled: "New articles" pill.
-- Empty — no sources: **"No sources yet"**; **Refresh** · **Feed controls**.
-- Empty — nothing new: no copy; **Show read**.
+- Empty — no sources: **"No sources yet"**; "Feeds available to your account will appear here after you refresh."; **Refresh** · **Feed controls**.
+- Empty — all caught up: "You're all caught up"; "Nothing new right now. Take a break, or look back at what you've read."; **Show read**.
 - Empty — Show read on/no cards: "No articles yet"; "When your feeds publish something, it will show up here."; **Refresh**.
 - Empty — no sources included: "No sources are included in Feed"; "Turn a source back on in Feed controls to see its articles here."; **Open Feed controls**.
 - Empty — waiting first articles: "Your feed is ready"; "Nothing has arrived yet. New articles will show up here after you refresh."; **Refresh** · View Feed controls.

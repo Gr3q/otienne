@@ -161,11 +161,16 @@ export const en = {
         copy: 'Tap the star on any card to keep something here.',
         heading: 'No favourites yet',
       },
+      feedCaughtUp: {
+        copy: "Nothing new right now. Take a break, or look back at what you've read.",
+        heading: "You're all caught up",
+      },
       feedNoArticles: {
         copy: 'When your feeds publish something, it will show up here.',
         heading: 'No articles yet',
       },
       feedNoSources: {
+        copy: 'Feeds available to your account will appear here after you refresh.',
         heading: 'No sources yet',
       },
       feedNoSourcesIncluded: {

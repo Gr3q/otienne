@@ -29,6 +29,8 @@ const EMPTY_STATES = {
   },
   'feed-caught-up': {
     actions: [{ action: 'show-read', labelKey: 'common.showRead', variant: 'primary' }],
+    copyKey: 'cardList.empty.feedCaughtUp.copy',
+    headingKey: 'cardList.empty.feedCaughtUp.heading',
     icon: 'book',
   },
   'feed-no-articles': {
@@ -42,6 +44,7 @@ const EMPTY_STATES = {
       { action: 'refresh', labelKey: 'common.refresh', variant: 'primary' },
       { action: 'feed-controls', labelKey: 'common.feedControls', variant: 'ghost' },
     ],
+    copyKey: 'cardList.empty.feedNoSources.copy',
     headingKey: 'cardList.empty.feedNoSources.heading',
     icon: 'feed',
   },

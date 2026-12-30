@@ -6,3 +6,11 @@ if (typeof Element.prototype.animate !== 'function') {
     value: () => ({ cancel: () => 0 }),
   });
 }
+
+Object.defineProperty(Element.prototype, 'getClientRects', {
+  configurable: true,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- The DOM shim reads the element receiver.
+  value(this: Element) {
+    return [this.getBoundingClientRect()];
+  },
+});

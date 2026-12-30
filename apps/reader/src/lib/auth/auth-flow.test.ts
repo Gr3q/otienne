@@ -1,3 +1,5 @@
+// oxlint-disable eslint/max-lines -- Auth flow scenarios share one fixture set.
+
 import { expect, test, vi } from 'vitest';
 import type { AuthPlatform } from '../platform/auth-platform';
 import { AuthFlow } from './auth-flow.svelte';
@@ -220,11 +222,12 @@ test('sign-out request waits for confirmation and cancel keeps the session', asy
   flow.accountMenuOpen = true;
   flow.requestSignOut();
 
-  expect(flow.accountMenuOpen).toBe(false);
+  expect(flow.accountMenuOpen).toBe(true);
   expect(flow.signOutConfirmOpen).toBe(true);
 
   flow.cancelSignOut();
 
+  expect(flow.accountMenuOpen).toBe(true);
   expect(flow.signOutConfirmOpen).toBe(false);
   expect(fake.platform.signOut).not.toHaveBeenCalled();
   expect(flow.snapshot.activeSession).toEqual(session);
@@ -255,4 +258,74 @@ test('removing the last saved account returns to the connect screen', async () =
   expect(forgetAccount).toHaveBeenCalledWith(signedOutAccount.account);
   expect(flow.snapshot.accounts).toEqual([]);
   expect(flow.phase).toBe('connect');
+});
+
+test('restoring history state applies shell tab and overlay stack', async () => {
+  const { flow } = await createSignedInFlow();
+
+  const restored = flow.restoreNavigation({
+    connect: { fromAccounts: false, serverAddress: '' },
+    overlays: ['account-menu', 'sign-out'],
+    screen: 'shell',
+    tab: 'later',
+  });
+
+  expect(restored).toBe(true);
+  expect(flow.phase).toBe('shell');
+  expect(flow.activeTab).toBe('later');
+  expect(flow.accountMenuOpen).toBe(true);
+  expect(flow.signOutConfirmOpen).toBe(true);
+});
+
+test('restoring shell without an active session is rejected', async () => {
+  const { flow } = await createSavedAccountFlow(signedOutAccount);
+
+  const restored = flow.restoreNavigation({
+    connect: { fromAccounts: false, serverAddress: '' },
+    overlays: [],
+    screen: 'shell',
+    tab: 'feed',
+  });
+
+  expect(restored).toBe(false);
+  expect(flow.phase).toBe('saved-accounts');
+});
+
+test('restoring an earlier entry from credentials cancels the attempt', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const flow = new AuthFlow(fake.platform);
+
+  await reachCredentials(flow);
+
+  const restored = flow.restoreNavigation({
+    connect: { fromAccounts: false, serverAddress: SERVER_ADDRESS },
+    overlays: [],
+    screen: 'connect',
+    tab: 'feed',
+  });
+
+  expect(restored).toBe(true);
+  expect(flow.phase).toBe('connect');
+  expect(flow.credentials).toBeUndefined();
+
+  expect(flow.connectContext).toEqual({
+    fromAccounts: false,
+    serverAddress: SERVER_ADDRESS,
+  });
+
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('attempt-1');
+});
+
+test('restoring credentials without an active attempt is rejected', async () => {
+  const { flow } = await createSignedInFlow();
+
+  const restored = flow.restoreNavigation({
+    connect: { fromAccounts: false, serverAddress: '' },
+    overlays: [],
+    screen: 'credentials',
+    tab: 'feed',
+  });
+
+  expect(restored).toBe(false);
+  expect(flow.phase).toBe('shell');
 });

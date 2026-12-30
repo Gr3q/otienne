@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { AuthFlow } from '../lib/auth/auth-flow.svelte';
   import { identityInitial, sameAccount } from '../lib/auth/display';
@@ -13,6 +14,8 @@
   import TopBar from '../lib/components/blocks/top-bar.svelte';
   import type { DialogAction } from '../lib/components/blocks/types';
   import { i18n } from '../lib/i18n';
+  import { navigationViewForFlow } from '../lib/navigation/view';
+  import { createAppHistory } from '../lib/platform/app-history';
   import { createTauriAuthPlatform } from '../lib/platform/tauri-auth';
 
   const TAB_TITLE_KEYS = {
@@ -22,6 +25,16 @@
   } as const;
 
   const flow = new AuthFlow(createTauriAuthPlatform());
+  const desiredNavigationView = $derived.by(() => navigationViewForFlow(flow));
+  const appHistory = createAppHistory(flow, () => desiredNavigationView);
+
+  $effect(() => {
+    appHistory.handlePageState(page.state);
+  });
+
+  $effect(() => {
+    appHistory.sync(desiredNavigationView, page.state);
+  });
 
   const activeSession = $derived(flow.snapshot.activeSession);
 
@@ -102,11 +115,7 @@
         <ConnectForm
           busy={flow.connecting}
           initialServerAddress={flow.connectContext.serverAddress}
-          onback={flow.connectContext.fromAccounts
-            ? () => {
-                flow.openSavedAccounts();
-              }
-            : undefined}
+          onback={flow.connectContext.fromAccounts ? appHistory.back : undefined}
           onsubmit={(serverAddress) => {
             void flow.submitConnect(serverAddress);
           }}
@@ -148,11 +157,7 @@
       onadd={() => {
         flow.openConnect('', true);
       }}
-      onback={activeSession === undefined
-        ? undefined
-        : () => {
-            flow.backToShell();
-          }}
+      onback={activeSession === undefined ? undefined : appHistory.back}
       onremove={(account) => {
         flow.requestRemove(account);
       }}

@@ -302,6 +302,6 @@ Key microcopy table:
 - **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; pointer cursor on interactive controls; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
 - **Installable app:** desktop app window and mobile home-screen icon, theme-matched background; bundled offline shell; deep links resolve signed-in or after backend sign-in.
 - **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
-- **System back:** Reader → previous screen preserved; Post-Version 0 Add feed/onboarding same; Android root Feed exits.
+- **System back:** dismisses the top sheet or dialog first (same as Escape/safe close), otherwise returns through pushed screens preserving state. Later and Favourites return to Feed; Android root Feed exits. Reader, Source, Dismissed, and Post-Version 0 Add feed/onboarding push flows follow the same rule.
 - **Safe areas:** top/bottom insets; nav/snackbar above gesture bar.
 - **Global:** no notifications; no unread counts/progress percentages in tab title, icon, share previews, accessibility labels; word count/read time allowed metadata only; progress never triggers notifications/recommendations/ranking.

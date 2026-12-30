@@ -2,6 +2,7 @@
 
 import { get } from 'svelte/store';
 import { i18n } from '../i18n';
+import type { AppNavigationView, AppOverlay } from '../navigation/state';
 import type { AuthPlatform } from '../platform/auth-platform';
 import type {
   ConnectContext,
@@ -72,6 +73,11 @@ class AuthFlow {
   }
 
   async submitConnect(serverAddress: string): Promise<void> {
+    this.connectContext = {
+      fromAccounts: this.connectContext.fromAccounts,
+      serverAddress,
+    };
+
     const { fromAccounts } = this.connectContext;
     this.connecting = true;
 
@@ -140,7 +146,6 @@ class AuthFlow {
   }
 
   requestSignOut(): void {
-    this.accountMenuOpen = false;
     this.signOutConfirmOpen = true;
   }
 
@@ -235,6 +240,123 @@ class AuthFlow {
     this.savedAccountsError = undefined;
     this.savedAccountsBusyKey = undefined;
     this.phase = 'saved-accounts';
+  }
+
+  restoreNavigation(view: Readonly<AppNavigationView>): boolean {
+    if (view.screen === 'shell') {
+      return this.restoreShellNavigation(view);
+    }
+
+    if (view.screen === 'saved-accounts') {
+      return this.restoreSavedAccountsNavigation(view);
+    }
+
+    if (view.screen === 'connect') {
+      return this.restoreConnectNavigation(view);
+    }
+
+    if (view.screen === 'credentials') {
+      return this.restoreCredentialsNavigation(view);
+    }
+
+    return this.restoreMessageNavigation(view);
+  }
+
+  private restoreShellNavigation(view: Readonly<AppNavigationView>): boolean {
+    if (this.snapshot.activeSession === undefined) {
+      return false;
+    }
+
+    this.leaveCredentials();
+    this.clearTransientScreenState();
+    this.phase = 'shell';
+    this.activeTab = view.tab;
+    this.setAccountOverlays(view.overlays);
+    return true;
+  }
+
+  private restoreSavedAccountsNavigation(view: Readonly<AppNavigationView>): boolean {
+    this.leaveCredentials();
+    this.message = undefined;
+    this.savedAccountsError = undefined;
+    this.savedAccountsBusyKey = undefined;
+    this.setAccountOverlays([]);
+
+    if (!view.overlays.includes('remove-account')) {
+      this.accountToRemove = undefined;
+    }
+
+    this.phase = 'saved-accounts';
+    this.activeTab = view.tab;
+    return true;
+  }
+
+  private restoreConnectNavigation(view: Readonly<AppNavigationView>): boolean {
+    this.leaveCredentials();
+    this.clearTransientScreenState();
+    this.phase = 'connect';
+    this.activeTab = view.tab;
+
+    this.connectContext = {
+      fromAccounts: view.connect.fromAccounts,
+      serverAddress: view.connect.serverAddress,
+    };
+
+    this.connectFormKey += 1;
+    this.setAccountOverlays([]);
+    return true;
+  }
+
+  private restoreCredentialsNavigation(view: Readonly<AppNavigationView>): boolean {
+    if (this.credentials === undefined) {
+      return false;
+    }
+
+    this.clearTransientScreenState();
+    this.phase = 'credentials';
+    this.activeTab = view.tab;
+    this.setAccountOverlays([]);
+    return true;
+  }
+
+  private restoreMessageNavigation(view: Readonly<AppNavigationView>): boolean {
+    if (this.message === undefined) {
+      return false;
+    }
+
+    this.leaveCredentials();
+    this.clearTransientScreenState();
+    this.phase = 'message';
+    this.activeTab = view.tab;
+    this.setAccountOverlays([]);
+    return true;
+  }
+
+  private clearTransientScreenState(): void {
+    this.accountToRemove = undefined;
+    this.message = undefined;
+    this.savedAccountsError = undefined;
+    this.savedAccountsBusyKey = undefined;
+  }
+
+  private setAccountOverlays(overlays: readonly AppOverlay[]): void {
+    this.accountMenuOpen = overlays.includes('account-menu');
+    this.signOutConfirmOpen = overlays.includes('sign-out');
+  }
+
+  private leaveCredentials(): void {
+    if (this.phase !== 'credentials') {
+      return;
+    }
+
+    const attemptId = this.credentials?.attemptId;
+
+    this.credentials = undefined;
+    this.authContext = undefined;
+
+    if (attemptId !== undefined) {
+      void this.#auth.cancelAuth(attemptId).catch(() => false);
+    }
   }
 
   private routeInitial(next: Readonly<AuthSnapshot>): void {

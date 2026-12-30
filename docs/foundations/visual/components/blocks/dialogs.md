@@ -14,7 +14,7 @@ Scrim (`color.scrim.dialog`), centred dialog surface (`color.background.screen`,
 
 ## States
 
-Open: fade/minimal lift with no heavy motion; reduced motion instant/fade; focus trapped inside; Escape/Back equals the safe close (Not now/Cancel); focus returns to opener on close. Action busy state shows inline activity and prevents double submit while preserving context; error shown inline and dialog does not silently dismiss. Destructive confirmations always require explicit confirm; safe default receives initial focus.
+Open: fade/minimal lift with no heavy motion; reduced motion instant/fade; focus trapped inside; Escape/Back equals the safe close (Not now/Cancel); focus returns to opener on close. When a dialog opens from a sheet, the sheet stays mounted beneath it so closing the dialog returns to the sheet and focus to its opener. Action busy state shows inline activity and prevents double submit while preserving context; error shown inline and dialog does not silently dismiss. Destructive confirmations always require explicit confirm; safe default receives initial focus.
 
 ## Tokens
 

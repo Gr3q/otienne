@@ -100,7 +100,7 @@ Purpose: connect to a reader backend, switch between saved accounts, or remove a
 | Signed out | "You're signed out"; saved accounts view when saved accounts exist (choose an account or add another), otherwise Connect; no private content |
 | Remove account confirmation | Dialog "Remove account?"; "Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone." If pending unsynced changes exist, explains they will be discarded; **Cancel** (safe default) / **Remove account** destructive; no forced block |
 
-Behavior: no backend connection or active session auto-redirects into Feed; returning from sign-out/cancel offers saved accounts/Connect/Sign in; saved-account switching hides the previous account's data and shows no private content before target auth completes; no account creation, user administration, or password reset/change in app. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
+Behavior: no backend connection or active session auto-redirects into Feed; returning from sign-out/cancel offers saved accounts/Connect/Sign in; saved-account switching hides the previous account's data and shows no private content before target auth completes; saved accounts Back returns to the signed-in shell when present; system back dismisses dialogs and returns through saved accounts, Connect, and credentials steps; no account creation, user administration, or password reset/change in app. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
 
 ---
 

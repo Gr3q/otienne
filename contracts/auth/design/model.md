@@ -128,7 +128,8 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 
 - **`restoreSession(accountRef) -> Session | none | AuthError`**
   - Reads provider-held stored access/session material for a saved account locally; MUST NOT perform network I/O or fetch content.
-  - Returns a restored session with cached identity so offline launch and saved-account switching can activate the account and show cached content; `none` if no stored access exists or stored material is unusable/credential-less.
+  - Returns a restored session with cached identity so offline launch and saved-account switching can activate the account and show cached content; `none` if no stored access exists or stored material is missing/corrupt/credential-less.
+  - A temporary local secret-store failure is an error, not `none`: app/core preserves the account's stored access and provider-held secrets instead of clearing them or marking sign-in required, so a later launch or selection with the store available can restore it. Missing or corrupt stored session material returns `none` and requires sign-in.
   - A restored session is not proof of online validity; validation is separate. Offline or non-expiry validation failure never turns a restored session into a sign-in/expiry prompt. A credential-less saved account returns `none` and the app runs its sign-in flow with saved connection metadata prefilled.
 
 - **`validateSession(sessionRef) -> Session | AuthError`**
@@ -164,7 +165,7 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
    - The app never stores or echoes secret field values; provider errors never include them.
 
 2. **Restore ≠ validate.**
-   - Launch and saved-account switching restore a saved account's session locally where stored access exists and activate it with cached content; credential-less accounts go to their sign-in flow; validation is a separate online check.
+   - Launch and saved-account switching restore a saved account's session locally where stored access exists and activate it with cached content; credential-less accounts go to their sign-in flow; validation is a separate online check. Temporary local secret-store failures preserve stored access/secrets and do not mark sign-in required; missing or corrupt stored session material requires sign-in.
    - Offline launch, offline switching, and launch/switch validation that cannot connect, times out, or is inconclusive all show the offline indicator and cached content without opening sign-in; the normal expiry flow applies only when online validation genuinely reports rejection/expiry.
    - Missing stored access, genuine backend rejection/expiry, or required interactive sign-in/redirect/MFA opens the sign-in flow; validation/renewal is infrastructure and never fetches reader content or changes feed/attention state.
 

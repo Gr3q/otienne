@@ -191,16 +191,27 @@ impl SecretStore for SessionSecretStore {
     }
 }
 
+type EntryModifiers = Vec<(String, String)>;
+
+fn owned_modifiers(modifiers: &[(&str, &str)]) -> EntryModifiers {
+    modifiers
+        .iter()
+        .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
+        .collect()
+}
+
 pub struct KeyringSecretStore {
     store: Arc<CredentialStore>,
     lock: Mutex<()>,
+    modifiers: EntryModifiers,
 }
 
 impl KeyringSecretStore {
-    fn new(store: Arc<CredentialStore>) -> Self {
+    fn new(store: Arc<CredentialStore>, modifiers: EntryModifiers) -> Self {
         Self {
             store,
             lock: Mutex::new(()),
+            modifiers,
         }
     }
 
@@ -210,7 +221,19 @@ impl KeyringSecretStore {
     ///
     /// Returns an error when the credential store is unavailable or fails the capability probe.
     pub fn open(store: Arc<CredentialStore>) -> Result<Self, StorageError> {
-        let secrets = Self::new(store);
+        Self::open_with_modifiers(store, &[])
+    }
+
+    /// Opens a persistent keyring-backed secret store with per-entry store modifiers.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the credential store is unavailable or fails the capability probe.
+    pub fn open_with_modifiers(
+        store: Arc<CredentialStore>,
+        modifiers: &[(&str, &str)],
+    ) -> Result<Self, StorageError> {
+        let secrets = Self::new(store, owned_modifiers(modifiers));
         secrets.probe()?;
         Ok(secrets)
     }
@@ -218,8 +241,7 @@ impl KeyringSecretStore {
     fn probe(&self) -> Result<(), StorageError> {
         let _guard = self.lock()?;
         let value = b"otium-secret-store-probe";
-        let entry = Entry::new_in_store(&self.store, KEYRING_PROBE_SERVICE, KEYRING_PROBE_USER)
-            .map_err(|error| map_keyring_error(&error))?;
+        let entry = self.entry(KEYRING_PROBE_SERVICE, KEYRING_PROBE_USER)?;
         entry
             .set_secret(value)
             .map_err(|error| map_keyring_error(&error))?;
@@ -236,13 +258,27 @@ impl KeyringSecretStore {
         self.lock.lock().map_err(|_| StorageError::Unavailable)
     }
 
-    fn entry(&self, account: &AccountRef) -> Result<Entry, StorageError> {
-        Entry::new_in_store(&self.store, KEYRING_SERVICE, &account_identifier(account))
-            .map_err(|error| map_keyring_error(&error))
+    fn entry(&self, service: &str, user: &str) -> Result<Entry, StorageError> {
+        if self.modifiers.is_empty() {
+            Entry::new_in_store(&self.store, service, user)
+                .map_err(|error| map_keyring_error(&error))
+        } else {
+            let modifiers: HashMap<&str, &str> = self
+                .modifiers
+                .iter()
+                .map(|(name, value)| (name.as_str(), value.as_str()))
+                .collect();
+            Entry::new_in_store_with_modifiers(&self.store, service, user, &modifiers)
+                .map_err(|error| map_keyring_error(&error))
+        }
+    }
+
+    fn account_entry(&self, account: &AccountRef) -> Result<Entry, StorageError> {
+        self.entry(KEYRING_SERVICE, &account_identifier(account))
     }
 
     fn read_map(&self, account: &AccountRef) -> Result<Option<SecretMap>, StorageError> {
-        let entry = self.entry(account)?;
+        let entry = self.account_entry(account)?;
         match entry.get_secret() {
             Ok(bytes) => {
                 let encoded: BTreeMap<String, String> =
@@ -264,7 +300,7 @@ impl KeyringSecretStore {
     }
 
     fn write_map(&self, account: &AccountRef, map: &SecretMap) -> Result<(), StorageError> {
-        let entry = self.entry(account)?;
+        let entry = self.account_entry(account)?;
         let encoded: BTreeMap<&str, String> = map
             .iter()
             .map(|(key, value)| (key.as_str(), BASE64.encode(value)))
@@ -320,7 +356,7 @@ impl SecretStore for KeyringSecretStore {
             return Ok(());
         }
         if map.is_empty() {
-            let entry = self.entry(account)?;
+            let entry = self.account_entry(account)?;
             match entry.delete_credential() {
                 Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
                 Err(error) => Err(map_keyring_error(&error)),
@@ -332,7 +368,7 @@ impl SecretStore for KeyringSecretStore {
 
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
         let _guard = self.lock()?;
-        let entry = self.entry(account)?;
+        let entry = self.account_entry(account)?;
         match entry.delete_credential() {
             Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
             Err(error) => Err(map_keyring_error(&error)),
@@ -344,6 +380,7 @@ struct FallbackSecretStore {
     session: SessionSecretStore,
     initial_platform_store: Option<Arc<CredentialStore>>,
     open_platform_store: Box<dyn Fn() -> Option<Arc<CredentialStore>> + Send + Sync>,
+    modifiers: EntryModifiers,
 }
 
 impl SecretStore for FallbackSecretStore {
@@ -362,12 +399,14 @@ impl SecretStore for FallbackSecretStore {
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
         let session_result = self.session.delete_all(account);
         if let Some(store) = self.initial_platform_store.clone()
-            && KeyringSecretStore::new(store).delete_all(account).is_ok()
+            && KeyringSecretStore::new(store, self.modifiers.clone())
+                .delete_all(account)
+                .is_ok()
         {
             return session_result;
         }
         if let Some(store) = (self.open_platform_store)() {
-            let _ = KeyringSecretStore::new(store).delete_all(account);
+            let _ = KeyringSecretStore::new(store, self.modifiers.clone()).delete_all(account);
         }
         session_result
     }
@@ -385,9 +424,20 @@ pub fn secret_store_or_session_with<F>(open_platform_store: F) -> Arc<dyn Secret
 where
     F: Fn() -> Option<Arc<CredentialStore>> + Send + Sync + 'static,
 {
+    secret_store_or_session_with_modifiers(open_platform_store, &[])
+}
+
+#[must_use]
+pub fn secret_store_or_session_with_modifiers<F>(
+    open_platform_store: F,
+    modifiers: &[(&str, &str)],
+) -> Arc<dyn SecretStore>
+where
+    F: Fn() -> Option<Arc<CredentialStore>> + Send + Sync + 'static,
+{
     let initial_platform_store = open_platform_store();
     if let Some(store) = initial_platform_store.clone()
-        && let Ok(secrets) = KeyringSecretStore::open(store)
+        && let Ok(secrets) = KeyringSecretStore::open_with_modifiers(store, modifiers)
     {
         return Arc::new(secrets);
     }
@@ -395,6 +445,7 @@ where
         session: SessionSecretStore::new(),
         initial_platform_store,
         open_platform_store: Box::new(open_platform_store),
+        modifiers: owned_modifiers(modifiers),
     })
 }
 
@@ -891,6 +942,8 @@ impl AppStorage for MemoryAppStorage {
 mod tests {
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+    use keyring_core::api::CredentialStoreApi;
+
     use super::*;
     use crate::{ConnectionId, UserIdentity};
 
@@ -1191,6 +1244,50 @@ mod tests {
         (raw, typed)
     }
 
+    struct RecordingModifierStore {
+        inner: Arc<keyring_core::mock::Store>,
+        expected_modifiers: Vec<(String, String)>,
+        builds: AtomicU64,
+    }
+
+    impl CredentialStoreApi for RecordingModifierStore {
+        fn vendor(&self) -> String {
+            "recording".to_string()
+        }
+
+        fn id(&self) -> String {
+            "recording".to_string()
+        }
+
+        fn build(
+            &self,
+            service: &str,
+            user: &str,
+            modifiers: Option<&HashMap<&str, &str>>,
+        ) -> keyring_core::Result<Entry> {
+            let matches = modifiers.is_some_and(|modifiers| {
+                modifiers.len() == self.expected_modifiers.len()
+                    && self.expected_modifiers.iter().all(|(name, value)| {
+                        modifiers
+                            .get(name.as_str())
+                            .is_some_and(|actual| *actual == value.as_str())
+                    })
+            });
+            if !matches {
+                return Err(keyring_core::Error::Invalid(
+                    "modifiers".to_string(),
+                    "expected configured entry modifiers".to_string(),
+                ));
+            }
+            self.builds.fetch_add(1, Ordering::SeqCst);
+            self.inner.build(service, user, None)
+        }
+
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+
     fn fail_probe_entry(store: &Arc<CredentialStore>) {
         let entry = Entry::new_in_store(store, KEYRING_PROBE_SERVICE, KEYRING_PROBE_USER)
             .expect("probe entry");
@@ -1360,6 +1457,106 @@ mod tests {
         assert_eq!(
             platform.read(&sam, "credentials").expect("sam credentials"),
             Some(b"sam-credentials".to_vec())
+        );
+    }
+
+    #[test]
+    fn keyring_secret_store_applies_configured_modifiers_to_all_entry_operations() {
+        let inner = keyring_core::mock::Store::new().expect("mock keyring store");
+        let recording = Arc::new(RecordingModifierStore {
+            inner,
+            expected_modifiers: vec![(
+                "access-policy".to_string(),
+                "when-unlocked-this-device-only".to_string(),
+            )],
+            builds: AtomicU64::new(0),
+        });
+        let store: Arc<CredentialStore> = recording.clone();
+        let modifiers = [("access-policy", "when-unlocked-this-device-only")];
+        let secrets = KeyringSecretStore::open_with_modifiers(store, &modifiers)
+            .expect("open with modifiers");
+        let maya = account("maya");
+
+        secrets
+            .write(&maya, "credentials", b"value")
+            .expect("write credentials");
+        assert_eq!(
+            secrets
+                .read(&maya, "credentials")
+                .expect("read credentials"),
+            Some(b"value".to_vec())
+        );
+        secrets
+            .delete(&maya, "credentials")
+            .expect("delete credentials");
+        assert_eq!(
+            secrets
+                .read(&maya, "credentials")
+                .expect("deleted credentials"),
+            None
+        );
+        secrets
+            .write(&maya, "session", b"session")
+            .expect("write session");
+        secrets.delete_all(&maya).expect("delete all");
+        assert_eq!(
+            secrets.read(&maya, "session").expect("deleted session"),
+            None
+        );
+        assert!(recording.builds.load(Ordering::SeqCst) > 0);
+    }
+
+    #[test]
+    fn fallback_store_uses_configured_modifiers_for_platform_cleanup() {
+        let inner = keyring_core::mock::Store::new().expect("mock keyring store");
+        let recording = Arc::new(RecordingModifierStore {
+            inner,
+            expected_modifiers: vec![(
+                "access-policy".to_string(),
+                "when-unlocked-this-device-only".to_string(),
+            )],
+            builds: AtomicU64::new(0),
+        });
+        let store: Arc<CredentialStore> = recording;
+        let modifiers = [("access-policy", "when-unlocked-this-device-only")];
+        let platform =
+            KeyringSecretStore::open_with_modifiers(store.clone(), &modifiers).expect("open");
+        let maya = account("maya");
+        platform
+            .write(&maya, "credentials", b"credentials")
+            .expect("write credentials");
+        platform
+            .write(&maya, "session", b"session")
+            .expect("write session");
+
+        let available = Arc::new(AtomicBool::new(false));
+        let gate = Arc::clone(&available);
+        let cleanup_store = store;
+        let fallback = secret_store_or_session_with_modifiers(
+            move || {
+                if gate.load(Ordering::SeqCst) {
+                    Some(cleanup_store.clone())
+                } else {
+                    None
+                }
+            },
+            &modifiers,
+        );
+        fallback
+            .write(&maya, "credentials", b"session-only")
+            .expect("session fallback");
+        available.store(true, Ordering::SeqCst);
+        fallback.delete_all(&maya).expect("fallback cleanup");
+
+        assert_eq!(
+            platform
+                .read(&maya, "credentials")
+                .expect("platform credentials"),
+            None
+        );
+        assert_eq!(
+            platform.read(&maya, "session").expect("platform session"),
+            None
         );
     }
 

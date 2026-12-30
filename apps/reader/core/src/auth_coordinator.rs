@@ -60,8 +60,9 @@ impl AuthCoordinator {
 
     /// Restores the persisted active account's local session without network access.
     ///
-    /// Missing or unreadable provider session material leaves the coordinator in the
-    /// saved-accounts flow instead of failing launch.
+    /// Missing or corrupt provider session material leaves the coordinator in the
+    /// saved-accounts flow. Temporary secret-store errors preserve stored access and
+    /// secrets so a later launch or selection can restore them.
     pub async fn restore_active_account(&mut self) {
         let Some(account) = self.active_account.clone() else {
             return;
@@ -102,7 +103,8 @@ impl AuthCoordinator {
                 let _ = self.update_account(&session, true);
                 self.active_session = Some(session);
             }
-            _ => {
+            Err(_) => {}
+            Ok(_) => {
                 let _ = self.mark_sign_in_required(&account);
                 if self
                     .active_session
@@ -1521,33 +1523,99 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn missing_or_corrupt_stored_access_falls_back_without_killing_launch() {
-        for restore_error in [None, Some(AuthErrorCategory::Internal)] {
-            let storage = Arc::new(MemoryAppStorage::new());
-            let state = Arc::new(Mutex::new(FakeState::default()));
-            let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
-            let session = sign_in(&mut first, "maya").await;
-            assert_eq!(
-                storage.load_active_account().expect("active account"),
-                Some(account_ref(&session))
-            );
-            drop(first);
+    async fn missing_stored_session_requires_sign_in_and_clears_provider_access() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut first, "maya").await;
+        let account = account_ref(&session);
+        assert_eq!(
+            storage.load_active_account().expect("active account"),
+            Some(account.clone())
+        );
+        drop(first);
+        state.lock().expect("fake state").sessions.clear();
 
-            if restore_error.is_some() {
-                state.lock().expect("fake state").restore_error = restore_error;
-            } else {
-                let mut fake = state.lock().expect("fake state");
-                fake.sessions.clear();
-                fake.credentials.clear();
-            }
-            let mut reopened =
-                coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
-            reopened.restore_active_account().await;
-            let snapshot = reopened.snapshot();
-            assert!(snapshot.active_session.is_none());
-            assert_eq!(snapshot.accounts.len(), 1);
-            assert!(!snapshot.accounts[0].has_stored_access);
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        reopened.restore_active_account().await;
+        let snapshot = reopened.snapshot();
+        assert!(snapshot.active_session.is_none());
+        assert_eq!(snapshot.accounts.len(), 1);
+        assert!(!snapshot.accounts[0].has_stored_access);
+        assert!(!storage.load_accounts().expect("stored accounts")[0].has_stored_access);
+        let fake = state.lock().expect("fake state");
+        assert!(!fake.credentials.contains_key(&account));
+        assert_eq!(fake.sessions.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn temporary_secret_store_error_on_launch_preserves_stored_access_and_secrets() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut first, "maya").await;
+        let account = account_ref(&session);
+        drop(first);
+        state.lock().expect("fake state").restore_error = Some(AuthErrorCategory::Internal);
+
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        reopened.restore_active_account().await;
+        let snapshot = reopened.snapshot();
+        assert!(snapshot.active_session.is_none());
+        assert_eq!(snapshot.accounts.len(), 1);
+        assert!(snapshot.accounts[0].has_stored_access);
+        assert!(storage.load_accounts().expect("stored accounts")[0].has_stored_access);
+        assert_eq!(
+            storage.load_active_account().expect("active account"),
+            Some(account.clone())
+        );
+        {
+            let fake = state.lock().expect("fake state");
+            assert!(fake.credentials.contains_key(&account));
+            assert!(fake.sessions.contains_key(&session.session_ref.0));
         }
+
+        state.lock().expect("fake state").restore_error = None;
+        reopened.restore_active_account().await;
+        assert_eq!(reopened.snapshot().active_session, Some(session));
+    }
+
+    #[tokio::test]
+    async fn secret_store_error_during_selection_preserves_stored_access_and_secrets() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut first, "maya").await;
+        let account = account_ref(&session);
+        drop(first);
+        state.lock().expect("fake state").restore_error = Some(AuthErrorCategory::Internal);
+
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let error = reopened
+            .select_account(&account)
+            .await
+            .expect_err("secret store error");
+        assert_eq!(error.category, AuthErrorCategory::Internal);
+        let snapshot = reopened.snapshot();
+        assert!(snapshot.active_session.is_none());
+        assert!(snapshot.accounts[0].has_stored_access);
+        assert!(storage.load_accounts().expect("stored accounts")[0].has_stored_access);
+        {
+            let fake = state.lock().expect("fake state");
+            assert!(fake.credentials.contains_key(&account));
+            assert!(fake.sessions.contains_key(&session.session_ref.0));
+        }
+
+        state.lock().expect("fake state").restore_error = None;
+        assert_eq!(
+            reopened
+                .select_account(&account)
+                .await
+                .expect("select retry"),
+            AccountSelection::Active {
+                session: session.clone()
+            }
+        );
     }
 
     #[tokio::test]

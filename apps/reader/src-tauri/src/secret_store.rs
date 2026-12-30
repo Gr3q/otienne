@@ -1,13 +1,18 @@
 use std::sync::Arc;
 
 use keyring_core::CredentialStore;
-use otium_reader_core::{SecretStore, secret_store_or_session_with};
+use otium_reader_core::{SecretStore, secret_store_or_session_with_modifiers};
 
 #[cfg(target_os = "android")]
 use crate::android;
 
+#[cfg(target_os = "ios")]
+const ENTRY_MODIFIERS: &[(&str, &str)] = &[("access-policy", "when-unlocked-this-device-only")];
+#[cfg(not(target_os = "ios"))]
+const ENTRY_MODIFIERS: &[(&str, &str)] = &[];
+
 pub fn open() -> Arc<dyn SecretStore> {
-    secret_store_or_session_with(platform_store)
+    secret_store_or_session_with_modifiers(platform_store, ENTRY_MODIFIERS)
 }
 
 #[cfg(target_os = "android")]

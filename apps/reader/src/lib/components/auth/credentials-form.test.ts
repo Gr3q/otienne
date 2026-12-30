@@ -89,3 +89,17 @@ test('CredentialsForm exposes busy state and the change-server action', async ()
   await userEvent.setup().click(screen.getByRole('button', { name: 'Change server' }));
   expect(onback).toHaveBeenCalledOnce();
 });
+
+test('CredentialsForm accepts a custom back label', async () => {
+  const onback = vi.fn();
+
+  render(CredentialsForm, {
+    backLabel: 'Back',
+    fields: [{ id: 'username', label: 'Username', secret: false }],
+    onback,
+    onsubmit: vi.fn(),
+  });
+
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
+  expect(onback).toHaveBeenCalledOnce();
+});

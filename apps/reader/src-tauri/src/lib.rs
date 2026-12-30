@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use otium_greader_auth::GreaderAuthProvider;
 use otium_greader_runtime::GReaderRuntime;
+use otium_local_auth::LocalAuthProvider;
 use otium_reader_core::{
     AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthProvider,
     AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
@@ -162,11 +163,13 @@ pub fn run() {
     let app = tauri::Builder::default()
         .setup(|app| {
             let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
+            let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
             let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
             let secrets = secret_store::open();
             let provider = GreaderAuthProvider::new(runtime, secrets);
-            let providers: Vec<Box<dyn AuthProvider>> = vec![Box::new(provider)];
+            let providers: Vec<Box<dyn AuthProvider>> =
+                vec![Box::new(provider), Box::new(local_auth)];
             let mut coordinator =
                 AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
             tauri::async_runtime::block_on(coordinator.restore_active_account());

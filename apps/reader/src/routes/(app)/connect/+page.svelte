@@ -1,5 +1,6 @@
 <script lang="ts">
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
+  import type { ConnectionDraft } from '../../../lib/auth/types';
   import AuthScreen from '../../../lib/components/auth/auth-screen.svelte';
   import ConnectForm from '../../../lib/components/auth/connect-form.svelte';
   import { i18n } from '../../../lib/i18n';
@@ -7,9 +8,9 @@
 
   const flow = useAuthFlow();
 
-  const submit = (serverAddress: string): void => {
+  const submit = (draft: ConnectionDraft): void => {
     void (async () => {
-      const event = await flow.submitConnect(serverAddress);
+      const event = await flow.submitConnect(draft);
       await applyAuthEvent(event);
     })();
   };
@@ -20,6 +21,7 @@
     <ConnectForm
       busy={flow.connecting}
       initialServerAddress={flow.connectContext.serverAddress}
+      initialServiceId={flow.connectContext.serviceId}
       onback={flow.connectContext.fromAccounts
         ? () => {
             globalThis.history.back();

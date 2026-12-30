@@ -70,11 +70,18 @@ pub struct ServiceDefinition {
     pub backend_profile: &'static str,
 }
 
-const SERVICES: [ServiceDefinition; 1] = [ServiceDefinition {
-    id: "freshrss-greader",
-    backend_kind: "greader",
-    backend_profile: "freshrss",
-}];
+const SERVICES: [ServiceDefinition; 2] = [
+    ServiceDefinition {
+        id: "freshrss-greader",
+        backend_kind: "greader",
+        backend_profile: "freshrss",
+    },
+    ServiceDefinition {
+        id: "local",
+        backend_kind: "local",
+        backend_profile: "local",
+    },
+];
 
 #[must_use]
 pub fn service_definition(service_id: &str) -> Option<ServiceDefinition> {
@@ -370,13 +377,13 @@ pub trait AuthProvider: Send {
     /// Returns a structured category when local provider storage cannot be cleared.
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError>;
 
-    /// Returns whether the provider's secret store supports persistent platform storage, even if temporarily unavailable.
-    fn supports_persistent_secret_storage(&self) -> bool {
+    /// Returns whether the provider can persist access across restarts, including provider-owned non-secret sessions, even if its storage is temporarily unavailable.
+    fn supports_persistent_access(&self) -> bool {
         false
     }
 
-    /// Returns whether saved access is written to persistent platform storage.
-    fn has_persistent_secret_storage(&self) -> bool {
+    /// Returns whether saved access is currently written to persistent storage.
+    fn has_persistent_access(&self) -> bool {
         false
     }
 

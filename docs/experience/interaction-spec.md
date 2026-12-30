@@ -234,7 +234,9 @@ Key microcopy table:
 
 | Context | Copy |
 | --- | --- |
-| Connect to reader | "Connect to your reader" / "Choose your reader service and enter its address." · "Continue" |
+| Connect to reader | "Connect to your reader" / "Choose your reader service." · "Continue" |
+| Local sign-in | "Sign in to your reader" / "Enter a username. New usernames create a local user on this device." · "Sign in" · "Back" |
+| Invalid local username | "Enter a username to continue." |
 | Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." |
 | Sign-in credentials | "Sign in to your reader" · "Sign in" |
 | Invalid credentials | "That username or password didn't work. Check your details and try again." |
@@ -291,7 +293,7 @@ Key microcopy table:
 - **Text scaling:** 200% no clipping critical controls; titles wrap; no fixed-height truncating actions.
 - **Help:** durable Account item + `?` desktop explains gestures/read later/progress/refresh/shortcuts; no trap.
 - **Media:** alt text from source; missing images don't break layout.
-- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Helper and error share one reserved message slot; an error replaces the helper in place without shifting layout, and fields without a helper reserve a message line if an error can appear. Credential sign-in uses provider-supplied labels/help, optionally tailored by the selected service representation, password show/hide with accessible name, autofill/password-manager support, and never echoes the password; invalid credentials preserve entered values (password stays masked).
+- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Helper and error share one reserved message slot; an error replaces the helper in place without shifting layout, and fields without a helper reserve a message line if an error can appear. Credential sign-in uses provider-supplied labels/help, optionally tailored by the selected service representation; password show/hide with accessible name applies only to secret fields; autofill/password-manager support; never echoes a password; invalid credentials preserve entered values (password stays masked). The local backend's username-only step has one non-secret field and no password field.
 
 ---
 

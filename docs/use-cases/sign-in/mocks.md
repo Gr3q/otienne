@@ -2,7 +2,9 @@
 
 Frames owned by this use case: [open mock page](mocks.html).
 - **[M-01](mocks.html#M-01)** — S-01 redirect sign-in · SSO/OIDC/reverse-proxy handoff; no fields.
-- **[M-92](mocks.html#M-92)** — S-01 connect · FreshRSS (GReader) service, data-location help, server address.
+- **[M-92](mocks.html#M-92)** — S-01 connect · FreshRSS (GReader) service selected, data-location help, server address.
 - **[M-93](mocks.html#M-93)** — S-01 credentials · representation-directed username + API password form.
+- **[M-164](mocks.html#M-164)** — S-01 connect · On this device (local backend) selected, all-local help, no server address.
+- **[M-165](mocks.html#M-165)** — S-01 credentials · local username-only sign-in (provisional, no password).
 - **[M-94](mocks.html#M-94)** — S-01 credential error · plain error, entered values kept (password masked).
-- **[M-109](mocks.html#M-109)** — S-01 saved accounts · switch between saved accounts (stored access restores/activates locally, including offline with cached content + offline indicator), `FreshRSS (GReader) · server`, Sign in needed when saved access is missing, Add another account, per-account Remove.
+- **[M-109](mocks.html#M-109)** — S-01 saved accounts · switch between saved accounts (stored access restores/activates locally, including offline with cached content + offline indicator), `FreshRSS (GReader) · server` or `On this device`, Sign in needed when saved access is missing, Add another account, per-account Remove.

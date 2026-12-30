@@ -1,5 +1,6 @@
 <script lang="ts">
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
+  import { defaultService } from '../../../lib/auth/services';
   import SavedAccountsScreen from '../../../lib/components/auth/saved-accounts-screen.svelte';
   import Dialog from '../../../lib/components/blocks/dialog.svelte';
   import type { DialogAction } from '../../../lib/components/blocks/types';
@@ -90,7 +91,7 @@
   };
 
   const addAccount = (): void => {
-    flow.openConnect('', true);
+    flow.openConnect(defaultService.id, '', true);
     void pushRoute(AUTH_PATHS.connect);
   };
 

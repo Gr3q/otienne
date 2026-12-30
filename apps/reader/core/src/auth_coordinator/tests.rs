@@ -24,7 +24,7 @@ struct FakeState {
     restore_error: Option<AuthErrorCategory>,
     validate_error: Option<AuthErrorCategory>,
     persistent_secret_storage: bool,
-    supports_persistent_secret_storage: bool,
+    supports_persistent_access: bool,
 }
 
 impl Default for FakeState {
@@ -38,7 +38,7 @@ impl Default for FakeState {
             restore_error: None,
             validate_error: None,
             persistent_secret_storage: true,
-            supports_persistent_secret_storage: true,
+            supports_persistent_access: true,
         }
     }
 }
@@ -223,14 +223,14 @@ impl AuthProvider for FakeProvider {
         })
     }
 
-    fn supports_persistent_secret_storage(&self) -> bool {
+    fn supports_persistent_access(&self) -> bool {
         self.state
             .lock()
             .expect("fake state")
-            .supports_persistent_secret_storage
+            .supports_persistent_access
     }
 
-    fn has_persistent_secret_storage(&self) -> bool {
+    fn has_persistent_access(&self) -> bool {
         self.state
             .lock()
             .expect("fake state")

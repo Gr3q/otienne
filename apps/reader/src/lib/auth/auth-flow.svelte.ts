@@ -24,6 +24,7 @@ import type {
   AuthErrorCategory,
   AuthSnapshot,
   AuthStep,
+  ConnectionDraft,
   CredentialField,
   CredentialValues,
   SavedAccount,
@@ -74,7 +75,11 @@ class AuthFlow {
 
   ready = $state(false);
   snapshot = $state<AuthSnapshot>({ accounts: [] });
-  connectContext = $state<ConnectContext>({ fromAccounts: false, serverAddress: '' });
+  connectContext = $state<ConnectContext>({
+    fromAccounts: false,
+    serverAddress: '',
+    serviceId: defaultService.id,
+  });
   connectFormKey = $state(0);
   connecting = $state(false);
   authContext = $state<FlowContext>();
@@ -118,23 +123,31 @@ class AuthFlow {
       : { kind: 'connect', navigation: 'reset' };
   }
 
-  async submitConnect(serverAddress: string): Promise<AuthEvent> {
+  async submitConnect(draft: Readonly<ConnectionDraft>): Promise<AuthEvent> {
+    const serverAddress = draft.serverAddress ?? '';
+
     this.connectContext = {
       fromAccounts: this.connectContext.fromAccounts,
       serverAddress,
+      serviceId: draft.serviceId,
     };
 
     this.connecting = true;
 
     try {
-      return await this.startConnectionAuth({ serverAddress, serviceId: defaultService.id });
+      return await this.startConnectionAuth(draft);
     } catch (error) {
       return this.reportError(error, {
         changeServer: () =>
           Promise.resolve(
-            this.openConnectEvent(serverAddress, 'back', this.snapshot.accounts.length > 0),
+            this.openConnectEvent({
+              fromAccounts: this.snapshot.accounts.length > 0,
+              navigation: 'back',
+              serverAddress,
+              serviceId: draft.serviceId,
+            }),
           ),
-        retry: () => this.submitConnect(serverAddress),
+        retry: () => this.submitConnect(draft),
       });
     } finally {
       this.connecting = false;
@@ -165,9 +178,15 @@ class AuthFlow {
   changeServer(): AuthEvent {
     const context = this.authContext;
     const serverAddress = context?.serverAddress ?? this.connectContext.serverAddress;
+    const serviceId = context?.serviceId ?? this.connectContext.serviceId;
     const navigation = context?.account === undefined ? 'back' : 'replace';
 
-    return this.openConnectEvent(serverAddress, navigation, this.snapshot.accounts.length > 0);
+    return this.openConnectEvent({
+      fromAccounts: this.snapshot.accounts.length > 0,
+      navigation,
+      serverAddress,
+      serviceId,
+    });
   }
 
   async selectAccount(account: Readonly<SavedAccount>): Promise<AuthEvent> {
@@ -249,13 +268,13 @@ class AuthFlow {
     });
   }
 
-  openConnect(serverAddress: string, fromAccounts: boolean): void {
+  openConnect(serviceId: string, serverAddress: string, fromAccounts: boolean): void {
     this.clearCredentialAttempt();
     this.credentials = undefined;
     this.message = undefined;
     this.savedAccountsError = undefined;
     this.savedAccountsBusyKey = undefined;
-    this.connectContext = { fromAccounts, serverAddress };
+    this.connectContext = { fromAccounts, serverAddress, serviceId };
     this.connectFormKey += 1;
   }
 
@@ -265,12 +284,15 @@ class AuthFlow {
   }
 
   private openConnectEvent(
-    serverAddress: string,
-    navigation: 'back' | 'replace' | 'reset',
-    fromAccounts: boolean,
+    options: Readonly<{
+      fromAccounts: boolean;
+      navigation: 'back' | 'replace' | 'reset';
+      serverAddress: string;
+      serviceId: string;
+    }>,
   ): AuthEvent {
-    this.openConnect(serverAddress, fromAccounts);
-    return { kind: 'connect', navigation };
+    this.openConnect(options.serviceId, options.serverAddress, options.fromAccounts);
+    return { kind: 'connect', navigation: options.navigation };
   }
 
   private clearCredentialAttempt(): void {
@@ -327,11 +349,12 @@ class AuthFlow {
     return this.showAuthError(category, {
       changeServer: () =>
         Promise.resolve(
-          this.openConnectEvent(
-            context.serverAddress,
-            context.account === undefined ? 'back' : 'replace',
-            this.snapshot.accounts.length > 0,
-          ),
+          this.openConnectEvent({
+            fromAccounts: this.snapshot.accounts.length > 0,
+            navigation: context.account === undefined ? 'back' : 'replace',
+            serverAddress: context.serverAddress ?? '',
+            serviceId: context.serviceId,
+          }),
         ),
       retry: () => this.retryFlow(context),
     });
@@ -344,11 +367,12 @@ class AuthFlow {
       return this.reportError(error, {
         changeServer: () =>
           Promise.resolve(
-            this.openConnectEvent(
-              context.serverAddress,
-              context.account === undefined ? 'back' : 'replace',
-              this.snapshot.accounts.length > 0,
-            ),
+            this.openConnectEvent({
+              fromAccounts: this.snapshot.accounts.length > 0,
+              navigation: context.account === undefined ? 'back' : 'replace',
+              serverAddress: context.serverAddress ?? '',
+              serviceId: context.serviceId,
+            }),
           ),
         retry: () => this.retryFlow(context),
       });
@@ -386,7 +410,11 @@ class AuthFlow {
         this.credentials = {
           attemptId: step.attemptId,
           busy: false,
-          error: get(i18n).t('auth.errors.invalidCredentials'),
+          error: get(i18n).t(
+            context.serviceId === 'local'
+              ? 'auth.errors.invalidLocalUsername'
+              : 'auth.errors.invalidCredentials',
+          ),
           fields,
           help,
           initialValues: this.preservedCredentialValues(fields, submittedValues),
@@ -430,8 +458,8 @@ class AuthFlow {
     return this.startConnectionAuth({
       account,
       initialUsername: account.identity.username ?? account.account.userId,
-      serverAddress: account.displayAddress,
       serviceId: account.serviceId,
+      ...(account.displayAddress.length === 0 ? {} : { serverAddress: account.displayAddress }),
     });
   }
 
@@ -441,11 +469,12 @@ class AuthFlow {
     return this.reportError(error, {
       changeServer: () =>
         Promise.resolve(
-          this.openConnectEvent(
-            account.displayAddress,
-            'replace',
-            this.snapshot.accounts.length > 0,
-          ),
+          this.openConnectEvent({
+            fromAccounts: this.snapshot.accounts.length > 0,
+            navigation: 'replace',
+            serverAddress: account.displayAddress,
+            serviceId: account.serviceId,
+          }),
         ),
       retry: () => this.selectAccount(account),
     });
@@ -453,8 +482,8 @@ class AuthFlow {
 
   private async startConnectionAuth(request: Readonly<StartAuthRequest>): Promise<AuthEvent> {
     const connection = await this.#auth.describeConnection({
-      serverAddress: request.serverAddress,
       serviceId: request.serviceId,
+      ...(request.serverAddress === undefined ? {} : { serverAddress: request.serverAddress }),
     });
 
     if (connection.authOptions.length !== 1) {
@@ -480,8 +509,8 @@ class AuthFlow {
     return {
       connection,
       optionId,
-      serverAddress: request.serverAddress,
       serviceId: request.serviceId,
+      ...(request.serverAddress === undefined ? {} : { serverAddress: request.serverAddress }),
       ...(request.account === undefined ? {} : { account: request.account }),
       ...(request.initialUsername === undefined
         ? {}
@@ -495,7 +524,7 @@ class AuthFlow {
       ...(context.initialUsername === undefined
         ? {}
         : { initialUsername: context.initialUsername }),
-      serverAddress: context.serverAddress,
+      ...(context.serverAddress === undefined ? {} : { serverAddress: context.serverAddress }),
       serviceId: context.serviceId,
     };
   }
@@ -530,13 +559,14 @@ class AuthFlow {
     context: Readonly<FlowContext>,
   ): void {
     const fields = this.withServiceHelp(step.fields, context.serviceId);
+    const option = context.connection.authOptions.find((entry) => entry.id === context.optionId);
 
     this.credentials = {
       attemptId: step.attemptId,
       busy: false,
       error: undefined,
       fields,
-      help: step.step === 'challengeRequired' ? step.help : undefined,
+      help: step.step === 'challengeRequired' ? step.help : option?.help,
       initialValues: this.initialCredentialValues(fields),
     };
   }
@@ -632,7 +662,12 @@ class AuthFlow {
       };
     }
 
-    return this.openConnectEvent(context.serverAddress, 'back', false);
+    return this.openConnectEvent({
+      fromAccounts: false,
+      navigation: 'back',
+      serverAddress: context.serverAddress ?? '',
+      serviceId: context.serviceId,
+    });
   }
 }
 

@@ -21,12 +21,13 @@ type AuthEvent =
 interface ConnectContext {
   readonly fromAccounts: boolean;
   readonly serverAddress: string;
+  readonly serviceId: string;
 }
 
 interface FlowContext {
   readonly connection: Connection;
   readonly optionId: string;
-  readonly serverAddress: string;
+  readonly serverAddress?: string;
   readonly serviceId: string;
   readonly account?: SavedAccount;
   readonly initialUsername?: string;
@@ -54,7 +55,7 @@ interface MessageState {
 }
 
 interface StartAuthRequest {
-  readonly serverAddress: string;
+  readonly serverAddress?: string;
   readonly serviceId: string;
   readonly account?: SavedAccount;
   readonly initialUsername?: string;

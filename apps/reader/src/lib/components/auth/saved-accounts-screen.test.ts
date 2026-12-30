@@ -115,7 +115,9 @@ test('SavedAccountsScreen shows an error, busy state, and optional back', async 
 test('SavedAccountsScreen omits the address separator when an account has no server address', () => {
   const localAccount: SavedAccount = {
     ...storedAccount,
+    backendKind: 'local',
     displayAddress: '',
+    serviceId: 'local',
   };
 
   render(SavedAccountsScreen, {
@@ -125,5 +127,5 @@ test('SavedAccountsScreen omits the address separator when an account has no ser
     onselect: vi.fn(),
   });
 
-  expect(screen.getByText('FreshRSS (GReader)')).toBeInTheDocument();
+  expect(screen.getByText('On this device')).toBeInTheDocument();
 });

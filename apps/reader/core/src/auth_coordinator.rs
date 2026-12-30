@@ -145,7 +145,7 @@ impl AuthCoordinator {
             let unsupported = self
                 .providers
                 .get(&saved.backend_kind)
-                .is_some_and(|provider| !provider.supports_persistent_secret_storage());
+                .is_some_and(|provider| !provider.supports_persistent_access());
             if unsupported && saved.has_stored_access {
                 saved.has_stored_access = false;
                 changed = true;
@@ -598,7 +598,7 @@ impl AuthCoordinator {
         let persists_secrets = self
             .providers
             .get(&backend_kind)
-            .is_some_and(|provider| provider.has_persistent_secret_storage());
+            .is_some_and(|provider| provider.has_persistent_access());
         if persists_secrets {
             self.storage.delete_pending_secret_cleanup(&account)?;
         }

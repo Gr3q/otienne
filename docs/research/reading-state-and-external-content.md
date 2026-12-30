@@ -203,7 +203,7 @@ Only the scrollable-text start rule (first user-driven scroll) is approved and r
 
 ## 8. Validation plan for OQ-42
 
-Fit-viewport validation compares the proposed fit flow with the current canonical content-fits-marks-read behavior; the proposal only replaces canonical behavior if OQ-42 accepts it.
+Fit-viewport validation compares the proposed fit flow with the current canonical content-fits-marks-read behavior; the proposal only replaces canonical behavior if OQ-42 accepts it. Canonical journey storyboards J12–J16 cover approved reading-state cases; proposed journey storyboards J17–J20 (marked proposed — pending OQ-42 validation) illustrate the pending proposals below and do not change canonical default rules. See [use cases and journeys](../use-cases/README.md).
 
 - **Fit viewport:** test microblogs, one-screen essays, images/fonts/layout shifts, text resize, orientation/window resize. Verify immediate accidental back stays unread (no prompt); ambiguous dwell shows leave prompt with **Mark as read / Mark in progress / Keep unread** and safe default; auto-read threshold; layout-change reclassification; manual overrides; fit in-progress appearing consistently without fake progress fraction.
 - **Scrollable text (short and long):** verify the first actual user-driven scroll immediately moves unread to in progress with no distance threshold or scaling (touch, wheel, keyboard, scrollbar, assistive scrolling); restores/anchors/footnotes/layout shifts/resize/programmatic scroll never start or finish; user-driven end marks read; fast-end low-confidence recorded.

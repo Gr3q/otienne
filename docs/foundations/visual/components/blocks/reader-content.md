@@ -15,7 +15,8 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 
 ## States and behaviour
 
-- Opening unread at top stays unread until the first user-driven scroll; in-progress restores position + indicator; reaching the end (or content fitting without scrolling) marks read; manual Mark read/unread lives in More; Mark unread clears progress.
+- Opening unread at top stays unread until the first user-driven scroll; in-progress restores position + indicator; reaching the end (or content fitting without scrolling) marks read.
+- More offers reading actions by state: unread offers **Mark as read** only; in progress offers both **Mark as read** (finish) and **Mark as unread** (clear saved progress, reset unread); read offers **Mark as unread** only. Mark as unread clears saved progress and restores unread; Mark as read clears progress and finishes.
 - Bookmark toggles Read later without changing reading state, progress, star, or dismiss; from Feed return removes the Feed card with "Saved to Later · Undo"; other lists stay.
 - Dismiss from Reader closes to the previous list, removes the card, and offers Undo without reopening the article; Back preserves list/scroll/state and origin (Later, Favourites, Dismissed, Source view).
 - Immersive: default tap page toggles chrome; no auto-hide on scroll; links/controls work; Escape/keyboard focus reveals; screen-reader access kept; reduced motion instant.
@@ -35,4 +36,4 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 
 ## Related
 
-State designs: [M-108 — Reader content](../mocks.html#M-108). Mocks: M-09 (light), M-25 (dark), M-29 (progress/resume), M-32 (Reading settings preview), M-33 (Contents). Screens: S-06, S-24. Requirements: READ-01–READ-12, VIS-09–VIS-11, VIS-16–VIS-20, A11Y-01–A11Y-07. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) Reader and Reading settings, [screen-specs](../../../../experience/screen-specs.md). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).
+State designs: [M-108 — Reader content](../mocks.html#M-108). Mocks: M-09 (light), M-25 (dark), M-29 (progress/resume), M-32 (Reading settings preview), M-33 (Contents); journey J13 shows reading actions by state, J12 covers resume/settings/immersive, and J17–J20 are proposed — pending OQ-42 validation. Screens: S-06, S-24. Requirements: READ-01–READ-12, VIS-09–VIS-11, VIS-16–VIS-20, A11Y-01–A11Y-07. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) Reader and Reading settings, [screen-specs](../../../../experience/screen-specs.md). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

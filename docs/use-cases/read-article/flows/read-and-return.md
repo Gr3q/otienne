@@ -19,7 +19,7 @@ flowchart TD
 ```
 
 1. Tap card/focused Enter → Reader (skeleton if uncached; cached immediate); calm transition.
-2. Reading state: unread stays unread at top; first user-driven scroll (any actual movement) → in progress + progress line; in-progress resumes saved position; end/fits marks read; manual Mark read/unread; no counts/percentages/timers/stats.
+2. Reading state: unread stays unread at top; first user-driven scroll (any actual movement) → in progress + progress line; in-progress resumes saved position; end/fits marks read; manual reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only); no counts/percentages/timers/stats.
 3. Reading settings apply (typeface/size/spacing/width/progress visibility/immersive); Contents opens headings sheet/jumps; footnotes open note/jump with return; Open original opens outside app.
 4. Back restores previous list/scroll/toggle/position; read card stays in place until explicit refresh; in-progress line stays; opening from Later/Favourites/Dismissed/Source returns there.
 5. Bookmark/star toggle states independent; dismiss closes to list + Undo without reopening; offline cached/unavailable/error states per interaction spec.

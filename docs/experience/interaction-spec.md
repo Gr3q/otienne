@@ -6,7 +6,7 @@ Behavior, gestures, state, feedback, language. Visual requirements: [design-syst
 
 | Attribute | Values | Default | Changes | Visibility effect |
 | --- | --- | --- | --- | --- |
-| **Reading state** | unread / in progress / read | unread | First user-driven scroll (any actual movement) → in progress; opening/leaving top stays unread; end or content fitting on open → read; manual Mark read/unread | Show read off hides read; unread/in-progress stay |
+| **Reading state** | unread / in progress / read | unread | First user-driven scroll (any actual movement) → in progress; opening/leaving top stays unread; end or content fitting on open → read; manual reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only) | Show read off hides read; unread/in-progress stay |
 | **Reading progress** | unstarted / remembered position | unstarted | Recorded on first user-driven scroll; updated while reading | Quiet line on in-progress cards; Reader resumes; never hides/ranks/advises |
 | **Read later (deferred)** | no / yes | no | Reader bookmark, right swipe, card overflow, Reader More | Leaves Feed only; Later → Read later; stays Source/Favourites where eligible |
 | **Starred** | no / yes | no | Visible star, Reader star, menus | Favourites membership; preserved across state changes |
@@ -40,7 +40,7 @@ Reading has three states (unread → in progress → read); read later explicit,
 1. **Source line:** optional favicon + source name button (opens Source view) + relative publication time (e.g. "2h ago"; exact localised time in Reader meta, exposed on card via accessible label/optional desktop hover-focus tooltip; no long-press requirement). Source truncates first; source button separate accessible target/label, no nested clash with star/overflow. Deferred bookmark glyph and Read marker (on read) sit on this line.
 2. **Title:** max 3 lines (clamped with ellipsis); long unbroken words wrap inside the card; serif/high-legibility; unread full contrast; read muted.
 3. **Optional excerpt:** max 2 lines (clamped with ellipsis); long unbroken words wrap inside the card; muted; may be omitted by feed.
-4. **State/controls:** always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, Mark as read/unread; Restore on Dismissed; desktop hover/focus also reveals Dismiss/Read later/Star.
+4. **State/controls:** always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, and reading actions by state (unread: Mark as read only; in progress: Mark as read and Mark as unread; read: Mark as unread only); Restore on Dismissed; desktop hover/focus also reveals Dismiss/Read later/Star.
 5. **Reading footer:** below the excerpt (or title when there is no excerpt), when present — thin quiet progress line for in-progress cards followed by a quiet row with "In progress" label and/or compact reading metadata ("6 min · 1.2k words") when content is available. The "In progress" label remains visible when Show reading progress hides visual progress lines; never percentages, timers, countdowns, or time-left.
 
 No numeric unread count/badge. **Thumbnails:** none Version 0; future optional setting; don't require them. **Density:** comfortable; card tap opens Reader; interactive children stop propagation; keyboard focusable with visible ring.
@@ -95,9 +95,9 @@ RTL mirrors physical direction; logical slots: trailing = Dismiss/Restore, leadi
 ## Card action menu & non-gesture controls
 
 - **Star button:** visible top-right; toggles star/unstar; accessible label includes article title ("Star article: …"/"Unstar article: …").
-- **Overflow menu `⋯`:** bottom sheet mobile/dropdown/popover desktop: Read later/Remove from Later; Star/Unstar; Dismiss (or Restore on Dismissed); Mark as read/unread as applicable; close via outside/Escape/Close.
+- **Overflow menu `⋯`:** bottom sheet mobile/dropdown/popover desktop: Read later/Remove from Later; Star/Unstar; Dismiss (or Restore on Dismissed); reading actions by state: unread offers Mark as read only; in progress offers both Mark as read (finish) and Mark as unread (clear saved progress, reset unread); read offers Mark as unread only; close via outside/Escape/Close.
 - **Reader bookmark:** toggles Read later/Remove from Later; accessible label includes state.
-- **Reader More:** Mark read/unread, Dismiss, Open original.
+- **Reader More:** reading actions by state (same rules as overflow), Dismiss, Open original.
 - **Desktop hover/focus:** reveals Dismiss, Read later, Star; `Tab` logical order.
 
 ### Keyboard shortcuts (desktop)
@@ -121,7 +121,7 @@ No browser/system shortcut conflicts; mobile keyboard support optional.
 
 - **Three states:** unread → in progress → read. Opening unread stays unread at top; first user-driven scroll (any actual movement; keyboard/assistive included) → in progress; non-user-driven movement (restore, anchor/footnote jumps, layout shifts, resize, programmatic scroll) does not start or finish; opening/leaving at top stays unread (no cleanup for accidental open; remains in Feed with Show read off).
 - **Progress recording:** once in progress remember scroll position; only in-progress shows quiet line; Reader restores position + slim indicator; no bar for never-scrolled unread; no percentages/numbers/timers/time-left/streaks/reminders.
-- **Finishing:** reaching end marks read; content fitting on open marks read immediately; manual Mark read/unread always available; Mark unread resets unread/clears saved progress.
+- **Finishing:** reaching end marks read; content fitting on open marks read immediately; manual reading actions are always available by state (unread offers Mark as read only; in progress offers both Mark as read and Mark as unread; read offers Mark as unread only); Mark unread resets unread and clears saved progress.
 - **Visual:** unread full contrast; in-progress full contrast + quiet line + accessible "In progress"; read muted (AA) + Read marker (check+label); never colour alone.
 - **Return:** in-progress stays in place with line; read card stays in place read-styled until next explicit refresh even Show read off; never vanishes under reader.
 - **Manual read toggle:** card menu/Reader; immediate; next explicit refresh applies Show read membership.
@@ -165,7 +165,7 @@ Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed control
 ## Reader behavior
 
 - Opens from card with calm slide/fade (reduced motion fade/instant); respects Reading settings.
-- Structure: top bar Back, Read later bookmark, Star, More `⋯`; quiet progress indicator for in-progress (thin line top/bottom; no percentage); title, meta (source · exact publication date/time; reading time + word count when available), optional hero/excerpt, body (sanitised, respects typography, responsive images, scrollable code/tables), Open original link. More: Contents (multi-heading), Mark read/unread, Dismiss, Open original. Contents quiet sheet lists headings; jumping marks current section; no counts. Footnotes open readable note view/popover or jump with return-to-position/Back. External links open outside app.
+- Structure: top bar Back, Read later bookmark, Star, More `⋯`; quiet progress indicator for in-progress (thin line top/bottom; no percentage); title, meta (source · exact publication date/time; reading time + word count when available), optional hero/excerpt, body (sanitised, respects typography, responsive images, scrollable code/tables), Open original link. More: Contents (multi-heading), reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only), Dismiss, Open original. Contents quiet sheet lists headings; jumping marks current section; no counts. Footnotes open readable note view/popover or jump with return-to-position/Back. External links open outside app.
 - Reading state: open unread stays unread at top; first user-driven scroll → in progress; in-progress restores position + indicator; end/fits → read; manual mark available.
 - Back restores list/scroll/toggle; in-progress line; read stays in place; returns origin list (Later/Favourites/Dismissed/Source).
 - Bookmark toggles later without changing other states; from Feed return removes Feed card *"Saved to Later · Undo"*; other lists stay/status.

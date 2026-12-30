@@ -17,6 +17,7 @@ import type {
 import { accountKey } from './display';
 import { errorCopy } from './error-copy';
 import { AuthCallError, toAuthCallError } from './errors';
+import { defaultService } from './services';
 import type {
   AuthErrorCategory,
   AuthSnapshot,
@@ -75,7 +76,7 @@ class AuthFlow {
     this.connecting = true;
 
     try {
-      await this.startConnectionAuth({ backendKind: 'greader', serverAddress });
+      await this.startConnectionAuth({ serverAddress, serviceId: defaultService.id });
     } catch (error) {
       this.reportError(error, {
         changeServer: () => {
@@ -384,9 +385,9 @@ class AuthFlow {
 
     await this.startConnectionAuth({
       account,
-      backendKind: account.backendKind,
       initialUsername: account.identity.username ?? account.account.userId,
       serverAddress: account.displayAddress,
+      serviceId: account.serviceId,
     });
   }
 
@@ -438,8 +439,8 @@ class AuthFlow {
 
   private async startConnectionAuth(request: Readonly<StartAuthRequest>): Promise<void> {
     const connection = await this.#auth.describeConnection({
-      backendKind: request.backendKind,
       serverAddress: request.serverAddress,
+      serviceId: request.serviceId,
     });
 
     if (connection.authOptions.length !== 1) {
@@ -463,10 +464,10 @@ class AuthFlow {
     request: Readonly<StartAuthRequest>,
   ): FlowContext {
     return {
-      backendKind: request.backendKind,
       connection,
       optionId,
       serverAddress: request.serverAddress,
+      serviceId: request.serviceId,
       ...(request.account === undefined ? {} : { account: request.account }),
       ...(request.initialUsername === undefined
         ? {}
@@ -477,11 +478,11 @@ class AuthFlow {
   private requestFromContext(context: Readonly<FlowContext>): StartAuthRequest {
     return {
       ...(context.account === undefined ? {} : { account: context.account }),
-      backendKind: context.backendKind,
       ...(context.initialUsername === undefined
         ? {}
         : { initialUsername: context.initialUsername }),
       serverAddress: context.serverAddress,
+      serviceId: context.serviceId,
     };
   }
 

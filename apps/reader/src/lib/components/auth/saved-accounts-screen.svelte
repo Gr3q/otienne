@@ -1,5 +1,6 @@
 <script lang="ts">
   import { accountKey, identityDisplayName, identityInitial } from '../../auth/display';
+  import { serviceLabelKey } from '../../auth/services';
   import type { AccountRef, SavedAccount } from '../../auth/types';
   import { i18n } from '../../i18n';
   import AuthScreen from './auth-screen.svelte';
@@ -57,7 +58,7 @@
               {identityDisplayName(account.identity)}
             </span>
             <span class="truncate font-ui text-[10.5px] text-text-muted">
-              {$i18n.t('auth.connect.serviceValue')} · {account.displayAddress}
+              {$i18n.t(serviceLabelKey(account.serviceId))} · {account.displayAddress}
             </span>
             {#if !account.hasStoredAccess}
               <span class="font-ui text-[10.5px] text-text-muted">

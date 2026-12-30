@@ -4,7 +4,7 @@ interface AccountRef {
 }
 
 interface ConnectionDraft {
-  readonly backendKind: string;
+  readonly serviceId: string;
   readonly serverAddress?: string;
 }
 
@@ -27,6 +27,8 @@ interface AuthOption {
 
 interface Connection {
   readonly id: string;
+  readonly serviceId: string;
+  readonly backendKind: string;
   readonly displayAddress: string;
   readonly authOptions: readonly AuthOption[];
 }
@@ -48,6 +50,7 @@ interface Session {
 
 interface SavedAccount {
   readonly account: AccountRef;
+  readonly serviceId: string;
   readonly backendKind: string;
   readonly displayAddress: string;
   readonly identity: UserIdentity;

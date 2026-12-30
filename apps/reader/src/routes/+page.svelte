@@ -185,6 +185,7 @@
     <AccountMenuSheet
       displayAddress={activeAccount?.displayAddress}
       identity={activeSession.identity}
+      serviceId={activeAccount?.serviceId}
       onclose={() => {
         flow.accountMenuOpen = false;
       }}

@@ -26,13 +26,13 @@ async fn auth_get_snapshot(state: State<'_, AuthState>) -> Result<AuthSnapshot, 
 #[tauri::command]
 async fn auth_describe_connection(
     state: State<'_, AuthState>,
-    backend_kind: String,
+    service_id: String,
     server_address: Option<String>,
 ) -> Result<Connection, AuthError> {
     lock_auth(state.inner())
         .await
         .describe_connection(ConnectionDraft {
-            backend_kind,
+            service_id,
             server_address,
         })
         .await

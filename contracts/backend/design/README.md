@@ -15,7 +15,7 @@ The Backend contract is separate from the [Auth contract](../../auth/design/READ
 - **Backend/remote/local service** — owns reader data for backend-authoritative domains. The fully local backend is a variant of the same contract, not a separate boundary.
 - **Platform layer** — thin bridge from app/core to the adapter; contains no reader-data semantics.
 
-The approved backend variants are covered by the same contract: GReader (Version 0; plain FreshRSS standard API and GReader-compatible servers), FreshRSS extension-only backend (Post-Version 0, unimplemented), fully local (future), and fully self-hosted (future). Other feed-reader APIs were surveyed to verify flexibility; they are not planned adapters. Detailed evidence is in [docs/research/](../../../docs/research/README.md).
+The approved backend variants are covered by the same contract: GReader (Version 0; serves the FreshRSS over GReader representation through FreshRSS's standard API; further representations added after testing), FreshRSS extension-only backend (Post-Version 0, unimplemented), fully local (future), and fully self-hosted (future). Other feed-reader APIs were surveyed to verify flexibility; they are not planned adapters. Detailed evidence is in [docs/research/](../../../docs/research/README.md).
 
 ## Status
 

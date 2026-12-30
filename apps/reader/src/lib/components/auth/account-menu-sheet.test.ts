@@ -16,11 +16,12 @@ test('AccountMenuSheet shows the signed-in identity, service/server, preference 
     onsignout: vi.fn(),
     onswitchaccount: vi.fn(),
     open: true,
+    serviceId: 'freshrss-greader',
   });
 
   expect(screen.getByRole('dialog', { name: 'Account' })).toBeInTheDocument();
   expect(screen.getByText('Maya Reader')).toBeInTheDocument();
-  expect(screen.getByText('GReader · https://feeds.example.org')).toBeInTheDocument();
+  expect(screen.getByText('FreshRSS (GReader) · https://feeds.example.org')).toBeInTheDocument();
   expect(screen.queryByText('maya@example.org')).not.toBeInTheDocument();
   expect(screen.getByText('Preferences are saved on this device.')).toBeInTheDocument();
   expect(screen.queryByText(/No tracking, no ads/u)).not.toBeInTheDocument();

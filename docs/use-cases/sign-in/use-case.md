@@ -1,15 +1,15 @@
 # UC-01 — Connect to a reader and sign in
 - **Actor:** Reader
 - **Goal:** Connect to their reader service and enter using its supported sign-in method.
-- **Preconditions:** Reader service reachable; reader has the credentials/identity/access its backend requires. Version 0 uses the GReader backend (plain FreshRSS standard API and GReader-compatible servers); future backends use the same contract. Saved accounts may exist from earlier sign-in.
+- **Preconditions:** Reader service reachable; reader has the credentials/identity/access its backend requires. Version 0 exposes the FreshRSS over GReader service representation (`FreshRSS (GReader)`) backed by the GReader backend; further GReader-compatible representations are added only after testing, and future backends use the same contract. Saved accounts may exist from earlier sign-in.
 - **Trigger:** Open app without an active session, choose Switch account from Account, or add another account.
 - **Main scenario:**
-  1. If saved accounts exist and there is no active session (or Switch account is chosen): S-01 Saved accounts — choose a saved account, Add another account, or Remove an account. A saved account with stored access restores/validates (silently renewing when possible); one needing sign-in opens its sign-in form with connection/identity prefilled. If no saved accounts: S-01 Connect — choose service (Version 0: GReader) and enter server address → Continue.
+  1. If saved accounts exist and there is no active session (or Switch account is chosen): S-01 Saved accounts — choose a saved account, Add another account, or Remove an account. A saved account with stored access restores/validates (silently renewing when possible); one needing sign-in opens its sign-in form with connection/identity prefilled. If no saved accounts: S-01 Connect — service (Version 0: FreshRSS (GReader)), data-location help ("Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported."), and server address → Continue.
   2. If connecting/adding or a saved account needs sign-in, app asks the backend how to sign in:
      - *Redirect:* brief "Signing you in…" → redirect to the reader/identity provider; authenticate/MFA as required.
-     - *Credentials:* S-01 credential form → enter username and password/API password (GReader API access; plain FreshRSS uses its API password from Profile) → Sign in.
+     - *Credentials:* S-01 credential form → enter FreshRSS username and API password (enable API access and use the API password in FreshRSS) → Sign in.
      - *None:* brief connecting → proceed directly.
-     - In Version 0, the GReader backend reports the credentials option (GReader API password) regardless of the server web access mode; plain FreshRSS connects through GReader; redirect and none apply to future backends and the FreshRSS extension backend.
+     - In Version 0, the FreshRSS (GReader) representation reports the credentials option (GReader API password) regardless of the server web access mode; redirect and none apply to future backends and the FreshRSS extension representation/backend.
   3. Return to Feed (or originally requested page) with articles.
 - **Extensions:**
   - *Already signed in:* skip connect/sign-in, open Feed.

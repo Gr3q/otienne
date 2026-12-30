@@ -47,6 +47,12 @@ export const en = {
       connect: 'Continue',
       connecting: 'Connecting…',
       copy: 'Choose your reader service and enter its address.',
+      dataLocation: {
+        local: 'Everything is stored locally on this device.',
+        mixed:
+          'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.',
+        server: 'Everything is stored on your server.',
+      },
       placeholder: 'https://…',
       serverHelp: 'The address you use to open your reader.',
       serverLabel: 'Server address',
@@ -123,6 +129,9 @@ export const en = {
       selecting: 'Signing in…',
       signInNeeded: 'Sign in needed',
       title: 'Choose an account',
+    },
+    services: {
+      freshrssGreader: 'FreshRSS (GReader)',
     },
   },
   card: {

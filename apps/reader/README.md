@@ -42,4 +42,4 @@ From the repository root:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
 
-`src/routes/+page.svelte` runs the auth flow: connect to a GReader-compatible reader, sign in, switch or remove saved accounts in the current session, sign out, and land on an empty authenticated shell. `src-tauri/` exposes the thin auth commands over the Rust core coordinator, GReader auth provider, and runtime. Feed content, product data logic, and persistent credential/account storage are not built yet. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.
+`src/routes/+page.svelte` runs the auth flow: connect to FreshRSS (GReader), sign in, switch or remove saved accounts in the current session, sign out, and land on an empty authenticated shell. `src-tauri/` exposes the thin auth commands over the Rust core coordinator, GReader auth provider, and runtime. Feed content, product data logic, and persistent credential/account storage are not built yet. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.

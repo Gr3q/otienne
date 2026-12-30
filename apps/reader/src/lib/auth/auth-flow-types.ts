@@ -10,10 +10,10 @@ interface ConnectContext {
 }
 
 interface FlowContext {
-  readonly backendKind: string;
   readonly connection: Connection;
   readonly optionId: string;
   readonly serverAddress: string;
+  readonly serviceId: string;
   readonly account?: SavedAccount;
   readonly initialUsername?: string;
 }
@@ -40,8 +40,8 @@ interface MessageState {
 }
 
 interface StartAuthRequest {
-  readonly backendKind: string;
   readonly serverAddress: string;
+  readonly serviceId: string;
   readonly account?: SavedAccount;
   readonly initialUsername?: string;
 }

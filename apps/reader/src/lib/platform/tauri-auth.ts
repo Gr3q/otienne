@@ -55,8 +55,8 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     call(
       () =>
         invoke<unknown>('auth_describe_connection', {
-          backendKind: draft.backendKind,
           serverAddress: draft.serverAddress ?? '',
+          serviceId: draft.serviceId,
         }),
       parseConnection,
     ),

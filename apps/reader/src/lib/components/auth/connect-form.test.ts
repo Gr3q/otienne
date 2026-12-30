@@ -3,11 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import ConnectForm from './connect-form.svelte';
 
-test('ConnectForm shows the GReader service, address helper, and disabled empty submit', () => {
+test('ConnectForm shows the FreshRSS service, data-location help, address helper, and disabled empty submit', () => {
   render(ConnectForm, { onsubmit: vi.fn() });
 
   expect(screen.getByText('Service')).toBeInTheDocument();
-  expect(screen.getByText('GReader')).toBeInTheDocument();
+  expect(screen.getByText('FreshRSS (GReader)')).toBeInTheDocument();
+
+  expect(
+    screen.getByText(
+      'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.',
+    ),
+  ).toBeInTheDocument();
 
   expect(screen.getByLabelText('Server address')).toHaveAccessibleDescription(
     'The address you use to open your reader.',

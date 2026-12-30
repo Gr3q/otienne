@@ -121,8 +121,10 @@ const parseConnection = (value: unknown): Connection => {
 
   return {
     authOptions: parseArray(record, 'auth_options', parseAuthOption),
+    backendKind: readString(record, 'backend_kind'),
     displayAddress: readString(record, 'display_address'),
     id: readString(record, 'id'),
+    serviceId: readString(record, 'service_id'),
   };
 };
 
@@ -219,6 +221,7 @@ const parseSavedAccount = (value: unknown): SavedAccount => {
     displayAddress: readString(record, 'display_address'),
     hasStoredAccess: readBoolean(record, 'has_stored_access'),
     identity: parseUserIdentity(record.identity),
+    serviceId: readString(record, 'service_id'),
   };
 };
 

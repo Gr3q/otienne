@@ -16,8 +16,8 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | Mock | Owner page | What it demonstrates |
 | --- | --- | --- |
 | M-01 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-01) | S-01 redirect sign-in · SSO/OIDC/reverse-proxy handoff; no fields |
-| M-92 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-92) | S-01 Connect · reader service + server address |
-| M-93 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-93) | S-01 credentials · username + password/API password; backend-supplied labels/help |
+| M-92 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-92) | S-01 Connect · FreshRSS (GReader) service, data-location help + server address |
+| M-93 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-93) | S-01 credentials · username + API password; representation-supplied labels/help |
 | M-94 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-94) | S-01 credential error · plain error, entered values kept (password masked) |
 | M-109 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-109) | S-01 saved accounts · switch between saved accounts, Sign in needed, Add another account, per-account Remove |
 | M-91 | [UC-02 Sign out on a shared device](../docs/use-cases/sign-out/mocks.html#M-91) | S-09 Account menu · Switch account, Dismissed articles row at top, Appearance, Reading settings, Help, preference note, Sign out; three-item nav |

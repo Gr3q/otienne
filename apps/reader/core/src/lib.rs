@@ -26,13 +26,15 @@ pub struct SessionRef(pub String);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConnectionDraft {
-    pub backend_kind: String,
+    pub service_id: String,
     pub server_address: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Connection {
     pub id: ConnectionId,
+    pub service_id: String,
+    pub backend_kind: String,
     pub display_address: String,
     pub auth_options: Vec<AuthOption>,
 }
@@ -125,6 +127,7 @@ pub struct Session {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SavedAccount {
     pub account: AccountRef,
+    pub service_id: String,
     pub backend_kind: String,
     pub display_address: String,
     pub identity: UserIdentity,

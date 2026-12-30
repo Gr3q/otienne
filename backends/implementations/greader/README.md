@@ -1,6 +1,6 @@
 # GReader backend
 
-Generic Google Reader API backend variant for Version 0. Works with plain FreshRSS's standard GReader API and other GReader-compatible servers where supported; no server-specific assumptions in the app.
+Generic Google Reader API backend variant for Version 0, exposed through the FreshRSS over GReader service representation (`FreshRSS (GReader)`). FreshRSS connects through its standard GReader API; further GReader-compatible representations are added only after full-functionality testing. No server-specific assumptions in the app.
 
 - [`auth/`](auth/README.md) — GReader auth provider for the approved [Auth](../../../docs/foundations/technical/design/auth.md) doc; independent of the Backend adapter.
 - [`runtime/`](runtime/README.md) — private session runtime shared by the auth provider and Backend adapter, wrapping `greader_api` without exposing credentials.

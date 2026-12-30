@@ -3,6 +3,7 @@
   import Icon from '../ui/icon.svelte';
   import TextField from '../ui/text-field.svelte';
   import { i18n } from '../../i18n';
+  import { dataLocationHelpKey, defaultService, serviceLabelKey } from '../../auth/services';
 
   interface Props {
     initialServerAddress?: string | undefined;
@@ -43,9 +44,12 @@
     <div
       class="flex min-h-11.5 items-center gap-2 rounded-control border border-border-default bg-background-soft px-3.25 font-ui text-body-ui text-text-primary"
     >
-      <span class="min-w-0 flex-1">{$i18n.t('auth.connect.serviceValue')}</span>
+      <span class="min-w-0 flex-1">{$i18n.t(serviceLabelKey(defaultService.id))}</span>
       <Icon name="chevron-down" size="small" class="text-text-muted" />
     </div>
+    <p class="font-ui text-meta leading-[1.35] text-text-muted">
+      {$i18n.t(dataLocationHelpKey(defaultService.dataLocation))}
+    </p>
   </div>
 
   <TextField

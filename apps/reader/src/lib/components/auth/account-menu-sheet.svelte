@@ -1,5 +1,6 @@
 <script lang="ts">
   import { identityDisplayName, identityUsername } from '../../auth/display';
+  import { serviceLabelKey } from '../../auth/services';
   import type { UserIdentity } from '../../auth/types';
   import { i18n } from '../../i18n';
   import Sheet from '../blocks/sheet.svelte';
@@ -10,12 +11,14 @@
     open: boolean;
     identity: UserIdentity;
     displayAddress?: string | undefined;
+    serviceId?: string | undefined;
     onclose: () => void;
     onswitchaccount: () => void;
     onsignout: () => void;
   }
 
-  let { open, identity, displayAddress, onclose, onswitchaccount, onsignout }: Props = $props();
+  let { open, identity, displayAddress, serviceId, onclose, onswitchaccount, onsignout }: Props =
+    $props();
 </script>
 
 <Sheet {open} {onclose} title={$i18n.t('accountMenu.title')}>
@@ -32,7 +35,9 @@
         </div>
         <div class="mt-0.5 font-ui text-meta text-text-muted">
           {#if displayAddress !== undefined && displayAddress.length > 0}
-            {$i18n.t('auth.connect.serviceValue')} · {displayAddress}
+            {$i18n.t(
+              serviceId === undefined ? 'auth.connect.serviceValue' : serviceLabelKey(serviceId),
+            )} · {displayAddress}
           {:else}
             {identityUsername(identity)}
           {/if}

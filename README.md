@@ -31,7 +31,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 
 ### Version 0
 
-- [ ] Backend connection (service + server address) and GReader API-password sign-in (plain FreshRSS standard API and GReader-compatible servers), session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
+- [ ] Backend connection (FreshRSS (GReader) service representation + data-location help + server address) and GReader API-password sign-in, session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
 - [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
 - [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-04](docs/use-cases/show-read/use-case.md), [UC-05](docs/use-cases/read-article/use-case.md), [UC-06](docs/use-cases/mark-unread/use-case.md).
 - [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls — [UC-19](docs/use-cases/feed-content-controls/use-case.md), [UC-20](docs/use-cases/source-view/use-case.md).
@@ -91,7 +91,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to a GReader-compatible reader, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out in the current session, and lands on an empty authenticated shell with top bar and bottom navigation. Persistent credential/account storage, feed content, and the Backend adapter are not built yet. Android is configured for arm64 debug builds; the manual [Android workflow](.github/workflows/android.yml) produces an APK artifact.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to FreshRSS through its standard GReader API as `FreshRSS (GReader)`, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out in the current session, and lands on an empty authenticated shell with top bar and bottom navigation. Persistent credential/account storage, feed content, and the Backend adapter are not built yet. Android is configured for arm64 debug builds; the manual [Android workflow](.github/workflows/android.yml) produces an APK artifact.
 
 Useful frontend commands, also from `apps/reader/`:
 

@@ -28,8 +28,10 @@ const connection: Connection = {
       label: 'Sign in with API password',
     },
   ],
+  backendKind: 'greader',
   displayAddress: SERVER_ADDRESS,
   id: 'greader:https://reader.example/api/greader.php',
+  serviceId: 'freshrss-greader',
 };
 
 const session: Session = {
@@ -44,6 +46,7 @@ const savedAccount: SavedAccount = {
   displayAddress: SERVER_ADDRESS,
   hasStoredAccess: true,
   identity: session.identity,
+  serviceId: 'freshrss-greader',
 };
 
 const signedOutAccount: SavedAccount = { ...savedAccount, hasStoredAccess: false };
@@ -138,8 +141,8 @@ test('connecting probes the server and shows provider credential fields', async 
   await reachCredentials(flow);
 
   expect(describeConnection).toHaveBeenCalledWith({
-    backendKind: 'greader',
     serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-greader',
   });
 
   expect(flow.phase).toBe('credentials');

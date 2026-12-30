@@ -8,6 +8,7 @@ use crate::{
 
 #[derive(Debug, Clone)]
 struct ConnectionInfo {
+    service_id: String,
     backend_kind: String,
     display_address: String,
 }
@@ -47,12 +48,12 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         &mut self,
         draft: ConnectionDraft,
     ) -> Result<Connection, AuthError> {
-        let backend_kind = draft.backend_kind.clone();
         let connection = self.provider.describe_connection(draft).await?;
         self.connections.insert(
             connection.id.clone(),
             ConnectionInfo {
-                backend_kind,
+                service_id: connection.service_id.clone(),
+                backend_kind: connection.backend_kind.clone(),
                 display_address: connection.display_address.clone(),
             },
         );
@@ -217,6 +218,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
             .iter_mut()
             .find(|saved| saved.account == account)
         {
+            saved.service_id = info.service_id;
             saved.backend_kind = info.backend_kind;
             saved.display_address = info.display_address;
             saved.identity = session.identity.clone();
@@ -224,6 +226,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         } else {
             self.accounts.push(SavedAccount {
                 account,
+                service_id: info.service_id,
                 backend_kind: info.backend_kind,
                 display_address: info.display_address,
                 identity: session.identity.clone(),
@@ -330,6 +333,8 @@ mod tests {
         ) -> Result<Connection, AuthError> {
             Ok(Connection {
                 id: ConnectionId(CONNECTION_ID.to_string()),
+                service_id: "freshrss-greader".to_string(),
+                backend_kind: "greader".to_string(),
                 display_address: "https://reader.example".to_string(),
                 auth_options: vec![AuthOption {
                     id: OptionId(OPTION_ID.to_string()),
@@ -444,7 +449,7 @@ mod tests {
 
     fn draft() -> ConnectionDraft {
         ConnectionDraft {
-            backend_kind: "greader".to_string(),
+            service_id: "freshrss-greader".to_string(),
             server_address: Some("https://reader.example".to_string()),
         }
     }
@@ -492,6 +497,8 @@ mod tests {
         assert_eq!(snapshot.accounts.len(), 1);
         assert!(!snapshot.accounts[0].has_stored_access);
         assert_eq!(snapshot.accounts[0].identity.user_id, "maya");
+        assert_eq!(snapshot.accounts[0].service_id, "freshrss-greader");
+        assert_eq!(snapshot.accounts[0].backend_kind, "greader");
     }
 
     #[tokio::test]

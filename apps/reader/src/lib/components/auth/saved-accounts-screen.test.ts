@@ -13,6 +13,7 @@ const storedAccount: SavedAccount = {
   displayAddress: 'feeds.example.org',
   hasStoredAccess: true,
   identity: { displayName: 'Maya Reader', userId: 'maya', username: 'maya' },
+  serviceId: 'freshrss-greader',
 };
 
 const signedOutAccount: SavedAccount = {
@@ -21,6 +22,7 @@ const signedOutAccount: SavedAccount = {
   displayAddress: 'feeds.example.org',
   hasStoredAccess: false,
   identity: { displayName: 'Sam', userId: 'sam', username: 'sam' },
+  serviceId: 'freshrss-greader',
 };
 
 test('SavedAccountsScreen shows identity, service, sign-in state, current marker, and note', () => {
@@ -35,7 +37,11 @@ test('SavedAccountsScreen shows identity, service, sign-in state, current marker
   expect(screen.getByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
   expect(screen.getByText('Maya Reader')).toBeInTheDocument();
   expect(screen.getByText('Sam')).toBeInTheDocument();
-  expect(screen.getAllByText('GReader · feeds.example.org')).toHaveLength(EXPECTED_ACCOUNT_COUNT);
+
+  expect(screen.getAllByText('FreshRSS (GReader) · feeds.example.org')).toHaveLength(
+    EXPECTED_ACCOUNT_COUNT,
+  );
+
   expect(screen.getByText('Sign in needed')).toBeInTheDocument();
   expect(screen.getByText('Current')).toBeInTheDocument();
   expect(screen.getByText('Saved accounts stay on this device.')).toBeInTheDocument();

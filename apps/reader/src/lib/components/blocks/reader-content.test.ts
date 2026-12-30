@@ -77,19 +77,62 @@ test('ReaderContent star action reflects starred state', async () => {
   expect(ontoggleStar).toHaveBeenCalledOnce();
 });
 
-test('ReaderContent More menu marks reading state', async () => {
-  const ontoggleRead = vi.fn();
+test('ReaderContent More menu marks a read article unread', async () => {
+  const onmarkRead = vi.fn();
+  const onmarkUnread = vi.fn();
   const user = userEvent.setup();
 
   render(ReaderContent, {
     article: makeArticle({ readingState: 'read' }),
-    ontoggleRead,
+    onmarkRead,
+    onmarkUnread,
   });
 
   await user.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(screen.queryByRole('menuitem', { name: /Mark as read:/u })).toBeNull();
   await user.click(screen.getByRole('menuitem', { name: `Mark as unread: ${baseArticle.title}` }));
 
-  expect(ontoggleRead).toHaveBeenCalledOnce();
+  expect(onmarkRead).not.toHaveBeenCalled();
+  expect(onmarkUnread).toHaveBeenCalledOnce();
+});
+
+test('ReaderContent More menu marks an unread article read', async () => {
+  const onmarkRead = vi.fn();
+  const onmarkUnread = vi.fn();
+  const user = userEvent.setup();
+
+  render(ReaderContent, {
+    article: makeArticle({ readingState: 'unread' }),
+    onmarkRead,
+    onmarkUnread,
+  });
+
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(screen.queryByRole('menuitem', { name: /Mark as unread:/u })).toBeNull();
+  await user.click(screen.getByRole('menuitem', { name: `Mark as read: ${baseArticle.title}` }));
+
+  expect(onmarkRead).toHaveBeenCalledOnce();
+  expect(onmarkUnread).not.toHaveBeenCalled();
+});
+
+test('ReaderContent in-progress More menu offers mark read and mark unread', async () => {
+  const onmarkRead = vi.fn();
+  const onmarkUnread = vi.fn();
+  const user = userEvent.setup();
+
+  render(ReaderContent, {
+    article: makeArticle({ progress: 0.62, readingState: 'in-progress' }),
+    onmarkRead,
+    onmarkUnread,
+  });
+
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('menuitem', { name: `Mark as read: ${baseArticle.title}` }));
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('menuitem', { name: `Mark as unread: ${baseArticle.title}` }));
+
+  expect(onmarkRead).toHaveBeenCalledOnce();
+  expect(onmarkUnread).toHaveBeenCalledOnce();
 });
 
 test('ReaderContent More menu dismisses and opens original', async () => {

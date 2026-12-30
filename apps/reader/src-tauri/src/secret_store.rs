@@ -1,5 +1,11 @@
 use std::sync::Arc;
 
+#[cfg(any(
+    target_os = "ios",
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "windows"
+))]
 use keyring_core::CredentialStore;
 use otium_reader_core::{PlatformStoreAvailability, SecretStore, secret_store_with_platform};
 

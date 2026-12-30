@@ -1375,7 +1375,7 @@ mod tests {
             .expect("forget");
         assert_eq!(storage.load_active_account().expect("cleared"), None);
         assert!(coordinator.snapshot().active_session.is_none());
-        assert!(coordinator.snapshot().accounts.is_empty());
+        assert_eq!(coordinator.snapshot().accounts.len(), 0);
     }
 
     #[tokio::test]

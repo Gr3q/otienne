@@ -26,7 +26,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | M-24 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-24) | S-03 Feed dark theme · warm charcoal, reading states/progress, same monochrome logic |
 | M-34 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-34) | S-03 Empty no sources · "No sources yet", Refresh · Feed controls; no Welcome/Add feed (Version 0) |
 | M-06 | [UC-04 Show or hide read articles](../docs/use-cases/show-read/mocks.html#M-06) | S-03 Show read on · read muted + Read marker; in-progress progress line |
-| M-09 | [UC-05 Read an article](../docs/use-cases/read-article/mocks.html#M-09) | S-06 Reader · reading view; Read later bookmark, Star, More; opening stays unread until meaningful scroll |
+| M-09 | [UC-05 Read an article](../docs/use-cases/read-article/mocks.html#M-09) | S-06 Reader · reading view; Read later bookmark, Star, More; opening stays unread until first user-driven scroll |
 | M-25 | [UC-05 Read an article](../docs/use-cases/read-article/mocks.html#M-25) | S-06 Reader dark theme · reading typography, bookmark/progress, controls on charcoal |
 | M-03 | [UC-07 Dismiss a card with a swipe](../docs/use-cases/dismiss-article/mocks.html#M-03) | S-03 Swipe left → **Dismiss** underlay (monochrome icon+label) |
 | M-05 | [UC-08 Undo a dismissal immediately](../docs/use-cases/undo-dismissal/mocks.html#M-05) | S-03 After dismiss · card removed + **Dismissed · Undo** |
@@ -59,7 +59,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | --- | --- | --- |
 | M-35 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-35) | Step 1 — Open — restored Feed with quiet progress |
 | M-36 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-36) | Step 2 — Scan — newest-first cards with reading metadata |
-| M-37 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-37) | Step 3 — Decide — Reader progress after meaningful scroll |
+| M-37 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-37) | Step 3 — Decide — Reader progress after first user-driven scroll |
 | M-38 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-38) | Step 4 — Dismiss — swipe-left Dismiss underlay |
 | M-39 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-39) | Step 5 — Save — swipe-right Read later underlay |
 | M-40 | [J1 Maya's morning coffee (the daily calm read)](../docs/use-cases/browse-feed/journeys/daily-calm-read-mocks.html#M-40) | Step 6 — Wrap up — quiet end of list |
@@ -152,7 +152,7 @@ Tags/auto-tagging removed from Version 0. No tag chips, Tag view, or Tags sheet 
 11. **Content controls (M-21/M-22/M-23/M-34)** — sliders opens Feed controls; Version 0 Your sources no Add a feed row; no sources M-34; First X caps each source Feed contribution (First 5 example); Include in Feed excludes Feed only; Source view all eligible no cap. No hidden/unread counts; controls never change reading state/progress/later/star/dismiss; never delete; Reset only presentation settings; journey M-80–M-85.
 12. **Visual system (all mocks; M-24–M-26 dark)** — light aged-paper tint near white / warm charcoal monochrome; HSL tokens in `mock.css`; filled star monochrome; favicons/article images only regular colour; Attention accent only deferred Post-Version 0 onboarding primary actions; Caution only Reset/refresh error (roles adopted; hues provisional pending contrast/calm validation); light/dark same hierarchy/cues. Top-right preview switch compares themes.
 13. **Refresh works without a gesture (M-02/M-23)** — visible Feed/Source Refresh; pull optional shortcut; status, zero-result "Up to date", "New articles", errors announced. Later/Favourites/Dismissed no Refresh.
-14. **Later and reading progress (M-28/M-29/M-30)** — Later Read later + In progress sections, no duplicates/counts; in-progress starts meaningful scroll, quiet line, resumes, no percentages/timers/pressure; journey M-86–M-90.
+14. **Later and reading progress (M-28/M-29/M-30)** — Later Read later + In progress sections, no duplicates/counts; in-progress starts on first user-driven scroll, quiet line, resumes, no percentages/timers/pressure; journey M-86–M-90.
 15. **Reading comfort/metadata (M-31/M-32/M-33)** — cards compact reading time + word count when available; Reading settings Account with live preview/accessible presets/progress visibility/immersive; Contents for long articles; no countdowns/time-left claims/stats/streaks.
 16. **Journey storyboards (M-35–M-90)** — one frame per step under its journey, with deferred Post-Version 0 journeys marked; each step cross-checked against its use-case frames and behaviour docs.
 17. **Component state designs (M-95–M-108)** — canonical HTML states for every UI control and block in the component catalogue, including empty/loading/error states tied to their blocks; light/dark preview works across all boards; no counts anywhere.

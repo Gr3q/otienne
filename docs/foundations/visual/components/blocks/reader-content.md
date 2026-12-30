@@ -15,7 +15,7 @@ Article reading surface (S-06): quiet reading with state controls, metadata, pro
 
 ## States and behaviour
 
-- Opening unread at top stays unread until a meaningful scroll (~one viewport); in-progress restores position + indicator; reaching the end (or content fitting without scrolling) marks read; manual Mark read/unread lives in More; Mark unread clears progress.
+- Opening unread at top stays unread until the first user-driven scroll; in-progress restores position + indicator; reaching the end (or content fitting without scrolling) marks read; manual Mark read/unread lives in More; Mark unread clears progress.
 - Bookmark toggles Read later without changing reading state, progress, star, or dismiss; from Feed return removes the Feed card with "Saved to Later · Undo"; other lists stay.
 - Dismiss from Reader closes to the previous list, removes the card, and offers Undo without reopening the article; Back preserves list/scroll/state and origin (Later, Favourites, Dismissed, Source view).
 - Immersive: default tap page toggles chrome; no auto-hide on scroll; links/controls work; Escape/keyboard focus reveals; screen-reader access kept; reduced motion instant.

@@ -123,14 +123,14 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| READ-01 | P0 | Tap card opens Article Reader. Unread stays unread at top until first meaningful scroll (~one viewport) → **in progress**; if whole article fits without scrolling → read. In-progress resumes at saved position with quiet indicator. Shows title, source, publication time, word count/reading time when available, content, Open original. |
+| READ-01 | P0 | Tap card opens Article Reader. Unread stays unread at top until the first user-driven scroll (any actual scroll movement) → **in progress**; if whole article fits without scrolling → read. In-progress resumes at saved position with quiet indicator. Shows title, source, publication time, word count/reading time when available, content, Open original. |
 | READ-02 | P0 | Header: Back, Read later/Remove bookmark, Star/Unstar, More (Mark read/unread, Dismiss, Open original); original opens outside app. |
 | READ-03 | P0 | Back returns same list/page state/scroll. In-progress card stays visibly with progress line; read card stays visibly (dimmed) until next explicit refresh even Show read off; never vanishes under reader's eye. |
 | READ-04 | P0 | Mark read/unread available Reader More + card overflow as applicable. Mark unread resets unread, clears saved progress, restores unread style, included next explicit refresh even Show read off. |
 | READ-05 | P0 | Content unavailable (offline/not cached): Reader opens with cached metadata/content, explains missing, offers Open original or Retry; reading state still updates. |
 | READ-06 | P0 | Opening/closing from Later/Favourites/Dismissed/Source returns there preserving toggle/scroll. |
-| READ-07 | P0 | Reading position remembered per article once in progress, durable/synced per user. First meaningful scroll (~one viewport) starts tracking; end or content fitting marks read; manual Mark read/unread always available. In-progress cards quiet thin line; Reader calm indicator + restore saved position. No percentages/timers/reminders/streaks/rankings/engagement. Store raw reading signals separately from detection heuristic (e.g., last opened/read timestamp, first opened, progress position/tracker + update time, current state, completion/override source) for recalibration; never analytics. |
-| READ-08 | P0 | State/progress optimistic + offline queue with other actions. Offline opening stays unread until meaningful scroll; finishing marks read; failures roll back affected state + brief message. |
+| READ-07 | P0 | Reading position remembered per article once in progress, durable/synced per user. First user-driven scroll starts tracking; end or content fitting marks read; manual Mark read/unread always available. In-progress cards quiet thin line; Reader calm indicator + restore saved position. No percentages/timers/reminders/streaks/rankings/engagement. Store raw reading signals separately from detection heuristic (e.g., last opened/read timestamp, first opened, progress position/tracker + update time, current state, completion/override source) for recalibration; never analytics. |
+| READ-08 | P0 | State/progress optimistic + offline queue with other actions. Offline opening stays unread until first user-driven scroll; finishing marks read; failures roll back affected state + brief message. |
 | READ-09 | P0 | Word count/estimated reading time quiet metadata in the card reading footer (compact, when content is available) + Reader metadata (compact card e.g. "6 min · 1.2k words", exact Reader). Informational only: no countdowns/time-left/streaks/goals/stats; omit when content missing/unavailable (e.g. link-only feeds). |
 | READ-10 | P0 | **Reading settings** reachable Account S-09 → S-24 with live preview: presets Compact/Open/Relaxed, text size, line spacing, page width, reading typeface incl. accessibility option, Show reading progress (visual lines only; In progress/resume remain), Immersive reading, Reset reading settings. Persist per user/sync when prefs sync. |
 | READ-11 | P0 | **Immersive reading**: Off or Tap page to show/hide controls (default tap); tap body toggles chrome; links/controls work; scroll never auto-hides; Escape/keyboard focus reveals; hidden controls accessible/announced; motion respects reduced motion. |
@@ -261,7 +261,7 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 - Dismiss state synced/persistent; never appears Feed/Later/Favourites/Source.
 - Later page Read later + In progress; quiet progress/resume.
 - Dismissed page restore; Favourites page.
-- Reader: unread until meaningful scroll, resume, end/manual read/unread, metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle.
+- Reader: unread until first user-driven scroll, resume, end/manual read/unread, metadata; word count/reading time; outline; footnote handling; immersive tap-to-toggle.
 - Reading settings Account live preview: presets, text size, spacing, width, accessible font, progress visibility, immersive.
 - Loading/empty/error/offline/session-expiry behaviors.
 - Manual-only refresh; no notifications.

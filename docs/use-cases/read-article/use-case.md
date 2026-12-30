@@ -4,7 +4,7 @@
 - **Trigger:** Tap card or focused card Enter.
 - **Main scenario:**
   1. Reader shows title, source, exact date/time, word count/reading time when available, body, Open original.
-  2. Unread stays unread at top; meaningful scroll (~one viewport) moves to in progress; in-progress resumes saved position with quiet progress; end/content fitting marks read.
+  2. Unread stays unread at top; the first user-driven scroll (any actual movement) moves to in progress; in-progress resumes saved position with quiet progress; end/content fitting marks read.
   3. More has Contents (multi-heading), Mark read/unread, Dismiss, Open original; bookmark toggles Read later; star toggles favourite; contents/footnotes accessible.
   4. Back returns exact list/scroll/toggle; read card stays in place until next explicit refresh; in-progress stays with line.
 - **Extensions:** Offline cached available; uncached shows metadata + notice + Open original/Retry; load error message + Retry/Open original; immersive tap-to-toggle; dismiss from Reader closes to list + Undo without reopening.

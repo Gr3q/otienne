@@ -49,8 +49,19 @@ When we move from an old way of doing something to a new one (a navigation model
 
 - **Don't build for needs nobody has yet.** No options, abstractions, configuration, or generality for needs that aren't in current requirements or an open OQ/approved direction. "We might need it later" is not a reason — the roadmap in [README.md](../../README.md#roadmap) and OQs in [decisions.md](../../docs/decisions.md) exist.
 - **Every new dependency or pattern needs a reason.** Before adding a convention, helper, tool, or pattern, say what it does that the existing repo can't. If you can't explain what it does, don't add it.
-- **Prefer documented, supported approaches over custom ones.** When the platform, tools, or our docs/research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when documented approaches don't fit, and record why in the convention or decision.
+- **Prefer documented, supported approaches over custom ones.** When the platform, tools, existing dependencies, or our docs/research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when those approaches don't fit, and record why in the convention or decision (see [Lean on existing tools](#lean-on-existing-tools)).
 - **Only the approved Auth and Backend technical docs exist.** Do not add other architecture documents without explicit direction; see [technical/README.md](../../docs/foundations/technical/design/README.md).
+
+## Lean on existing tools
+
+Less code is less to maintain. Prefer deleting custom code to adding an abstraction around it, and lean on what we already use.
+
+- **Check in this order before writing custom code:** a feature already provided by an existing dependency or tool, a framework/language/platform built-in, then a maintained package that fits the pinned stack. Write custom code only when those do not fit, and record why beside it or in the relevant decision/convention.
+- **The same rule applies to tests and tooling.** Hand-rolled HTTP servers, temp-directory helpers, fixtures, code generators, linters, and parsers are infrastructure we own. Use standard test and build crates/packages or existing framework/test utilities where they fit (for example standard HTTP mock servers, temporary-directory libraries, or migration tooling).
+- **Derive instead of duplicating.** Use existing serialization features, generated bindings, or a single source of truth across language/tool boundaries rather than maintaining parallel manual mappings and transformations.
+- **Prefer deletion over wrappers.** Do not keep or add a custom abstraction for hypothetical future needs; build only the seam needed now.
+- **Keep domain logic custom.** Lean on tools for infrastructure, not for Otium-specific behavior (auth flows, GReader provider/runtime, keyring boundaries, offline/state rules, design-system components). Less code means less infrastructure we maintain, not less domain clarity.
+- **Custom code needs a reason.** When custom code is genuinely needed, keep it small and isolated, document why existing tools did not fit, and review it like any dependency.
 
 ## Organisation and structure
 

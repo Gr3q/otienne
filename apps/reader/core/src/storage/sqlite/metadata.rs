@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
 use crate::storage::migrations::migrate_metadata;
@@ -86,26 +86,21 @@ pub(super) fn save_accounts(
     let transaction = connection
         .transaction()
         .map_err(|error| map_sqlite_error(&error))?;
-    let mut existing = HashMap::new();
-    {
+    let mut existing = {
         let mut statement = transaction
-            .prepare("SELECT connection_id, user_id, local_id FROM accounts")
+            .prepare_cached("SELECT connection_id, user_id, local_id FROM accounts")
             .map_err(|error| map_sqlite_error(&error))?;
         let rows = statement
             .query_map([], |row| {
                 Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
+                    (row.get::<_, String>(0)?, row.get::<_, String>(1)?),
                     row.get::<_, String>(2)?,
                 ))
             })
             .map_err(|error| map_sqlite_error(&error))?;
-        for row in rows {
-            let (connection_id, user_id, local_id) =
-                row.map_err(|error| map_sqlite_error(&error))?;
-            existing.insert((connection_id, user_id), local_id);
-        }
-    }
+        rows.collect::<Result<HashMap<_, _>, _>>()
+            .map_err(|error| map_sqlite_error(&error))?
+    };
     transaction
         .execute("DELETE FROM accounts", [])
         .map_err(|error| map_sqlite_error(&error))?;
@@ -147,21 +142,19 @@ pub(super) fn save_accounts(
 pub(super) fn load_active_account(
     connection: &Connection,
 ) -> Result<Option<AccountRef>, StorageError> {
-    let mut statement = connection
-        .prepare("SELECT connection_id, user_id FROM active_account LIMIT 1")
-        .map_err(|error| map_sqlite_error(&error))?;
-    let mut rows = statement
-        .query([])
-        .map_err(|error| map_sqlite_error(&error))?;
-    match rows.next().map_err(|error| map_sqlite_error(&error))? {
-        Some(row) => Ok(Some(AccountRef {
-            connection_id: crate::ConnectionId(
-                row.get(0).map_err(|error| map_sqlite_error(&error))?,
-            ),
-            user_id: row.get(1).map_err(|error| map_sqlite_error(&error))?,
-        })),
-        None => Ok(None),
-    }
+    connection
+        .query_row(
+            "SELECT connection_id, user_id FROM active_account LIMIT 1",
+            [],
+            |row| {
+                Ok(AccountRef {
+                    connection_id: crate::ConnectionId(row.get(0)?),
+                    user_id: row.get(1)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|error| map_sqlite_error(&error))
 }
 
 pub(super) fn save_active_account(
@@ -258,19 +251,15 @@ pub(super) fn find_local_id(
     connection: &Connection,
     account: &AccountRef,
 ) -> Result<Option<String>, StorageError> {
-    let mut statement = connection
-        .prepare(
+    connection
+        .query_row(
             "SELECT local_id FROM accounts
              WHERE connection_id = ?1 AND user_id = ?2",
+            params![account.connection_id.0, account.user_id],
+            |row| row.get(0),
         )
-        .map_err(|error| map_sqlite_error(&error))?;
-    let mut rows = statement
-        .query((&account.connection_id.0, &account.user_id))
-        .map_err(|error| map_sqlite_error(&error))?;
-    match rows.next().map_err(|error| map_sqlite_error(&error))? {
-        Some(row) => Ok(Some(row.get(0).map_err(|error| map_sqlite_error(&error))?)),
-        None => Ok(None),
-    }
+        .optional()
+        .map_err(|error| map_sqlite_error(&error))
 }
 
 pub(super) fn require_local_id(

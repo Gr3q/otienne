@@ -685,8 +685,8 @@ fn api_password_option() -> AuthOption {
 mod tests {
     use super::*;
     use otium_reader_core::{
-        AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore, SecretStore,
-        SessionSecretStore, SqliteAppStorage, secret_store_or_session_with,
+        AccountSelection, AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore,
+        SecretStore, SessionSecretStore, SqliteAppStorage, secret_store_or_session_with,
     };
     use std::collections::{BTreeMap, HashSet};
     use std::io::{Read, Write};
@@ -1572,6 +1572,35 @@ mod tests {
         std::env::temp_dir().join(format!("otium-auth-test-{}-{nanos}", std::process::id()))
     }
 
+    async fn coordinator_sign_in(
+        coordinator: &mut AuthCoordinator,
+        model: &FakeGreader,
+    ) -> Session {
+        let connection = coordinator
+            .describe_connection(ConnectionDraft {
+                service_id: "freshrss-greader".to_string(),
+                server_address: Some(model.base_url.clone()),
+            })
+            .await
+            .expect("describe");
+        let option_id = connection.auth_options[0].id.clone();
+        let AuthStep::CredentialsRequired { attempt_id, .. } = coordinator
+            .begin_auth(&connection.id, &option_id)
+            .await
+            .expect("begin")
+        else {
+            panic!("expected credentials required");
+        };
+        let AuthStep::Completed { session } = coordinator
+            .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+            .await
+            .expect("submit")
+        else {
+            panic!("expected completed");
+        };
+        session
+    }
+
     #[tokio::test]
     async fn coordinator_restores_active_account_with_persistent_store_across_restart() {
         let model = FakeGreader::start();
@@ -1582,28 +1611,7 @@ mod tests {
             Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
         )
         .expect("first coordinator");
-        let connection = first
-            .describe_connection(ConnectionDraft {
-                service_id: "freshrss-greader".to_string(),
-                server_address: Some(model.base_url.clone()),
-            })
-            .await
-            .expect("describe");
-        let option_id = connection.auth_options[0].id.clone();
-        let AuthStep::CredentialsRequired { attempt_id, .. } = first
-            .begin_auth(&connection.id, &option_id)
-            .await
-            .expect("begin")
-        else {
-            panic!("expected credentials required");
-        };
-        let AuthStep::Completed { session } = first
-            .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
-            .await
-            .expect("submit")
-        else {
-            panic!("expected completed");
-        };
+        let session = coordinator_sign_in(&mut first, &model).await;
         drop(first);
 
         let mut second = AuthCoordinator::new(
@@ -1630,6 +1638,107 @@ mod tests {
         .expect("third coordinator");
         third.restore_active_account().await;
         assert!(third.snapshot().active_session.is_none());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_session() {
+        let model = FakeGreader::start();
+        let root = temporary_directory();
+        let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+        let store: Arc<keyring_core::CredentialStore> = raw;
+        let persistent = Arc::new(KeyringSecretStore::open(store).expect("open platform store"))
+            as Arc<dyn SecretStore>;
+
+        let mut first = AuthCoordinator::new(
+            vec![boxed_provider(Arc::clone(&persistent))],
+            Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        )
+        .expect("first coordinator");
+        let session = coordinator_sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        assert_eq!(model.login_count(), 1);
+        assert!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("persistent credentials")
+                .is_some()
+        );
+        assert!(
+            persistent
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("persistent session")
+                .is_some()
+        );
+        drop(first);
+
+        let fallback = secret_store_or_session_with(|| None);
+        let mut second = AuthCoordinator::new(
+            vec![boxed_provider(Arc::clone(&fallback))],
+            Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        )
+        .expect("fallback coordinator");
+        second.restore_active_account().await;
+        let fallback_session = coordinator_sign_in(&mut second, &model).await;
+        assert_eq!(model.login_count(), 2);
+        second
+            .sign_out(&fallback_session)
+            .await
+            .expect("sign out fallback session");
+        assert!(
+            second
+                .snapshot()
+                .accounts
+                .iter()
+                .all(|saved| !saved.has_stored_access)
+        );
+        assert!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("leftover credentials")
+                .is_some()
+        );
+        assert!(
+            persistent
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("leftover session")
+                .is_some()
+        );
+        drop(second);
+
+        let mut third = AuthCoordinator::new(
+            vec![boxed_provider(Arc::clone(&persistent))],
+            Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        )
+        .expect("third coordinator");
+        assert!(
+            third
+                .snapshot()
+                .accounts
+                .iter()
+                .all(|saved| !saved.has_stored_access)
+        );
+        assert_eq!(
+            third
+                .select_account(&account)
+                .await
+                .expect("select sign-in-needed account"),
+            AccountSelection::SignInRequired
+        );
+        assert!(third.snapshot().active_session.is_none());
+        assert_eq!(model.login_count(), 2);
+        assert_eq!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("cleared credentials"),
+            None
+        );
+        assert_eq!(
+            persistent
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("cleared session"),
+            None
+        );
         let _ = std::fs::remove_dir_all(root);
     }
 }

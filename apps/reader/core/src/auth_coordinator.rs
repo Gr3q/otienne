@@ -66,14 +66,30 @@ impl AuthCoordinator {
         let Some(account) = self.active_account.clone() else {
             return;
         };
-        if !self.accounts.iter().any(|saved| saved.account == account) {
+        let has_stored_access = self
+            .accounts
+            .iter()
+            .find(|saved| saved.account == account)
+            .map(|saved| saved.has_stored_access);
+        let Some(has_stored_access) = has_stored_access else {
             let _ = self.storage.save_active_account(None);
             self.active_account = None;
             return;
-        }
+        };
         let Ok(backend_kind) = self.account_backend_kind(&account) else {
             return;
         };
+        if !has_stored_access {
+            if self
+                .active_session
+                .as_ref()
+                .is_some_and(|active| account_ref(active) == account)
+            {
+                self.active_session = None;
+            }
+            self.clear_provider_access(&backend_kind, &account).await;
+            return;
+        }
         let restored = match self.provider_mut(&backend_kind) {
             Ok(provider) => provider.restore_session(&account).await,
             Err(error) => Err(error),
@@ -95,7 +111,14 @@ impl AuthCoordinator {
                 {
                     self.active_session = None;
                 }
+                self.clear_provider_access(&backend_kind, &account).await;
             }
+        }
+    }
+
+    async fn clear_provider_access(&mut self, backend_kind: &str, account: &AccountRef) {
+        if let Some(provider) = self.providers.get_mut(backend_kind) {
+            let _ = provider.forget_account(account).await;
         }
     }
 
@@ -251,12 +274,25 @@ impl AuthCoordinator {
         account: &AccountRef,
     ) -> Result<AccountSelection, AuthError> {
         let backend_kind = self.account_backend_kind(account)?;
-        let Some(session) = self
+        let has_stored_access = self
+            .accounts
+            .iter()
+            .find(|saved| saved.account == *account)
+            .is_some_and(|saved| saved.has_stored_access);
+        if !has_stored_access {
+            self.clear_provider_access(&backend_kind, account).await;
+            self.mark_sign_in_required(account)?;
+            self.clear_active_if_account(account)?;
+            return Ok(AccountSelection::SignInRequired);
+        }
+        let session = self
             .provider_mut(&backend_kind)?
             .restore_session(account)
-            .await?
-        else {
+            .await?;
+        let Some(session) = session else {
+            self.clear_provider_access(&backend_kind, account).await;
             self.mark_sign_in_required(account)?;
+            self.clear_active_if_account(account)?;
             return Ok(AccountSelection::SignInRequired);
         };
 
@@ -283,6 +319,7 @@ impl AuthCoordinator {
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) =>
             {
+                self.clear_provider_access(&backend_kind, account).await;
                 self.mark_sign_in_required(account)?;
                 self.clear_active_if_account(account)?;
                 Ok(AccountSelection::SignInRequired)
@@ -315,6 +352,7 @@ impl AuthCoordinator {
                     error.category,
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) {
+                    self.clear_provider_access(&backend_kind, &account).await;
                     self.mark_sign_in_required(&account)?;
                     self.clear_active_if_account(&account)?;
                 }
@@ -874,8 +912,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn selecting_signed_out_account_requires_sign_in_and_restore_reactivates() {
-        let (mut coordinator, state) = coordinator_with_state();
+    async fn selecting_signed_out_account_requires_sign_in_and_stored_access_restores_after_restart()
+     {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
         let session = sign_in(&mut coordinator, "maya").await;
         let account = account_ref(&session);
         coordinator.sign_out(&session).await.expect("sign out");
@@ -886,19 +928,75 @@ mod tests {
         );
 
         let restored = sign_in(&mut coordinator, "maya").await;
-        coordinator.sign_out(&restored).await.expect("sign out");
+        drop(coordinator);
+        let mut reopened = coordinator_with_shared_state(storage, state);
+        assert_eq!(
+            reopened.select_account(&account).await.expect("select"),
+            AccountSelection::Active { session: restored }
+        );
+    }
+
+    #[tokio::test]
+    async fn selecting_account_without_stored_access_clears_leftover_provider_access() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut coordinator, "maya").await;
+        let account = account_ref(&session);
+        coordinator.sign_out(&session).await.expect("sign out");
+        {
+            let mut fake = state.lock().expect("fake state");
+            fake.credentials
+                .insert(account.clone(), credentials("maya"));
+            fake.sessions.insert(session.session_ref.0.clone(), session);
+        }
+
+        assert_eq!(
+            coordinator.select_account(&account).await.expect("select"),
+            AccountSelection::SignInRequired
+        );
+        let fake = state.lock().expect("fake state");
+        assert!(!fake.credentials.contains_key(&account));
+        assert!(fake.sessions.is_empty());
+    }
+
+    #[tokio::test]
+    async fn active_account_without_stored_access_does_not_restore_leftover_provider_access() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let account = AccountRef {
+            connection_id: ConnectionId(CONNECTION_ID.to_string()),
+            user_id: "maya".to_string(),
+        };
+        let mut saved = test_saved_account(
+            CONNECTION_ID,
+            "maya",
+            "freshrss-greader",
+            "greader",
+            "https://reader.example",
+        );
+        saved.has_stored_access = false;
+        storage.save_accounts(&[saved]).expect("save accounts");
+        storage
+            .save_active_account(Some(&account))
+            .expect("save active account");
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let leftover = test_session(CONNECTION_ID, "maya");
         {
             let mut fake = state.lock().expect("fake state");
             fake.credentials
                 .insert(account.clone(), credentials("maya"));
             fake.sessions
-                .insert(restored.session_ref.0.clone(), restored.clone());
+                .insert(leftover.session_ref.0.clone(), leftover);
         }
 
-        assert_eq!(
-            coordinator.select_account(&account).await.expect("select"),
-            AccountSelection::Active { session: restored }
-        );
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        coordinator.restore_active_account().await;
+        assert!(coordinator.snapshot().active_session.is_none());
+        let fake = state.lock().expect("fake state");
+        assert!(!fake.credentials.contains_key(&account));
+        assert!(fake.sessions.is_empty());
     }
 
     #[tokio::test]
@@ -1077,20 +1175,22 @@ mod tests {
     #[tokio::test]
     async fn routes_accounts_and_sessions_to_the_provider_for_their_backend_kind() {
         let storage: Arc<dyn AppStorage> = Arc::new(MemoryAppStorage::new());
-        let greader_saved = test_saved_account(
+        let mut greader_saved = test_saved_account(
             CONNECTION_ID,
             "maya",
             "freshrss-greader",
             "greader",
             "https://reader.example",
         );
-        let local_saved = test_saved_account(
+        greader_saved.has_stored_access = true;
+        let mut local_saved = test_saved_account(
             "local:device",
             "local-user",
             "local",
             "local",
             "This device",
         );
+        local_saved.has_stored_access = true;
         let greader_account = greader_saved.account.clone();
         let local_account = local_saved.account.clone();
         storage

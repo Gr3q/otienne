@@ -9,8 +9,7 @@ use crate::storage::{SecretStore, StorageError};
 
 struct FallbackSecretStore {
     session: SessionSecretStore,
-    initial_platform_store: Option<Arc<CredentialStore>>,
-    open_platform_store: Box<dyn Fn() -> Option<Arc<CredentialStore>> + Send + Sync>,
+    platform_store: Option<Arc<CredentialStore>>,
     modifiers: EntryModifiers,
 }
 
@@ -18,7 +17,8 @@ impl SecretStore for FallbackSecretStore {
     fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
         match self.session.read(account, key)? {
             Some(value) => Ok(Some(value)),
-            None => Err(StorageError::Unavailable),
+            None if self.platform_store.is_some() => Err(StorageError::Unavailable),
+            None => Ok(None),
         }
     }
 
@@ -32,23 +32,14 @@ impl SecretStore for FallbackSecretStore {
 
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
         let session_result = self.session.delete_all(account);
-        let mut platform_cleared = false;
-        if let Some(store) = self.initial_platform_store.clone() {
-            platform_cleared = KeyringSecretStore::new(store, self.modifiers.clone())
-                .delete_all(account)
-                .is_ok();
-        }
-        if !platform_cleared && let Some(store) = (self.open_platform_store)() {
-            platform_cleared = KeyringSecretStore::new(store, self.modifiers.clone())
-                .delete_all(account)
-                .is_ok();
-        }
+        let platform_result = match &self.platform_store {
+            Some(store) => {
+                KeyringSecretStore::new(store.clone(), self.modifiers.clone()).delete_all(account)
+            }
+            None => Ok(()),
+        };
         session_result?;
-        if platform_cleared {
-            Ok(())
-        } else {
-            Err(StorageError::Unavailable)
-        }
+        platform_result
     }
 }
 
@@ -83,8 +74,7 @@ where
     }
     Arc::new(FallbackSecretStore {
         session: SessionSecretStore::new(),
-        initial_platform_store,
-        open_platform_store: Box::new(open_platform_store),
+        platform_store: initial_platform_store,
         modifiers: owned_modifiers(modifiers),
     })
 }

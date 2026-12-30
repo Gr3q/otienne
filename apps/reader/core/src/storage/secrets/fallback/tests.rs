@@ -1,14 +1,32 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 
 use super::super::keyring::KeyringSecretStore;
 use super::*;
 use crate::storage::secrets::test_support::{
-    RecordingModifierStore, fail_probe_entry, mock_keyring_store,
+    RecordingModifierStore, fail_probe_entry, fail_probe_entry_with_modifiers, mock_keyring_store,
 };
 use crate::storage::test_support::account;
 
+fn fail_account_entry(store: &Arc<CredentialStore>, account: &AccountRef) {
+    let identifier = format!(
+        "{}:{}|{}",
+        account.connection_id.0.len(),
+        account.connection_id.0,
+        account.user_id
+    );
+    let entry = keyring_core::Entry::new_in_store(store, "dev.otium.reader", &identifier)
+        .expect("account entry");
+    let cred = entry
+        .as_any()
+        .downcast_ref::<keyring_core::mock::Cred>()
+        .expect("mock credential");
+    cred.set_error(keyring_core::Error::NoStorageAccess(Box::new(
+        std::io::Error::other("store unavailable"),
+    )));
+}
+
 #[test]
-fn unavailable_platform_store_falls_back_to_session_only() {
+fn unavailable_configured_platform_store_falls_back_preserving_access() {
     let (_raw, typed) = mock_keyring_store();
     fail_probe_entry(&typed);
     let Err(error) = KeyringSecretStore::open(typed.clone()) else {
@@ -34,15 +52,19 @@ fn unavailable_platform_store_falls_back_to_session_only() {
     assert_eq!(
         reopened
             .read(&maya, "credentials")
-            .expect_err("reopened read"),
+            .expect_err("reopened missing read"),
         StorageError::Unavailable
     );
 }
 
 #[test]
-fn fallback_store_serves_current_session_secrets_without_platform_store() {
+fn session_only_fallback_reports_missing_secrets_as_absent() {
     let fallback = secret_store_or_session_with(|| None);
     let maya = account("maya");
+    assert_eq!(
+        fallback.read(&maya, "credentials").expect("missing read"),
+        None
+    );
     fallback
         .write(&maya, "credentials", b"session-secret")
         .expect("session write");
@@ -50,17 +72,14 @@ fn fallback_store_serves_current_session_secrets_without_platform_store() {
         fallback.read(&maya, "credentials").expect("session read"),
         Some(b"session-secret".to_vec())
     );
-    assert_eq!(
-        fallback
-            .delete_all(&maya)
-            .expect_err("platform cleanup unavailable"),
-        StorageError::Unavailable
-    );
+    fallback
+        .delete_all(&maya)
+        .expect("session cleanup completes");
     assert_eq!(
         fallback
             .read(&maya, "credentials")
-            .expect_err("session cleared"),
-        StorageError::Unavailable
+            .expect("session cleared"),
+        None
     );
 }
 
@@ -90,7 +109,7 @@ fn fallback_store_clears_earlier_platform_secrets_on_delete_all() {
     assert_eq!(
         fallback
             .read(&maya, "credentials")
-            .expect_err("fallback credentials"),
+            .expect_err("configured fallback credentials"),
         StorageError::Unavailable
     );
     assert_eq!(
@@ -131,24 +150,12 @@ fn fallback_store_uses_configured_modifiers_for_platform_cleanup() {
     platform
         .write(&maya, "session", b"session")
         .expect("write session");
+    fail_probe_entry_with_modifiers(&store, &modifiers);
 
-    let available = Arc::new(AtomicBool::new(false));
-    let gate = Arc::clone(&available);
-    let cleanup_store = store;
-    let fallback = secret_store_or_session_with_modifiers(
-        move || {
-            if gate.load(Ordering::SeqCst) {
-                Some(cleanup_store.clone())
-            } else {
-                None
-            }
-        },
-        &modifiers,
-    );
+    let fallback = secret_store_or_session_with_modifiers(move || Some(store.clone()), &modifiers);
     fallback
         .write(&maya, "credentials", b"session-only")
         .expect("session fallback");
-    available.store(true, Ordering::SeqCst);
     fallback.delete_all(&maya).expect("fallback cleanup");
 
     assert_eq!(
@@ -164,7 +171,7 @@ fn fallback_store_uses_configured_modifiers_for_platform_cleanup() {
 }
 
 #[test]
-fn fallback_store_retries_platform_store_for_cleanup() {
+fn fallback_store_retries_platform_cleanup_when_store_becomes_available() {
     let (_raw, typed) = mock_keyring_store();
     let platform = KeyringSecretStore::open(typed.clone()).expect("open platform store");
     let maya = account("maya");
@@ -174,27 +181,33 @@ fn fallback_store_retries_platform_store_for_cleanup() {
     platform
         .write(&maya, "session", b"maya-session")
         .expect("maya session");
+    fail_probe_entry(&typed);
 
-    let available = Arc::new(AtomicBool::new(false));
-    let cleanup_store = typed;
-    let gate = Arc::clone(&available);
-    let fallback = secret_store_or_session_with(move || {
-        if gate.load(Ordering::SeqCst) {
-            Some(cleanup_store.clone())
-        } else {
-            None
-        }
-    });
+    let fallback = secret_store_or_session(Some(typed.clone()));
     fallback
         .write(&maya, "credentials", b"session-only")
         .expect("session fallback");
-    available.store(true, Ordering::SeqCst);
-    fallback.delete_all(&maya).expect("fallback cleanup");
+    fail_account_entry(&typed, &maya);
+    assert_eq!(
+        fallback
+            .delete_all(&maya)
+            .expect_err("platform cleanup unavailable"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        Some(b"maya-credentials".to_vec())
+    );
 
+    fallback
+        .delete_all(&maya)
+        .expect("retried fallback cleanup");
     assert_eq!(
         fallback
             .read(&maya, "credentials")
-            .expect_err("fallback credentials"),
+            .expect_err("configured fallback credentials"),
         StorageError::Unavailable
     );
     assert_eq!(

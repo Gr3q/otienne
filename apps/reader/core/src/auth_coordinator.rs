@@ -113,10 +113,7 @@ impl AuthCoordinator {
             Err(error) => Err(error),
         };
         match restored {
-            Ok(Some(session))
-                if session.connection_id == account.connection_id
-                    && session.identity.user_id == account.user_id =>
-            {
+            Ok(Some(session)) if session_matches_account(&session, &account) => {
                 let _ = self.update_account(&session, true);
                 self.active_session = Some(session);
             }
@@ -340,8 +337,8 @@ impl AuthCoordinator {
             .restore_session(account)
             .await;
         let session = match restored {
-            Ok(Some(session)) => session,
-            Ok(None) => {
+            Ok(Some(session)) if session_matches_account(&session, account) => session,
+            Ok(Some(_) | None) => {
                 self.clear_provider_access(&backend_kind, account).await;
                 self.mark_sign_in_required(account)?;
                 self.clear_active_if_account(account)?;
@@ -362,9 +359,7 @@ impl AuthCoordinator {
 
         match validation {
             Ok(validated) => {
-                if validated.connection_id != account.connection_id
-                    || validated.identity.user_id != account.user_id
-                {
+                if !session_matches_account(&validated, account) {
                     return Err(AuthError::new(AuthErrorCategory::Internal));
                 }
 
@@ -630,6 +625,10 @@ fn account_ref(session: &Session) -> AccountRef {
         connection_id: session.connection_id.clone(),
         user_id: session.identity.user_id.clone(),
     }
+}
+
+fn session_matches_account(session: &Session, account: &AccountRef) -> bool {
+    session.connection_id == account.connection_id && session.identity.user_id == account.user_id
 }
 
 fn is_auth_rejection(category: AuthErrorCategory) -> bool {

@@ -910,6 +910,46 @@ async fn selecting_account_offline_activates_locally_and_persists_selection() {
 }
 
 #[tokio::test]
+async fn selecting_account_rejects_mismatched_offline_restored_session() {
+    let storage = Arc::new(MemoryAppStorage::new());
+    let account = AccountRef {
+        connection_id: ConnectionId(CONNECTION_ID.to_string()),
+        user_id: "maya".to_string(),
+    };
+    let mut saved = test_saved_account(
+        CONNECTION_ID,
+        "maya",
+        "freshrss-greader",
+        "greader",
+        "https://reader.example",
+    );
+    saved.has_stored_access = true;
+    storage.save_accounts(&[saved]).expect("save account");
+    let state = Arc::new(Mutex::new(FakeState::default()));
+    let mut mismatched = test_session(CONNECTION_ID, "maya");
+    mismatched.identity.user_id = "sam".to_string();
+    state
+        .lock()
+        .expect("fake state")
+        .sessions
+        .insert(mismatched.session_ref.0.clone(), mismatched);
+    state.lock().expect("fake state").validate_error = Some(AuthErrorCategory::Unreachable);
+
+    let mut coordinator = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+    assert_eq!(
+        coordinator
+            .select_account(&account)
+            .await
+            .expect("select mismatched account"),
+        AccountSelection::SignInRequired
+    );
+    assert!(coordinator.snapshot().active_session.is_none());
+    assert_eq!(storage.load_active_account().expect("active account"), None);
+    assert!(!coordinator.snapshot().accounts[0].has_stored_access);
+    assert!(!storage.load_accounts().expect("stored accounts")[0].has_stored_access);
+}
+
+#[tokio::test]
 async fn validating_session_with_auth_rejection_clears_active_and_stored_access() {
     let storage = Arc::new(MemoryAppStorage::new());
     let state = Arc::new(Mutex::new(FakeState::default()));

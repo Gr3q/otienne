@@ -68,3 +68,24 @@ pub(super) fn fail_probe_entry(store: &Arc<CredentialStore>) {
         std::io::Error::other("store unavailable"),
     )));
 }
+
+pub(super) fn fail_probe_entry_with_modifiers(
+    store: &Arc<CredentialStore>,
+    modifiers: &[(&str, &str)],
+) {
+    let modifiers: HashMap<&str, &str> = modifiers.iter().copied().collect();
+    let entry = Entry::new_in_store_with_modifiers(
+        store,
+        KEYRING_PROBE_SERVICE,
+        KEYRING_PROBE_USER,
+        &modifiers,
+    )
+    .expect("probe entry");
+    let cred = entry
+        .as_any()
+        .downcast_ref::<keyring_core::mock::Cred>()
+        .expect("mock credential");
+    cred.set_error(keyring_core::Error::NoStorageAccess(Box::new(
+        std::io::Error::other("store unavailable"),
+    )));
+}

@@ -10,7 +10,6 @@ use otium_reader_core::{
     CredentialValues, OptionId, RedirectResult, RemoteSignOut, SecretStore, Session, SessionRef,
     SignOutOutcome, StorageError, UserIdentity,
 };
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 const BACKEND_KIND: &str = "greader";
@@ -111,19 +110,6 @@ impl GreaderAuthProvider {
         }
     }
 
-    fn load_secret<T: DeserializeOwned>(
-        &self,
-        account: &AccountRef,
-        key: &str,
-    ) -> Result<Option<T>, AuthError> {
-        let Some(bytes) = self.secrets.read(account, key).map_err(map_secret_error)? else {
-            return Ok(None);
-        };
-        serde_json::from_slice(&bytes)
-            .map(Some)
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
-    }
-
     fn save_secret<T: Serialize>(
         &self,
         account: &AccountRef,
@@ -141,7 +127,19 @@ impl GreaderAuthProvider {
         &self,
         account: &AccountRef,
     ) -> Result<Option<StoredCredentials>, AuthError> {
-        self.load_secret(account, CREDENTIALS_SECRET_KEY)
+        let Some(bytes) = self
+            .secrets
+            .read(account, CREDENTIALS_SECRET_KEY)
+            .map_err(map_secret_error)?
+        else {
+            return Ok(None);
+        };
+        if let Ok(credentials) = serde_json::from_slice(&bytes) {
+            Ok(Some(credentials))
+        } else {
+            let _ = self.secrets.delete(account, CREDENTIALS_SECRET_KEY);
+            Ok(None)
+        }
     }
 
     fn save_credentials(

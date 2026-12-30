@@ -119,3 +119,76 @@ test('Dialog skips a disabled first action for focus and Escape', async () => {
   await userEvent.setup().keyboard('{Escape}');
   expect(oncancel).toHaveBeenCalledOnce();
 });
+
+const renderDialogActions = () => {
+  const { unmount } = render(Dialog, {
+    actions: [
+      { label: 'Cancel', variant: 'ghost' },
+      { label: 'Reset', variant: 'primary' },
+    ],
+    children: textSnippet('Dialog body'),
+    oncancel: vi.fn(),
+    open: true,
+    title: 'Reset Feed controls?',
+  });
+
+  return {
+    cancel: screen.getByRole('button', { name: 'Cancel' }),
+    reset: screen.getByRole('button', { name: 'Reset' }),
+    unmount,
+  };
+};
+
+test('Dialog traps focus within its actions', async () => {
+  const user = userEvent.setup();
+  const { cancel, reset } = renderDialogActions();
+
+  expect(cancel).toHaveFocus();
+  await user.tab();
+  expect(reset).toHaveFocus();
+  await user.tab();
+  expect(cancel).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(reset).toHaveFocus();
+});
+
+const createOpener = () => {
+  const opener = document.createElement('button');
+
+  opener.textContent = 'Open dialog';
+  document.body.append(opener);
+  opener.focus();
+
+  return opener;
+};
+
+test('Dialog restores focus to the opener on unmount', () => {
+  const opener = createOpener();
+  const { cancel, unmount } = renderDialogActions();
+
+  expect(cancel).toHaveFocus();
+  unmount();
+  expect(opener).toHaveFocus();
+  opener.remove();
+});
+
+test('Dialog handles Escape without leaking it to window listeners', async () => {
+  const oncancel = vi.fn();
+  const onWindowKeydown = vi.fn<() => void>();
+  const user = userEvent.setup();
+
+  render(Dialog, {
+    actions: [{ label: 'OK', variant: 'primary' }],
+    children: textSnippet('Dialog body'),
+    oncancel,
+    open: true,
+    title: 'Notice',
+  });
+
+  globalThis.addEventListener('keydown', onWindowKeydown);
+  await user.keyboard('{Escape}');
+
+  expect(oncancel).toHaveBeenCalledOnce();
+  expect(onWindowKeydown).not.toHaveBeenCalled();
+  globalThis.removeEventListener('keydown', onWindowKeydown);
+});

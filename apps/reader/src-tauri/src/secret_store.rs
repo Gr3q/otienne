@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use keyring_core::CredentialStore;
-use otium_reader_core::{SecretStore, secret_store_or_session};
+use otium_reader_core::{SecretStore, secret_store_or_session_with};
 
 #[cfg(target_os = "android")]
 use crate::android;
 
 pub fn open() -> Arc<dyn SecretStore> {
-    secret_store_or_session(platform_store())
+    secret_store_or_session_with(platform_store)
 }
 
 #[cfg(target_os = "android")]

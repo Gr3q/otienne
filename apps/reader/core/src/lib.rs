@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub use auth_coordinator::AuthCoordinator;
 pub use storage::{
     AppStorage, KeyringSecretStore, SecretStore, SessionSecretStore, SqliteAppStorage,
-    StorageError, UserPreferences, secret_store_or_session,
+    StorageError, UserPreferences, secret_store_or_session, secret_store_or_session_with,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

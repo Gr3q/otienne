@@ -686,7 +686,7 @@ mod tests {
     use super::*;
     use otium_reader_core::{
         AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore, SecretStore,
-        SessionSecretStore, SqliteAppStorage,
+        SessionSecretStore, SqliteAppStorage, secret_store_or_session_with,
     };
     use std::collections::{BTreeMap, HashSet};
     use std::io::{Read, Write};
@@ -1469,6 +1469,98 @@ mod tests {
         );
         assert_eq!(
             secrets.read(&account, SESSION_SECRET_KEY).expect("session"),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn fallback_launch_sign_out_and_forget_clear_earlier_os_store_secrets() {
+        let model = FakeGreader::start();
+        let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+        let store: Arc<keyring_core::CredentialStore> = raw;
+        let persistent =
+            Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
+                as Arc<dyn SecretStore>;
+        let mut first = provider_with_secrets(Arc::clone(&persistent));
+        let session = sign_in(&mut first, &model).await;
+        let account = account_ref(&session);
+        assert!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("persistent credentials")
+                .is_some()
+        );
+        assert!(
+            persistent
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("persistent session")
+                .is_some()
+        );
+
+        let available = Arc::new(AtomicBool::new(false));
+        let gate = Arc::clone(&available);
+        let cleanup_store = store;
+        let fallback = secret_store_or_session_with(move || {
+            if gate.load(Ordering::SeqCst) {
+                Some(cleanup_store.clone())
+            } else {
+                None
+            }
+        });
+        let mut second = provider_with_secrets(Arc::clone(&fallback));
+        available.store(true, Ordering::SeqCst);
+
+        let fallback_session = sign_in(&mut second, &model).await;
+        assert!(
+            fallback
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("fallback credentials")
+                .is_some()
+        );
+        second
+            .sign_out(&fallback_session)
+            .await
+            .expect("sign out fallback session");
+        assert_eq!(
+            fallback
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("fallback credentials"),
+            None
+        );
+        assert_eq!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("cleared persistent credentials"),
+            None
+        );
+        assert_eq!(
+            persistent
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("cleared persistent session"),
+            None
+        );
+
+        let _session = sign_in(&mut first, &model).await;
+        assert!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("new persistent credentials")
+                .is_some()
+        );
+        second
+            .forget_account(&account)
+            .await
+            .expect("forget account from fallback launch");
+        assert_eq!(
+            persistent
+                .read(&account, CREDENTIALS_SECRET_KEY)
+                .expect("cleared credentials"),
+            None
+        );
+        assert_eq!(
+            persistent
+                .read(&account, SESSION_SECRET_KEY)
+                .expect("cleared session"),
             None
         );
     }

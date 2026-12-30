@@ -902,7 +902,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn accounts_persist_without_provider_secrets_across_restart() {
+    async fn accounts_and_stored_access_metadata_persist_across_restart() {
         let storage = Arc::new(MemoryAppStorage::new());
         let mut first = coordinator_with(Arc::clone(&storage));
         let session = sign_in(&mut first, "maya").await;
@@ -913,7 +913,7 @@ mod tests {
         assert_eq!(snapshot.accounts.len(), 1);
         assert_eq!(snapshot.accounts[0].account, account_ref(&session));
         assert!(snapshot.active_session.is_none());
-        assert!(!snapshot.accounts[0].has_stored_access);
+        assert!(snapshot.accounts[0].has_stored_access);
     }
 
     #[tokio::test]
@@ -1191,6 +1191,41 @@ mod tests {
             .expect_err("network failure");
         assert_eq!(error.category, AuthErrorCategory::AccountUnavailable);
         assert_eq!(reopened.snapshot().active_session, Some(session));
+    }
+
+    #[tokio::test]
+    async fn inactive_saved_account_keeps_stored_access_after_restart() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let maya = sign_in(&mut first, "maya").await;
+        let sam = sign_in(&mut first, "sam").await;
+        assert_eq!(first.snapshot().accounts.len(), 2);
+        assert!(
+            first
+                .snapshot()
+                .accounts
+                .iter()
+                .all(|saved| saved.has_stored_access)
+        );
+
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        assert!(
+            reopened
+                .snapshot()
+                .accounts
+                .iter()
+                .all(|saved| saved.has_stored_access)
+        );
+        reopened.restore_active_account().await;
+        let snapshot = reopened.snapshot();
+        assert_eq!(snapshot.active_session, Some(sam.clone()));
+        let maya_saved = snapshot
+            .accounts
+            .iter()
+            .find(|saved| saved.account == account_ref(&maya))
+            .expect("inactive account");
+        assert!(maya_saved.has_stored_access);
     }
 
     #[tokio::test]

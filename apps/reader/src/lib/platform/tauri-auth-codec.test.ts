@@ -7,6 +7,7 @@ import {
   parseSession,
   parseSignOutOutcome,
   parseSnapshot,
+  toRawConnectionDraft,
 } from './tauri-auth-codec';
 
 const jsonNull: unknown = JSON.parse('null');
@@ -251,4 +252,18 @@ test('parseSignOutOutcome maps remote results and validates categories', () => {
       remote: { category: 'not_a_category', status: 'failed' },
     }),
   ).toThrow(ZodError);
+});
+
+test('keeps an absent server address absent for backends without a server', () => {
+  expect(toRawConnectionDraft({ serviceId: 'local' })).toEqual({ serviceId: 'local' });
+
+  expect(
+    toRawConnectionDraft({
+      serverAddress: 'https://reader.example',
+      serviceId: 'freshrss-greader',
+    }),
+  ).toEqual({
+    serverAddress: 'https://reader.example',
+    serviceId: 'freshrss-greader',
+  });
 });

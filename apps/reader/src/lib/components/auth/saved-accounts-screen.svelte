@@ -58,7 +58,9 @@
               {identityDisplayName(account.identity)}
             </span>
             <span class="truncate font-ui text-[10.5px] text-text-muted">
-              {$i18n.t(serviceLabelKey(account.serviceId))} · {account.displayAddress}
+              {$i18n.t(
+                serviceLabelKey(account.serviceId),
+              )}{#if account.displayAddress.length > 0}{' · '}{account.displayAddress}{/if}
             </span>
             {#if !account.hasStoredAccess}
               <span class="font-ui text-[10.5px] text-text-muted">

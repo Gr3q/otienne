@@ -3,8 +3,8 @@ use std::sync::Arc;
 use otium_greader_auth::GreaderAuthProvider;
 use otium_greader_runtime::GReaderRuntime;
 use otium_reader_core::{
-    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthSnapshot,
-    AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
+    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthProvider,
+    AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
     RedirectResult, Session, SessionSecretStore, SignOutOutcome, SqliteAppStorage, UserPreferences,
 };
 use tauri::{Manager, State};
@@ -13,9 +13,9 @@ use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 #[cfg(target_os = "android")]
 mod android;
 
-type AuthState = Mutex<AuthCoordinator<GreaderAuthProvider>>;
+type AuthState = Mutex<AuthCoordinator>;
 
-async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator<GreaderAuthProvider>> {
+async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
     state.lock().await
 }
 
@@ -163,8 +163,9 @@ pub fn run() {
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
             let secrets = Arc::new(SessionSecretStore::new());
             let provider = GreaderAuthProvider::new(runtime, secrets);
+            let providers: Vec<Box<dyn AuthProvider>> = vec![Box::new(provider)];
             let coordinator =
-                AuthCoordinator::new(provider, storage).map_err(std::io::Error::other)?;
+                AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
             app.manage(Mutex::new(coordinator));
             Ok(())
         })

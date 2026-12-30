@@ -15,6 +15,7 @@ import {
   parseSession,
   parseSignOutOutcome,
   parseSnapshot,
+  toRawConnectionDraft,
 } from './tauri-auth-codec';
 
 const toRawAccountRef = (account: AccountRef) => ({
@@ -53,11 +54,7 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     call(() => invoke<unknown>('auth_cancel', { attemptId }), parseAuthStep),
   describeConnection: (draft: Readonly<ConnectionDraft>) =>
     call(
-      () =>
-        invoke<unknown>('auth_describe_connection', {
-          serverAddress: draft.serverAddress ?? '',
-          serviceId: draft.serviceId,
-        }),
+      () => invoke<unknown>('auth_describe_connection', toRawConnectionDraft(draft)),
       parseConnection,
     ),
   forgetAccount: (account: Readonly<AccountRef>) =>

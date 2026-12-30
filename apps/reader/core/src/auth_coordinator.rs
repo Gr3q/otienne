@@ -15,26 +15,41 @@ struct ConnectionInfo {
     display_address: String,
 }
 
-pub struct AuthCoordinator<P> {
-    provider: P,
+pub struct AuthCoordinator {
+    providers: HashMap<String, Box<dyn AuthProvider>>,
     storage: Arc<dyn AppStorage>,
     connections: HashMap<ConnectionId, ConnectionInfo>,
+    attempts: HashMap<AttemptId, String>,
     accounts: Vec<SavedAccount>,
     active_session: Option<Session>,
 }
 
-impl<P: AuthProvider> AuthCoordinator<P> {
-    /// Creates a coordinator backed by the app-owned non-secret storage.
+impl AuthCoordinator {
+    /// Creates a coordinator backed by provider instances and app-owned non-secret storage.
     ///
     /// # Errors
     ///
-    /// Returns a structured category when stored accounts cannot be loaded.
-    pub fn new(provider: P, storage: Arc<dyn AppStorage>) -> Result<Self, AuthError> {
+    /// Returns a structured category when provider registration or stored accounts are invalid.
+    pub fn new(
+        providers: impl IntoIterator<Item = Box<dyn AuthProvider>>,
+        storage: Arc<dyn AppStorage>,
+    ) -> Result<Self, AuthError> {
+        let mut provider_map = HashMap::new();
+        for provider in providers {
+            let backend_kind = provider.backend_kind().to_string();
+            if provider_map.insert(backend_kind, provider).is_some() {
+                return Err(AuthError::new(AuthErrorCategory::Internal));
+            }
+        }
+        if provider_map.is_empty() {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
         let accounts = storage.load_accounts()?;
         Ok(Self {
-            provider,
+            providers: provider_map,
             storage,
             connections: HashMap::new(),
+            attempts: HashMap::new(),
             accounts,
             active_session: None,
         })
@@ -80,11 +95,9 @@ impl<P: AuthProvider> AuthCoordinator<P> {
     ) -> Result<Connection, AuthError> {
         let service = service_definition(&draft.service_id)
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Unsupported))?;
-        if service.backend_kind != self.provider.backend_kind() {
-            return Err(AuthError::new(AuthErrorCategory::Unsupported));
-        }
+        let backend_kind = service.backend_kind.to_string();
         let backend = self
-            .provider
+            .provider_mut(&backend_kind)?
             .describe_connection(BackendConnectionDraft {
                 profile: service.backend_profile.to_string(),
                 server_address: draft.server_address,
@@ -93,7 +106,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         let connection = Connection {
             id: backend.id,
             service_id: service.id.to_string(),
-            backend_kind: service.backend_kind.to_string(),
+            backend_kind,
             display_address: backend.display_address,
             auth_options: backend.auth_options,
         };
@@ -118,7 +131,16 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         connection_id: &ConnectionId,
         option_id: &OptionId,
     ) -> Result<AuthStep, AuthError> {
-        self.provider.begin_auth(connection_id, option_id).await
+        let backend_kind = self
+            .connections
+            .get(connection_id)
+            .map(|info| info.backend_kind.clone())
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::AuthOptionsChanged))?;
+        let step = self
+            .provider_mut(&backend_kind)?
+            .begin_auth(connection_id, option_id)
+            .await?;
+        self.record_step(step, &backend_kind)
     }
 
     /// Submits credentials and records the signed-in account as saved when authentication completes.
@@ -131,13 +153,12 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         attempt_id: &AttemptId,
         values: &CredentialValues,
     ) -> Result<AuthStep, AuthError> {
-        let step = self.provider.submit_credentials(attempt_id, values).await?;
-
-        if let AuthStep::Completed { session } = &step {
-            self.activate_session(session.clone())?;
-        }
-
-        Ok(step)
+        let backend_kind = self.take_attempt_backend(attempt_id)?;
+        let step = self
+            .provider_mut(&backend_kind)?
+            .submit_credentials(attempt_id, values)
+            .await?;
+        self.record_step(step, &backend_kind)
     }
 
     /// Delivers a redirect outcome and records the signed-in account when authentication completes.
@@ -150,16 +171,12 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         attempt_id: &AttemptId,
         result: RedirectResult,
     ) -> Result<AuthStep, AuthError> {
+        let backend_kind = self.take_attempt_backend(attempt_id)?;
         let step = self
-            .provider
+            .provider_mut(&backend_kind)?
             .submit_redirect_result(attempt_id, result)
             .await?;
-
-        if let AuthStep::Completed { session } = &step {
-            self.activate_session(session.clone())?;
-        }
-
-        Ok(step)
+        self.record_step(step, &backend_kind)
     }
 
     /// Cancels a pending auth attempt.
@@ -168,7 +185,16 @@ impl<P: AuthProvider> AuthCoordinator<P> {
     ///
     /// Returns a structured category when the attempt is unknown or already finished.
     pub async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
-        self.provider.cancel_auth(attempt_id).await
+        let Some(backend_kind) = self.attempts.remove(attempt_id) else {
+            return Ok(AuthStep::Cancelled {
+                attempt_id: attempt_id.clone(),
+            });
+        };
+        let step = self
+            .provider_mut(&backend_kind)?
+            .cancel_auth(attempt_id)
+            .await?;
+        self.record_step(step, &backend_kind)
     }
 
     /// Restores and validates a saved account, silently renewing it where the provider can.
@@ -180,12 +206,21 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         &mut self,
         account: &AccountRef,
     ) -> Result<AccountSelection, AuthError> {
-        let Some(session) = self.provider.restore_session(account).await? else {
+        let backend_kind = self.account_backend_kind(account)?;
+        let Some(session) = self
+            .provider_mut(&backend_kind)?
+            .restore_session(account)
+            .await?
+        else {
             self.mark_sign_in_required(account)?;
             return Ok(AccountSelection::SignInRequired);
         };
 
-        match self.provider.validate_session(&session).await {
+        match self
+            .provider_mut(&backend_kind)?
+            .validate_session(&session)
+            .await
+        {
             Ok(validated) => {
                 if validated.connection_id != account.connection_id
                     || validated.identity.user_id != account.user_id
@@ -217,7 +252,13 @@ impl<P: AuthProvider> AuthCoordinator<P> {
     ///
     /// Returns a structured category when the session is rejected or validation cannot complete.
     pub async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
-        match self.provider.validate_session(session).await {
+        let account = account_ref(session);
+        let backend_kind = self.account_backend_kind(&account)?;
+        match self
+            .provider_mut(&backend_kind)?
+            .validate_session(session)
+            .await
+        {
             Ok(validated) => {
                 self.update_account(&validated, true)?;
                 self.active_session = Some(validated.clone());
@@ -228,7 +269,6 @@ impl<P: AuthProvider> AuthCoordinator<P> {
                     error.category,
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) {
-                    let account = account_ref(session);
                     self.mark_sign_in_required(&account)?;
                     self.clear_active_if_account(&account);
                 }
@@ -244,8 +284,9 @@ impl<P: AuthProvider> AuthCoordinator<P> {
     ///
     /// Returns a structured category when provider or account storage cannot be updated.
     pub async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
-        let outcome = self.provider.sign_out(session).await?;
         let account = account_ref(session);
+        let backend_kind = self.account_backend_kind(&account)?;
+        let outcome = self.provider_mut(&backend_kind)?.sign_out(session).await?;
         self.mark_sign_in_required(&account)?;
         self.clear_active_if_account(&account);
         Ok(outcome)
@@ -260,7 +301,11 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         &mut self,
         account: &AccountRef,
     ) -> Result<SignOutOutcome, AuthError> {
-        let outcome = self.provider.forget_account(account).await?;
+        let backend_kind = self.account_backend_kind(account)?;
+        let outcome = self
+            .provider_mut(&backend_kind)?
+            .forget_account(account)
+            .await?;
         self.storage.delete_user_data(account)?;
         let mut accounts = self.accounts.clone();
         accounts.retain(|saved| saved.account != *account);
@@ -268,6 +313,52 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         self.accounts = accounts;
         self.clear_active_if_account(account);
         Ok(outcome)
+    }
+
+    fn provider_mut(
+        &mut self,
+        backend_kind: &str,
+    ) -> Result<&mut Box<dyn AuthProvider>, AuthError> {
+        self.providers
+            .get_mut(backend_kind)
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Unsupported))
+    }
+
+    fn account_backend_kind(&self, account: &AccountRef) -> Result<String, AuthError> {
+        self.accounts
+            .iter()
+            .find(|saved| saved.account == *account)
+            .map(|saved| saved.backend_kind.clone())
+            .or_else(|| {
+                self.connections
+                    .get(&account.connection_id)
+                    .map(|info| info.backend_kind.clone())
+            })
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))
+    }
+
+    fn take_attempt_backend(&mut self, attempt_id: &AttemptId) -> Result<String, AuthError> {
+        self.attempts
+            .remove(attempt_id)
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::AuthOptionsChanged))
+    }
+
+    fn record_step(&mut self, step: AuthStep, backend_kind: &str) -> Result<AuthStep, AuthError> {
+        match &step {
+            AuthStep::CredentialsRequired { attempt_id, .. }
+            | AuthStep::ChallengeRequired { attempt_id, .. }
+            | AuthStep::RedirectRequired { attempt_id, .. } => {
+                self.attempts
+                    .insert(attempt_id.clone(), backend_kind.to_string());
+            }
+            AuthStep::Completed { session } => {
+                self.activate_session(session.clone())?;
+            }
+            AuthStep::Cancelled { attempt_id } => {
+                self.attempts.remove(attempt_id);
+            }
+        }
+        Ok(step)
     }
 
     fn active_account(&self) -> Result<AccountRef, AuthError> {
@@ -359,7 +450,8 @@ fn account_ref(session: &Session) -> AccountRef {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, HashMap};
+    use std::sync::{Arc, Mutex};
 
     use async_trait::async_trait;
 
@@ -375,11 +467,13 @@ mod tests {
     const USERNAME_FIELD: &str = "username";
     const PASSWORD_FIELD: &str = "api_password";
 
-    struct FakeProvider {
+    #[derive(Default)]
+    struct FakeState {
         attempts: u8,
         failures: FakeFailures,
         sessions: HashMap<String, Session>,
         credentials: HashMap<AccountRef, CredentialValues>,
+        begin_completed_user: Option<String>,
     }
 
     #[derive(Default)]
@@ -387,20 +481,17 @@ mod tests {
         forget_account: bool,
     }
 
-    impl FakeProvider {
-        fn new() -> Self {
-            Self {
-                attempts: 0,
-                failures: FakeFailures::default(),
-                sessions: HashMap::new(),
-                credentials: HashMap::new(),
-            }
-        }
+    struct FakeProvider {
+        backend_kind: &'static str,
+        connection_id: ConnectionId,
+        state: Arc<Mutex<FakeState>>,
+    }
 
-        fn session(user_id: &str) -> Session {
+    impl FakeProvider {
+        fn make_session(&self, user_id: &str) -> Session {
             Session {
                 session_ref: SessionRef(format!("session-{user_id}")),
-                connection_id: ConnectionId(CONNECTION_ID.to_string()),
+                connection_id: self.connection_id.clone(),
                 identity: UserIdentity {
                     user_id: user_id.to_string(),
                     display_name: Some("Maya Reader".to_string()),
@@ -414,7 +505,7 @@ mod tests {
     #[async_trait]
     impl AuthProvider for FakeProvider {
         fn backend_kind(&self) -> &'static str {
-            "greader"
+            self.backend_kind
         }
 
         async fn describe_connection(
@@ -422,7 +513,7 @@ mod tests {
             _draft: BackendConnectionDraft,
         ) -> Result<BackendConnection, AuthError> {
             Ok(BackendConnection {
-                id: ConnectionId(CONNECTION_ID.to_string()),
+                id: self.connection_id.clone(),
                 display_address: "https://reader.example".to_string(),
                 auth_options: vec![AuthOption {
                     id: OptionId(OPTION_ID.to_string()),
@@ -452,9 +543,17 @@ mod tests {
             _connection_id: &ConnectionId,
             _option_id: &OptionId,
         ) -> Result<AuthStep, AuthError> {
-            self.attempts = self.attempts.wrapping_add(1);
+            let mut state = self.state.lock().expect("fake state");
+            if let Some(user_id) = state.begin_completed_user.clone() {
+                let session = self.make_session(&user_id);
+                state
+                    .sessions
+                    .insert(session.session_ref.0.clone(), session.clone());
+                return Ok(AuthStep::Completed { session });
+            }
+            state.attempts = state.attempts.wrapping_add(1);
             Ok(AuthStep::CredentialsRequired {
-                attempt_id: AttemptId(format!("attempt-{}", self.attempts)),
+                attempt_id: AttemptId(format!("attempt-{}", state.attempts)),
                 fields: vec![CredentialField {
                     id: USERNAME_FIELD.to_string(),
                     label: "Username".to_string(),
@@ -473,13 +572,15 @@ mod tests {
                 return Err(AuthError::new(AuthErrorCategory::InvalidCredentials));
             };
             let account = AccountRef {
-                connection_id: ConnectionId(CONNECTION_ID.to_string()),
+                connection_id: self.connection_id.clone(),
                 user_id: username.clone(),
             };
-            let session = Self::session(username);
-            self.sessions
+            let session = self.make_session(username);
+            let mut state = self.state.lock().expect("fake state");
+            state
+                .sessions
                 .insert(session.session_ref.0.clone(), session.clone());
-            self.credentials.insert(account, values.clone());
+            state.credentials.insert(account, values.clone());
             Ok(AuthStep::Completed { session })
         }
 
@@ -501,14 +602,17 @@ mod tests {
             &mut self,
             account: &AccountRef,
         ) -> Result<Option<Session>, AuthError> {
-            Ok(self
+            let state = self.state.lock().expect("fake state");
+            Ok(state
                 .sessions
                 .get(&format!("session-{}", account.user_id))
+                .filter(|session| session.connection_id == account.connection_id)
                 .cloned())
         }
 
         async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
-            if self.credentials.contains_key(&account_ref(session)) {
+            let state = self.state.lock().expect("fake state");
+            if state.credentials.contains_key(&account_ref(session)) {
                 Ok(session.clone())
             } else {
                 Err(AuthError::new(AuthErrorCategory::SessionExpired))
@@ -517,9 +621,11 @@ mod tests {
 
         async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
             let account = account_ref(session);
-            self.sessions
+            let mut state = self.state.lock().expect("fake state");
+            state
+                .sessions
                 .retain(|_, stored| account_ref(stored) != account);
-            self.credentials.remove(&account);
+            state.credentials.remove(&account);
             Ok(SignOutOutcome {
                 remote: RemoteSignOut::NotSupported,
             })
@@ -529,24 +635,107 @@ mod tests {
             &mut self,
             account: &AccountRef,
         ) -> Result<SignOutOutcome, AuthError> {
-            if self.failures.forget_account {
+            let mut state = self.state.lock().expect("fake state");
+            if state.failures.forget_account {
                 return Err(AuthError::new(AuthErrorCategory::Internal));
             }
-            self.sessions
+            state
+                .sessions
                 .retain(|_, stored| account_ref(stored) != *account);
-            self.credentials.remove(account);
+            state.credentials.remove(account);
             Ok(SignOutOutcome {
                 remote: RemoteSignOut::NotSupported,
             })
         }
     }
 
-    fn coordinator_with(storage: Arc<MemoryAppStorage>) -> AuthCoordinator<FakeProvider> {
-        AuthCoordinator::new(FakeProvider::new(), storage).expect("coordinator")
+    fn fake_provider_with_state(
+        backend_kind: &'static str,
+        connection_id: &str,
+        state: Arc<Mutex<FakeState>>,
+    ) -> Box<dyn AuthProvider> {
+        Box::new(FakeProvider {
+            backend_kind,
+            connection_id: ConnectionId(connection_id.to_string()),
+            state,
+        })
     }
 
-    fn coordinator() -> AuthCoordinator<FakeProvider> {
+    fn fake_provider(
+        backend_kind: &'static str,
+        connection_id: &str,
+    ) -> (Box<dyn AuthProvider>, Arc<Mutex<FakeState>>) {
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let provider = fake_provider_with_state(backend_kind, connection_id, Arc::clone(&state));
+        (provider, state)
+    }
+
+    fn coordinator_with(storage: Arc<MemoryAppStorage>) -> AuthCoordinator {
+        let (provider, _state) = fake_provider("greader", CONNECTION_ID);
+        AuthCoordinator::new(vec![provider], storage).expect("coordinator")
+    }
+
+    fn coordinator() -> AuthCoordinator {
         coordinator_with(Arc::new(MemoryAppStorage::new()))
+    }
+
+    fn coordinator_with_state() -> (AuthCoordinator, Arc<Mutex<FakeState>>) {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let (provider, state) = fake_provider("greader", CONNECTION_ID);
+        (
+            AuthCoordinator::new(vec![provider], storage).expect("coordinator"),
+            state,
+        )
+    }
+
+    fn test_identity(user_id: &str, display_name: &str, username: Option<&str>) -> UserIdentity {
+        UserIdentity {
+            user_id: user_id.to_string(),
+            display_name: Some(display_name.to_string()),
+            username: username.map(str::to_string),
+            avatar: None,
+        }
+    }
+
+    fn test_saved_account(
+        connection_id: &str,
+        user_id: &str,
+        service_id: &str,
+        backend_kind: &str,
+        display_address: &str,
+    ) -> SavedAccount {
+        let connection_id = ConnectionId(connection_id.to_string());
+        SavedAccount {
+            account: AccountRef {
+                connection_id,
+                user_id: user_id.to_string(),
+            },
+            service_id: service_id.to_string(),
+            backend_kind: backend_kind.to_string(),
+            display_address: display_address.to_string(),
+            identity: test_identity(user_id, display_name_for(user_id), Some(user_id)),
+            has_stored_access: false,
+        }
+    }
+
+    fn display_name_for(user_id: &str) -> &str {
+        if user_id == "local-user" {
+            "Local Reader"
+        } else {
+            "Maya Reader"
+        }
+    }
+
+    fn test_session(connection_id: &str, user_id: &str) -> Session {
+        Session {
+            session_ref: SessionRef(format!("session-{user_id}")),
+            connection_id: ConnectionId(connection_id.to_string()),
+            identity: test_identity(
+                user_id,
+                display_name_for(user_id),
+                (user_id != "local-user").then_some(user_id),
+            ),
+        }
     }
 
     fn draft() -> ConnectionDraft {
@@ -563,7 +752,7 @@ mod tests {
         ])
     }
 
-    async fn sign_in(coordinator: &mut AuthCoordinator<FakeProvider>, username: &str) -> Session {
+    async fn sign_in(coordinator: &mut AuthCoordinator, username: &str) -> Session {
         let connection = coordinator
             .describe_connection(draft())
             .await
@@ -619,7 +808,7 @@ mod tests {
 
     #[tokio::test]
     async fn selecting_signed_out_account_requires_sign_in_and_restore_reactivates() {
-        let mut coordinator = coordinator();
+        let (mut coordinator, state) = coordinator_with_state();
         let session = sign_in(&mut coordinator, "maya").await;
         let account = account_ref(&session);
         coordinator.sign_out(&session).await.expect("sign out");
@@ -631,14 +820,13 @@ mod tests {
 
         let restored = sign_in(&mut coordinator, "maya").await;
         coordinator.sign_out(&restored).await.expect("sign out");
-        coordinator
-            .provider
-            .credentials
-            .insert(account.clone(), credentials("maya"));
-        coordinator
-            .provider
-            .sessions
-            .insert(restored.session_ref.0.clone(), restored.clone());
+        {
+            let mut fake = state.lock().expect("fake state");
+            fake.credentials
+                .insert(account.clone(), credentials("maya"));
+            fake.sessions
+                .insert(restored.session_ref.0.clone(), restored.clone());
+        }
 
         assert_eq!(
             coordinator.select_account(&account).await.expect("select"),
@@ -690,13 +878,16 @@ mod tests {
 
     #[tokio::test]
     async fn forgetting_account_keeps_local_state_when_credentials_cannot_be_cleared() {
-        let mut coordinator = coordinator();
+        let (mut coordinator, state) = coordinator_with_state();
         let maya = sign_in(&mut coordinator, "maya").await;
         let account = account_ref(&maya);
         coordinator
             .set_preference("show_read.feed", &serde_json::json!(true))
             .expect("preference");
-        coordinator.provider.failures.forget_account = true;
+        {
+            let mut fake = state.lock().expect("fake state");
+            fake.failures.forget_account = true;
+        }
 
         let error = coordinator
             .forget_account(&account)
@@ -764,6 +955,130 @@ mod tests {
                 .values
                 .get("show_read.feed"),
             Some(&serde_json::json!(true))
+        );
+    }
+
+    #[tokio::test]
+    async fn none_option_activates_the_session_when_auth_begins() {
+        let state = Arc::new(Mutex::new(FakeState {
+            begin_completed_user: Some("local".to_string()),
+            ..FakeState::default()
+        }));
+        let provider = fake_provider_with_state("greader", CONNECTION_ID, state);
+        let mut coordinator =
+            AuthCoordinator::new(vec![provider], Arc::new(MemoryAppStorage::new()))
+                .expect("coordinator");
+        let connection = coordinator
+            .describe_connection(draft())
+            .await
+            .expect("describe");
+        let step = coordinator
+            .begin_auth(&connection.id, &connection.auth_options[0].id)
+            .await
+            .expect("begin");
+        assert!(matches!(step, AuthStep::Completed { .. }));
+        let snapshot = coordinator.snapshot();
+        assert_eq!(snapshot.accounts.len(), 1);
+        assert_eq!(snapshot.accounts[0].identity.user_id, "local");
+        assert!(snapshot.active_session.is_some());
+    }
+
+    #[tokio::test]
+    async fn cancel_is_idempotent_after_the_attempt_is_gone() {
+        let mut coordinator = coordinator();
+        let connection = coordinator
+            .describe_connection(draft())
+            .await
+            .expect("describe");
+        let AuthStep::CredentialsRequired { attempt_id, .. } = coordinator
+            .begin_auth(&connection.id, &connection.auth_options[0].id)
+            .await
+            .expect("begin")
+        else {
+            panic!("expected credentials");
+        };
+        assert!(matches!(
+            coordinator.cancel_auth(&attempt_id).await,
+            Ok(AuthStep::Cancelled { .. })
+        ));
+        assert!(matches!(
+            coordinator.cancel_auth(&attempt_id).await,
+            Ok(AuthStep::Cancelled { .. })
+        ));
+    }
+
+    #[tokio::test]
+    async fn routes_accounts_and_sessions_to_the_provider_for_their_backend_kind() {
+        let storage: Arc<dyn AppStorage> = Arc::new(MemoryAppStorage::new());
+        let greader_saved = test_saved_account(
+            CONNECTION_ID,
+            "maya",
+            "freshrss-greader",
+            "greader",
+            "https://reader.example",
+        );
+        let local_saved = test_saved_account(
+            "local:device",
+            "local-user",
+            "local",
+            "local",
+            "This device",
+        );
+        let greader_account = greader_saved.account.clone();
+        let local_account = local_saved.account.clone();
+        storage
+            .save_accounts(&[greader_saved, local_saved])
+            .expect("save accounts");
+
+        let (greader_provider, greader_state) = fake_provider("greader", CONNECTION_ID);
+        let (local_provider, local_state) = fake_provider("local", "local:device");
+        let greader_session = test_session(CONNECTION_ID, "maya");
+        let local_session = test_session("local:device", "local-user");
+        {
+            let mut state = greader_state.lock().expect("greader state");
+            state
+                .credentials
+                .insert(greader_account.clone(), credentials("maya"));
+            state
+                .sessions
+                .insert(greader_session.session_ref.0.clone(), greader_session);
+            let mut state = local_state.lock().expect("local state");
+            state
+                .credentials
+                .insert(local_account.clone(), BTreeMap::new());
+            state
+                .sessions
+                .insert(local_session.session_ref.0.clone(), local_session.clone());
+        }
+
+        let mut coordinator = AuthCoordinator::new(vec![greader_provider, local_provider], storage)
+            .expect("coordinator");
+        assert_eq!(
+            coordinator
+                .select_account(&local_account)
+                .await
+                .expect("select local"),
+            AccountSelection::Active {
+                session: local_session.clone()
+            }
+        );
+        coordinator
+            .sign_out(&local_session)
+            .await
+            .expect("sign out local");
+        assert!(
+            greader_state
+                .lock()
+                .expect("greader state")
+                .credentials
+                .contains_key(&greader_account)
+        );
+        assert!(
+            !local_state
+                .lock()
+                .expect("local state")
+                .credentials
+                .contains_key(&local_account)
         );
     }
 }

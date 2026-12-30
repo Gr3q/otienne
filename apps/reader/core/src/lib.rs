@@ -235,7 +235,7 @@ pub struct SignOutOutcome {
 }
 
 #[async_trait]
-pub trait AuthProvider {
+pub trait AuthProvider: Send {
     /// The actual backend implementation served by this provider.
     fn backend_kind(&self) -> &'static str;
 

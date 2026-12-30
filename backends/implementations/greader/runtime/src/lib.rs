@@ -449,7 +449,8 @@ mod tests {
             .login(&api_base, "alice", "secret")
             .await
             .expect("login");
-        let client = runtime
+        let adapter_runtime = runtime.clone();
+        let client = adapter_runtime
             .data_client(&session.session_ref)
             .expect("data client");
         let user = client.user_info().await.expect("user info");
@@ -457,6 +458,6 @@ mod tests {
         runtime.clear_session(&session.session_ref).await;
         let error = client.user_info().await.expect_err("cleared");
         assert_eq!(error, RuntimeError::SessionExpired);
-        assert!(runtime.data_client(&session.session_ref).is_err());
+        assert!(adapter_runtime.data_client(&session.session_ref).is_err());
     }
 }

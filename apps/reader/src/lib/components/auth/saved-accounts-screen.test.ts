@@ -111,3 +111,19 @@ test('SavedAccountsScreen shows an error, busy state, and optional back', async 
   await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
   expect(onback).toHaveBeenCalledOnce();
 });
+
+test('SavedAccountsScreen omits the address separator when an account has no server address', () => {
+  const localAccount: SavedAccount = {
+    ...storedAccount,
+    displayAddress: '',
+  };
+
+  render(SavedAccountsScreen, {
+    accounts: [localAccount],
+    onadd: vi.fn(),
+    onremove: vi.fn(),
+    onselect: vi.fn(),
+  });
+
+  expect(screen.getByText('FreshRSS (GReader)')).toBeInTheDocument();
+});

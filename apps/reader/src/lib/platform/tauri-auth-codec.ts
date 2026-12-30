@@ -8,6 +8,7 @@ import type {
   AuthSnapshot,
   AuthStep,
   Connection,
+  ConnectionDraft,
   CredentialField,
   RemoteSignOut,
   SavedAccount,
@@ -251,6 +252,11 @@ const signOutOutcomeSchema = object({ remote: remoteSignOutSchema })
   .readonly()
   .transform(({ remote }): SignOutOutcome => ({ remote }));
 
+const toRawConnectionDraft = (draft: Readonly<ConnectionDraft>) => ({
+  ...(draft.serverAddress === undefined ? {} : { serverAddress: draft.serverAddress }),
+  serviceId: draft.serviceId,
+});
+
 const parseAccountSelection = (value: unknown): AccountSelection =>
   accountSelectionSchema.parse(value);
 
@@ -271,4 +277,5 @@ export {
   parseSession,
   parseSignOutOutcome,
   parseSnapshot,
+  toRawConnectionDraft,
 };

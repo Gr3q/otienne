@@ -2,6 +2,10 @@
 
 All UX, visual, and technical choices must be grounded in real research/verified evidence. This records sources, implications, and separation of observed evidence vs proposals. Design docs stay stack-agnostic; implementation-stack sources are recorded here as evidence for technical decisions. Contradictions with proposals are raised/discussed. All URLs used across sections are consolidated at [Source links](#source-links).
 
+## Detailed implementation research notes
+
+Detailed cited reports for implementation architecture (RSS API landscape, FreshRSS/GReader, feed standards, local storage, HTTP wire contract, credential storage/device unlock, domain contract, and Rust deadlock prevention) live in [research/](research/README.md). They record evidence and proposals, not approved design direction; review decisions taken after the research are noted there and supersede report proposals where they conflict.
+
 ## Evidence quality and limits
 
 Evidence levels used: **Normative/platform** (WCAG 2.2, COGA, Apple HIG, Material); **peer-reviewed empirical** (quality varies; some small/lab/abstract-only); **HCI/UX guidance** (NN/g, Baymard; recurring findings, not controlled); **vendor/self-selected RSS surveys** (Feeder; relevant but tech-skewed); **essays/community** (Dynomight, Lobsters, The Verge; framing not proof); **our proposals** (design choices, not findings).
@@ -68,11 +72,47 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 ## Backend authentication and FreshRSS access modes
 
-**Sources:** FreshRSS Admin manual *Access control* (form, HTTP, external/reverse-proxy, OIDC, no authentication); FreshRSS User manual *Mobile access* (API access + per-user API password); FreshRSS Developer manual *Google Reader compatible API implementation* (client login with username + API password).
+**Sources:** FreshRSS Admin manual *Access control* (form, HTTP, external/reverse-proxy, OIDC, no authentication); FreshRSS User manual *Mobile access* (API access + per-user API password); FreshRSS Developer manual *Google Reader compatible API implementation* (client login with username + API password); FreshRSS source `p/api/greader.php`, `p/api/.htaccess`, and `Docker/FreshRSS.Apache.conf`; local FreshRSS 1.31.0 Docker prototype observation.
 
 **Observed:** FreshRSS offers three access-control modes: Form authentication (standard HTML form), HTTP Authentication (web-server credentials; reverse proxies can pass `REMOTE_USER`/`Remote-User`/`X-WebAuth-User`, and OIDC runs through HTTP authentication with a trusted proxy), and No Authentication (available but unsafe if the server is reachable). Mobile/native clients use FreshRSS's API access: the user enables API access and sets an API password in Profile; clients sign in with API address, username, and API password, separate from the main password.
 
-**Implications:** connect to a reader by backend type and server address; sign-in is backend-directed with three UI modes — redirect (SSO/OIDC/reverse proxy), credentials (username + password or API password, with backend-supplied labels/help), and none (no sign-in step). FreshRSS maps all its access-control modes and API password behind the approved [Auth](foundations/technical/design/auth.md) doc; future backends follow the same behavior and may offer multiple options per deployment. No SSO-only or passwordless assumption; account creation and password reset stay with the backend.
+**Implications:** connect to a reader by service representation and server address (representations map many-to-one to backend kinds; Version 0 exposes FreshRSS over GReader); sign-in is backend-directed with three UI modes — redirect (SSO/OIDC/reverse proxy), credentials (backend- or representation-defined fields, typically username/password or API password, with supplied labels/help), and none (no sign-in step). GReader Version 0 reader access maps to GReader API-password credentials through the approved [Auth](foundations/technical/design/auth.md) doc regardless of server web access-control mode; FreshRSS works through its standard GReader API; FreshRSS extension-only behavior including SSO/redirect remains Post-Version 0 (unimplemented), and redirect is a first-class option for the future fully self-hosted backend. Future backends use the same approved behavior and may offer multiple options per deployment. No SSO-only or passwordless assumption; account creation and password reset stay with the backend.
+
+**FreshRSS API auth finding (prototype):** FreshRSS authenticates Google Reader API requests only through `Authorization: GoogleLogin auth=<user>/<hash>`, where the hash derives from the per-user API password (`p/api/.htaccess` maps that header to `REMOTE_USER`; the Docker reference config applies HTTP/OIDC auth to `p/i`, not the API directory). In a local FreshRSS 1.31.0 Docker check, a valid web form-login session cookie received `401` on `/api/greader.php/reader/api/0/user-info`; `ClientLogin` with the API password succeeded; a no-auth instance also returned `401` on that API without API auth.
+
+**Implication:** FreshRSS web access-control mode (form, HTTP/OIDC, or none) does not by itself authorize reader API data; the API password remains required for API access. The approved [Auth](foundations/technical/design/auth.md) doc therefore uses GReader API-password credentials for Version 0 reader access regardless of web access mode; plain FreshRSS works through the standard GReader API. FreshRSS-specific behavior, including SSO/redirect, becomes extension-only (Post-Version 0, unimplemented) and migration is deferred; redirect remains a first-class option for the future fully self-hosted backend.
+
+## Other self-hosted RSS backends and auth patterns
+
+**Sources:** Miniflux API Reference, Configuration, and How-To's; Tiny Tiny RSS API Reference, Authentication and Authorization, and Global Configuration; CommaFeed README, configuration reference, and API-key authentication source; Nextcloud News API v1-3 and Nextcloud Authentication manual; Yarr documentation.
+
+**Observed:** Miniflux's REST API accepts per-application API keys in `X-Auth-Token` (preferred) or HTTP Basic username/password; configuration supports OAuth2 (Google or generic OIDC), reverse-proxy header authentication (`AUTH_PROXY_HEADER` with trusted proxy networks), and WebAuthn/passkeys; `DISABLE_LOCAL_AUTH` hides the password form and rejects password authentication in the API Basic path, requiring API keys or another method. Tiny Tiny RSS has a stateful API: `login` returns a `session_id`, later JSON POST calls carry `sid`, explicit `logout`/`isLoggedIn` methods exist, API access can be enabled/disabled per user, and session cookie lifetime is configurable; bundled auth plugins are `auth_internal` (database, default) and `auth_remote` (external/remote identity, disabled by default). CommaFeed supports local accounts with encrypted cookie sessions (the cookie encryption key is random per startup unless configured, so sessions are invalidated on restart otherwise), OIDC login, and API keys generated/revoked from the authenticated profile; its API-key authentication mechanism applies `apiKey` query-parameter authentication to GET requests, while its Google Reader mechanism uses the API key as a token; unauthenticated server information reports whether OIDC is enabled. Nextcloud News is stateless per its API docs: clients send HTTP Basic username/password on every request (SSL strongly recommended), while Nextcloud owns accounts and authentication and documents app passwords for client login. Yarr documents Basic auth for remote access on a single-binary self-hosted app; its documentation does not describe a multi-user account model.
+
+**Implications:** the Auth contract must treat credentials as ordered backend-defined fields (including token-only API keys/app passwords), keep session material opaque (cookie jars, session IDs, static credentials, or tokens), allow multiple or changeable auth options, support backend/IdP browser handoffs and redirect exchanges, distinguish session expiry from authorization/API-disabled failures, and report remote sign-out as ended/not supported/failed while always clearing local material. Existing servers are research input to check contract flexibility; they are not additional approved backend variants or planned adapters.
+
+## GReader client library adoption
+
+**Sources:** `greader_api` 0.8.0 crate metadata/README/source; NewsFlash repository; crate license and package dependencies.
+
+**Observed:** `greader_api` 0.8.0 is a GPL-3.0-or-later Rust Google Reader API implementation used by NewsFlash, listing FreshRSS, FeedHQ, Inoreader, and The Old Reader as supported servers. It provides login/auth helpers, subscriptions, stream/items, tags, preferences, and OPML; uses async `reqwest` 0.13 with caller-supplied TLS-enabled client; does not enable a TLS backend itself; MSRV 1.88. Its `GReaderApi` embeds `AuthData::Google` with username/password/auth token/post token and automatically retries rejected requests through a stored-credential relogin. Its API surface also exposes unread-count helpers/models.
+
+**Implications:** adopt `greader_api` for the GReader backend, switch the repository license to GPL-3.0-or-later, keep Auth as a mandatory app-facing boundary, and wrap the library in a private GReader session runtime: auth provider is the only component that logs in/validates/clears sessions; Backend adapter gets a data-only capability; runtime stores a token-only client after login so expiry maps to session expiry instead of silent re-authentication. Adapt the Auth/Backend traits and Tauri commands to async, and never call or surface unread-count helpers.
+
+## Rust deadlock prevention and Surelock
+
+**Sources:** Brooklyn Zelenka *Surelock*; `surelock` 0.3.1 docs.rs; Coffman, Elphick, and Shoshani *System Deadlocks* (1971, via Wikipedia deadlock-prevention summary); *How HappyLock Works* and `happylock` crate; detailed report in [research/concurrency-deadlock-prevention.md](research/concurrency-deadlock-prevention.md).
+
+**Observed:** Deadlock requires all four Coffman conditions simultaneously (mutual exclusion, hold-and-wait, no preemption, circular wait); preventing any one prevents deadlocks. Surelock prevents circular wait among its own locks with `LockSet` (same-level locks sorted by a monotonic `LockId`) and `Level<N>`/`LockAfter` type bounds with a move-only `MutexKey` for incremental cross-level acquisition; it supports sync and async locks (`AsyncMutex` with per-task `async_key::run`). Its docs state it only prevents lock-order deadlocks among Surelock locks and cannot see joins, channels, `Condvar`, barriers, or other libraries' locks; mixing sync and async worlds can still deadlock (on `std`, taking an async lock while holding a sync guard panics), and the crate is pre-release. The Auth implementation currently has one `tokio` mutex in the Tauri layer (held across provider/network awaits; serializes all auth commands) and one short-lived `std` mutex in the GReader runtime (map insert/remove/clone only, never held across an await), nested one way only; the coordinator and provider hold no locks, so no circular wait exists. Holding the global auth mutex across network calls blocks other auth commands (including `auth_get_snapshot`) until the request times out — contention, not deadlock.
+
+**Implications:** do not adopt Surelock in Auth now; it solves a lock-ordering problem the code does not have and does not fix the contention issue. Re-evaluate when Auth/runtime state has two or more locks acquired in one path, conflicting lock orders, or dynamic multi-lock acquisition (or async tasks sharing multiple locks across awaits); prefer a single-owner task/message passing before adding lock-ordering machinery. If adopted later, convert every lock participating in an ordering to Surelock or keep non-Surelock locks outside paths that wait on Surelock locks. The held-across-network-await contention should be handled separately when it matters (narrow lock scope or single-owner task).
+
+## GReader-compatible service landscape
+
+**Sources:** [GReader-compatible services research](research/greader-compatible-services.md) and its cited server/service docs and client source: FreshRSS, Miniflux, CommaFeed, Stringer, Fusion, RSSMonster, FeedHQ, Ebi Furai, FeedFerret, Konpeito, Near-RSS, TT-RSS FreshAPI, Inoreader, The Old Reader, BazQux, Birchfeed, Castor Feed, Feedmesh, Lion Reader; client evidence from RSS Guard, Read You, Fluent Reader, Newsboat, `greader_api`, and `google-reader-api-tests`.
+
+**Observed:** GReader-compatible servers are a family of overlapping subsets, not one wire contract. Base paths, credential models (API password, integration password, API key, app password, account password, OAuth Bearer), token/CSRF rules, endpoint coverage, feed/item ID forms, pagination, timestamp/cutoff units, mutation limits, folders/labels, content fields, error shapes, and unknown-route behavior vary materially. Some servers return `200 []` for unknown routes or default unknown streams to the reading list; several require profile-specific IDs or timestamp units. Real clients encode server identity explicitly (separate FreshRSS/Inoreader/The Old Reader/etc. service types or settings).
+
+**Implications:** GReader needs a shared transport/normalization core plus an explicit per-service behavior profile. App/core resolves a service representation to backend kind + profile and passes the profile (not the reader-facing service id) to the provider. Profiles carry base path, auth/token policy, ID/stream conventions, timestamp units, endpoint support/limits, and server-specific streams; optional read-only probing is only for safe feature discovery. Version 0 keeps only the FreshRSS-over-GReader profile until other profiles are implemented and tested.
 
 ## Auth and HTTP wire contract
 
@@ -86,7 +126,7 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 User-facing observations, not technology choices.
 
-### FreshRSS (current backend context)
+### FreshRSS (current server context)
 Labels/tags, filter actions (auto mark read/favourite/label), user queries, categories, feed visibility/priority, OPML import/export, extensive per-feed settings, "Phantom Obligation" hide unread badges (1.30). Implication: readers expect power/control; make common path calm/beautiful while advanced feed options reachable via progressive disclosure (Add feed → More options); FreshRSS tags/labels unexposed in the initial design.
 
 ### Capy Reader
@@ -147,13 +187,21 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** adopted as engineering direction in [Technical ethos](foundations/technical/ethos.md); it is philosophy, not proof, so concrete architecture and technical choices still need evidence.
 
-## Provisional implementation stack and tooling
+## Implementation stack and tooling
 
 **Sources:** Tauri *What is Tauri?* and *Develop*; Svelte *bind:*, *transition:*, and *svelte/motion* (`prefersReducedMotion`); SvelteKit *Project structure*, *Routing*, *Static site generation*, and *Single-page apps*; npm package metadata (`typescript@7.1.2`, `svelte-check@4.8.2`, `@sveltejs/ts-content-mapper@0.2.2`, `@sveltejs/acorn-typescript@1.0.13`, `acorn@8.19.2`, `@typescript-eslint/parser@8.78.0`); Oxc *Oxlint*, *Type-aware linting*, *Configuration*, *Compatibility*, and *JS plugins*; the maintainer's rust-book Cargo manifests (`[lints.rust] warnings = "deny"`, `[lints.clippy] pedantic = "deny"`).
 
 **Observed:** Tauri describes small binaries for desktop and mobile using each system's native webview, supporting any frontend that compiles to HTML/JavaScript/CSS plus backend logic in Rust, Swift, or Kotlin. Tauri APIs only work inside the Tauri app window, so once used the frontend cannot also run as a normal browser app without a bridge. SvelteKit documents `adapter-static` with a fallback page and `ssr = false` for single-page apps, explicitly noting wrapping in a mobile app as a use case. TypeScript 7.1.2 ships native platform binaries; svelte-check 4.8.2 supports TypeScript 7.1 with `@sveltejs/ts-content-mapper` configured through `contentMappers`; `@typescript-eslint/parser@8.78.0` has a TypeScript peer range of `>=4.8.4 <6.1.0`; Oxlint supports type-aware rules through `tsrs` (TypeScript 7.1 port) and lints Svelte script blocks without template linting. Oxlint's JS plugins are alpha and do not yet support custom file formats or parsers such as Svelte; `@sveltejs/acorn-typescript` parses TypeScript with Acorn (used by Svelte itself). The rust-book manifests deny compiler warnings and Clippy pedantic; Clippy's `all` group is its recommended default set.
 
-**Implications:** choose Tauri 2 with a Rust core, SvelteKit 3 as a static client-only SPA, Svelte 5, and TypeScript 7.1 or newer (minimum 7.1; currently 7.1.2). Keep Tauri as a thin shell; keep components props-only; the reader is a native desktop/mobile app, not a PWA/web target for Version 0. Use Oxlint with `tsrs` rather than ESLint/typescript-eslint while its parser peer range excludes TypeScript 7.1; use svelte-check with the content mapper, `tsc --noEmit`, Prettier, and pnpm overrides so TypeScript 7.1 or newer is installed and older versions are rejected. Run the repo-local blank-line convention check alongside Oxlint using Acorn + `@sveltejs/acorn-typescript`, since Oxlint has no built-in statement-spacing rule and its JS plugins do not cover Svelte. Disable Oxlint's `import/max-dependencies` rule: composed blocks legitimately import multiple design-system primitives and feedback components, and a hard import count penalizes composition rather than complexity. Copy rust-book lints to the Cargo workspace and deny Clippy `all` + `pedantic`. The choice is provisional; verify Tauri + SvelteKit static fallback startup/reload behavior and FreshRSS auth transports before app screens.
+**Implications:** choose Tauri 2 with a Rust core, SvelteKit 3 as a static client-only SPA, Svelte 5, and TypeScript 7.1 or newer (minimum 7.1; currently 7.1.2). Keep Tauri as a thin shell; keep components props-only; the reader is a native desktop/mobile app, not a PWA/web target for Version 0. Use Oxlint with `tsrs` rather than ESLint/typescript-eslint while its parser peer range excludes TypeScript 7.1; use svelte-check with the content mapper, `tsc --noEmit`, Prettier, and pnpm overrides so TypeScript 7.1 or newer is installed and older versions are rejected. Run the repo-local blank-line convention check alongside Oxlint using Acorn + `@sveltejs/acorn-typescript`, since Oxlint has no built-in statement-spacing rule and its JS plugins do not cover Svelte. Disable Oxlint's `import/max-dependencies` rule: composed blocks legitimately import multiple design-system primitives and feedback components, and a hard import count penalizes composition rather than complexity. Copy rust-book lints to the Cargo workspace and deny Clippy `all` + `pedantic`. The stack choice is settled; verify Tauri + SvelteKit static fallback startup/reload behavior and FreshRSS auth transports during implementation before app screens.
+
+## Android build and signing
+
+**Sources:** Tauri 2 *Android Code Signing*; `@tauri-apps/cli@2.13.1` `tauri android build --help`; `rustls-platform-verifier` 0.7.1 docs *Android* and *Gradle setup*; rustls Maven archive `org.rustls:rustls-platform-verifier` metadata.
+
+**Observed:** Tauri's Android build generates release APKs by default, with `--debug`, `--target` (`aarch64`, `armv7`, `i686`, `x86_64`), `--apk`, `--aab`, and `--split-per-abi` options; `--ci` skips prompts. Tauri documents release signing through `src-tauri/gen/android/keystore.properties` (`keyAlias`, `password`, `storeFile`) and a Gradle `signingConfigs` `release` configuration, keeping keystore material out of source control and writing the properties file from CI secrets. `rustls-platform-verifier` requires its JVM support AAR at the version matching `rustls-platform-verifier-android` in `Cargo.lock`, the ProGuard keep rule for `org.rustls.platformverifier.**`, and `init_with_env` before any TLS verification; its documented Gradle setup resolves the version from the lockfile with a Gradle `ValueSource` and uses the published Maven archive.
+
+**Implications:** keep the Android Gradle project checked in, resolve the rustls verifier version from `Cargo.lock` through the documented `ValueSource` and Maven archive, and initialize the platform verifier once in `MainActivity`. Build debug APKs for `aarch64` and `x86_64`, and release APKs for `aarch64`; use the documented `keystore.properties` signing config so release builds are signed when the file exists and unsigned locally otherwise. CI builds the debug APK on changes that can affect it and offers a manual signed release build using repository secrets; the APK artifact is a test distribution path, not a store publishing pipeline.
 
 ## Design tokens and design-system tooling
 
@@ -161,7 +209,7 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Observed:** DTCG 2025.10 is the first stable version of the vendor-neutral design-token format: JSON token files with `$type`/`$value`/`$description`, aliases; supported color spaces include sRGB, HSL, OKLCH and others, with an optional 6-digit `hex` fallback; the Resolver module models contextual values (such as light/dark themes) with sets, modifiers, and resolution order. Token compilers and tooling exist around the format (for example Style Dictionary). Plain HTML has no native component/include mechanism; component workbenches for HTML/CSS (Storybook for HTML and similar) require Node and a build/dev server. Pattern Lab is archived and no longer actively maintained (May 2026); Fractal's repository is archived. Design tools are not git-native for UI designs: Penpot exports a ZIP + JSON `.penpot` file, but its community notes git cannot produce meaningful diffs/merges for it, and a Git integration feature request is open. Tokens Studio can sync token JSON with Git providers, with Git sync on paid plans. `prettier-plugin-tailwindcss` 0.8.1 requires Prettier 3, resolves Tailwind v4 classes from `tailwindStylesheet` relative to its config, supports function-call class sorting through `tailwindFunctions`, must load last, and explicitly supports `prettier-plugin-svelte`.
 
-**Implications:** document Otium tokens in DTCG 2025.10 format using HSL colour components (matching the mock styles, no hex fallback) and the Resolver module for light/dark themes; keep the design corpus canonical and drive implementation from approved designs, never the reverse. Adopt no design-system workbench or token build pipeline yet: the corpus stays static, mocks stay openable from disk, and token-pipeline/viewer options for the provisional Vite/Svelte app are tracked in OQ-43. Use `prettier-plugin-tailwindcss` after `prettier-plugin-svelte` with `src/app.css` and `cn`/`cva` configured so class order matches the app theme.
+**Implications:** document Otium tokens in DTCG 2025.10 format using HSL colour components (matching the mock styles, no hex fallback) and the Resolver module for light/dark themes; keep the design corpus canonical and drive implementation from approved designs, never the reverse. Adopt no design-system workbench or token build pipeline yet: the corpus stays static, mocks stay openable from disk, and token-pipeline/viewer options for the current Vite/Svelte app are tracked in OQ-43. Use `prettier-plugin-tailwindcss` after `prettier-plugin-svelte` with `src/app.css` and `cn`/`cva` configured so class order matches the app theme.
 
 ## Iconography
 
@@ -186,6 +234,22 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 **Observed:** i18next 27.2.17 supports TypeScript `^5 || ^6 || ^7` and Node.js 22 or newer, and requires `Intl`. With resources passed inline to `init()`, the getting-started example states the instance is ready at once; `fallbackLng` defaults to `false` in v27, so the app must set English as both initial and fallback language. Typed keys come from a declaration file augmenting `CustomTypeOptions` with `defaultNS` and `resources` exported `as const`; v27 enables `strictInterpolationChecks` by default, making missing keys and missing interpolation variables compile-time errors (`defaultVariables` can mark app-wide variables optional). i18next's best practices say to name keys by meaning, keep one key per meaning, keep sentences whole with placeholders only for runtime values, use context rather than sentence fragments for variants, use plural forms via `count`, and format numbers and dates through `Intl`-backed formats. i18next escapes interpolated values by default and warns that `escapeValue: false` is only safe when output is not HTML or another layer escapes it; Svelte docs state that text expressions are stringified and escaped by default, while `{@html}` renders raw HTML and requires caller escaping. The Svelte community wrapper `svelte-i18next` wraps an i18next instance in a Svelte store listening to i18next events, but its last npm release was 2023 and Svelte 5 compatibility is unverified.
 
 **Implications:** use `i18next@27.2.17` directly with bundled resources and English as the canonical default/fallback language; add no HTTP backend, detector, or extra framework wrapper dependency yet. Keep the English resource in a TypeScript module exported `as const`, and augment i18next's `CustomTypeOptions` so keys and interpolation variables are type-checked. Use a thin app-local reactive adapter (a Svelte store/`readable` over the instance that updates on `languageChanged`, or equivalent runes) so components re-render when language changes while calling the instance's typed `t`. Set `interpolation.escapeValue: false` because Svelte escapes markup expressions and we never render translated strings through `{@html}`; keep `skipOnVariables` at its safe default. Keep all user-facing copy in the translation resource, remove hardcoded component copy, keep whole sentences with interpolation for runtime article/source names, and name keys by meaning (`card.actions.star`, not `starWord`). Root layout applies the resolved language to `<html lang>` (and direction later). Pass preformatted display labels for article dates/reading metadata now, formatting them with `Intl` at the app boundary when the data layer exists; do not translate user content. Static mocks and design specs remain the canonical English reference; add other locales later without changing components.
+
+## Runtime validation
+
+**Sources:** Zod 4 documentation *Basic usage* and *Defining schemas*; `zod@4.6.7` npm metadata.
+
+**Observed:** Zod 4.6.7 is MIT-licensed with no runtime dependencies and ships ESM, CommonJS, and TypeScript declarations. The documented API supports runtime schemas with inferred output types, discriminated unions, transforms, strict/exact optional properties, and unknown-key stripping on object schemas; `z.toZod<T>()` can enforce exact schema/interface agreement at compile time. Its baked-in validation covers JSON boundary shapes without custom parser helpers for primitives, optionals, arrays, literal unions, or discriminated unions.
+
+**Implications:** use Zod to validate untrusted external JSON at app boundaries, starting with Tauri auth command responses in `tauri-auth-codec.ts`. Keep wire schemas on the raw snake_case payloads and transform them into the app's camelCase interfaces, treating malformed payloads as the existing internal auth error. Keep manual runtime guards where they already serve as shared type predicates (for example `isAuthErrorCategory`) rather than duplicating them as schema literals.
+
+## History, back navigation, and overlays
+
+**Sources:** SvelteKit 3 *Routing*, *Page state & shallow routing*, *`$app/navigation`*, *`$app/state`*, *Snapshots*, *State management*, and *Migrating to SvelteKit v3*; installed Tauri 2.13.1 `TauriActivity.kt` and `AppPlugin.kt`; installed Wry 0.58.2 `WryActivity.kt`, `RustWebViewClient.kt`, and changelog; Tauri `@tauri-apps/api/app` `onBackButtonPress` docs.
+
+**Observed:** SvelteKit 3 associates state with history entries through `goto(url, { state, shallow: true })` and exposes reactive `page.state` from `$app/state`; `pushState`/`replaceState` are deprecated in favour of `goto`, and `replace: true` replaces the current entry. The documentation explicitly uses shallow routing so a modal can be dismissed with the browser/device back action or `history.back()`. Shallow navigation preserves scroll position and focused element by default (`reset: false`), fires normal navigation hooks with `shallow: true`, and restores `page.state` on popstate; reload discards state by default and navigates to the shallow URL if one was set. `snapshot()` can additionally preserve component-local DOM state per history entry through `devalue`/`sessionStorage`. SvelteKit 3 also rejects `goto` to unresolvable routes. On Android, Tauri's `TauriActivity` disables Wry's own back callback, while `AppPlugin` enables an `OnBackPressedCallback` only when the WebView has history (`canGoBack()`) or the app listens for the `back-button` event; back calls `webView.goBack()` when history exists and otherwise calls the activity's back action (finishing the app). Wry notifies history changes on pushState/back/forward so that callback updates. Tauri's `onBackButtonPress` listener takes over that default handling entirely and is Android-only.
+
+**Implications:** use SvelteKit file routes for screens so SvelteKit owns route matching, layouts, and browser/device back history; Android back then works through WebView history without a native handler, so do not register `onBackButtonPress` unless an Android-only root override is later required. Keep `App.PageState` minimal, serializable, and non-secret (navigation depth and overlay identifiers only; never credentials or session material), and validate it with Zod on popstate. Non-Feed tabs return to Feed on back (switching between Later and Favourites replaces the tab entry); overlays use shallow history entries and close via back; the Account sheet stays mounted beneath the sign-out dialog so close returns focus to its opener. Reconcile auth entries that become invalid after sign-in, sign-out, or removal by resetting to one root entry and rejecting stale state, since SvelteKit has no public API to clear earlier history entries.
 
 ## Open research questions
 
@@ -327,6 +391,24 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html
 - https://freshrss.github.io/FreshRSS/en/developers/03_Backend/05_Extensions.html
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/misc.php
+- https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php
+- https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/.htaccess
+- https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf
+- https://crates.io/crates/greader_api
+- https://gitlab.com/news-flash/greader_api/
+- https://miniflux.app/docs/api.html
+- https://github.com/miniflux/v2/blob/main/docs/configuration.md
+- https://miniflux.app/docs/howto.html
+- https://tt-rss.org/docs/API-Reference.html
+- https://tt-rss.org/docs/Authentication-and-Authorization.html
+- https://tt-rss.org/docs/Global-Config.html
+- https://github.com/Athou/commafeed
+- https://athou.github.io/commafeed/documentation/
+- https://github.com/Athou/commafeed/blob/master/commafeed-server/src/main/java/com/commafeed/security/mechanism/ApiKeyAuthenticationMechanism.java
+- https://github.com/Athou/commafeed/blob/master/commafeed-server/src/main/java/com/commafeed/security/mechanism/GoogleReaderAuthenticationMechanism.java
+- https://nextcloud.github.io/news/development/api/api-v1-3/
+- https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/authentication.html
+- https://nkanaev.github.io/yarr/en/
 - https://spec.openapis.org/oas/latest.html
 - https://capyreader.com/
 - https://jocmp.com/2026/02/08/simple-unread-badges/
@@ -354,6 +436,8 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://v2.tauri.app/
 - https://v2.tauri.app/start/
 - https://v2.tauri.app/develop/
+- https://v2.tauri.app/distribute/sign/android/
+- https://docs.rs/rustls-platform-verifier/latest/rustls_platform_verifier/
 - https://svelte.dev/docs/svelte/bind
 - https://svelte.dev/docs/svelte/transition
 - https://svelte.dev/docs/svelte/svelte-motion
@@ -378,6 +462,16 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://www.i18next.com/overview/api
 - https://www.i18next.com/overview/getting-started
 - https://www.i18next.com/overview/supported-frameworks
+- https://zod.dev/basics
+- https://zod.dev/api
+- https://www.npmjs.com/package/zod/v/4.6.7
+- https://svelte.dev/docs/kit/shallow-routing
+- https://svelte.dev/docs/kit/$app-navigation
+- https://svelte.dev/docs/kit/$app-state
+- https://svelte.dev/docs/kit/snapshots
+- https://svelte.dev/docs/kit/state-management
+- https://svelte.dev/docs/kit/migrating-to-sveltekit-3
+- https://v2.tauri.app/reference/javascript/api/namespaceapp/
 - https://www.i18next.com/translation-function/interpolation
 - https://www.i18next.com/translation-function/formatting
 - https://www.i18next.com/translation-function/plurals
@@ -394,3 +488,10 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://www.nngroup.com/articles/skeleton-screens/
 - https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
 - https://www.gsb.stanford.edu/faculty-research/publications/optimizing-animation-speed-convex-effects-perceived-waiting-time
+- https://notes.brooklynzelenka.com/blog/surelock
+- https://docs.rs/surelock/latest/surelock/
+- https://crates.io/crates/surelock
+- https://uobdv.github.io/Design-Verification/Supplementary/System_Deadlocks-Four_necessary_and_sufficient_conditions_for_deadlock.pdf
+- https://en.wikipedia.org/wiki/Deadlock_(computer_science)#Prevention
+- https://botahamec.dev/blog/how-happylock-works.html
+- https://crates.io/crates/happylock

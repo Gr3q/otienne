@@ -118,6 +118,10 @@ test('CardList Feed empty states follow Show read and report actions', async () 
 
   expect(screen.getByRole('heading', { name: "You're all caught up" })).toBeInTheDocument();
 
+  expect(
+    screen.getByText("Nothing new right now. Take a break, or look back at what you've read."),
+  ).toBeInTheDocument();
+
   const emptyShowRead = screen.getAllByRole('button', { name: 'Show read' }).at(LAST_ITEM);
 
   if (emptyShowRead === undefined) {

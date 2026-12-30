@@ -10,7 +10,7 @@ Scrim over the current screen (`color.scrim.dialog`), top-rounded sheet (`radius
 - **Source controls** — Include in Feed switch, Newest per feed override, Open source view row, plain helpers.
 - **Contents** — heading rows; current section marked; selecting scrolls the Reader and returns.
 - **Reading settings** — live preview block, presets, text size, line spacing, page width, reading typeface, progress and immersive toggles, reset.
-- **Account** — read-only identity, Dismissed articles row, Appearance, Reading settings, Help, preference/privacy notes, Sign out; no settings bloat.
+- **Account** — read-only identity, Dismissed articles row, Appearance, Reading settings, Help, preference note, Sign out; no settings bloat.
 
 ## States and behaviour
 

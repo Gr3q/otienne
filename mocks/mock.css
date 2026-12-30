@@ -849,7 +849,7 @@
   .icon-btn:disabled, .icon-btn.is-disabled, .icon-btn[aria-disabled="true"], .restore-btn.is-disabled, .toggle-pill.is-disabled, .switch.is-disabled, .switch[aria-disabled="true"], .choice.is-disabled, .radio-option.is-disabled, .preset-pill.is-disabled { cursor: not-allowed; }
   .icon-btn.is-pending, .icon-btn[aria-busy="true"] { cursor: progress; }
   .btn, .icon-btn, .restore-btn, .toggle-pill, .switch, .avatar, .choice, .radio-option, .preset-pill, .nav-item, .select-row, .outline-row, .control-row, .source-row, .more-row, .new-pill, .inline-link, .reset-link, .snackbar .undo, .banner-action, .note-action { -webkit-user-select: none; user-select: none; }
-  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; flex: 0 0 auto; opacity: .8; }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; flex: 0 0 auto; opacity: .8; animation: spinner-rotate 1s linear infinite; }
 
   .icon-btn:hover, .icon-btn.is-hover { background: var(--surface-soft); color: var(--ink); }
   .icon-btn:active, .icon-btn.is-pressed { background: var(--line); color: var(--ink); }
@@ -941,7 +941,8 @@
   .sk-progress { height: 2px; border-radius: 999px; background: var(--surface-soft); }
   .sk-line, .sk-avatar, .sk-action, .sk-progress { animation: skeleton-pulse 2.4s ease-in-out infinite; }
   @keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .68; } }
-  @media (prefers-reduced-motion: reduce) { .sk-line, .sk-avatar, .sk-action, .sk-progress { animation: none; } }
+  @keyframes spinner-rotate { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .sk-line, .sk-avatar, .sk-action, .sk-progress, .spinner { animation: none; } }
 
   @media (max-width: 600px) {
     .boards { padding: 14px 14px 60px; gap: 20px; }

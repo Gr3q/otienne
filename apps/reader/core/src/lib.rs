@@ -1,0 +1,320 @@
+mod auth_coordinator;
+pub mod storage;
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+
+pub use auth_coordinator::AuthCoordinator;
+pub use storage::{
+    AppStorage, SecretStore, SessionSecretStore, SqliteAppStorage, StorageError, UserPreferences,
+};
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct ConnectionId(pub String);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct OptionId(pub String);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct AttemptId(pub String);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct SessionRef(pub String);
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConnectionDraft {
+    pub service_id: String,
+    pub server_address: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendConnectionDraft {
+    pub profile: String,
+    pub server_address: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendConnection {
+    pub id: ConnectionId,
+    pub display_address: String,
+    pub auth_options: Vec<AuthOption>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Connection {
+    pub id: ConnectionId,
+    pub service_id: String,
+    pub backend_kind: String,
+    pub display_address: String,
+    pub auth_options: Vec<AuthOption>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServiceDefinition {
+    pub id: &'static str,
+    pub backend_kind: &'static str,
+    pub backend_profile: &'static str,
+}
+
+const SERVICES: [ServiceDefinition; 1] = [ServiceDefinition {
+    id: "freshrss-greader",
+    backend_kind: "greader",
+    backend_profile: "freshrss",
+}];
+
+#[must_use]
+pub fn service_definition(service_id: &str) -> Option<ServiceDefinition> {
+    SERVICES
+        .into_iter()
+        .find(|service| service.id == service_id)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AuthOptionKind {
+    Redirect,
+    Credentials,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthOption {
+    pub id: OptionId,
+    pub kind: AuthOptionKind,
+    pub label: String,
+    pub help: Option<String>,
+    pub credential_fields: Vec<CredentialField>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CredentialField {
+    pub id: String,
+    pub label: String,
+    pub help: Option<String>,
+    pub secret: bool,
+}
+
+pub type CredentialValues = BTreeMap<String, String>;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RedirectHandoff {
+    pub url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum RedirectResult {
+    Callback { url: String },
+    Cancelled,
+    Failed { category: AuthErrorCategory },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "step", rename_all = "snake_case")]
+pub enum AuthStep {
+    CredentialsRequired {
+        attempt_id: AttemptId,
+        fields: Vec<CredentialField>,
+    },
+    ChallengeRequired {
+        attempt_id: AttemptId,
+        fields: Vec<CredentialField>,
+        help: Option<String>,
+    },
+    RedirectRequired {
+        attempt_id: AttemptId,
+        handoff: RedirectHandoff,
+    },
+    Completed {
+        session: Session,
+    },
+    Cancelled {
+        attempt_id: AttemptId,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UserIdentity {
+    pub user_id: String,
+    pub display_name: Option<String>,
+    pub username: Option<String>,
+    pub avatar: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AccountRef {
+    pub connection_id: ConnectionId,
+    pub user_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Session {
+    pub session_ref: SessionRef,
+    pub connection_id: ConnectionId,
+    pub identity: UserIdentity,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedAccount {
+    pub account: AccountRef,
+    pub service_id: String,
+    pub backend_kind: String,
+    pub display_address: String,
+    pub identity: UserIdentity,
+    pub has_stored_access: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthSnapshot {
+    pub accounts: Vec<SavedAccount>,
+    pub active_session: Option<Session>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum AccountSelection {
+    Active { session: Session },
+    SignInRequired,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AuthErrorCategory {
+    Unreachable,
+    NetworkFailure,
+    InvalidCredentials,
+    Cancelled,
+    Denied,
+    AccountUnavailable,
+    Unauthorized,
+    MfaTimeout,
+    AuthOptionsChanged,
+    Unsupported,
+    SessionExpired,
+    Internal,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthError {
+    pub category: AuthErrorCategory,
+}
+
+impl AuthError {
+    #[must_use]
+    pub fn new(category: AuthErrorCategory) -> Self {
+        Self { category }
+    }
+}
+
+impl fmt::Display for AuthError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{:?}", self.category)
+    }
+}
+
+impl std::error::Error for AuthError {}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum RemoteSignOut {
+    Ended,
+    NotSupported,
+    Failed { category: AuthErrorCategory },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SignOutOutcome {
+    pub remote: RemoteSignOut,
+}
+
+#[async_trait]
+pub trait AuthProvider: Send {
+    /// The actual backend implementation served by this provider.
+    fn backend_kind(&self) -> &'static str;
+
+    /// Describes a backend target and its available sign-in options.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the target is invalid, unreachable, or unsupported.
+    async fn describe_connection(
+        &mut self,
+        draft: BackendConnectionDraft,
+    ) -> Result<BackendConnection, AuthError>;
+
+    /// Starts the selected sign-in option.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the option is no longer available or unavailable.
+    async fn begin_auth(
+        &mut self,
+        connection_id: &ConnectionId,
+        option_id: &OptionId,
+    ) -> Result<AuthStep, AuthError>;
+
+    /// Submits values for the current credential or challenge fields.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when credentials are rejected or the attempt is invalid.
+    async fn submit_credentials(
+        &mut self,
+        attempt_id: &AttemptId,
+        values: &CredentialValues,
+    ) -> Result<AuthStep, AuthError>;
+
+    /// Delivers the platform outcome of a redirect handoff.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the handoff fails or the attempt is invalid.
+    async fn submit_redirect_result(
+        &mut self,
+        attempt_id: &AttemptId,
+        result: RedirectResult,
+    ) -> Result<AuthStep, AuthError>;
+
+    /// Cancels a pending attempt and clears its temporary secrets.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the attempt is unknown or already finished.
+    async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError>;
+
+    /// Restores a locally stored session for a saved account without network access.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when local session state cannot be read.
+    async fn restore_session(&mut self, account: &AccountRef)
+    -> Result<Option<Session>, AuthError>;
+
+    /// Validates a session and silently refreshes its material where possible.
+    ///
+    /// # Errors
+    ///
+    /// Returns `SessionExpired` when the backend rejects the session and saved access cannot renew it, or another category on failure.
+    async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError>;
+
+    /// Clears local credentials and session material for an account and ends the remote session where supported.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when local provider storage cannot be cleared.
+    async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError>;
+
+    /// Clears provider-held credentials and session material for an account, including when inactive.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when local provider storage cannot be cleared.
+    async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError>;
+}

@@ -9,6 +9,9 @@
   },
   "packageManager": "pnpm@12.29.0",
   "scripts": {
+    "android:apk:debug": "pnpm tauri android build --debug --apk --target aarch64 x86_64 --ci",
+    "android:apk:release": "pnpm tauri android build --apk --target aarch64 --ci",
+    "android:dev": "pnpm tauri android dev",
     "build": "vite build",
     "check": "pnpm run check:svelte && pnpm run check:types",
     "check:blank-lines": "node scripts/check-blank-lines.ts",
@@ -70,10 +73,12 @@
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.1",
+    "@tauri-apps/api": "2.13.0",
     "class-variance-authority": "0.7.1",
     "i18next": "27.2.17",
     "lodash-es": "^4.18.1",
     "svelte-gestures": "5.2.2",
-    "tailwind-merge": "3.7.3"
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
   }
 }

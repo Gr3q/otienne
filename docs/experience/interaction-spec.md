@@ -51,7 +51,7 @@ No numeric unread count/badge. **Thumbnails:** none Version 0; future optional s
 - Three bottom-nav destinations: **Feed, Later, Favourites** (icon + label; selected by filled icon + label emphasis, not colour). No count badges. **Dismissed** is a secondary page opened from Account → **Dismissed articles**.
 - Top bars: Feed = title, Refresh, Show read, Feed controls, Account; Later = title, Show read, Feed controls, Account (no Refresh); Favourites same as Later; Dismissed = compact Back, title, Show read, Account (no Refresh/Feed controls; bottom nav shows origin tab selected); Source view = compact Back, source name, Refresh, Show read, Source controls (sliders).
 - Dismissed page: opened from Account → **Dismissed articles**; Back returns to the previous list preserving scroll/state.
-- Actions: Refresh ("Refresh articles"; Feed/Source only); Show read toggle (eye; pressed when on; off hides read, keeps unread/in-progress); Read later bookmark in Reader/right swipe/menu; Feed controls (sliders, opens S-19); Account (avatar/initial → menu with Help/privacy/Sign out). Narrow screens keep Show read/Feed controls/Refresh accessible; Account may collapse to overflow if needed. Desktop shows labels/tooltips.
+- Actions: Refresh ("Refresh articles"; Feed/Source only); Show read toggle (eye; pressed when on; off hides read, keeps unread/in-progress); Read later bookmark in Reader/right swipe/menu; Feed controls (sliders, opens S-19); Account (avatar/initial → menu with Help/Sign out). Narrow screens keep Show read/Feed controls/Refresh accessible; Account may collapse to overflow if needed. Desktop shows labels/tooltips.
 - Snackbar above bottom nav, inset, message + optional Undo; ~6s; doesn't block scroll; live region.
 - Restore exact list/cards/order/filters/scroll/states; no automatic refresh.
 - Refresh explicit only (Feed/Source via top bar, pull optional, `r` desktop, contextual empty-state). No refresh Later/Favourites/Dismissed or launch/resume/reconnect/background.
@@ -139,7 +139,7 @@ No browser/system shortcut conflicts; mobile keyboard support optional.
 
 ## Show read control
 
-Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page/synced; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows relevant empty state ("You're all caught up..."/Show read).
+Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page/synced; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows the relevant empty state ("You're all caught up..."/Show read).
 
 ### Content controls (summary)
 
@@ -228,7 +228,7 @@ Slim non-blocking banner below top bar; auto-clears reconnect. Queued actions up
 
 ## Copy & tone
 
-Warm, plain, concise. "feed"/"URL" fine; technical terms only advanced sections with explanation. Avoid guilt ("unread", "catch up", "behind"); reader copy prefers "new"/"not read yet". No exclamation marks in errors; reassurance without cheerfulness. Sentence case headings/buttons; page titles Feed/Later/Favourites/Dismissed.
+Warm, plain, concise. Copy needs a genuine reader need; otherwise omit it. Do not add supporting sentences, helper text, empty-state copy, marketing claims, roadmap notes, implementation details, or design rationale to fill a surface. "feed"/"URL" fine; technical terms only advanced sections with explanation. Avoid guilt ("unread", "catch up", "behind"); reader copy prefers "new"/"not read yet". No exclamation marks in errors; reassurance without cheerfulness. Sentence case headings/buttons; page titles Feed/Later/Favourites/Dismissed.
 
 Key microcopy table:
 
@@ -291,7 +291,7 @@ Key microcopy table:
 - **Text scaling:** 200% no clipping critical controls; titles wrap; no fixed-height truncating actions.
 - **Help:** durable Account item + `?` desktop explains gestures/read later/progress/refresh/shortcuts; no trap.
 - **Media:** alt text from source; missing images don't break layout.
-- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Credential sign-in uses backend-supplied labels/help, password show/hide with accessible name, autofill/password-manager support, and never echoes the password; invalid credentials preserve username and clear password.
+- **Forms:** visible labels (not placeholder-only); errors aria-describedby; required/optional clear; helper associated. Helper and error share one reserved message slot; an error replaces the helper in place without shifting layout, and fields without a helper reserve a message line if an error can appear. Credential sign-in uses provider-supplied labels/help, optionally tailored by the selected service representation, password show/hide with accessible name, autofill/password-manager support, and never echoes the password; invalid credentials preserve entered values (password stays masked).
 
 ---
 
@@ -302,6 +302,6 @@ Key microcopy table:
 - **Desktop/tablet landscape:** centred max-width column; top nav; hover/focus actions; pointer cursor on interactive controls; shortcuts; Post-Version 0 Add feed centred dialog/page; no three-pane clutter.
 - **Installable app:** desktop app window and mobile home-screen icon, theme-matched background; bundled offline shell; deep links resolve signed-in or after backend sign-in.
 - **RTL:** mirror swipe/layout; logical slots (leading = Read later, trailing = Dismiss/Restore; visual star button stays button); icons/text mirror.
-- **System back:** Reader → previous screen preserved; Post-Version 0 Add feed/onboarding same; Android root Feed exits.
+- **System back:** dismisses the top sheet or dialog first (same as Escape/safe close), otherwise returns through pushed screens preserving state. Later and Favourites return to Feed; Android root Feed exits. Reader, Source, Dismissed, and Post-Version 0 Add feed/onboarding push flows follow the same rule.
 - **Safe areas:** top/bottom insets; nav/snackbar above gesture bar.
 - **Global:** no notifications; no unread counts/progress percentages in tab title, icon, share previews, accessibility labels; word count/read time allowed metadata only; progress never triggers notifications/recommendations/ranking.

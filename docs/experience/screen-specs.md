@@ -84,27 +84,29 @@ Icon-only buttons labelled/tooltips; primary filled (Sign in, Refresh, Try again
 
 ## S-01 — Connect to reader & sign in
 
-Purpose: connect to a reader backend and complete its sign-in method with clear recovery. Backend-directed: redirect, credentials, or none; no backend-specific auth UI. Mocks: M-01, M-92–M-94.
+Purpose: connect to a reader backend, switch between saved accounts, or remove an account, and complete its sign-in method with clear recovery. Backend-directed: redirect, credentials, or none; no backend-specific auth UI. Mocks: M-01, M-92–M-94, M-109; Remove account dialog in M-107.
 
 | State | Layout & content |
 | --- | --- |
-| Connect (no backend configured) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: FreshRSS; future backends added when supported); **Server address** field ("https://…"; helper "The address you use to open your reader."); primary **Continue**; no account creation |
+| Saved accounts (signed out / switch) | "Choose an account"; saved account rows show identity, service representation + backend · server (Version 0: `FreshRSS (GReader) · server`), and a quiet "Sign in needed" status when saved access is missing; tapping an account with saved access switches/restores it, tapping one needing sign-in opens its sign-in form with connection/identity prefilled; selecting shows "Signing in…" in the row footer without shifting card layout; current account marked Current when opened from Switch account; **Add another account** opens Connect; per-account **Remove** opens confirmation; no private content or counts before authentication |
+| Connect (no saved accounts / adding account) | Centred mark/name; "Connect to your reader"; **Service** selector (Version 0: FreshRSS (GReader) only — a service representation mapping many-to-one to the GReader backend; other representations added only after tested; future backends when supported) with data-location help "Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported." (all-local and all-server variants apply to future local/self-hosted services); **Server address** field ("https://…"; helper "The address you use to open your reader."; `https://` optional; scheme-less addresses use HTTPS and plain HTTP requires an explicit `http://`); primary **Continue**; no account creation; back returns to saved accounts when opened from there |
 | Checking / no authentication | Brief "Connecting…"; for no-auth backends opens Feed directly with no form; backend still scopes the user |
 | Redirecting | Centred mark/name; "Signing you in…"; "Taking you to your reader's sign-in. You'll come straight back here."; subtle non-blocking progress; no fields |
-| Credentials | "Sign in to your reader"; backend-supplied credential labels and plain-language help; username/password fields; password show/hide; password-manager-friendly; primary **Sign in**; no sign-up or password reset in app |
+| Credentials | "Sign in to your reader"; provider-supplied credential labels and plain-language help, optionally tailored by the selected service representation (Version 0 FreshRSS: API password help); username/password fields; password show/hide; password-manager-friendly; primary **Sign in**; no sign-up or password reset in app |
 | Server unreachable | "Couldn't reach your reader"; "Check the server address and your connection, then try again."; **Try again**; **Change server** returns to Connect preserving the address; optional details disclosure |
-| Invalid credentials | "That username or password didn't work."; "Check your details and try again."; username preserved, password cleared; **Try again**; backend-supplied help |
+| Invalid credentials | "That username or password didn't work."; "Check your details and try again."; entered username and password kept, password masked; **Try again**; error replaces the last credential field's helper in place |
 | Cancelled/denied | "Sign-in wasn't completed"; "You can try again whenever you're ready."; primary **Try again**; secondary backend/admin help |
 | Account not authorised | "Access isn't set up for this account"; "Your sign-in worked, but this account isn't enabled for this reader. Contact your administrator to get access."; **Try again**; **Sign out** |
-| Signed out | "You're signed out"; "Connect to your reader to continue."; **Connect** |
+| Signed out | "You're signed out"; saved accounts view when saved accounts exist (choose an account or add another), otherwise Connect; no private content |
+| Remove account confirmation | Dialog "Remove account?"; "Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone." If pending unsynced changes exist, explains they will be discarded; **Cancel** (safe default) / **Remove account** destructive; no forced block |
 
-Behavior: no backend connection or session auto-redirects into Feed; returning from sign-out/cancel offers Connect/Sign in; no account creation, user administration, or password reset/change in app; no private content before auth. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
+Behavior: no backend connection or active session auto-redirects into Feed; returning from sign-out/cancel offers saved accounts/Connect/Sign in; saved-account switching hides the previous account's data and shows no private content before target auth completes; saved accounts Back returns to the signed-in shell when present; system back dismisses dialogs and returns through saved accounts, Connect, and credentials steps; no account creation, user administration, or password reset/change in app. Redirect/credentials/none are the only auth UI modes; copy never assumes SSO or a credential type.
 
 ---
 
 ## S-02 — Session expired dialog
 
-Overlay over preserved screen: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus. Mock: M-18.
+Overlay over preserved screen: if saved credentials exist, silent re-authentication is attempted first and the dialog appears only when the reader must re-authenticate (missing/rejected saved access or an interactive backend flow). Dialog: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus. Mock: M-18.
 
 ---
 
@@ -213,15 +215,15 @@ Mocks: M-09 light; M-25 dark; M-29 progress/resume; M-33 Contents.
 Purpose: minimal account/identity; no settings bloat Version 0.
 
 Trigger: avatar/initial. Menu:
-- Read-only identity (name/username/email as provided).
+- Read-only signed-in account: name and service representation + backend · server (Version 0: `FreshRSS (GReader) · server`), matching saved-account rows.
+- **Switch account** → saved accounts view (S-01); current account marked Current; opens saved accounts list / Add another account / per-account Remove.
 - **Dismissed articles** → S-05 (top row; Dismissed is not a bottom-nav tab).
 - **Appearance:** System (default)/Light/Dark ([design-system.md](../foundations/visual/design-system.md)).
 - **Reading settings** → S-24.
 - Quiet note *"Preferences are saved on this device."* if server prefs unavailable.
 - **Help** — gestures, progress, Read later, Reading settings/immersive, Refresh (`r`), shortcuts; also `?` desktop.
-- Quiet privacy note: *"No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend."*
 - **Sign out** destructive.
-Sign-out dialog: "Sign out?"; "Cached articles, settings, credentials, and this device's connection to your reader will be removed. You'll need to connect and sign in again to read." If pending changes: *"These changes haven't synced yet. If you sign out now, they'll be discarded on this device."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; backend signs user out where supported; loading/error if backend sign-out fails (still clear local data + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.
+Sign-out dialog: "Sign out?"; "Your saved sign-in will be removed from this device. Your cached articles, settings, and reader state stay on this device and stay hidden until you sign in again." If pending changes: *"These changes haven't synced yet. They'll stay on this device and sync after you sign in again."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06; backend signs user out where supported; loading/error if backend sign-out fails (still remove saved sign-in and active connection, keep local data hidden, + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.
 
 ---
 
@@ -249,8 +251,8 @@ Mock: M-13 (preview, no category).
 
 ## S-13 — Add feed: More options (advanced, long-term — Post-Version 0 deferred)
 
-Purpose: full FreshRSS add-feed parity behind progressive disclosure, plain language, safe defaults.
-Presentation: expanded under S-12 or pushed screen with sticky Add feed + section nav; mobile single column; desktop centred accordions. Header Back + "More options"; note "Leave anything unchanged to use the default."
+Purpose: full reader add-feed parity behind progressive disclosure, plain language, safe defaults.
+Presentation: expanded under S-12 or pushed screen with sticky Add feed + section nav; mobile single column; desktop centred accordions. Header Back + "More options".
 Sections collapsed by default with custom one-line summary:
 1. **Feed details:** name, website/feed address, category (advanced; management OQ-20), visibility ("Show in your main feed" on/off or plain visibility levels), importance ("Mark as important" optional + helper).
 2. **Access & fetching:** sign-in username/password (show-hide; "Some private feeds require sign-in"); Test access + inline result; timeout; verify SSL (on default; warning if off); user agent, cookies, custom headers/request data (Advanced request options helper/placeholders); feed type auto-detect default/standard/page/plain.
@@ -275,8 +277,8 @@ Placeholder: future settings page with Account, Appearance, Reading settings S-2
 ## S-17 — Onboarding: Welcome (Post-Version 0 — deferred)
 
 Deferred with Add feed; Version 0 no Welcome. Purpose calm visual first screen → first feed, not carousel.
-Layout: mark; heading **"A quieter way to read"**; support **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**; primary **Add your first feed**; exit **Skip for now**.
-Content: no form/theme/notification/account/signup/principle strip/Import (OPML deferred); gesture help waits cards. Motion gentle fade/reduced snap; mark aria-hidden. Accessibility heading focus/primary focus/44px/AA/exit reachable. States default/out to Add feed/Import/Skip; offline/auth errors handled S-01/S-02/Add feed no dead end. Mock: M-19.
+Layout: mark; primary **Add your first feed**; exit **Skip for now**.
+Content: no headline or supporting copy; no form/theme/notification/account/signup/principle strip/Import (OPML deferred); gesture help waits cards. Motion gentle fade/reduced snap; mark aria-hidden. Accessibility primary focus/44px/AA/exit reachable. States default/out to Add feed/Import/Skip; offline/auth errors handled S-01/S-02/Add feed no dead end. Mock: M-19.
 
 ## S-18 — Onboarding: first-feed success (Post-Version 0 — deferred)
 

@@ -101,7 +101,7 @@
   }}
 >
   {#if pending}
-    <span class="btn-spinner" aria-hidden="true"></span>
+    <span class="btn-spinner animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
   {:else if leading}
     <span class="inline-flex shrink-0 items-center" aria-hidden="true">{@render leading()}</span>
   {/if}

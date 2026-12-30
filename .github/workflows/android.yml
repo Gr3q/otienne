@@ -1,0 +1,136 @@
+name: Android
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/android.yml
+      - Cargo.toml
+      - Cargo.lock
+      - apps/reader/**
+      - backends/**
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/android.yml
+      - Cargo.toml
+      - Cargo.lock
+      - apps/reader/**
+      - backends/**
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build type
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.build || 'debug' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  debug:
+    name: Android debug APK
+    if: github.event_name != 'workflow_dispatch' || inputs.build == 'debug'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/reader
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/reader/package.json
+          cache: true
+          cache_dependency_path: apps/reader/pnpm-lock.yaml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-provider: basic
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build APK
+        run: |
+          export NDK_HOME="$ANDROID_NDK_HOME"
+          pnpm android:apk:debug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: otium-android-debug
+          path: apps/reader/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Android release APK
+    if: github.event_name == 'workflow_dispatch' && inputs.build == 'release'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/reader
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/reader/package.json
+          cache: true
+          cache_dependency_path: apps/reader/pnpm-lock.yaml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-provider: basic
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Configure signing
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ] || [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Missing Android signing secrets (ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_KEY_BASE64)"
+            exit 1
+          fi
+          cd src-tauri/gen/android
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+          chmod 600 "$RUNNER_TEMP/keystore.jks"
+          {
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "password=$ANDROID_KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/keystore.jks"
+          } > keystore.properties
+      - name: Build APK
+        run: |
+          export NDK_HOME="$ANDROID_NDK_HOME"
+          pnpm android:apk:release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: otium-android-release
+          path: apps/reader/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          if-no-files-found: error
+          retention-days: 14

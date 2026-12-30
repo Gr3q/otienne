@@ -1,4 +1,18 @@
 export const en = {
+  accountMenu: {
+    preferencesNote: 'Preferences are saved on this device.',
+    signOut: 'Sign out',
+    signOutDialog: {
+      body: 'Your saved sign-in will be removed from this device. Your cached articles, settings, and reader state stay on this device and stay hidden until you sign in again.',
+      cancel: 'Cancel',
+      confirm: 'Sign out',
+      pending: 'Signing out…',
+      title: 'Sign out?',
+    },
+    signedIn: 'Signed in',
+    switchAccount: 'Switch account',
+    title: 'Account',
+  },
   article: {
     dismiss: 'Dismiss',
     dismissWithTitle: 'Dismiss article: {{title}}',
@@ -22,6 +36,106 @@ export const en = {
     unstar: 'Unstar article',
     unstarMenu: 'Unstar',
     unstarWithTitle: 'Unstar article: {{title}}',
+  },
+  auth: {
+    actions: {
+      backToAccounts: 'Back to accounts',
+      changeServer: 'Change server',
+      tryAgain: 'Try again',
+    },
+    connect: {
+      connect: 'Continue',
+      connecting: 'Connecting…',
+      copy: 'Choose your reader service and enter its address.',
+      dataLocation: {
+        local: 'Everything is stored locally on this device.',
+        mixed:
+          'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.',
+        server: 'Everything is stored on your server.',
+      },
+      placeholder: 'https://…',
+      serverHelp: 'The address you use to open your reader.',
+      serverLabel: 'Server address',
+      serviceLabel: 'Service',
+      serviceValue: 'GReader',
+      title: 'Connect to your reader',
+    },
+    credentials: {
+      backToServer: 'Change server',
+      copy: 'Enter your reader account details to continue.',
+      submit: 'Sign in',
+      submitting: 'Signing in…',
+      title: 'Sign in to your reader',
+    },
+    errors: {
+      accountUnavailable: {
+        copy: "Your sign-in worked, but this account isn't enabled for this reader. Contact your administrator to get access.",
+        title: "Access isn't set up for this account",
+      },
+      cancelled: {
+        copy: "You can try again whenever you're ready.",
+        title: "Sign-in wasn't completed",
+      },
+      internal: {
+        copy: "Try again. If it keeps happening, check your reader's address.",
+        title: 'Something went wrong',
+      },
+      invalidCredentials:
+        "That username or password didn't work. Check your details and try again.",
+      mfaTimeout: {
+        copy: "Try again whenever you're ready.",
+        title: 'Sign-in timed out',
+      },
+      networkFailure: {
+        copy: 'Check your connection and try again.',
+        title: 'Connection interrupted',
+      },
+      optionsChanged: {
+        copy: 'Connect to your reader again to continue.',
+        title: 'Sign-in options changed',
+      },
+      sessionExpired: {
+        copy: 'Sign in again to continue where you left off.',
+        title: 'Your session expired',
+      },
+      unauthorized: {
+        copy: "This account isn't enabled for this reader. Contact your administrator to get access.",
+        title: "Access isn't set up for this account",
+      },
+      unreachable: {
+        copy: 'Check the server address and your connection, then try again.',
+        title: "Couldn't reach your reader",
+      },
+      unsupported: {
+        copy: "This version of Otium can't connect to that reader.",
+        title: "This reader isn't supported",
+      },
+    },
+    removeAccount: {
+      body: "Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone.",
+      cancel: 'Cancel',
+      confirm: 'Remove account',
+      removing: 'Removing…',
+      title: 'Remove account?',
+    },
+    savedAccounts: {
+      addAnother: 'Add another account',
+      back: 'Back',
+      copy: 'Switch to a saved account or add another.',
+      current: 'Current',
+      note: 'Saved accounts stay on this device.',
+      remove: 'Remove',
+      removeWithAccount: 'Remove account: {{name}}',
+      selecting: 'Signing in…',
+      signInNeeded: 'Sign in needed',
+      title: 'Choose an account',
+    },
+    services: {
+      freshrssGreader: {
+        apiPasswordHelp: 'Enable API access in your FreshRSS profile and use its API password.',
+        label: 'FreshRSS (GReader)',
+      },
+    },
   },
   card: {
     inProgress: 'In progress',

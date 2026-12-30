@@ -39,6 +39,26 @@ test('TextField error is linked and announced', () => {
   expect(screen.getByRole('alert')).toHaveTextContent("That doesn't look like a web address.");
 });
 
+test('TextField replaces helper with error in the same message slot', () => {
+  render(TextField, {
+    error: "That doesn't look like a web address.",
+    helper: 'The address you use to open your reader.',
+    label: 'Server address',
+    value: 'reader.example',
+  });
+
+  const helper = screen.getByText('The address you use to open your reader.');
+  const error = screen.getByRole('alert');
+
+  expect(helper).toHaveClass('col-start-1', 'row-start-1', 'invisible');
+  expect(helper).toHaveAttribute('aria-hidden', 'true');
+  expect(helper.parentElement).toContainElement(error);
+
+  expect(screen.getByLabelText('Server address')).toHaveAccessibleDescription(
+    "That doesn't look like a web address.",
+  );
+});
+
 test('TextField disabled and required states are exposed', () => {
   render(TextField, { disabled: true, label: 'Username', required: true, value: 'maya' });
 

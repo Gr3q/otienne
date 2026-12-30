@@ -62,10 +62,9 @@ flowchart TD
 
 Purpose: calm visual first screen setting tone, leading to first feed; not carousel.
 
-- Visual: whitespace, calm illustration/mark, app name/Welcome.
-- Headline **"A quieter way to read"**; support **"Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love."**
+- Visual: whitespace, calm illustration/mark.
 - Actions: primary **Add your first feed**; text **Skip for now**. No form/theme/notification/signup.
-- Accessibility: heading page title; primary first focus; skip reachable keyboard/screen reader.
+- Accessibility: primary first focus; skip reachable keyboard/screen reader.
 
 ### Step 2 — Add the first feed (S-10 → S-11/S-12)
 
@@ -138,8 +137,6 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 
 | Context | Copy |
 | --- | --- |
-| Welcome heading | "A quieter way to read" |
-| Welcome support | "Your feeds, without the scoreboard. No unread counts — just what's new, a swipe to clear the noise, and a place for what you love." |
 | Primary action | "Add your first feed" |
 | Exit link | "Skip for now" |
 | First-feed confirmation heading | "Your first feed is in." |

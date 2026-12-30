@@ -236,7 +236,6 @@
             <span>••••••••</span>
             <span class="icon-btn subtle" style="width:28px;height:28px;margin-left:auto;" aria-label="Show password"><svg class="icon small"><use href="#i-eye"/></svg></span>
           </div>
-          <span class="helper">Supplied by your reader; never echoed or stored in the page.</span>
         </div>
       </div>
       <div class="specimen">
@@ -1322,7 +1321,6 @@
               <div class="outline-row"><span>Light from the side, not above</span><span class="chev"><svg class="icon small" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
               <div class="outline-row"><span>The trust that nothing will move</span><span class="chev"><svg class="icon small" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
             </div>
-            <div class="sheet-note">Jump to a section. No counts. Back returns to your place.</div>
           </div>
         </div>
       </div>
@@ -1387,8 +1385,11 @@
                 <span class="control-label">Signed in</span>
                 <div class="control-row" style="display:block; padding:10px 11px;">
                   <div style="font-weight:700; color:var(--ink);">Maya Reader</div>
-                  <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">maya@example.org</div>
+                  <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">FreshRSS (GReader) · feeds.example.org</div>
                 </div>
+              </div>
+              <div class="control-section">
+                <div class="control-row"><span>Switch account</span><span class="chev" style="margin-left:auto;"><svg class="icon small" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
               </div>
               <div class="control-section">
                 <span class="control-label">Library</span>
@@ -1400,7 +1401,6 @@
                 <div class="control-row"><span>Help</span><span class="chev" style="margin-left:auto;"><svg class="icon small" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
               </div>
               <p class="section-note">Preferences are saved on this device.</p>
-              <p class="section-note">No tracking, no ads, no engagement optimisation. Your feeds and state stay with your chosen backend.</p>
               <span class="reset-link">Sign out</span>
             </div>
           </div>
@@ -1454,6 +1454,25 @@
         </div>
       </div>
       <div class="specimen span-2">
+        <span class="state-label">Remove account — destructive confirmation, Cancel focused</span>
+        <div class="preview-screen">
+          <div class="top-bar dim"><h1 class="page-title">Feed</h1></div>
+          <div class="app-body dim">
+            <article class="card"><div class="card-top"><span class="source"><span class="favicon fav-sage">FN</span><span class="source-name">Field Notes</span></span></div><h2 class="card-title">The quiet architecture of a reading room</h2></article>
+          </div>
+          <div class="dialog-scrim">
+            <div class="dialog">
+              <h3>Remove account?</h3>
+              <p>Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone.</p>
+              <div class="dialog-actions">
+                <span class="btn btn-ghost small is-focus">Cancel</span>
+                <span class="btn btn-primary small">Remove account</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="specimen span-2">
         <span class="state-label">Sign out with pending changes — safe default focused</span>
         <div class="preview-screen tall">
           <div class="top-bar dim"><h1 class="page-title">Feed</h1></div>
@@ -1463,8 +1482,8 @@
           <div class="dialog-scrim">
             <div class="dialog">
               <h3>Sign out?</h3>
-              <p>Cached articles, settings, credentials, and this device's connection to your reader will be removed. You'll need to connect and sign in again to read.</p>
-              <p>These changes haven't synced yet. If you sign out now, they'll be discarded on this device.</p>
+              <p>Your saved sign-in will be removed from this device. Your cached articles, settings, and reader state stay on this device and stay hidden until you sign in again.</p>
+              <p>These changes haven't synced yet. They'll stay on this device and sync after you sign in again.</p>
               <ul class="dialog-list">
                 <li>Reading progress · The quiet architecture of a reading room</li>
                 <li>Read later · Small sites, long memories</li>
@@ -1483,7 +1502,7 @@
     </div>
     <figcaption>
       <span class="id">M-107</span><strong>Dialogs — confirmations and interruptions</strong>
-      <p>Session expired, Reset Feed controls confirmation, and Sign out with pending changes. Dialogs use a neutral scrim, centred surface, serif title, plain body, and explicit action labels; the safe default ("Not now", "Cancel", "Keep me signed in") carries the focus ring. Destructive outcomes explain what changes and what is preserved; pending changes are listed by type and article/preference name with no counts. Focus traps inside, Escape/Back cancels where safe, and focus returns to the opener. The deferred Add feed discard prompt (S-10/S-12) uses the same dialog with Keep editing / Discard.</p>
+      <p>Session expired, Reset Feed controls confirmation, Remove account confirmation, and Sign out with pending changes. Dialogs use a neutral scrim, centred surface, serif title, plain body, and explicit action labels; the safe default ("Not now", "Cancel", "Keep me signed in") carries the focus ring. Destructive outcomes explain what changes and what is preserved or removed; pending changes are listed by type and article/preference name with no counts. Focus traps inside, Escape/Back cancels where safe, and focus returns to the opener. The deferred Add feed discard prompt (S-10/S-12) uses the same dialog with Keep editing / Discard.</p>
     </figcaption>
   </figure>
   <!-- ============ M-108 Reader content ============ -->

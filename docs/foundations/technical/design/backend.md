@@ -10,11 +10,12 @@ Every screen/flow/feature that reads or changes reader data uses the app's appro
 
 | Backend | Status | Description | Users | Server-side preferences |
 | --- | --- | --- | --- | --- |
-| **FreshRSS** | First/current | Provides feeds/articles/read/starred state; app-only states (progress, read later, dismissed) mapped behind adapter. Labels/tags unexposed. Connects via FreshRSS adapter. | FreshRSS users from start; access modes handled through the [Auth](auth.md) doc | **Version 0:** local per user on device (no extension). **Post-Version 0:** optional FreshRSS extension for server-side sync |
+| **GReader** | First/current | Generic GReader API backend; Version 0 exposes the FreshRSS over GReader representation (`FreshRSS (GReader)`) through FreshRSS's standard GReader API; other GReader-compatible representations added after testing. Provides feeds/articles/read/starred state; app-only states (progress, read later, dismissed) mapped behind adapter. Labels/tags unexposed. Connects via GReader adapter. | Reader accounts from start; Version 0 FreshRSS (GReader) API-password credentials through the [Auth](auth.md) doc; no web SSO | **Version 0:** local per user on device |
+| **FreshRSS extension** | Post-Version 0 (unimplemented) | FreshRSS-specific extension-only backend; server-side preferences, FreshRSS SSO/redirect; migration from GReader/plain FreshRSS deferred. | FreshRSS users; auth through the [Auth](auth.md) doc, including SSO/redirect when implemented | Server-side per user when implemented |
 | **Fully local** | Future | On-device; no server required; feeds/articles/user state local. | Users from start; isolated per user on device | Local per user (no cross-device sync) |
 | **Fully self-hosted** | Future | Standalone self-hosted service behind the same backend behavior. | Per-user accounts/state from start | Server-side per user |
 
-**Every backend has users from the start**, exactly like FreshRSS; never assume single user/device/shared state.
+**Every backend has users from the start**, exactly like GReader/FreshRSS servers; never assume single user/device/shared state.
 
 ### What changes per backend
 Persistence location/method; preference/app-state sync; available capabilities. Backend connection and sign-in options follow the [Auth](auth.md) doc.
@@ -69,16 +70,16 @@ All per user; read/write/validate/reset semantics; backend decides storage:
 - First X per feed: global default (All/preset/custom) + per-source override (use default/All/number).
 - Include in Feed per source.
 - Future: swipe mapping/display prefs.
-- Capability flag: server-side sync vs device-local (FreshRSS extension Post-Version 0 vs local Version 0; local backend local; self-hosted server).
+- Capability flag: server-side sync vs device-local (FreshRSS extension backend Post-Version 0 vs local Version 0; local backend local; self-hosted server).
 - **Reset presentation settings:** resets Include in Feed + First X/overrides only; never reading state, progress, read later, star, dismissed, gesture hint, Post-Version 0 onboarding.
-- **Post-Version 0 migration/reconciliation:** when per-user server preference store first available: server empty → migrate local atomically, keep local cache, remove device-local note; server has prefs + local uncustomized → adopt server; both customized/differ → one-time calm choice **Use settings from this device** / **Use account settings** with short difference summary; failure/offline → keep local prefs, keep device-local note, quiet explanation + **Try again**; idempotent/per-user; extension removal → keep last-synced local copy per user, revert note, local edits stay local; extension active again → reconcile same rules; sign-out clears per-user local cache/prefs, sign-in pulls server prefs; no notifications/badges/counts.
+- **Post-Version 0 migration/reconciliation:** when per-user server preference store first available: server empty → migrate local atomically, keep local cache, remove device-local note; server has prefs + local uncustomized → adopt server; both customized/differ → one-time calm choice **Use settings from this device** / **Use account settings** with short difference summary; failure/offline → keep local prefs, keep device-local note, quiet explanation + **Try again**; idempotent/per-user; extension removal → keep last-synced local copy per user, revert note, local edits stay local; extension active again → reconcile same rules; sign-out keeps per-user local data/prefs isolated and hidden; sign-in pulls/reconciles server prefs per these rules; no notifications/badges/counts.
 - Server-side writes safe for repeated updates/offline replay.
 
 ### Tags (deferred)
 Not part of initial design; the backend requires no automatic tagging/storage/Tag views/Tags sheet until research-backed model approved.
 
 ### Offline, cache & synchronization
-Cache per user: lists/cards, article content/basic metadata, local prefs, queued actions. State changes (reading/progress/read later/star/dismiss/prefs) optimistic + queued offline; replay idempotent; latest intent wins for quick toggles; no duplicates. Failure rolls back affected UI/reports; backend remains source of truth for synced state. Local backend storage is source of truth. Per-user caches/queues isolated/cleared on sign-out.
+Cache per user: lists/cards, article content/basic metadata, local prefs, queued actions. State changes (reading/progress/read later/star/dismiss/prefs) optimistic + queued offline; replay idempotent; latest intent wins for quick toggles; no duplicates. Failure rolls back affected UI/reports; backend remains source of truth for synced state. Local backend storage is source of truth. Per-user caches/queues are isolated; sign-out keeps them on device hidden and inaccessible until the same user signs in again (queued actions replay after re-authentication); account removal clears them.
 
 ### Capability discovery & graceful degradation
 Backend exposes server-side prefs availability, Post-Version 0 full feed options/advanced add/feed-derived filtering, future capabilities (rules/subscription levels); connection and sign-in options follow the [Auth](auth.md) doc. Unavailable capability: hide dependent affordance or explain plainly; core Version 0 reading/dismiss/read-later/star/show-read/First X/source-view/gesture-hint stay usable (onboarding returns Post-Version 0). No capability check reintroduces counts/backend-specific UI. Privacy: never send feeds/reading state/progress/preferences to third-party tracking/analytics/profiling; all state stays in chosen backend/app cache.
@@ -86,23 +87,24 @@ Backend exposes server-side prefs availability, Post-Version 0 full feed options
 ### Refresh & change propagation
 Refresh only when reader explicitly triggers (Refresh control/pull/`r`/contextual Refresh on Feed/Source view); no auto fetch on launch/resume/reconnect/background; no notifications/freshness cue; transient refresh status allowed. After refresh backend returns updated data without reload; UI preserves scroll/calm updates ("New articles" pill, no counts). User state changes may reconcile quietly; sync never fetches/inserts articles; progress sync never creates notifications/rankings/recommendations. Backend operations return partial success where meaningful (Post-Version 0 import/feed add/filter preview), structured errors for plain-language UI.
 
-## FreshRSS specifics (first backend)
-- **Connection & auth:** handled through the [Auth](auth.md) doc; the FreshRSS auth provider covers every FreshRSS access-control mode and API password (see [Auth — FreshRSS](auth.md#freshrss)).
-- **Core data:** feeds/articles/reading state (mapped where supported), progress, read later, starred, source settings (labels/tags deferred) behind adapter. Word count/read-time derived from content only; never invent when unavailable. App-only state mapping is implementation detail behind the adapter; the approved behavior is guaranteed.
-- **Optional extension:** Version 0 works without it; preferences local per user on device; Account shows quiet *"Preferences are saved on this device."* Post-Version 0 adds optional extension for server-side per-user prefs; when active preferences account-level/sync with no noisy badge/device-local note. Migration/conflict/fallback/removal follow path above. Any server-side endpoint the extension adds for Otium follows the [Auth](auth.md) doc and keeps FreshRSS auth details inside the FreshRSS provider.
-- **App-only state mapping:** dismissed, read later, progress, three-state reading representation in FreshRSS is implementation detail behind the adapter; the approved behavior is guaranteed.
-- **No FreshRSS leakage:** no screen assumes FreshRSS-specific labels/categories/unread counters/IDs; semantics stay in adapter.
+## GReader specifics (first backend)
+- **Connection & auth:** handled through the [Auth](auth.md) doc. Version 0 exposes the FreshRSS over GReader service representation (`freshrss-greader`, displayed `FreshRSS (GReader)`) mapped by app/core to the GReader backend and FreshRSS behavior profile; the provider receives the resolved profile/target, not the reader-facing service id. Reader access uses GReader API-password credentials with profile-supplied GReader fields and representation-tailored FreshRSS help through FreshRSS's standard GReader API. Other GReader-compatible representations are added only after testing their profile behavior (GReader-compatible servers differ in base path, auth/token rules, endpoint subsets, IDs, timestamp units, and stream quirks). The selected representation is non-secret saved-account metadata and appears with the server on saved-account cards and Account. No redirect, SSO, or `none` option is exposed in Version 0; FreshRSS-specific SSO/redirect is deferred to the extension backend (see [Auth — GReader](auth.md#greader-version-0)).
+- **Data location:** sources, articles, read/starred state, and content stay on the reader server; reading progress, read later, dismissed state, reading signals, preferences, cache, and offline queue stay locally per user and remain exportable (explicit export is required even while its UI is not yet built). Connection selection states where the selected service keeps data.
+- **Core data:** feeds/articles/reading state (mapped where supported), progress, read later, starred, source settings (labels/tags deferred) behind adapter. Word count/read-time derived from content only; never invent when unavailable. App-only state mapping is implementation detail behind the Backend adapter; the approved behavior is guaranteed.
+- **FreshRSS extension backend:** Version 0 works without the extension; preferences local per user on device; Account shows quiet *"Preferences are saved on this device."* Post-Version 0 may add the FreshRSS extension backend for server-side per-user prefs and FreshRSS SSO/redirect; when active preferences account-level/sync with no noisy badge/device-local note. Migration/conflict/fallback/removal follow path above; migration from GReader/plain FreshRSS to the extension backend is deferred. Any server-side endpoint the extension adds for Otium follows the [Auth](auth.md) doc and keeps FreshRSS auth details inside the FreshRSS provider.
+- **App-only state mapping:** dismissed, read later, progress, three-state reading representation in GReader is implementation detail behind the Backend adapter; the approved behavior is guaranteed.
+- **No GReader/FreshRSS leakage:** no screen assumes GReader/FreshRSS-specific labels/categories/unread counters/IDs; semantics stay in adapter.
 
 ## Future backend notes
 
 ### Fully local backend
-All data/users/prefs/state on device; network not required. Users from day one with isolation; local user switching/sign-in UX designed with that backend (not FreshRSS-first UI beyond auth readiness), using the [Auth](auth.md) doc. No cross-device pref sync; works offline by default.
+All data/users/prefs/state on device; network not required. Users from day one with isolation; local user switching/sign-in UX designed with that backend (not server-specific UI beyond Auth readiness), using the [Auth](auth.md) doc. No cross-device pref sync; works offline by default.
 
 ### Fully self-hosted backend
-Own server; per-user accounts from start; prefs/state server-side per user. Same approved behavior and [Auth](auth.md) doc; UX identical to FreshRSS with server prefs. Server selection like FreshRSS; no FreshRSS API assumptions in app.
+Own server; per-user accounts from start; prefs/state server-side per user. Same approved behavior and [Auth](auth.md) doc; UX identical to GReader with server prefs. Server selection like GReader; no GReader/FreshRSS API assumptions in app.
 
 ## Implications for the current UX docs
-- "Across sessions/devices" = per-user durable; cross-device sync applies when backend supports server-side prefs/state for that item (FreshRSS optional extension or future self-hosted). Without server prefs, local per user on device.
+- "Across sessions/devices" = per-user durable; cross-device sync applies when backend supports server-side prefs/state for that item (FreshRSS extension backend or future self-hosted). Without server prefs, local per user on device.
 - Feed controls, First X, Include in Feed, Show read, Later, reading progress, Source view, gesture hint operate backend-agnostically; Post-Version 0 Add feed/onboarding/feed-derived filtering follow the same approved backend behavior.
 - Accounts foundational: every future backend has users from start; flows per signed-in user.
 - Authentication and connection are documented in the [Auth](auth.md) doc; new technical direction is added only when accepted.

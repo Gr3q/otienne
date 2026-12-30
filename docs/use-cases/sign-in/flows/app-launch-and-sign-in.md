@@ -2,15 +2,23 @@
 
 ```mermaid
 flowchart TD
-    A[Open app] --> B{Backend configured?}
-    B -- no --> C[S-01 Connect to reader<br/>Service + server address]
-    C --> D{Backend auth method}
-    B -- yes --> E{Active session?}
-    E -- yes --> F[Open Feed / requested screen]
-    E -- no --> D
+    A[Open app] --> B{Active session?}
+    B -- yes --> F[Open Feed / requested screen]
+    B -- no --> C{Saved accounts?}
+    C -- yes --> SA[S-01 Saved accounts<br/>identity · service/server · Remove]
+    SA -- select with stored access --> R[Restore/validate account<br/>silent re-auth if needed]
+    SA -- select needing sign-in --> H[S-01 Sign in to your reader<br/>connection/identity prefilled]
+    SA -- Add another account --> CON[S-01 Connect to reader<br/>FreshRSS (GReader) · data location · server address]
+    SA -- Remove --> RC[Remove account confirmation<br/>Cancel / Remove account]
+    C -- no --> CON
+    RC -- Cancel --> SA
+    RC -- confirm --> C
+    CON --> D{Backend auth method}
     D -- redirect --> G[S-01 Signing you in…<br/>→ reader / identity provider]
-    D -- credentials --> H[S-01 Sign in to your reader]
+    D -- credentials --> H
     D -- none --> F
+    R -- success/authorised --> F
+    R -- needs sign-in --> H
     G --> I{Result}
     H --> I
     I -- success --> J{Authorised?}
@@ -23,8 +31,9 @@ flowchart TD
     N -- has sources --> P[Feed cards or empty state]
 ```
 
-1. Open app: no configured backend → S-01 Connect (service + server address) → Continue; backend reports redirect, credentials, or none.
-2. Backend-directed sign-in: redirect sends the reader to the reader/IdP; credentials shows S-01 credential form; none proceeds directly. Return success authorised → Feed (Version 0 lands directly, no onboarding check; no sources shows empty "No sources yet" state). If already connected and signed in, skip connect/sign-in.
-3. Failure: cancelled/denied → "Sign-in wasn't completed" + Try again/help; invalid credentials → plain error, preserve username, clear password; unauthorised → access-not-enabled/contact admin + Try again/Sign out; network/unreachable → retry and Change server, no private content.
+1. Open app: active session → Feed (or requested screen). No active session but saved accounts exist → S-01 Saved accounts (identity, `FreshRSS (GReader) · server`, Sign in needed status, Add another account, per-account Remove). No saved accounts → S-01 Connect (service representation, data-location help, server address) → Continue; backend reports redirect, credentials, or none.
+2. Saved accounts: selecting an account with stored access restores/validates it, silently re-authenticating where possible, then opens Feed. Selecting an account needing sign-in opens its sign-in form with connection/identity prefilled; Add another account opens Connect; Remove opens confirmation and removes only that account (its credentials, local data, and connection) after confirm.
+3. Backend-directed sign-in: redirect sends the reader to the reader/IdP; credentials shows S-01 credential form with representation-specific help (FreshRSS API password); none proceeds directly. Return success authorised → Feed (Version 0 lands directly, no onboarding check; no sources shows empty "No sources yet" state). If already connected and signed in, skip connect/sign-in. Switching accounts from Account reuses the saved-accounts view and hides the previous account's data until the target is authenticated.
+4. Failure: cancelled/denied → "Sign-in wasn't completed" + Try again/help; invalid credentials → plain error, preserve entered values (password stays masked); unauthorised → access-not-enabled/contact admin + Try again/Sign out; network/unreachable → retry and Change server, no private content. Session expiry uses silent re-auth first; the S-02 prompt appears only if saved access is missing/rejected/unavailable or interactive sign-in is required.
 
-**Edge cases:** invalid or unreachable server address, backend auth method changed/disabled, cancelled sign-in, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to page after sign-in; destination resolves or falls back to Feed with explanation. Session expiry/destination preservation handled via S-02.
+**Edge cases:** invalid or unreachable server address, backend auth method changed/disabled, cancelled sign-in, MFA timeout, IdP unreachable, account not mapped, disabled account, deep link to page after sign-in; destination resolves or falls back to Feed with explanation. Signing in as a different user creates a new `(connectionId, userId)` scope and never exposes the prior account's data. Session expiry/destination preservation handled via S-02.

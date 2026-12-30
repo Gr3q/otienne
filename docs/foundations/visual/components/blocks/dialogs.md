@@ -8,12 +8,13 @@ Scrim (`color.scrim.dialog`), centred dialog surface (`color.background.screen`,
 
 - **Session expired** — title "Your session expired", body explains preserved context, actions "Sign in" and "Not now"; triggered mid-action copy explains saving the change.
 - **Reset Feed controls** — title "Reset Feed controls?", body lists exactly what resets and what never changes (dismissed, read later, stars, reading state, progress), actions Cancel / Reset.
-- **Sign out** — title "Sign out?", body explains removed cache/settings/credentials/connection; when pending changes exist, lists affected items grouped by type and offers "Keep me signed in" as the safe default and "Sign out anyway"; no forced block.
+- **Sign out** — title "Sign out?", body explains saved sign-in/credentials and active connection are removed while local articles/settings/state stay hidden until signing in again; when pending changes exist, lists affected items grouped by type and explains they stay and sync after signing in, with "Keep me signed in" as the safe default and "Sign out anyway"; no forced block.
+- **Remove account** — title "Remove account?", body explains saved sign-in/credentials, local articles/settings/state, queued changes, and connection for this account are removed while other accounts stay; destructive confirm "Remove account" is explicit, Cancel is the safe default, and pending changes are explained as discarded; no forced block.
 - **Discard draft (deferred)** — title/enum prompt "Discard this feed?" with Keep editing / Discard.
 
 ## States
 
-Open: fade/minimal lift with no heavy motion; reduced motion instant/fade; focus trapped inside; Escape/Back equals the safe close (Not now/Cancel); focus returns to opener on close. Action busy state shows inline activity and prevents double submit while preserving context; error shown inline and dialog does not silently dismiss. Destructive confirmations always require explicit confirm; safe default receives initial focus.
+Open: fade/minimal lift with no heavy motion; reduced motion instant/fade; focus trapped inside; Escape/Back equals the safe close (Not now/Cancel); focus returns to opener on close. When a dialog opens from a sheet, the sheet stays mounted beneath it so closing the dialog returns to the sheet and focus to its opener. Action busy state shows inline activity and prevents double submit while preserving context; error shown inline and dialog does not silently dismiss. Destructive confirmations always require explicit confirm; safe default receives initial focus.
 
 ## Tokens
 

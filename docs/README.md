@@ -1,6 +1,6 @@
 # Documentation map
 
-**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend docs, and static mocks define Version 0 behavior; the provisional implementation stack, rules, and checks are in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
+**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend docs, and static mocks define Version 0 behavior; the implementation stack, rules, and checks are in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
 
 Documents ordered by dependency, not number; start high-level and drill down:
 
@@ -31,7 +31,7 @@ Every UX, visual, and technical choice must be backed by real research/verified 
 | [Tokens](foundations/visual/tokens/README.md) | DTCG token structure, naming, roles, resolver |
 | [Components](foundations/visual/components/README.md) | Component catalogue: anatomy, states, tokens, accessibility |
 | [Technical ethos](foundations/technical/ethos.md) | Technical philosophy and engineering practice |
-| [Reader implementation](../apps/reader/README.md) | Provisional Tauri/Rust/SvelteKit stack, rules, and checks |
+| [Reader implementation](../apps/reader/README.md) | Tauri/Rust/SvelteKit stack, rules, and checks |
 | [Technical docs](foundations/technical/design/README.md) | Approved [Auth](foundations/technical/design/auth.md) and [Backend](foundations/technical/design/backend.md) direction |
 
 ## Behaviour and experience
@@ -49,10 +49,10 @@ Every UX, visual, and technical choice must be backed by real research/verified 
 | Document | Covers |
 | --- | --- |
 | [Requirements](requirements.md) | IDs, acceptance, traceability, scope, assumptions |
-| [Research](research.md) | Sources, implications |
+| [Research](research.md) | Sources, implications; detailed [implementation research notes](research/README.md) |
 | [Open questions](decisions.md) | Unresolved questions |
 | [Glossary](glossary.md) | Vocabulary |
 
 ## Visual mocks
 
-[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34 and M-91–M-94; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90; component state boards (`docs/foundations/visual/components/mocks.html`) own component/block state designs M-95–M-108. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).
+[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34, M-91–M-94, and M-109; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90; component state boards (`docs/foundations/visual/components/mocks.html`) own component/block state designs M-95–M-108. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).

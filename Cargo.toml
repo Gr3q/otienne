@@ -1,6 +1,15 @@
 [workspace]
 resolver = "3"
-members = ["apps/reader/src-tauri", "backends/implementations/freshrss/adapter"]
+members = [
+    "apps/reader/core",
+    "apps/reader/src-tauri",
+    "backends/implementations/greader/adapter",
+    "backends/implementations/greader/auth",
+    "backends/implementations/greader/runtime",
+]
+
+[workspace.package]
+license = "GPL-3.0-or-later"
 
 [workspace.lints.rust]
 warnings = "deny"

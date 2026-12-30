@@ -40,7 +40,7 @@
 <header class="page-header">
   <p class="eyebrow">Version 0 · UC-01 use-case mocks</p>
   <h1>UC-01 — Connect to a reader and sign in — mocks</h1>
-  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Backend-directed sign-in uses redirect, credentials, or no-auth; no FreshRSS-specific auth UI.</p>
+  <p class="lede">Canonical mock frames owned by UC-01 — Connect to a reader and sign in. No related frames are owned by other use cases. Saved accounts switch and remove; backend-directed sign-in uses redirect, credentials, or no-auth; no server-specific auth UI.</p>
   <nav class="page-links" aria-label="Mock navigation"><a href="../../../mocks/index.html">Mock directory</a> <span class="sep">·</span> <a href="use-case.md">Use case</a> <span class="sep">·</span> <a href="mocks.md">Mock notes</a></nav>
   <ul class="legend">
     <li><span class="dot ink"></span> Monochrome chrome (warm grays)</li>
@@ -79,8 +79,8 @@
         </div>
         <div class="form-field">
           <span class="label">Service</span>
-          <div class="select-row"><span>FreshRSS</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
-          <p class="helper">More reader services appear here as they are supported.</p>
+          <div class="select-row"><span>FreshRSS (GReader)</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
+          <p class="helper">Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.</p>
         </div>
         <div class="form-field">
           <span class="label">Server address</span>
@@ -92,7 +92,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-92</span><strong>Connect to your reader</strong>
-      <p>S-01 Connect state when no backend is configured. Service is FreshRSS in Version 0; future backends extend the same selector. Server address is checked before the backend reports its sign-in method. No account creation or private content.</p>
+      <p>S-01 Connect state when no backend is configured. Service is FreshRSS (GReader) in Version 0: the service representation maps many-to-one to the GReader backend, and further representations are added only after testing. The help below it states where the selected service keeps data. Server address is checked before the backend reports its sign-in method; a scheme-less address uses HTTPS, and plain HTTP requires an explicit `http://`. No account creation or private content.</p>
     </figcaption>
   </figure>
   <figure id="M-93" class="mock">
@@ -111,7 +111,7 @@
         <div class="form-field">
           <span class="label">Password</span>
           <div class="input"><span>••••••••••••</span><span style="margin-left:auto;color:var(--muted);"><svg class="icon small"><use href="#i-eye"/></svg></span></div>
-          <p class="helper">Use the API password from your reader's profile.</p>
+          <p class="helper">Enable API access in your FreshRSS profile and use its API password.</p>
         </div>
         <span class="btn btn-primary btn-full">Sign in</span>
         <span class="inline-link">Change server</span>
@@ -119,7 +119,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-93</span><strong>Sign in — credentials</strong>
-      <p>Used when the backend reports credential sign-in. Credential labels and helper copy are backend-supplied; the app renders a consistent form with visible labels, password show/hide, autofill/password-manager support, and no sign-up or password reset. For FreshRSS, API access uses the API password from Profile.</p>
+      <p>Used when the backend reports credential sign-in. Credential labels and helper copy are supplied by the selected service representation and backend; the app renders a consistent form with visible labels, password show/hide, autofill/password-manager support, and no sign-up or password reset. The FreshRSS (GReader) representation asks for the FreshRSS username and API password; FreshRSS users must enable API access.</p>
     </figcaption>
   </figure>
   <figure id="M-94" class="mock">
@@ -137,7 +137,7 @@
         </div>
         <div class="form-field">
           <span class="label">Password</span>
-          <div class="input" style="border-color:var(--accent-caution-border);"><span class="placeholder">Enter password</span><span class="caret"></span></div>
+          <div class="input" style="border-color:var(--accent-caution-border);"><span>••••••••••••</span><span style="margin-left:auto;color:var(--muted);"><svg class="icon small"><use href="#i-eye"/></svg></span></div>
           <p class="helper" style="color:var(--accent-caution-text);font-weight:650;">That username or password didn't work. Check your details and try again.</p>
         </div>
         <span class="btn btn-primary btn-full">Try again</span>
@@ -146,7 +146,50 @@
     </div></div>
     <figcaption>
       <span class="id">M-94</span><strong>Sign in — credential error</strong>
-      <p>Plain-language error in the credential form: username is preserved, password is cleared and never echoed, and backend-supplied help stays visible. Server-unreachable errors use the same shell with Try again and Change server.</p>
+      <p>Plain-language error in the credential form: entered username and password are kept (password stays masked) and the password is never echoed in text, and the error replaces the last field's helper in place without shifting layout. Server-unreachable errors use the same shell with Try again and Change server.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-109" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:14px;">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <div>
+          <h2 class="auth-title">Choose an account</h2>
+          <p class="auth-copy" style="margin-top:6px;">Switch to a saved account or add another.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 11px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="avatar">M</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:var(--ink);">Maya Reader</div>
+                <div style="font-size:10.5px;color:var(--muted);">FreshRSS (GReader) · feeds.example.org</div>
+              </div>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="inline-link">Remove</span></div>
+          </div>
+          <div style="border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 11px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="avatar">S</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:var(--ink);">Sam</div>
+                <div style="font-size:10.5px;color:var(--muted);">FreshRSS (GReader) · feeds.example.org</div>
+                <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Sign in needed</div>
+              </div>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="inline-link">Remove</span></div>
+          </div>
+        </div>
+        <span class="btn btn-primary btn-full">Add another account</span>
+        <p class="helper" style="text-align:center;">Saved accounts stay on this device.</p>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-109</span><strong>Saved accounts — switch or sign in</strong>
+      <p>S-01 saved-accounts state used after sign-out, on launch with no active session, and from Account → Switch account. Rows show only identity and selected service representation + backend/server metadata (`FreshRSS (GReader) · server`); accounts missing saved access show "Sign in needed". Tap an account to switch or open its sign-in form with connection/identity prefilled, Add another account to connect a new reader, or Remove for the destructive confirmation (M-107). No private content or counts appear before authentication, and other accounts stay unaffected by one account's switch or removal.</p>
     </figcaption>
   </figure>
 </main>

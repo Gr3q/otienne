@@ -75,6 +75,10 @@ test('Button pending announces busy state, shows inline activity, and prevents d
     screen.getByRole('button', { name: 'Signing in…' }).querySelector('.btn-spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
 
+  expect(
+    screen.getByRole('button', { name: 'Signing in…' }).querySelector('.btn-spinner'),
+  ).toHaveClass('animate-spin', 'motion-reduce:animate-none');
+
   await userEvent.setup().click(screen.getByRole('button', { name: 'Signing in…' }));
   expect(onclick).not.toHaveBeenCalled();
 });

@@ -31,7 +31,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 
 ### Version 0
 
-- [ ] Backend connection (service + server address) and sign-in for every FreshRSS mode (redirect, credentials/API password, no-auth), session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
+- [ ] Backend connection (FreshRSS (GReader) service representation + data-location help + server address) and GReader API-password sign-in, session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
 - [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
 - [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-04](docs/use-cases/show-read/use-case.md), [UC-05](docs/use-cases/read-article/use-case.md), [UC-06](docs/use-cases/mark-unread/use-case.md).
 - [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls — [UC-19](docs/use-cases/feed-content-controls/use-case.md), [UC-20](docs/use-cases/source-view/use-case.md).
@@ -49,7 +49,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Optional FreshRSS extension for server-side preference sync + migration.
+- FreshRSS extension-only backend (unimplemented) for server-side preference sync, FreshRSS SSO/redirect, and migration from GReader/plain FreshRSS.
 - Curated starter feed list (optional editorial list).
 - Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
 - Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).
@@ -91,7 +91,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app shell remains blank tooling aside from the design-system UI components and blocks; no authentication or product screens exist yet. Mobile targets are not configured yet.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to FreshRSS through its standard GReader API as `FreshRSS (GReader)`, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out, keeps saved accounts and per-user show-read preferences on device, and lands on an empty authenticated shell with top bar and bottom navigation. Credentials use a provider-owned secret store with a session-only fallback; persistent platform secure storage, feed content, and the Backend adapter are not built yet. Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
 
 Useful frontend commands, also from `apps/reader/`:
 

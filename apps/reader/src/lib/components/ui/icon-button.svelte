@@ -5,6 +5,34 @@
   const TOOLTIP_OFFSET_PX = 6;
   const TOOLTIP_VIEWPORT_PADDING_PX = 8;
 
+  let keyboardFocusPending = false;
+
+  if (typeof globalThis.addEventListener === 'function') {
+    globalThis.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Tab') {
+          return;
+        }
+
+        keyboardFocusPending = true;
+
+        setTimeout(() => {
+          keyboardFocusPending = false;
+        }, 0);
+      },
+      true,
+    );
+
+    globalThis.addEventListener(
+      'pointerdown',
+      () => {
+        keyboardFocusPending = false;
+      },
+      true,
+    );
+  }
+
   const iconButtonVariants = cva(
     cn([
       'icon-button relative inline-grid size-[32px] shrink-0 place-items-center rounded-small border-0 bg-transparent p-0 select-none',
@@ -150,7 +178,11 @@
     {disabled}
     aria-busy={pending ? 'true' : undefined}
     onfocus={(event) => {
-      open = true;
+      if (keyboardFocusPending) {
+        keyboardFocusPending = false;
+        open = true;
+      }
+
       onfocus?.(event);
     }}
     onblur={(event) => {
@@ -167,7 +199,8 @@
     }}
   >
     {#if pending}
-      <span class="icon-button-spinner" aria-hidden="true"></span>
+      <span class="icon-button-spinner animate-spin motion-reduce:animate-none" aria-hidden="true"
+      ></span>
     {:else}
       <Icon name={icon} {size} filled={pressed === true || selected} />
     {/if}

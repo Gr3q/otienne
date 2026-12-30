@@ -16,6 +16,18 @@ test('IconButton renders an icon-only button with a tooltip and accessible name'
   expect(tooltip).toHaveAttribute('data-open', 'false');
 });
 
+test('IconButton tooltip stays closed when focused programmatically', () => {
+  render(IconButton, { icon: 'close', label: 'Close' });
+
+  const button = screen.getByRole('button', { name: 'Close' });
+  const tooltip = screen.getByRole('tooltip', { hidden: true });
+
+  button.focus();
+
+  expect(button).toHaveFocus();
+  expect(tooltip).toHaveAttribute('data-open', 'false');
+});
+
 test('IconButton tooltip opens on hover, positions, and closes on leave', async () => {
   render(IconButton, { icon: 'back', label: 'Back' });
   const button = screen.getByRole('button', { name: 'Back' });
@@ -117,6 +129,10 @@ test('IconButton pending shows activity, announces busy, and prevents repeat act
   expect(
     screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
+
+  expect(
+    screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon-button-spinner'),
+  ).toHaveClass('animate-spin', 'motion-reduce:animate-none');
 
   expect(screen.getByRole('button', { name: 'Refreshing' }).querySelector('.icon')).toBeNull();
   await userEvent.setup().click(screen.getByRole('button', { name: 'Refreshing' }));

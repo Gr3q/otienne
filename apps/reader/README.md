@@ -1,6 +1,6 @@
 # Otium reader app
 
-The native reader app for Otium: a calm, mobile-first feed reader on desktop and mobile. It currently provides the tooling, typed translations, the design-system UI components and composed blocks with tests, and an internal component preview. Authentication, product screens, and product logic come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
+The native reader app for Otium: a calm, mobile-first feed reader on desktop and mobile. It provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, a saved-account auth flow for the GReader auth provider, and an authenticated empty shell with top bar, bottom navigation, and account menu. The Rust core persists non-secret saved-account metadata in an app-global SQLite database and per-user local preferences in one SQLite database per saved account; provider credentials go through an injected secret store, currently session-only. Platform secure storage, the Backend adapter, product feed content, and explicit export come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
 
 ## Rules
 
@@ -24,7 +24,19 @@ Install the prerequisites in the [root README](../../README.md#development), the
 - `pnpm test:watch` — run component tests in watch mode
 - `pnpm tauri build` — build the release desktop app bundle
 
-The Tauri CLI is available as `pnpm tauri ...`. Mobile targets are not configured yet.
+The Tauri CLI is available as `pnpm tauri ...`.
+
+### Android
+
+The Android project lives in `src-tauri/gen/android`. With the [Tauri Android prerequisites](https://v2.tauri.app/start/prerequisites/#android) installed, these scripts build and run it from `apps/reader/`:
+
+- `pnpm android:dev` — run on a connected device or emulator
+- `pnpm android:apk:debug` — build a debug APK for `aarch64` and `x86_64`
+- `pnpm android:apk:release` — build a release APK for `aarch64`; signed when `src-tauri/gen/android/keystore.properties` exists, unsigned otherwise
+
+Signing follows the [Tauri Android signing guide](https://v2.tauri.app/distribute/sign/android/): `keystore.properties` beside the Android Gradle project sets `keyAlias`, `password`, and `storeFile`.
+
+The [Android workflow](../../.github/workflows/android.yml) builds the debug APK on pull requests and `main` pushes that change the app, backend, or Android build, and uploads it as `otium-android-debug`. Manual dispatch chooses `debug` or `release`; the signed release build reads repository secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `ANDROID_KEY_BASE64` (base64-encoded keystore).
 
 ## Checks
 
@@ -42,4 +54,4 @@ From the repository root:
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
 
-The current `src/routes/+page.svelte` and `src-tauri/` shell remain blank tooling placeholders, not product screens or commands. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.
+`src/routes/(app)` holds the shared auth flow and route-level screens: `/connect`, `/accounts`, `/credentials`, and `/message` for auth, and `(tabs)` for the Feed (`/`), Later (`/later`), and Favourites (`/favourites`) shell. SvelteKit file routes own screen navigation and back history; shallow page state handles overlays and the route group keeps future screens outside tab chrome. Show-read preferences load and save per signed-in account. `src-tauri/` resolves the app data directory and exposes thin auth and preference commands over the Rust core auth coordinator (which routes by registered backend kind), the GReader auth provider and runtime, SQLite storage, and the session-only secret store. Feed content, product data logic, platform secure storage, and explicit export are not built yet. The unlinked `/components` route is an internal preview of the design-system UI components and blocks.

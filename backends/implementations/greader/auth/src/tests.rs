@@ -3,45 +3,73 @@ use otium_reader_core::{
     AccountSelection, AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore,
     SecretStore, SessionSecretStore, SqliteAppStorage, StorageError, secret_store_or_session_with,
 };
-use std::collections::{BTreeMap, HashSet};
-use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
+use tempfile::tempdir;
+use wiremock::matchers::{any, method, path};
+use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
 struct FakeState {
     tokens: Mutex<HashSet<String>>,
-    sequence: AtomicU64,
     login_attempts: AtomicU64,
     fail_logins: AtomicBool,
     fail_validation: AtomicBool,
 }
 
 struct FakeGreader {
+    _server: MockServer,
     base_url: String,
     state: Arc<FakeState>,
 }
 
 impl FakeGreader {
-    fn start() -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake GReader");
-        let address = listener.local_addr().expect("fake GReader address");
+    async fn start() -> Self {
+        let server = MockServer::start().await;
         let state = Arc::new(FakeState {
             tokens: Mutex::new(HashSet::new()),
-            sequence: AtomicU64::new(0),
             login_attempts: AtomicU64::new(0),
             fail_logins: AtomicBool::new(false),
             fail_validation: AtomicBool::new(false),
         });
-        let worker_state = Arc::clone(&state);
-        thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                handle_connection(stream, &worker_state);
-            }
-        });
+        Mock::given(method("GET"))
+            .and(path("/api/greader.php"))
+            .respond_with(text_response(200, "OK"))
+            .mount(&server)
+            .await;
+        let login_state = Arc::clone(&state);
+        Mock::given(method("POST"))
+            .and(path("/api/greader.php/accounts/ClientLogin"))
+            .respond_with(move |request: &Request| login_response(&login_state, request))
+            .mount(&server)
+            .await;
+        let token_state = Arc::clone(&state);
+        Mock::given(method("GET"))
+            .and(path("/api/greader.php/reader/api/0/token"))
+            .respond_with(move |request: &Request| {
+                if authorization_valid(&token_state, request) {
+                    text_response(200, "post-token\n")
+                } else {
+                    text_response(401, "Unauthorized!")
+                }
+            })
+            .mount(&server)
+            .await;
+        let user_info_state = Arc::clone(&state);
+        Mock::given(method("GET"))
+            .and(path("/api/greader.php/reader/api/0/user-info"))
+            .respond_with(move |request: &Request| user_info_response(&user_info_state, request))
+            .mount(&server)
+            .await;
+        Mock::given(any())
+            .respond_with(text_response(401, "Unauthorized!"))
+            .with_priority(10)
+            .mount(&server)
+            .await;
+        let base_url = server.uri();
         Self {
-            base_url: format!("http://{address}"),
+            _server: server,
+            base_url,
             state,
         }
     }
@@ -64,13 +92,20 @@ impl FakeGreader {
 }
 
 fn issue_token(state: &FakeState) -> String {
-    let token = format!("token-{}", state.sequence.fetch_add(1, Ordering::SeqCst));
+    let token = format!(
+        "token-{}",
+        state.login_attempts.fetch_add(1, Ordering::SeqCst)
+    );
     state.tokens.lock().expect("tokens").insert(token.clone());
     token
 }
 
-fn authorization_valid(state: &FakeState, headers: &HashMap<String, String>) -> bool {
-    let Some(header) = headers.get("authorization") else {
+fn authorization_valid(state: &FakeState, request: &Request) -> bool {
+    let Some(header) = request
+        .headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+    else {
         return false;
     };
     let Some(token) = header.strip_prefix("GoogleLogin auth=alice/") else {
@@ -82,107 +117,45 @@ fn authorization_valid(state: &FakeState, headers: &HashMap<String, String>) -> 
         .is_ok_and(|tokens| tokens.contains(token))
 }
 
-fn handle_connection(mut stream: std::net::TcpStream, state: &FakeState) {
-    let mut buffer = [0_u8; 8192];
-    let Ok(read) = stream.read(&mut buffer) else {
-        return;
-    };
-    let request = String::from_utf8_lossy(&buffer[..read]);
-    let mut lines = request.lines();
-    let request_line = lines.next().unwrap_or_default();
-    let mut parts = request_line.split_whitespace();
-    let method = parts.next().unwrap_or_default();
-    let raw_path = parts.next().unwrap_or_default();
-    let path = raw_path.split('?').next().unwrap_or(raw_path);
-    let mut headers = HashMap::new();
-    for line in lines {
-        if let Some((name, value)) = line.split_once(':') {
-            headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_string());
-        }
+fn login_response(state: &FakeState, request: &Request) -> ResponseTemplate {
+    if state.fail_logins.load(Ordering::SeqCst) {
+        return text_response(503, "Unavailable");
     }
-    let body = request
-        .split("\r\n\r\n")
-        .nth(1)
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    let response = match (method, path) {
-        ("GET", "/api/greader.php") => ("200 OK", "text/plain", "OK".to_string()),
-        ("POST", "/api/greader.php/accounts/ClientLogin") => {
-            if state.fail_logins.load(Ordering::SeqCst) {
-                (
-                    "503 Service Unavailable",
-                    "text/plain",
-                    "Unavailable".to_string(),
-                )
-            } else {
-                let values = parse_form(&body);
-                if values.get("Email").map(String::as_str) == Some("alice")
-                    && values.get("Passwd").map(String::as_str) == Some("secret")
-                {
-                    state.login_attempts.fetch_add(1, Ordering::SeqCst);
-                    let token = issue_token(state);
-                    (
-                        "200 OK",
-                        "text/plain",
-                        format!("SID=alice/{token}\nLSID=null\nAuth=alice/{token}\n"),
-                    )
-                } else {
-                    (
-                        "401 Unauthorized",
-                        "text/plain",
-                        "Unauthorized!".to_string(),
-                    )
-                }
-            }
-        }
-        ("GET", "/api/greader.php/reader/api/0/token") => {
-            if authorization_valid(state, &headers) {
-                ("200 OK", "text/plain", "post-token\n".to_string())
-            } else {
-                (
-                    "401 Unauthorized",
-                    "text/plain",
-                    "Unauthorized!".to_string(),
-                )
-            }
-        }
-        ("GET", "/api/greader.php/reader/api/0/user-info") => {
-            if state.fail_validation.load(Ordering::SeqCst) {
-                (
-                    "503 Service Unavailable",
-                    "text/plain",
-                    "Unavailable".to_string(),
-                )
-            } else if authorization_valid(state, &headers) {
-                (
-                    "200 OK",
-                    "application/json",
-                    "{\"userId\":\"alice\",\"userName\":\"Alice\",\"userEmail\":\"alice@example.net\"}"
-                        .to_string(),
-                )
-            } else {
-                (
-                    "401 Unauthorized",
-                    "text/plain",
-                    "Unauthorized!".to_string(),
-                )
-            }
-        }
-        _ => (
-            "401 Unauthorized",
-            "text/plain",
-            "Unauthorized!".to_string(),
-        ),
-    };
-    let reply = format!(
-        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        response.0,
-        response.1,
-        response.2.len(),
-        response.2
-    );
-    let _ = stream.write_all(reply.as_bytes());
+    let body = String::from_utf8_lossy(&request.body);
+    let values = parse_form(&body);
+    if values.get("Email").map(String::as_str) == Some("alice")
+        && values.get("Passwd").map(String::as_str) == Some("secret")
+    {
+        let token = issue_token(state);
+        text_response(
+            200,
+            format!("SID=alice/{token}\nLSID=null\nAuth=alice/{token}\n"),
+        )
+    } else {
+        text_response(401, "Unauthorized!")
+    }
+}
+
+fn user_info_response(state: &FakeState, request: &Request) -> ResponseTemplate {
+    if state.fail_validation.load(Ordering::SeqCst) {
+        return text_response(503, "Unavailable");
+    }
+    if authorization_valid(state, request) {
+        json_response(
+            200,
+            "{\"userId\":\"alice\",\"userName\":\"Alice\",\"userEmail\":\"alice@example.net\"}",
+        )
+    } else {
+        text_response(401, "Unauthorized!")
+    }
+}
+
+fn text_response(status: u16, body: impl Into<String>) -> ResponseTemplate {
+    ResponseTemplate::new(status).set_body_string(body)
+}
+
+fn json_response(status: u16, body: &str) -> ResponseTemplate {
+    ResponseTemplate::new(status).set_body_raw(body.as_bytes().to_vec(), "application/json")
 }
 
 fn parse_form(body: &str) -> HashMap<String, String> {
@@ -256,7 +229,7 @@ async fn sign_in(provider: &mut GreaderAuthProvider, model: &FakeGreader) -> Ses
 
 #[tokio::test]
 async fn credentials_are_owned_by_the_injected_secret_store() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let secrets: Arc<dyn SecretStore> = Arc::new(SessionSecretStore::new());
     let mut provider = provider_with_secrets(Arc::clone(&secrets));
     let session = sign_in(&mut provider, &model).await;
@@ -280,7 +253,7 @@ async fn credentials_are_owned_by_the_injected_secret_store() {
 
 #[tokio::test]
 async fn credentials_sign_in_restore_validate_and_sign_out() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let connection = provider
         .describe_connection(draft(&model))
@@ -329,7 +302,7 @@ async fn credentials_sign_in_restore_validate_and_sign_out() {
 
 #[tokio::test]
 async fn invalid_credentials_are_rejected_without_session_and_retry_works() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let connection = provider
         .describe_connection(draft(&model))
@@ -377,7 +350,7 @@ async fn invalid_credentials_are_rejected_without_session_and_retry_works() {
 
 #[tokio::test]
 async fn expired_session_silently_reauthenticates_with_saved_credentials() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let session = sign_in(&mut provider, &model).await;
     model.expire();
@@ -401,7 +374,7 @@ async fn expired_session_silently_reauthenticates_with_saved_credentials() {
 
 #[tokio::test]
 async fn transient_failure_during_silent_renewal_keeps_session_retryable() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let session = sign_in(&mut provider, &model).await;
     model.expire();
@@ -431,7 +404,7 @@ async fn transient_failure_during_silent_renewal_keeps_session_retryable() {
 
 #[tokio::test]
 async fn expired_session_without_saved_credentials_returns_session_expired() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let session = sign_in(&mut provider, &model).await;
     provider.sign_out(&session).await.expect("sign out");
@@ -446,7 +419,7 @@ async fn expired_session_without_saved_credentials_returns_session_expired() {
 
 #[tokio::test]
 async fn forget_account_clears_stored_session_and_credentials() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let session = sign_in(&mut provider, &model).await;
     let account = account_ref(&session);
@@ -464,7 +437,7 @@ async fn forget_account_clears_stored_session_and_credentials() {
 
 #[tokio::test]
 async fn cancel_is_idempotent_and_ends_attempt() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let connection = provider
         .describe_connection(draft(&model))
@@ -493,7 +466,7 @@ async fn cancel_is_idempotent_and_ends_attempt() {
 
 #[tokio::test]
 async fn unsupported_backend_profile_is_rejected() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let error = provider
         .describe_connection(BackendConnectionDraft {
@@ -507,7 +480,7 @@ async fn unsupported_backend_profile_is_rejected() {
 
 #[tokio::test]
 async fn stale_option_is_reported() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let mut provider = provider();
     let connection = provider
         .describe_connection(draft(&model))
@@ -588,7 +561,7 @@ fn server_addresses_map_to_the_greader_api_endpoint() {
 
 #[tokio::test]
 async fn schemeless_address_requires_explicit_http() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let address = model
         .base_url
         .strip_prefix("http://")
@@ -634,7 +607,7 @@ async fn schemeless_address_requires_explicit_http() {
 
 #[tokio::test]
 async fn stored_session_restores_and_validates_across_restart_without_login() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let secrets = persistent_secrets();
     let mut first = provider_with_secrets(Arc::clone(&secrets));
     let session = sign_in(&mut first, &model).await;
@@ -661,7 +634,7 @@ async fn stored_session_restores_and_validates_across_restart_without_login() {
 
 #[tokio::test]
 async fn silent_renewal_persists_replacement_session_across_restart() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let secrets = persistent_secrets();
     let mut first = provider_with_secrets(Arc::clone(&secrets));
     let session = sign_in(&mut first, &model).await;
@@ -693,7 +666,7 @@ async fn silent_renewal_persists_replacement_session_across_restart() {
 
 #[tokio::test]
 async fn stored_session_material_never_contains_the_api_password() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let secrets = persistent_secrets();
     let mut provider = provider_with_secrets(Arc::clone(&secrets));
     let session = sign_in(&mut provider, &model).await;
@@ -711,7 +684,7 @@ async fn stored_session_material_never_contains_the_api_password() {
 
 #[tokio::test]
 async fn sign_out_and_forget_remove_credentials_and_session_secrets() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let secrets = persistent_secrets();
     let mut first = provider_with_secrets(Arc::clone(&secrets));
     let session = sign_in(&mut first, &model).await;
@@ -776,7 +749,7 @@ async fn sign_out_and_forget_remove_credentials_and_session_secrets() {
 
 #[tokio::test]
 async fn corrupt_stored_session_falls_back_to_missing_session() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let secrets = persistent_secrets();
     let mut first = provider_with_secrets(Arc::clone(&secrets));
     let session = sign_in(&mut first, &model).await;
@@ -801,7 +774,7 @@ async fn corrupt_stored_session_falls_back_to_missing_session() {
 
 #[tokio::test]
 async fn fallback_launch_sign_out_and_forget_clear_earlier_os_store_secrets() {
-    let model = FakeGreader::start();
+    let model = FakeGreader::start().await;
     let raw = keyring_core::mock::Store::new().expect("mock keyring store");
     let store: Arc<keyring_core::CredentialStore> = raw;
     let persistent = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
@@ -890,13 +863,6 @@ async fn fallback_launch_sign_out_and_forget_clear_earlier_os_store_secrets() {
     );
 }
 
-fn temporary_directory() -> std::path::PathBuf {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_nanos());
-    std::env::temp_dir().join(format!("otium-auth-test-{}-{nanos}", std::process::id()))
-}
-
 fn keyring_account_identifier(account: &AccountRef) -> String {
     format!(
         "{}:{}|{}",
@@ -946,12 +912,12 @@ async fn coordinator_sign_in(coordinator: &mut AuthCoordinator, model: &FakeGrea
 
 #[tokio::test]
 async fn coordinator_restores_active_account_with_persistent_store_across_restart() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
     let secrets = persistent_secrets();
     let mut first = AuthCoordinator::new(
         vec![boxed_provider(Arc::clone(&secrets))],
-        Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        Arc::new(SqliteAppStorage::new(root.path().to_path_buf())) as Arc<dyn AppStorage>,
     )
     .expect("first coordinator");
     let session = coordinator_sign_in(&mut first, &model).await;
@@ -959,7 +925,7 @@ async fn coordinator_restores_active_account_with_persistent_store_across_restar
 
     let mut second = AuthCoordinator::new(
         vec![boxed_provider(Arc::clone(&secrets))],
-        Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        Arc::new(SqliteAppStorage::new(root.path().to_path_buf())) as Arc<dyn AppStorage>,
     )
     .expect("second coordinator");
     assert!(second.snapshot().active_session.is_none());
@@ -976,20 +942,19 @@ async fn coordinator_restores_active_account_with_persistent_store_across_restar
     drop(second);
     let mut third = AuthCoordinator::new(
         vec![boxed_provider(Arc::clone(&secrets))],
-        Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        Arc::new(SqliteAppStorage::new(root.path().to_path_buf())) as Arc<dyn AppStorage>,
     )
     .expect("third coordinator");
     third.restore_active_account().await;
     assert!(third.snapshot().active_session.is_none());
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[tokio::test]
 async fn selecting_account_activates_stored_session_when_validation_server_unavailable() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
     let secrets = persistent_secrets();
-    let storage = Arc::new(SqliteAppStorage::new(root.clone()));
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
     let mut first =
         AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
             .expect("first coordinator");
@@ -1047,15 +1012,14 @@ async fn selecting_account_activates_stored_session_when_validation_server_unava
         .expect("online validation");
     assert_eq!(validated.identity.user_id, "alice");
     assert_eq!(model.login_count(), 1);
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[tokio::test]
 async fn unavailable_os_store_on_launch_and_selection_preserves_stored_access() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
     let secrets = persistent_secrets();
-    let storage = Arc::new(SqliteAppStorage::new(root.clone()));
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
     let mut first =
         AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
             .expect("first coordinator");
@@ -1116,14 +1080,13 @@ async fn unavailable_os_store_on_launch_and_selection_preserves_stored_access() 
     third.restore_active_account().await;
     assert_eq!(third.snapshot().active_session, Some(session));
     assert_eq!(model.login_count(), 1);
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[tokio::test]
 async fn session_only_fallback_sign_in_and_use_still_works() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
-    let storage = Arc::new(SqliteAppStorage::new(root.clone()));
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
     let fallback = secret_store_or_session_with(|| None);
     let mut coordinator = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
         .expect("fallback coordinator");
@@ -1147,18 +1110,17 @@ async fn session_only_fallback_sign_in_and_use_still_works() {
         Some(&serde_json::json!(true))
     );
     assert_eq!(model.login_count(), 1);
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[tokio::test]
 async fn corrupt_stored_secret_requires_sign_in_on_launch_and_selection() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
     let raw = keyring_core::mock::Store::new().expect("mock keyring store");
     let store: Arc<keyring_core::CredentialStore> = raw;
     let secrets = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
         as Arc<dyn SecretStore>;
-    let storage = Arc::new(SqliteAppStorage::new(root.clone()));
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
     let mut first =
         AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
             .expect("first coordinator");
@@ -1217,15 +1179,14 @@ async fn corrupt_stored_secret_requires_sign_in_on_launch_and_selection() {
             .expect("cleared corrupt session"),
         None
     );
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[tokio::test]
 async fn removing_account_while_os_store_unavailable_retries_cleanup_later() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
     let secrets = persistent_secrets();
-    let storage = Arc::new(SqliteAppStorage::new(root.clone()));
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
     let mut first =
         AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
             .expect("first coordinator");
@@ -1316,13 +1277,12 @@ async fn removing_account_while_os_store_unavailable_retries_cleanup_later() {
             .len(),
         0
     );
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[tokio::test]
 async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_session() {
-    let model = FakeGreader::start();
-    let root = temporary_directory();
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
     let raw = keyring_core::mock::Store::new().expect("mock keyring store");
     let store: Arc<keyring_core::CredentialStore> = raw;
     let persistent = Arc::new(KeyringSecretStore::open(store).expect("open platform store"))
@@ -1330,7 +1290,7 @@ async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_sessio
 
     let mut first = AuthCoordinator::new(
         vec![boxed_provider(Arc::clone(&persistent))],
-        Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        Arc::new(SqliteAppStorage::new(root.path().to_path_buf())) as Arc<dyn AppStorage>,
     )
     .expect("first coordinator");
     let session = coordinator_sign_in(&mut first, &model).await;
@@ -1353,7 +1313,7 @@ async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_sessio
     let fallback = secret_store_or_session_with(|| None);
     let mut second = AuthCoordinator::new(
         vec![boxed_provider(Arc::clone(&fallback))],
-        Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        Arc::new(SqliteAppStorage::new(root.path().to_path_buf())) as Arc<dyn AppStorage>,
     )
     .expect("fallback coordinator");
     second.restore_active_account().await;
@@ -1386,7 +1346,7 @@ async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_sessio
 
     let mut third = AuthCoordinator::new(
         vec![boxed_provider(Arc::clone(&persistent))],
-        Arc::new(SqliteAppStorage::new(root.clone())) as Arc<dyn AppStorage>,
+        Arc::new(SqliteAppStorage::new(root.path().to_path_buf())) as Arc<dyn AppStorage>,
     )
     .expect("third coordinator");
     assert!(
@@ -1417,5 +1377,4 @@ async fn selecting_sign_in_needed_account_does_not_restore_stale_os_store_sessio
             .expect("cleared session"),
         None
     );
-    let _ = std::fs::remove_dir_all(root);
 }

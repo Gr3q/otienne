@@ -1,105 +1,82 @@
 use super::*;
-use std::io::{Read, Write};
-use std::net::TcpListener;
-use std::thread;
+use std::collections::HashMap;
+use wiremock::matchers::{method, path, path_regex};
+use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
 struct FakeServer {
+    _server: MockServer,
     base_url: String,
 }
 
 impl FakeServer {
-    fn start() -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let address = listener.local_addr().expect("address");
-        thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                handle(stream);
-            }
-        });
+    async fn start() -> Self {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path_regex("^/not-greader/"))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(
+                b"<!doctype html><title>Reader</title>".to_vec(),
+                "text/html",
+            ))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/greader.php"))
+            .respond_with(text_response(200, "OK"))
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/api/greader.php/accounts/ClientLogin"))
+            .respond_with(|request: &Request| login_response(request))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/greader.php/reader/api/0/token"))
+            .respond_with(text_response(200, "post-token\n"))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/greader.php/reader/api/0/user-info"))
+            .respond_with(|request: &Request| user_info_response(request))
+            .mount(&server)
+            .await;
+        let base_url = server.uri();
         Self {
-            base_url: format!("http://{address}"),
+            _server: server,
+            base_url,
         }
     }
 }
 
-fn handle(mut stream: std::net::TcpStream) {
-    let mut buffer = [0_u8; 8192];
-    let Ok(read) = stream.read(&mut buffer) else {
-        return;
-    };
-    let request = String::from_utf8_lossy(&buffer[..read]);
-    let mut lines = request.lines();
-    let request_line = lines.next().unwrap_or_default();
-    let mut parts = request_line.split_whitespace();
-    let method = parts.next().unwrap_or_default();
-    let raw_path = parts.next().unwrap_or_default();
-    let path = raw_path.split('?').next().unwrap_or(raw_path);
-    let mut headers = HashMap::new();
-    for line in lines {
-        if let Some((name, value)) = line.split_once(':') {
-            headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_string());
-        }
+fn login_response(request: &Request) -> ResponseTemplate {
+    let body = String::from_utf8_lossy(&request.body);
+    let values = parse_form(&body);
+    if values.get("Email").map(String::as_str) == Some("alice")
+        && values.get("Passwd").map(String::as_str) == Some("secret")
+    {
+        text_response(200, "Auth=alice/token\n")
+    } else {
+        text_response(401, "Unauthorized!")
     }
-    let body = request
-        .split("\r\n\r\n")
-        .nth(1)
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    let response = if path.starts_with("/not-greader/") {
-        (
-            "200 OK",
-            "text/html",
-            "<!doctype html><title>Reader</title>".to_string(),
+}
+
+fn user_info_response(request: &Request) -> ResponseTemplate {
+    if request
+        .headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        == Some("GoogleLogin auth=alice/token")
+    {
+        ResponseTemplate::new(200).set_body_raw(
+            b"{\"userId\":\"alice\",\"userName\":\"Alice\"}".to_vec(),
+            "application/json",
         )
     } else {
-        match (method, path) {
-            ("GET", "/api/greader.php") => ("200 OK", "text/plain", "OK".to_string()),
-            ("POST", "/api/greader.php/accounts/ClientLogin") => {
-                let values = parse_form(&body);
-                if values.get("Email").map(String::as_str) == Some("alice")
-                    && values.get("Passwd").map(String::as_str) == Some("secret")
-                {
-                    ("200 OK", "text/plain", "Auth=alice/token\n".to_string())
-                } else {
-                    (
-                        "401 Unauthorized",
-                        "text/plain",
-                        "Unauthorized!".to_string(),
-                    )
-                }
-            }
-            ("GET", "/api/greader.php/reader/api/0/token") => {
-                ("200 OK", "text/plain", "post-token\n".to_string())
-            }
-            ("GET", "/api/greader.php/reader/api/0/user-info") => {
-                if headers.get("authorization").map(String::as_str)
-                    == Some("GoogleLogin auth=alice/token")
-                {
-                    (
-                        "200 OK",
-                        "application/json",
-                        "{\"userId\":\"alice\",\"userName\":\"Alice\"}".to_string(),
-                    )
-                } else {
-                    (
-                        "401 Unauthorized",
-                        "text/plain",
-                        "Unauthorized!".to_string(),
-                    )
-                }
-            }
-            _ => ("404 Not Found", "text/plain", "Not found".to_string()),
-        }
-    };
-    let reply = format!(
-        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        response.0,
-        response.1,
-        response.2.len(),
-        response.2
-    );
-    let _ = stream.write_all(reply.as_bytes());
+        text_response(401, "Unauthorized!")
+    }
+}
+
+fn text_response(status: u16, body: &str) -> ResponseTemplate {
+    ResponseTemplate::new(status).set_body_string(body)
 }
 
 fn parse_form(body: &str) -> HashMap<String, String> {
@@ -111,7 +88,7 @@ fn parse_form(body: &str) -> HashMap<String, String> {
 
 #[tokio::test]
 async fn probe_rejects_pages_that_are_not_greader_endpoints() {
-    let server = FakeServer::start();
+    let server = FakeServer::start().await;
     let runtime = GReaderRuntime::new().expect("runtime");
     let html = runtime
         .probe(&format!("{}/not-greader/api/greader.php", server.base_url))
@@ -127,7 +104,7 @@ async fn probe_rejects_pages_that_are_not_greader_endpoints() {
 
 #[tokio::test]
 async fn data_client_reads_identity_and_is_invalidated_on_clear() {
-    let server = FakeServer::start();
+    let server = FakeServer::start().await;
     let runtime = GReaderRuntime::new().expect("runtime");
     let api_base = format!("{}/api/greader.php", server.base_url);
     runtime.probe(&api_base).await.expect("probe");
@@ -149,7 +126,7 @@ async fn data_client_reads_identity_and_is_invalidated_on_clear() {
 
 #[tokio::test]
 async fn token_only_session_material_round_trips_without_password() {
-    let server = FakeServer::start();
+    let server = FakeServer::start().await;
     let api_base = format!("{}/api/greader.php", server.base_url);
     let runtime = GReaderRuntime::new().expect("runtime");
     let session = runtime

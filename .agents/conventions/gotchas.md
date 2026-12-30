@@ -10,6 +10,10 @@ Svelte `transition:` and `animate:` directives run through the Web Animations AP
 
 jsdom lacks `Element.animate` and `Animation`, so Svelte transitions fail under Vitest. `apps/reader/src/test/setup.ts` installs a minimal descriptor-based shim for the tests; do not paper over it with type casts.
 
+## jsdom has no layout geometry
+
+jsdom returns empty client rects, so `tabbable` (used by `focus-trap`) treats every element as hidden. `apps/reader/src/test/setup.ts` returns a single rect from `getClientRects()` so focus-trap tests work; keep visibility logic in production code unchanged.
+
 ## Headless Chromium hides hover states
 
 Headless Chromium reports `(hover: hover)` as false, so Tailwind `hover:` utilities do not match even when the element is hovered. When verifying hover states over CDP, emulate `hover: hover` and `pointer: fine` with `Emulation.setEmulatedMedia` first.

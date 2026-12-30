@@ -75,6 +75,7 @@
     "@floating-ui/dom": "1.8.1",
     "@tauri-apps/api": "2.13.0",
     "class-variance-authority": "0.7.1",
+    "focus-trap": "8.2.6",
     "i18next": "27.2.17",
     "lodash-es": "^4.18.1",
     "svelte-gestures": "5.2.2",

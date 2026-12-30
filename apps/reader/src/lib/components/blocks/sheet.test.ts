@@ -58,9 +58,7 @@ const createOpener = () => {
   return opener;
 };
 
-test('Sheet traps focus and restores focus to the opener on unmount', async () => {
-  const opener = createOpener();
-
+const renderTrapSheet = () => {
   const { unmount } = render(Sheet, {
     children: textSnippet('<button type="button">Inner action</button>'),
     onclose: vi.fn(),
@@ -68,10 +66,31 @@ test('Sheet traps focus and restores focus to the opener on unmount', async () =
     title: 'Feed controls',
   });
 
-  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
-  await userEvent.setup().tab();
-  expect(screen.getByRole('button', { name: 'Inner action' })).toHaveFocus();
+  return {
+    close: screen.getByRole('button', { name: 'Close' }),
+    inner: screen.getByRole('button', { name: 'Inner action' }),
+    unmount,
+  };
+};
 
+test('Sheet traps focus in both directions', async () => {
+  const user = userEvent.setup();
+  const { close, inner } = renderTrapSheet();
+
+  expect(close).toHaveFocus();
+  await user.tab();
+  expect(inner).toHaveFocus();
+  await user.tab();
+  expect(close).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(inner).toHaveFocus();
+});
+
+test('Sheet restores focus to the opener on unmount', () => {
+  const opener = createOpener();
+  const { unmount } = renderTrapSheet();
+
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   unmount();
   expect(opener).toHaveFocus();
   opener.remove();

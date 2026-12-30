@@ -1,6 +1,6 @@
 # Documentation map
 
-**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend docs, and static mocks define Version 0 behavior; the provisional implementation stack, rules, and checks are in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
+**Status:** implementation phase — Version 0 in preparation. The design corpus, approved Auth and Backend docs, and static mocks define Version 0 behavior; the implementation stack, rules, and checks are in [apps/reader/README.md](../apps/reader/README.md) and [AGENTS.md](../AGENTS.md).
 
 Documents ordered by dependency, not number; start high-level and drill down:
 
@@ -31,7 +31,7 @@ Every UX, visual, and technical choice must be backed by real research/verified 
 | [Tokens](foundations/visual/tokens/README.md) | DTCG token structure, naming, roles, resolver |
 | [Components](foundations/visual/components/README.md) | Component catalogue: anatomy, states, tokens, accessibility |
 | [Technical ethos](foundations/technical/ethos.md) | Technical philosophy and engineering practice |
-| [Reader implementation](../apps/reader/README.md) | Provisional Tauri/Rust/SvelteKit stack, rules, and checks |
+| [Reader implementation](../apps/reader/README.md) | Tauri/Rust/SvelteKit stack, rules, and checks |
 | [Technical docs](foundations/technical/design/README.md) | Approved [Auth](foundations/technical/design/auth.md) and [Backend](foundations/technical/design/backend.md) direction |
 
 ## Behaviour and experience

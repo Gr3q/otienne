@@ -2,7 +2,7 @@
 
 Generic Google Reader API implementation of the approved [Auth](../../../../docs/foundations/technical/design/auth.md) doc and its [contract](../../../../contracts/auth/design/README.md), separate from the [Backend adapter](../adapter/README.md). It owns GReader API authentication and delegates session state to the private [GReader runtime](../runtime/README.md); the Backend adapter only consumes a data-only capability.
 
-Provisional Rust crate `otium-greader-auth` (edition 2024) in the repository Cargo workspace, without Tauri types. It inherits workspace lints: compiler warnings denied, Clippy `all` and `pedantic` denied.
+Rust crate `otium-greader-auth` (edition 2024) in the repository Cargo workspace, without Tauri types. It inherits workspace lints: compiler warnings denied, Clippy `all` and `pedantic` denied.
 
 ## Prototype status
 

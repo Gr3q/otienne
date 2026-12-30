@@ -54,7 +54,8 @@
     onsource?: (card: ArticleCardData) => void;
     ontoggleStar?: (card: ArticleCardData) => void;
     ontoggleReadLater?: (card: ArticleCardData) => void;
-    ontoggleRead?: (card: ArticleCardData) => void;
+    onmarkRead?: (card: ArticleCardData) => void;
+    onmarkUnread?: (card: ArticleCardData) => void;
     ondismiss?: (card: ArticleCardData) => void;
     onrestore?: (card: ArticleCardData) => void;
     class?: string;
@@ -98,7 +99,8 @@
     onsource,
     ontoggleStar,
     ontoggleReadLater,
-    ontoggleRead,
+    onmarkRead,
+    onmarkUnread,
     ondismiss,
     onrestore,
     class: className,
@@ -276,7 +278,8 @@
           onsource={() => onsource?.(card)}
           ontoggleStar={() => ontoggleStar?.(card)}
           ontoggleReadLater={() => ontoggleReadLater?.(card)}
-          ontoggleRead={() => ontoggleRead?.(card)}
+          onmarkRead={() => onmarkRead?.(card)}
+          onmarkUnread={() => onmarkUnread?.(card)}
           ondismiss={() => ondismiss?.(card)}
           onrestore={() => onrestore?.(card)}
         />
@@ -295,7 +298,8 @@
           onsource={() => onsource?.(card)}
           ontoggleStar={() => ontoggleStar?.(card)}
           ontoggleReadLater={() => ontoggleReadLater?.(card)}
-          ontoggleRead={() => ontoggleRead?.(card)}
+          onmarkRead={() => onmarkRead?.(card)}
+          onmarkUnread={() => onmarkUnread?.(card)}
           ondismiss={() => ondismiss?.(card)}
           onrestore={() => onrestore?.(card)}
         />
@@ -310,7 +314,8 @@
           onsource={() => onsource?.(card)}
           ontoggleStar={() => ontoggleStar?.(card)}
           ontoggleReadLater={() => ontoggleReadLater?.(card)}
-          ontoggleRead={() => ontoggleRead?.(card)}
+          onmarkRead={() => onmarkRead?.(card)}
+          onmarkUnread={() => onmarkUnread?.(card)}
           ondismiss={() => ondismiss?.(card)}
           onrestore={() => onrestore?.(card)}
         />

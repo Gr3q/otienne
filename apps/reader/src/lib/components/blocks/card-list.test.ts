@@ -51,6 +51,31 @@ test('CardList renders the shell and forwards card actions with the card', async
   expect(onopen).toHaveBeenCalledWith(baseCard);
 });
 
+test('CardList forwards mark read and mark unread with the card', async () => {
+  const onmarkRead = vi.fn();
+  const onmarkUnread = vi.fn();
+  const user = userEvent.setup();
+
+  render(CardList, {
+    props: {
+      activeTab: 'feed',
+      cards: [progressCard],
+      context: 'feed',
+      onmarkRead,
+      onmarkUnread,
+      showRead: false,
+    },
+  });
+
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('menuitem', { name: `Mark as read: ${progressCard.title}` }));
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('menuitem', { name: `Mark as unread: ${progressCard.title}` }));
+
+  expect(onmarkRead).toHaveBeenCalledWith(progressCard);
+  expect(onmarkUnread).toHaveBeenCalledWith(progressCard);
+});
+
 test('CardList Later separates read-later and in-progress articles', () => {
   render(CardList, {
     props: {

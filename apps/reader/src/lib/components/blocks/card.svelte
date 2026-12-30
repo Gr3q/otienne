@@ -22,6 +22,7 @@
   import { clamp } from 'lodash-es';
   import { i18n } from '../../i18n';
   import { progressPercent } from './progress';
+  import { readingMenuItems } from './reading-menu';
   import { cn } from '../../utils/cn';
 
   interface Props extends Omit<
@@ -34,7 +35,8 @@
     onsource?: () => void;
     ontoggleStar?: () => void;
     ontoggleReadLater?: () => void;
-    ontoggleRead?: () => void;
+    onmarkRead?: () => void;
+    onmarkUnread?: () => void;
     ondismiss?: () => void;
     onrestore?: () => void;
   }
@@ -46,7 +48,8 @@
     onsource,
     ontoggleStar,
     ontoggleReadLater,
-    ontoggleRead,
+    onmarkRead,
+    onmarkUnread,
     ondismiss,
     onrestore,
     ...rest
@@ -97,6 +100,20 @@
       (card.readingMeta !== undefined && card.readingMeta.length > 0),
   );
 
+  const readingActionItems = $derived(
+    readingMenuItems({
+      labels: {
+        markRead: $i18n.t('article.markRead'),
+        markReadWithTitle: $i18n.t('article.markReadWithTitle', { title: card.title }),
+        markUnread: $i18n.t('article.markUnread'),
+        markUnreadWithTitle: $i18n.t('article.markUnreadWithTitle', { title: card.title }),
+      },
+      onmarkRead,
+      onmarkUnread,
+      readingState: card.readingState,
+    }),
+  );
+
   const menuItems = $derived<ActionMenuItem[]>([
     {
       ariaLabel: card.readLater
@@ -133,18 +150,7 @@
         ondismiss?.();
       },
     },
-    {
-      ariaLabel:
-        card.readingState === 'read'
-          ? $i18n.t('article.markUnreadWithTitle', { title: card.title })
-          : $i18n.t('article.markReadWithTitle', { title: card.title }),
-      icon: 'check',
-      label:
-        card.readingState === 'read' ? $i18n.t('article.markUnread') : $i18n.t('article.markRead'),
-      onselect: () => {
-        ontoggleRead?.();
-      },
-    },
+    ...readingActionItems,
   ]);
 
   const resetPointer = () => {

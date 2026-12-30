@@ -483,7 +483,23 @@ fn sqlite_storage_upgrades_current_branch_custom_history_metadata() {
         vec![saved]
     );
     assert_metadata_current(&root);
-    assert!(root.join("metadata.db.pre-v4.bak").exists());
+    let snapshot_path = root.join("metadata.db.pre-v4.bak");
+    assert!(snapshot_path.exists());
+    let snapshot = Connection::open(&snapshot_path).expect("metadata snapshot");
+    let snapshot_version: i64 = snapshot
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .expect("snapshot version");
+    assert_eq!(snapshot_version, 5);
+    let snapshot_old_history: i64 = snapshot
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type = 'table' AND name = 'schema_migration'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("snapshot old history");
+    assert_eq!(snapshot_old_history, 1);
+    drop(snapshot);
     let migrated = Connection::open(root.join(METADATA_FILE)).expect("metadata");
     let custom_history_table: i64 = migrated
         .query_row(
@@ -494,5 +510,95 @@ fn sqlite_storage_upgrades_current_branch_custom_history_metadata() {
         )
         .expect("custom history table");
     assert_eq!(custom_history_table, 0);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn sqlite_storage_scrubs_removed_account_from_metadata_snapshots() {
+    let root = temporary_directory();
+    let storage = SqliteAppStorage::new(root.clone());
+    let maya = account("maya");
+    let sam = account("sam");
+    storage
+        .save_accounts(&[saved_account("maya"), saved_account("sam")])
+        .expect("save accounts");
+    storage
+        .save_active_account(Some(&maya))
+        .expect("save active account");
+    storage
+        .save_pending_secret_cleanup(&PendingSecretCleanup {
+            account: maya.clone(),
+            backend_kind: "greader".to_string(),
+        })
+        .expect("save maya cleanup");
+    storage
+        .save_pending_secret_cleanup(&PendingSecretCleanup {
+            account: sam.clone(),
+            backend_kind: "greader".to_string(),
+        })
+        .expect("save sam cleanup");
+    let metadata = Connection::open(root.join(METADATA_FILE)).expect("metadata");
+    let snapshot_path = root.join("metadata.db.pre-v4.bak");
+    metadata
+        .execute(
+            "VACUUM INTO ?1",
+            params![snapshot_path.to_str().expect("snapshot path")],
+        )
+        .expect("snapshot metadata");
+    drop(metadata);
+
+    storage.delete_user_data(&maya).expect("delete maya data");
+    let snapshot = Connection::open(&snapshot_path).expect("scrubbed snapshot");
+    let maya_accounts: i64 = snapshot
+        .query_row(
+            "SELECT COUNT(*) FROM accounts WHERE user_id = 'maya'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("maya accounts");
+    assert_eq!(maya_accounts, 0);
+    let sam_accounts: i64 = snapshot
+        .query_row(
+            "SELECT COUNT(*) FROM accounts WHERE user_id = 'sam'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("sam accounts");
+    assert_eq!(sam_accounts, 1);
+    let active_accounts: i64 = snapshot
+        .query_row("SELECT COUNT(*) FROM active_account", [], |row| row.get(0))
+        .expect("active accounts");
+    assert_eq!(active_accounts, 0);
+    let pending_cleanups: Vec<String> = {
+        let mut statement = snapshot
+            .prepare("SELECT user_id FROM pending_secret_cleanup ORDER BY user_id")
+            .expect("cleanup statement");
+        statement
+            .query_map([], |row| row.get(0))
+            .expect("cleanup rows")
+            .collect::<Result<_, _>>()
+            .expect("cleanup data")
+    };
+    assert_eq!(pending_cleanups, vec!["sam".to_string()]);
+    drop(snapshot);
+    let snapshot_bytes = fs::read(&snapshot_path).expect("snapshot bytes");
+    assert!(!String::from_utf8_lossy(&snapshot_bytes).contains("maya"));
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn sqlite_storage_removes_unreadable_metadata_snapshots_on_account_removal() {
+    let root = temporary_directory();
+    let storage = SqliteAppStorage::new(root.clone());
+    storage
+        .save_accounts(&[saved_account("maya")])
+        .expect("save account");
+    let snapshot_path = root.join("metadata.db.pre-v4.bak");
+    fs::write(&snapshot_path, b"corrupt snapshot").expect("corrupt snapshot");
+
+    storage
+        .delete_user_data(&account("maya"))
+        .expect("delete user data");
+    assert!(!snapshot_path.exists());
     let _ = fs::remove_dir_all(root);
 }

@@ -136,10 +136,11 @@ impl AppStorage for SqliteAppStorage {
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {
         let _guard = self.lock()?;
         let metadata = metadata::open(&self.root)?;
-        let Some(local_id) = metadata::find_local_id(&metadata, account)? else {
-            return Ok(());
-        };
-        account::delete_database(&self.root, &local_id)
+        let local_id = metadata::find_local_id(&metadata, account)?;
+        if let Some(local_id) = local_id {
+            account::delete_database(&self.root, &local_id)?;
+        }
+        metadata::scrub_snapshots(&self.root, account)
     }
 }
 

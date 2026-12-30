@@ -102,7 +102,7 @@ fn migrate_database(
     Runner::new(&migrations)
         .run(&mut MigrationConnection::new(connection))
         .map_err(|error| map_refinery_error(&error))?;
-    if kind == DatabaseKind::Metadata && user_version == 5 {
+    if legacy_uses_custom_history(kind, user_version) {
         connection
             .execute("DROP TABLE schema_migration", [])
             .map_err(|error| map_sqlite_error(&error))?;
@@ -123,8 +123,20 @@ fn legacy_version(
             Ok(4)
         }
         DatabaseKind::Account if user_version == 1 => Ok(1),
+        DatabaseKind::Account
+            if user_version == 2 && table_exists(connection, "schema_migration")? =>
+        {
+            Ok(1)
+        }
         _ => Err(StorageError::InvalidData),
     }
+}
+
+fn legacy_uses_custom_history(kind: DatabaseKind, user_version: i64) -> bool {
+    matches!(
+        (kind, user_version),
+        (DatabaseKind::Metadata, 5) | (DatabaseKind::Account, 2)
+    )
 }
 
 fn user_version(connection: &Connection) -> Result<i64, StorageError> {

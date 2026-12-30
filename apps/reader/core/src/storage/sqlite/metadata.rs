@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fs;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -245,6 +246,79 @@ pub(super) fn delete_pending_secret_cleanup(
         )
         .map_err(|error| map_sqlite_error(&error))?;
     Ok(())
+}
+
+pub(super) fn scrub_snapshots(root: &Path, account: &AccountRef) -> Result<(), StorageError> {
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err(StorageError::Io),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|_| StorageError::Io)?;
+        let file_name = entry.file_name();
+        let Some(file_name) = file_name.to_str() else {
+            continue;
+        };
+        if !file_name.starts_with("metadata.db.pre-v")
+            || !Path::new(file_name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("bak"))
+        {
+            continue;
+        }
+        if !entry.file_type().map_err(|_| StorageError::Io)?.is_file() {
+            continue;
+        }
+        let path = entry.path();
+        if scrub_snapshot(&path, account).is_err() {
+            match fs::remove_file(&path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err(StorageError::Io),
+            }
+        }
+    }
+    Ok(())
+}
+
+fn scrub_snapshot(path: &Path, account: &AccountRef) -> Result<(), StorageError> {
+    let connection = Connection::open(path).map_err(|error| map_sqlite_error(&error))?;
+    connection
+        .execute_batch("PRAGMA secure_delete = ON;")
+        .map_err(|error| map_sqlite_error(&error))?;
+    let mut removed = false;
+    for table in ["accounts", "active_account", "pending_secret_cleanup"] {
+        if snapshot_table_exists(&connection, table)? {
+            let count = connection
+                .execute(
+                    &format!(
+                        "DELETE FROM {table}
+                         WHERE connection_id = ?1 AND user_id = ?2"
+                    ),
+                    params![account.connection_id.0, account.user_id],
+                )
+                .map_err(|error| map_sqlite_error(&error))?;
+            removed |= count > 0;
+        }
+    }
+    if removed {
+        connection
+            .execute_batch("VACUUM;")
+            .map_err(|error| map_sqlite_error(&error))?;
+    }
+    Ok(())
+}
+
+fn snapshot_table_exists(connection: &Connection, table: &str) -> Result<bool, StorageError> {
+    let count: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            params![table],
+            |row| row.get(0),
+        )
+        .map_err(|error| map_sqlite_error(&error))?;
+    Ok(count > 0)
 }
 
 pub(super) fn find_local_id(

@@ -345,3 +345,57 @@ fn failed_migration_is_atomic_and_maps_errors() {
     drop(connection);
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn migration_sql_rolls_back_when_history_record_fails() {
+    let root = temporary_directory();
+    fs::create_dir_all(&root).expect("create root");
+    let path = root.join("metadata.db");
+    let mut connection = Connection::open(&path).expect("metadata");
+    let migrations = vec![
+        Migration::unapplied(
+            "V1__first",
+            "CREATE TABLE first_table (id INTEGER);
+             CREATE TRIGGER fail_second_history
+             BEFORE INSERT ON refinery_schema_history
+             WHEN NEW.version = 2
+             BEGIN
+                 SELECT RAISE(ABORT, 'history failure');
+             END;",
+        )
+        .expect("first migration"),
+        Migration::unapplied("V2__second", "CREATE TABLE second_table (id INTEGER);")
+            .expect("second migration"),
+    ];
+    assert_eq!(
+        migrate_database(
+            &mut connection,
+            &path,
+            Runner::new(&migrations),
+            DatabaseKind::Metadata
+        )
+        .expect_err("history insert failure"),
+        StorageError::Io
+    );
+    let history = history_rows(&connection);
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].0, 1);
+    let first_table: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'first_table'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("first table");
+    assert_eq!(first_table, 1);
+    let second_table: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'second_table'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("second table");
+    assert_eq!(second_table, 0);
+    drop(connection);
+    let _ = fs::remove_dir_all(root);
+}

@@ -1,20 +1,5 @@
 import java.util.Properties
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
-buildscript {
-    repositories {
-        mavenCentral()
-    }
-    dependencies {
-        classpath("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
-    }
-}
 
 plugins {
     id("com.android.application")
@@ -22,39 +7,42 @@ plugins {
     id("rust")
 }
 
-val dependencyJson = providers.exec {
-    workingDir = project.rootDir
-    commandLine(
-        "cargo",
-        "metadata",
-        "--format-version",
-        "1",
-        "--filter-platform",
-        "aarch64-linux-android",
-        "--manifest-path",
-        project.rootDir.resolve("../../Cargo.toml").absolutePath,
-    )
-}.standardOutput.asText
-
-val verifierPackage = Json.decodeFromString<JsonObject>(dependencyJson.get())
-    .getValue("packages")
-    .jsonArray
-    .first { element ->
-        element.jsonObject.getValue("name").jsonPrimitive.content ==
-            "rustls-platform-verifier-android"
+abstract class RustlsPlatformVerifierVersion : ValueSource<String, RustlsPlatformVerifierVersion.Params> {
+    interface Params : ValueSourceParameters {
+        val lockFile: RegularFileProperty
     }
-    .jsonObject
 
-val verifierMaven = File(verifierPackage.getValue("manifest_path").jsonPrimitive.content)
-    .parentFile
-    .resolve("maven")
+    override fun obtain(): String {
+        val lines = parameters.lockFile.get().asFile.readLines()
+        val nameIndex = lines.indexOfFirst { it.trim() == "name = \"rustls-platform-verifier-android\"" }
+        val version = if (nameIndex < 0) {
+            null
+        } else {
+            lines.drop(nameIndex + 1)
+                .firstOrNull { it.trimStart().startsWith("version = ") }
+                ?.substringAfter('"', "")
+                ?.substringBefore('"', "")
+                ?.takeIf { it.isNotEmpty() }
+        }
+        return version ?: error("rustls-platform-verifier-android not found in Cargo.lock")
+    }
+}
 
-val verifierVersion = verifierPackage.getValue("version").jsonPrimitive.content
+val rustlsPlatformVerifierVersion = providers.of(RustlsPlatformVerifierVersion::class.java) {
+    parameters.lockFile.set(rootProject.layout.projectDirectory.file("../../../../../Cargo.lock"))
+}
 
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")
     if (propFile.exists()) {
         propFile.inputStream().use { load(it) }
+    }
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
     }
 }
 
@@ -68,6 +56,16 @@ android {
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("password")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("password")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -83,6 +81,9 @@ android {
             }
         }
         getByName("release") {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                enable = true
             }
@@ -115,12 +116,21 @@ rust {
 
 repositories {
     maven {
-        url = uri(verifierMaven.path)
+        url = uri("https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/")
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.rustls" && requested.name == "rustls-platform-verifier") {
+            useVersion(rustlsPlatformVerifierVersion.get())
+            because("native component version must be identical to version of rustls-platform-verifier-android")
+        }
     }
 }
 
 dependencies {
-    implementation("rustls:rustls-platform-verifier:$verifierVersion")
+    implementation("org.rustls:rustls-platform-verifier")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.10.1")

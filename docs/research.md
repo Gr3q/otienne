@@ -187,6 +187,14 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Implications:** choose Tauri 2 with a Rust core, SvelteKit 3 as a static client-only SPA, Svelte 5, and TypeScript 7.1 or newer (minimum 7.1; currently 7.1.2). Keep Tauri as a thin shell; keep components props-only; the reader is a native desktop/mobile app, not a PWA/web target for Version 0. Use Oxlint with `tsrs` rather than ESLint/typescript-eslint while its parser peer range excludes TypeScript 7.1; use svelte-check with the content mapper, `tsc --noEmit`, Prettier, and pnpm overrides so TypeScript 7.1 or newer is installed and older versions are rejected. Run the repo-local blank-line convention check alongside Oxlint using Acorn + `@sveltejs/acorn-typescript`, since Oxlint has no built-in statement-spacing rule and its JS plugins do not cover Svelte. Disable Oxlint's `import/max-dependencies` rule: composed blocks legitimately import multiple design-system primitives and feedback components, and a hard import count penalizes composition rather than complexity. Copy rust-book lints to the Cargo workspace and deny Clippy `all` + `pedantic`. The choice is provisional; verify Tauri + SvelteKit static fallback startup/reload behavior and FreshRSS auth transports before app screens.
 
+## Android build and signing
+
+**Sources:** Tauri 2 *Android Code Signing*; `@tauri-apps/cli@2.13.1` `tauri android build --help`; `rustls-platform-verifier` 0.7.1 docs *Android* and *Gradle setup*; rustls Maven archive `org.rustls:rustls-platform-verifier` metadata.
+
+**Observed:** Tauri's Android build generates release APKs by default, with `--debug`, `--target` (`aarch64`, `armv7`, `i686`, `x86_64`), `--apk`, `--aab`, and `--split-per-abi` options; `--ci` skips prompts. Tauri documents release signing through `src-tauri/gen/android/keystore.properties` (`keyAlias`, `password`, `storeFile`) and a Gradle `signingConfigs` `release` configuration, keeping keystore material out of source control and writing the properties file from CI secrets. `rustls-platform-verifier` requires its JVM support AAR at the version matching `rustls-platform-verifier-android` in `Cargo.lock`, the ProGuard keep rule for `org.rustls.platformverifier.**`, and `init_with_env` before any TLS verification; its documented Gradle setup resolves the version from the lockfile with a Gradle `ValueSource` and uses the published Maven archive.
+
+**Implications:** keep the Android Gradle project checked in, resolve the rustls verifier version from `Cargo.lock` through the documented `ValueSource` and Maven archive, and initialize the platform verifier once in `MainActivity`. Build debug APKs for `aarch64` and `x86_64`, and release APKs for `aarch64`; use the documented `keystore.properties` signing config so release builds are signed when the file exists and unsigned locally otherwise. CI builds the debug APK on changes that can affect it and offers a manual signed release build using repository secrets; the APK artifact is a test distribution path, not a store publishing pipeline.
+
 ## Design tokens and design-system tooling
 
 **Sources:** Design Tokens Community Group *Design Tokens Format Module 2025.10*, *Color Module 2025.10*, and *Resolver Module 2025.10* (Final Community Group Reports, 28 October 2025); W3C Design Tokens Community Group announcement; `@storybook/html` npm package and Storybook docs (Web components/HTML frameworks); Pattern Lab repository and site; Fractal repository; Penpot `.penpot` file format docs and Git integration feature request #10943; Tokens Studio remote storage docs; tailwindlabs *prettier-plugin-tailwindcss* README and `prettier-plugin-tailwindcss@0.8.1` (MIT).
@@ -404,6 +412,8 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 - https://v2.tauri.app/
 - https://v2.tauri.app/start/
 - https://v2.tauri.app/develop/
+- https://v2.tauri.app/distribute/sign/android/
+- https://docs.rs/rustls-platform-verifier/latest/rustls_platform_verifier/
 - https://svelte.dev/docs/svelte/bind
 - https://svelte.dev/docs/svelte/transition
 - https://svelte.dev/docs/svelte/svelte-motion

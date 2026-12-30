@@ -24,7 +24,19 @@ Install the prerequisites in the [root README](../../README.md#development), the
 - `pnpm test:watch` — run component tests in watch mode
 - `pnpm tauri build` — build the release desktop app bundle
 
-The Tauri CLI is available as `pnpm tauri ...`. The Android project lives in `src-tauri/gen/android`; with the [Tauri Android prerequisites](https://v2.tauri.app/start/prerequisites/#android) installed, `pnpm tauri android build --debug --apk --target aarch64` builds an arm64 debug APK. The [Android workflow](../../.github/workflows/android.yml) builds the same APK as a downloadable artifact; dispatch it manually from Actions on `main`, or label a PR `android-apk`.
+The Tauri CLI is available as `pnpm tauri ...`.
+
+### Android
+
+The Android project lives in `src-tauri/gen/android`. With the [Tauri Android prerequisites](https://v2.tauri.app/start/prerequisites/#android) installed, these scripts build and run it from `apps/reader/`:
+
+- `pnpm android:dev` — run on a connected device or emulator
+- `pnpm android:apk:debug` — build a debug APK for `aarch64` and `x86_64`
+- `pnpm android:apk:release` — build a release APK for `aarch64`; signed when `src-tauri/gen/android/keystore.properties` exists, unsigned otherwise
+
+Signing follows the [Tauri Android signing guide](https://v2.tauri.app/distribute/sign/android/): `keystore.properties` beside the Android Gradle project sets `keyAlias`, `password`, and `storeFile`.
+
+The [Android workflow](../../.github/workflows/android.yml) builds the debug APK on pull requests and `main` pushes that change the app, backend, or Android build, and uploads it as `otienne-android-debug`. Manual dispatch chooses `debug` or `release`; the signed release build reads repository secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `ANDROID_KEY_BASE64` (base64-encoded keystore).
 
 ## Checks
 

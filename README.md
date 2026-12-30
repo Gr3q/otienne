@@ -91,7 +91,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to FreshRSS through its standard GReader API as `FreshRSS (GReader)`, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out in the current session, and lands on an empty authenticated shell with top bar and bottom navigation. Persistent credential/account storage, feed content, and the Backend adapter are not built yet. Android is configured for arm64 debug builds; the manual [Android workflow](.github/workflows/android.yml) produces an APK artifact.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. The app connects to FreshRSS through its standard GReader API as `FreshRSS (GReader)`, signs in with GReader API-password credentials, supports saved-account switching/removal and sign-out in the current session, and lands on an empty authenticated shell with top bar and bottom navigation. Persistent credential/account storage, feed content, and the Backend adapter are not built yet. Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
 
 Useful frontend commands, also from `apps/reader/`:
 

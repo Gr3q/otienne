@@ -9,6 +9,9 @@
   },
   "packageManager": "pnpm@12.29.0",
   "scripts": {
+    "android:apk:debug": "pnpm tauri android build --debug --apk --target aarch64 x86_64 --ci",
+    "android:apk:release": "pnpm tauri android build --apk --target aarch64 --ci",
+    "android:dev": "pnpm tauri android dev",
     "build": "vite build",
     "check": "pnpm run check:svelte && pnpm run check:types",
     "check:blank-lines": "node scripts/check-blank-lines.ts",

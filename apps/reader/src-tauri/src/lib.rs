@@ -1,9 +1,11 @@
+use std::sync::Arc;
+
 use otium_greader_auth::GreaderAuthProvider;
 use otium_greader_runtime::GReaderRuntime;
 use otium_reader_core::{
-    AccountRef, AccountSelection, AttemptId, AuthCoordinator, AuthError, AuthSnapshot, AuthStep,
-    Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId, RedirectResult, Session,
-    SignOutOutcome,
+    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthSnapshot,
+    AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
+    RedirectResult, Session, SessionSecretStore, SignOutOutcome, SqliteAppStorage, UserPreferences,
 };
 use tauri::{Manager, State};
 use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
@@ -119,7 +121,7 @@ async fn auth_sign_out(
     state: State<'_, AuthState>,
     session: Session,
 ) -> Result<SignOutOutcome, AuthError> {
-    Ok(lock_auth(state.inner()).await.sign_out(&session).await)
+    lock_auth(state.inner()).await.sign_out(&session).await
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -128,10 +130,25 @@ async fn auth_forget_account(
     state: State<'_, AuthState>,
     account: AccountRef,
 ) -> Result<SignOutOutcome, AuthError> {
-    Ok(lock_auth(state.inner())
+    lock_auth(state.inner())
         .await
         .forget_account(&account)
-        .await)
+        .await
+}
+
+#[tauri::command]
+async fn preferences_get(state: State<'_, AuthState>) -> Result<UserPreferences, AuthError> {
+    lock_auth(state.inner()).await.load_preferences()
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command]
+async fn preferences_set_preference(
+    state: State<'_, AuthState>,
+    key: String,
+    value: serde_json::Value,
+) -> Result<(), AuthError> {
+    lock_auth(state.inner()).await.set_preference(&key, &value)
 }
 
 /// # Panics
@@ -141,9 +158,14 @@ async fn auth_forget_account(
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
+            let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
-            let provider = GreaderAuthProvider::new(runtime);
-            app.manage(Mutex::new(AuthCoordinator::new(provider)));
+            let secrets = Arc::new(SessionSecretStore::new());
+            let provider = GreaderAuthProvider::new(runtime, secrets);
+            let coordinator =
+                AuthCoordinator::new(provider, storage).map_err(std::io::Error::other)?;
+            app.manage(Mutex::new(coordinator));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -157,6 +179,8 @@ pub fn run() {
             auth_validate_session,
             auth_sign_out,
             auth_forget_account,
+            preferences_get,
+            preferences_set_preference,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Otium");

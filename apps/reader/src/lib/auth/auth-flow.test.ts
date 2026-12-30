@@ -2,6 +2,7 @@
 
 import { expect, test, vi } from 'vitest';
 import type { AuthPlatform } from '../platform/auth-platform';
+import type { LocalStatePlatform, ReaderPreferences } from '../platform/local-state-platform';
 import { AuthFlow } from './auth-flow.svelte';
 import { AuthCallError } from './errors';
 import type {
@@ -72,8 +73,9 @@ const credentialStep: AuthStep = {
   step: 'credentials_required',
 };
 
-const createFakeAuth = (initial: AuthSnapshot) => {
+const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) => {
   let current = initial;
+  const storedPreferences = preferences ?? { values: {} };
 
   const platform: AuthPlatform = {
     beginAuth: vi.fn(() => Promise.resolve(credentialStep)),
@@ -89,7 +91,13 @@ const createFakeAuth = (initial: AuthSnapshot) => {
     validateSession: vi.fn(() => Promise.resolve(session)),
   };
 
+  const local: LocalStatePlatform = {
+    getPreferences: vi.fn(() => Promise.resolve(storedPreferences)),
+    setPreference: vi.fn(() => Promise.resolve()),
+  };
+
   return {
+    local,
     platform,
     setSnapshot: (next: AuthSnapshot) => {
       current = next;
@@ -104,14 +112,14 @@ const reachCredentials = async (flow: Readonly<AuthFlow>): Promise<void> => {
 
 const createSavedAccountFlow = async (account: SavedAccount) => {
   const fake = createFakeAuth({ accounts: [account] });
-  const flow = new AuthFlow(fake.platform);
+  const flow = new AuthFlow(fake.platform, fake.local);
   await flow.initialize();
   return { fake, flow };
 };
 
 const createSignedInFlow = async () => {
   const fake = createFakeAuth({ accounts: [savedAccount], activeSession: session });
-  const flow = new AuthFlow(fake.platform);
+  const flow = new AuthFlow(fake.platform, fake.local);
   await flow.initialize();
   return { fake, flow };
 };
@@ -134,12 +142,12 @@ const createInvalidCredentialsFlow = () => {
     Promise.reject(new AuthCallError('invalid_credentials')),
   );
 
-  return { beginAuth, flow: new AuthFlow(fake.platform) };
+  return { beginAuth, flow: new AuthFlow(fake.platform, fake.local) };
 };
 
 test('empty snapshot opens the connect screen', async () => {
   const fake = createFakeAuth({ accounts: [] });
-  const flow = new AuthFlow(fake.platform);
+  const flow = new AuthFlow(fake.platform, fake.local);
 
   await flow.initialize();
 
@@ -150,7 +158,7 @@ test('connecting probes the server and shows provider credential fields', async 
   const fake = createFakeAuth({ accounts: [] });
   const describeConnection = vi.fn(() => Promise.resolve(connection));
   fake.platform.describeConnection = describeConnection;
-  const flow = new AuthFlow(fake.platform);
+  const flow = new AuthFlow(fake.platform, fake.local);
 
   await reachCredentials(flow);
 
@@ -172,7 +180,7 @@ test('submitting credentials saves the account and opens the empty shell', async
   });
 
   fake.platform.submitCredentials = submitCredentials;
-  const flow = new AuthFlow(fake.platform);
+  const flow = new AuthFlow(fake.platform, fake.local);
 
   await reachCredentials(flow);
   await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
@@ -260,6 +268,32 @@ test('removing the last saved account returns to the connect screen', async () =
   expect(flow.phase).toBe('connect');
 });
 
+test('signed-in shell loads stored show-read preferences', async () => {
+  const fake = createFakeAuth(
+    { accounts: [savedAccount], activeSession: session },
+    { values: { 'show_read.feed': true, 'show_read.later': false } },
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+
+  expect(fake.local.getPreferences).toHaveBeenCalledWith();
+  expect(flow.showReadByTab).toEqual({ favourites: true, feed: true, later: false });
+});
+
+test('changing show read saves it for the active account', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  await flow.initialize();
+  flow.navigate('later');
+
+  flow.setShowRead(false);
+
+  expect(flow.showReadByTab.later).toBe(false);
+
+  expect(fake.local.setPreference).toHaveBeenCalledWith('show_read.later', false);
+});
+
 test('restoring history state applies shell tab and overlay stack', async () => {
   const { flow } = await createSignedInFlow();
 
@@ -293,7 +327,7 @@ test('restoring shell without an active session is rejected', async () => {
 
 test('restoring an earlier entry from credentials cancels the attempt', async () => {
   const fake = createFakeAuth({ accounts: [] });
-  const flow = new AuthFlow(fake.platform);
+  const flow = new AuthFlow(fake.platform, fake.local);
 
   await reachCredentials(flow);
 

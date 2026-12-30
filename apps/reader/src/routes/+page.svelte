@@ -17,6 +17,7 @@
   import { navigationViewForFlow } from '../lib/navigation/view';
   import { createAppHistory } from '../lib/platform/app-history';
   import { createTauriAuthPlatform } from '../lib/platform/tauri-auth';
+  import { createTauriLocalState } from '../lib/platform/tauri-local-state';
 
   const TAB_TITLE_KEYS = {
     favourites: 'nav.favourites',
@@ -24,7 +25,7 @@
     later: 'nav.later',
   } as const;
 
-  const flow = new AuthFlow(createTauriAuthPlatform());
+  const flow = new AuthFlow(createTauriAuthPlatform(), createTauriLocalState());
   const desiredNavigationView = $derived.by(() => navigationViewForFlow(flow));
   const appHistory = createAppHistory(flow, () => desiredNavigationView);
 

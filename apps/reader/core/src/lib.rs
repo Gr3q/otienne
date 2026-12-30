@@ -1,4 +1,5 @@
 mod auth_coordinator;
+pub mod storage;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -7,6 +8,9 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 pub use auth_coordinator::AuthCoordinator;
+pub use storage::{
+    AppStorage, SecretStore, SessionSecretStore, SqliteAppStorage, StorageError, UserPreferences,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -301,8 +305,16 @@ pub trait AuthProvider {
     async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError>;
 
     /// Clears local credentials and session material for an account and ends the remote session where supported.
-    async fn sign_out(&mut self, session: &Session) -> SignOutOutcome;
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when local provider storage cannot be cleared.
+    async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError>;
 
     /// Clears provider-held credentials and session material for an account, including when inactive.
-    async fn forget_account(&mut self, account: &AccountRef) -> SignOutOutcome;
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when local provider storage cannot be cleared.
+    async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError>;
 }

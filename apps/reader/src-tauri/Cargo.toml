@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 otium-greader-auth = { path = "../../../backends/implementations/greader/auth" }
 otium-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
 otium-reader-core = { path = "../core" }
+serde_json = "1"
 tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["sync"] }
 

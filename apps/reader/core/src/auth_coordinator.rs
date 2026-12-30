@@ -1,10 +1,11 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::{
-    AccountRef, AccountSelection, AttemptId, AuthError, AuthErrorCategory, AuthProvider,
-    AuthSnapshot, AuthStep, BackendConnectionDraft, Connection, ConnectionDraft, ConnectionId,
-    CredentialValues, OptionId, RedirectResult, SavedAccount, Session, SignOutOutcome,
-    service_definition,
+    AccountRef, AccountSelection, AppStorage, AttemptId, AuthError, AuthErrorCategory,
+    AuthProvider, AuthSnapshot, AuthStep, BackendConnectionDraft, Connection, ConnectionDraft,
+    ConnectionId, CredentialValues, OptionId, RedirectResult, SavedAccount, Session,
+    SignOutOutcome, UserPreferences, service_definition,
 };
 
 #[derive(Debug, Clone)]
@@ -16,20 +17,27 @@ struct ConnectionInfo {
 
 pub struct AuthCoordinator<P> {
     provider: P,
+    storage: Arc<dyn AppStorage>,
     connections: HashMap<ConnectionId, ConnectionInfo>,
     accounts: Vec<SavedAccount>,
     active_session: Option<Session>,
 }
 
 impl<P: AuthProvider> AuthCoordinator<P> {
-    #[must_use]
-    pub fn new(provider: P) -> Self {
-        Self {
+    /// Creates a coordinator backed by the app-owned non-secret storage.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when stored accounts cannot be loaded.
+    pub fn new(provider: P, storage: Arc<dyn AppStorage>) -> Result<Self, AuthError> {
+        let accounts = storage.load_accounts()?;
+        Ok(Self {
             provider,
+            storage,
             connections: HashMap::new(),
-            accounts: Vec::new(),
+            accounts,
             active_session: None,
-        }
+        })
     }
 
     #[must_use]
@@ -38,6 +46,27 @@ impl<P: AuthProvider> AuthCoordinator<P> {
             accounts: self.accounts.clone(),
             active_session: self.active_session.clone(),
         }
+    }
+
+    /// Loads preferences for the active signed-in account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when no account is signed in or local preferences cannot be read.
+    pub fn load_preferences(&self) -> Result<UserPreferences, AuthError> {
+        let account = self.active_account()?;
+        Ok(self.storage.load_preferences(&account)?)
+    }
+
+    /// Stores one preference for the active signed-in account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when no account is signed in or the preference cannot be written.
+    pub fn set_preference(&self, key: &str, value: &serde_json::Value) -> Result<(), AuthError> {
+        let account = self.active_account()?;
+        self.storage.set_preference(&account, key, value)?;
+        Ok(())
     }
 
     /// Describes a connection draft and remembers its non-secret metadata for saved accounts.
@@ -152,7 +181,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
         account: &AccountRef,
     ) -> Result<AccountSelection, AuthError> {
         let Some(session) = self.provider.restore_session(account).await? else {
-            self.mark_sign_in_required(account);
+            self.mark_sign_in_required(account)?;
             return Ok(AccountSelection::SignInRequired);
         };
 
@@ -164,7 +193,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
                     return Err(AuthError::new(AuthErrorCategory::Internal));
                 }
 
-                self.update_account(&validated, true);
+                self.update_account(&validated, true)?;
                 self.active_session = Some(validated.clone());
                 Ok(AccountSelection::Active { session: validated })
             }
@@ -174,7 +203,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) =>
             {
-                self.mark_sign_in_required(account);
+                self.mark_sign_in_required(account)?;
                 self.clear_active_if_account(account);
                 Ok(AccountSelection::SignInRequired)
             }
@@ -190,7 +219,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
     pub async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
         match self.provider.validate_session(session).await {
             Ok(validated) => {
-                self.update_account(&validated, true);
+                self.update_account(&validated, true)?;
                 self.active_session = Some(validated.clone());
                 Ok(validated)
             }
@@ -200,7 +229,7 @@ impl<P: AuthProvider> AuthCoordinator<P> {
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) {
                     let account = account_ref(session);
-                    self.mark_sign_in_required(&account);
+                    self.mark_sign_in_required(&account)?;
                     self.clear_active_if_account(&account);
                 }
 
@@ -210,20 +239,42 @@ impl<P: AuthProvider> AuthCoordinator<P> {
     }
 
     /// Signs out a session, clearing its stored access while keeping the saved account and local data.
-    pub async fn sign_out(&mut self, session: &Session) -> SignOutOutcome {
-        let outcome = self.provider.sign_out(session).await;
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when provider or account storage cannot be updated.
+    pub async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
+        let outcome = self.provider.sign_out(session).await?;
         let account = account_ref(session);
-        self.mark_sign_in_required(&account);
+        self.mark_sign_in_required(&account)?;
         self.clear_active_if_account(&account);
-        outcome
+        Ok(outcome)
     }
 
     /// Removes a saved account and its provider-held credentials and sessions.
-    pub async fn forget_account(&mut self, account: &AccountRef) -> SignOutOutcome {
-        let outcome = self.provider.forget_account(account).await;
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when provider or local storage cannot be cleared.
+    pub async fn forget_account(
+        &mut self,
+        account: &AccountRef,
+    ) -> Result<SignOutOutcome, AuthError> {
+        let outcome = self.provider.forget_account(account).await?;
+        self.storage.delete_user_data(account)?;
+        let mut accounts = self.accounts.clone();
+        accounts.retain(|saved| saved.account != *account);
+        self.storage.save_accounts(&accounts)?;
+        self.accounts = accounts;
         self.clear_active_if_account(account);
-        self.accounts.retain(|saved| saved.account != *account);
-        outcome
+        Ok(outcome)
+    }
+
+    fn active_account(&self) -> Result<AccountRef, AuthError> {
+        self.active_session.as_ref().map_or_else(
+            || Err(AuthError::new(AuthErrorCategory::Unauthorized)),
+            |session| Ok(account_ref(session)),
+        )
     }
 
     fn activate_session(&mut self, session: Session) -> Result<(), AuthError> {
@@ -231,19 +282,16 @@ impl<P: AuthProvider> AuthCoordinator<P> {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         };
         let account = account_ref(&session);
+        let mut accounts = self.accounts.clone();
 
-        if let Some(saved) = self
-            .accounts
-            .iter_mut()
-            .find(|saved| saved.account == account)
-        {
+        if let Some(saved) = accounts.iter_mut().find(|saved| saved.account == account) {
             saved.service_id = info.service_id;
             saved.backend_kind = info.backend_kind;
             saved.display_address = info.display_address;
             saved.identity = session.identity.clone();
             saved.has_stored_access = true;
         } else {
-            self.accounts.push(SavedAccount {
+            accounts.push(SavedAccount {
                 account,
                 service_id: info.service_id,
                 backend_kind: info.backend_kind,
@@ -253,31 +301,42 @@ impl<P: AuthProvider> AuthCoordinator<P> {
             });
         }
 
+        self.storage.save_accounts(&accounts)?;
+        self.accounts = accounts;
         self.active_session = Some(session);
         Ok(())
     }
 
-    fn update_account(&mut self, session: &Session, has_stored_access: bool) {
+    fn update_account(
+        &mut self,
+        session: &Session,
+        has_stored_access: bool,
+    ) -> Result<(), AuthError> {
         let account = account_ref(session);
+        let mut accounts = self.accounts.clone();
 
-        if let Some(saved) = self
-            .accounts
-            .iter_mut()
-            .find(|saved| saved.account == account)
-        {
+        if let Some(saved) = accounts.iter_mut().find(|saved| saved.account == account) {
             saved.identity = session.identity.clone();
             saved.has_stored_access = has_stored_access;
+            self.storage.save_accounts(&accounts)?;
+            self.accounts = accounts;
         }
+
+        Ok(())
     }
 
-    fn mark_sign_in_required(&mut self, account: &AccountRef) {
-        if let Some(saved) = self
-            .accounts
-            .iter_mut()
-            .find(|saved| saved.account == *account)
-        {
-            saved.has_stored_access = false;
+    fn mark_sign_in_required(&mut self, account: &AccountRef) -> Result<(), AuthError> {
+        let mut accounts = self.accounts.clone();
+        let Some(saved) = accounts.iter_mut().find(|saved| saved.account == *account) else {
+            return Ok(());
+        };
+        if !saved.has_stored_access {
+            return Ok(());
         }
+        saved.has_stored_access = false;
+        self.storage.save_accounts(&accounts)?;
+        self.accounts = accounts;
+        Ok(())
     }
 
     fn clear_active_if_account(&mut self, account: &AccountRef) {
@@ -305,6 +364,7 @@ mod tests {
     use async_trait::async_trait;
 
     use super::*;
+    use crate::storage::MemoryAppStorage;
     use crate::{
         AuthOption, AuthOptionKind, BackendConnection, CredentialField, RemoteSignOut, SessionRef,
         SignOutOutcome, UserIdentity,
@@ -317,14 +377,21 @@ mod tests {
 
     struct FakeProvider {
         attempts: u8,
+        failures: FakeFailures,
         sessions: HashMap<String, Session>,
         credentials: HashMap<AccountRef, CredentialValues>,
+    }
+
+    #[derive(Default)]
+    struct FakeFailures {
+        forget_account: bool,
     }
 
     impl FakeProvider {
         fn new() -> Self {
             Self {
                 attempts: 0,
+                failures: FakeFailures::default(),
                 sessions: HashMap::new(),
                 credentials: HashMap::new(),
             }
@@ -448,24 +515,38 @@ mod tests {
             }
         }
 
-        async fn sign_out(&mut self, session: &Session) -> SignOutOutcome {
+        async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
             let account = account_ref(session);
             self.sessions
                 .retain(|_, stored| account_ref(stored) != account);
             self.credentials.remove(&account);
-            SignOutOutcome {
+            Ok(SignOutOutcome {
                 remote: RemoteSignOut::NotSupported,
-            }
+            })
         }
 
-        async fn forget_account(&mut self, account: &AccountRef) -> SignOutOutcome {
+        async fn forget_account(
+            &mut self,
+            account: &AccountRef,
+        ) -> Result<SignOutOutcome, AuthError> {
+            if self.failures.forget_account {
+                return Err(AuthError::new(AuthErrorCategory::Internal));
+            }
             self.sessions
                 .retain(|_, stored| account_ref(stored) != *account);
             self.credentials.remove(account);
-            SignOutOutcome {
+            Ok(SignOutOutcome {
                 remote: RemoteSignOut::NotSupported,
-            }
+            })
         }
+    }
+
+    fn coordinator_with(storage: Arc<MemoryAppStorage>) -> AuthCoordinator<FakeProvider> {
+        AuthCoordinator::new(FakeProvider::new(), storage).expect("coordinator")
+    }
+
+    fn coordinator() -> AuthCoordinator<FakeProvider> {
+        coordinator_with(Arc::new(MemoryAppStorage::new()))
     }
 
     fn draft() -> ConnectionDraft {
@@ -506,7 +587,7 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_service_representation_is_rejected_before_the_backend_is_called() {
-        let mut coordinator = AuthCoordinator::new(FakeProvider::new());
+        let mut coordinator = coordinator();
         let error = coordinator
             .describe_connection(ConnectionDraft {
                 service_id: "unknown-service".to_string(),
@@ -520,12 +601,12 @@ mod tests {
 
     #[tokio::test]
     async fn sign_in_saves_account_and_sign_out_keeps_it_credential_less() {
-        let mut coordinator = AuthCoordinator::new(FakeProvider::new());
+        let mut coordinator = coordinator();
         let session = sign_in(&mut coordinator, "maya").await;
         assert_eq!(coordinator.snapshot().accounts.len(), 1);
         assert_eq!(coordinator.snapshot().active_session, Some(session.clone()));
 
-        let outcome = coordinator.sign_out(&session).await;
+        let outcome = coordinator.sign_out(&session).await.expect("sign out");
         assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
         let snapshot = coordinator.snapshot();
         assert!(snapshot.active_session.is_none());
@@ -538,10 +619,10 @@ mod tests {
 
     #[tokio::test]
     async fn selecting_signed_out_account_requires_sign_in_and_restore_reactivates() {
-        let mut coordinator = AuthCoordinator::new(FakeProvider::new());
+        let mut coordinator = coordinator();
         let session = sign_in(&mut coordinator, "maya").await;
         let account = account_ref(&session);
-        coordinator.sign_out(&session).await;
+        coordinator.sign_out(&session).await.expect("sign out");
 
         assert_eq!(
             coordinator.select_account(&account).await.expect("select"),
@@ -549,7 +630,7 @@ mod tests {
         );
 
         let restored = sign_in(&mut coordinator, "maya").await;
-        coordinator.sign_out(&restored).await;
+        coordinator.sign_out(&restored).await.expect("sign out");
         coordinator
             .provider
             .credentials
@@ -566,17 +647,123 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn accounts_persist_without_provider_secrets_across_restart() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let mut first = coordinator_with(Arc::clone(&storage));
+        let session = sign_in(&mut first, "maya").await;
+        assert_eq!(storage.load_accounts().expect("stored accounts").len(), 1);
+
+        let reopened = coordinator_with(Arc::clone(&storage));
+        let snapshot = reopened.snapshot();
+        assert_eq!(snapshot.accounts.len(), 1);
+        assert_eq!(snapshot.accounts[0].account, account_ref(&session));
+        assert!(snapshot.active_session.is_none());
+        assert!(!snapshot.accounts[0].has_stored_access);
+    }
+
+    #[tokio::test]
+    async fn preferences_require_an_active_session() {
+        let mut coordinator = coordinator();
+        let error = coordinator
+            .load_preferences()
+            .expect_err("signed out preferences");
+        assert_eq!(error.category, AuthErrorCategory::Unauthorized);
+        let error = coordinator
+            .set_preference("show_read.feed", &serde_json::json!(true))
+            .expect_err("signed out preference write");
+        assert_eq!(error.category, AuthErrorCategory::Unauthorized);
+
+        let session = sign_in(&mut coordinator, "maya").await;
+        coordinator
+            .set_preference("show_read.feed", &serde_json::json!(true))
+            .expect("active preference");
+        assert_eq!(
+            coordinator
+                .load_preferences()
+                .expect("active preferences")
+                .values
+                .get("show_read.feed"),
+            Some(&serde_json::json!(true))
+        );
+        assert_eq!(session.identity.user_id, "maya");
+    }
+
+    #[tokio::test]
+    async fn forgetting_account_keeps_local_state_when_credentials_cannot_be_cleared() {
+        let mut coordinator = coordinator();
+        let maya = sign_in(&mut coordinator, "maya").await;
+        let account = account_ref(&maya);
+        coordinator
+            .set_preference("show_read.feed", &serde_json::json!(true))
+            .expect("preference");
+        coordinator.provider.failures.forget_account = true;
+
+        let error = coordinator
+            .forget_account(&account)
+            .await
+            .expect_err("credential clearing failed");
+
+        assert_eq!(error.category, AuthErrorCategory::Internal);
+        assert_eq!(coordinator.snapshot().accounts.len(), 1);
+        assert_eq!(coordinator.snapshot().active_session, Some(maya));
+        assert_eq!(
+            coordinator
+                .load_preferences()
+                .expect("kept preferences")
+                .values
+                .get("show_read.feed"),
+            Some(&serde_json::json!(true))
+        );
+    }
+
+    #[tokio::test]
     async fn forgetting_account_removes_it_and_does_not_touch_other_accounts() {
-        let mut coordinator = AuthCoordinator::new(FakeProvider::new());
+        let mut coordinator = coordinator();
         let maya = sign_in(&mut coordinator, "maya").await;
         let sam = sign_in(&mut coordinator, "sam").await;
         assert_eq!(coordinator.snapshot().accounts.len(), 2);
+        coordinator
+            .storage
+            .set_preference(
+                &account_ref(&maya),
+                "show_read.feed",
+                &serde_json::json!(true),
+            )
+            .expect("maya preference");
+        coordinator
+            .storage
+            .set_preference(
+                &account_ref(&sam),
+                "show_read.feed",
+                &serde_json::json!(true),
+            )
+            .expect("sam preference");
 
-        coordinator.forget_account(&account_ref(&maya)).await;
+        coordinator
+            .forget_account(&account_ref(&maya))
+            .await
+            .expect("forget");
 
         let snapshot = coordinator.snapshot();
         assert_eq!(snapshot.accounts.len(), 1);
         assert_eq!(snapshot.accounts[0].identity.user_id, "sam");
         assert_eq!(snapshot.active_session, Some(sam));
+        assert!(
+            coordinator
+                .storage
+                .load_preferences(&account_ref(&maya))
+                .expect("maya preferences")
+                .values
+                .is_empty()
+        );
+        assert_eq!(
+            coordinator
+                .storage
+                .load_preferences(&snapshot.accounts[0].account)
+                .expect("sam preferences")
+                .values
+                .get("show_read.feed"),
+            Some(&serde_json::json!(true))
+        );
     }
 }

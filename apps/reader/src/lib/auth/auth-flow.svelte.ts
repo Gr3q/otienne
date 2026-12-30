@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import { i18n } from '../i18n';
 import type { AppNavigationView, AppOverlay } from '../navigation/state';
 import type { AuthPlatform } from '../platform/auth-platform';
+import type { LocalStatePlatform, ReaderPreferences } from '../platform/local-state-platform';
 import type {
   ConnectContext,
   CredentialsState,
@@ -15,11 +16,12 @@ import type {
   StartAuthRequest,
   TabDestination,
 } from './auth-flow-types';
-import { accountKey } from './display';
+import { accountKey, sameAccount } from './display';
 import { errorCopy } from './error-copy';
 import { AuthCallError, toAuthCallError } from './errors';
 import { credentialHelpKey, defaultService } from './services';
 import type {
+  AccountRef,
   AuthErrorCategory,
   AuthSnapshot,
   AuthStep,
@@ -31,8 +33,41 @@ import type {
 
 const USERNAME_FIELD_ID = 'username';
 
+const DEFAULT_SHOW_READ_BY_TAB: Readonly<Record<TabDestination, boolean>> = {
+  favourites: true,
+  feed: false,
+  later: true,
+};
+
+const showReadPreferenceKey = (page: TabDestination): string => `show_read.${page}`;
+
+const showReadPreference = (
+  preferences: Readonly<ReaderPreferences>,
+  page: TabDestination,
+): boolean | undefined => {
+  const value = preferences.values[showReadPreferenceKey(page)];
+
+  return typeof value === 'boolean' ? value : undefined;
+};
+
+const showReadByTabFromPreferences = (
+  preferences: Readonly<ReaderPreferences>,
+): Record<TabDestination, boolean> => ({
+  favourites: showReadPreference(preferences, 'favourites') ?? DEFAULT_SHOW_READ_BY_TAB.favourites,
+  feed: showReadPreference(preferences, 'feed') ?? DEFAULT_SHOW_READ_BY_TAB.feed,
+  later: showReadPreference(preferences, 'later') ?? DEFAULT_SHOW_READ_BY_TAB.later,
+});
+
+const activeAccountRef = (
+  session: Readonly<AuthSnapshot>['activeSession'],
+): AccountRef | undefined =>
+  session === undefined
+    ? undefined
+    : { connectionId: session.connectionId, userId: session.identity.userId };
+
 class AuthFlow {
   readonly #auth: AuthPlatform;
+  readonly #local: LocalStatePlatform;
 
   phase = $state<FlowPhase>('loading');
   snapshot = $state<AuthSnapshot>({ accounts: [] });
@@ -51,18 +86,21 @@ class AuthFlow {
   removeBusy = $state(false);
   activeTab = $state<TabDestination>('feed');
   showReadByTab = $state<Record<TabDestination, boolean>>({
-    favourites: true,
-    feed: false,
-    later: true,
+    ...DEFAULT_SHOW_READ_BY_TAB,
   });
 
-  constructor(auth: Readonly<AuthPlatform>) {
+  constructor(auth: Readonly<AuthPlatform>, local: Readonly<LocalStatePlatform>) {
     this.#auth = auth;
+    this.#local = local;
   }
 
   async initialize(): Promise<void> {
     try {
       this.routeInitial(await this.refreshSnapshot());
+
+      if (this.phase === 'shell') {
+        await this.loadPreferencesForActiveAccount();
+      }
     } catch (error) {
       this.reportError(error, {
         retry: () => {
@@ -226,7 +264,16 @@ class AuthFlow {
   }
 
   setShowRead(value: boolean): void {
-    this.showReadByTab[this.activeTab] = value;
+    const page = this.activeTab;
+    const previous = this.showReadByTab[page];
+
+    this.showReadByTab[page] = value;
+
+    void this.#local.setPreference(showReadPreferenceKey(page), value).catch(() => {
+      if (this.showReadByTab[page] === value) {
+        this.showReadByTab[page] = previous;
+      }
+    });
   }
 
   openConnect(serverAddress: string, fromAccounts: boolean): void {
@@ -502,6 +549,7 @@ class AuthFlow {
     this.snapshot = await this.refreshSnapshot();
 
     if (selection.result === 'active') {
+      await this.loadPreferencesForActiveAccount();
       this.activeTab = 'feed';
       this.phase = 'shell';
       return;
@@ -684,8 +732,43 @@ class AuthFlow {
   private async completeSignIn(): Promise<void> {
     this.snapshot = await this.refreshSnapshot();
     this.accountMenuOpen = false;
+    await this.loadPreferencesForActiveAccount();
     this.activeTab = 'feed';
     this.phase = 'shell';
+  }
+
+  private async loadPreferencesForActiveAccount(): Promise<void> {
+    const account = activeAccountRef(this.snapshot.activeSession);
+
+    this.showReadByTab = { ...DEFAULT_SHOW_READ_BY_TAB };
+
+    if (account === undefined) {
+      return;
+    }
+
+    const result = await this.#local.getPreferences().then(
+      (value) => ({ loaded: true as const, value }),
+      () => ({ loaded: false as const }),
+    );
+
+    if (!result.loaded) {
+      return;
+    }
+
+    this.applyPreferencesForAccount(account, result.value);
+  }
+
+  private applyPreferencesForAccount(
+    account: Readonly<AccountRef>,
+    preferences: Readonly<ReaderPreferences>,
+  ): void {
+    const current = activeAccountRef(this.snapshot.activeSession);
+
+    if (current === undefined || !sameAccount(current, account)) {
+      return;
+    }
+
+    this.showReadByTab = showReadByTabFromPreferences(preferences);
   }
 
   private openAfterCancelledStep(context: Readonly<FlowContext>): void {

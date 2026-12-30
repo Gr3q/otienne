@@ -4,8 +4,8 @@ use std::sync::Arc;
 use crate::{
     AccountRef, AccountSelection, AppStorage, AttemptId, AuthError, AuthErrorCategory,
     AuthProvider, AuthSnapshot, AuthStep, BackendConnectionDraft, Connection, ConnectionDraft,
-    ConnectionId, CredentialValues, OptionId, RedirectResult, SavedAccount, Session,
-    SignOutOutcome, UserPreferences, service_definition,
+    ConnectionId, CredentialValues, OptionId, PendingSecretCleanup, RedirectResult, RemoteSignOut,
+    SavedAccount, Session, SignOutOutcome, UserPreferences, service_definition,
 };
 
 #[derive(Debug, Clone)]
@@ -58,12 +58,29 @@ impl AuthCoordinator {
         })
     }
 
+    /// Retries provider secret cleanup for accounts whose cleanup was deferred.
+    pub async fn retry_pending_secret_cleanups(&mut self) {
+        let Ok(cleanups) = self.storage.load_pending_secret_cleanups() else {
+            return;
+        };
+        for cleanup in cleanups {
+            let cleared = match self.providers.get_mut(&cleanup.backend_kind) {
+                Some(provider) => provider.forget_account(&cleanup.account).await.is_ok(),
+                None => false,
+            };
+            if cleared {
+                let _ = self.storage.delete_pending_secret_cleanup(&cleanup.account);
+            }
+        }
+    }
+
     /// Restores the persisted active account's local session without network access.
     ///
     /// Missing or corrupt provider session material leaves the coordinator in the
     /// saved-accounts flow. Temporary secret-store errors preserve stored access and
     /// secrets so a later launch or selection can restore them.
     pub async fn restore_active_account(&mut self) {
+        self.retry_pending_secret_cleanups().await;
         let Some(account) = self.active_account.clone() else {
             return;
         };
@@ -103,25 +120,53 @@ impl AuthCoordinator {
                 let _ = self.update_account(&session, true);
                 self.active_session = Some(session);
             }
-            Err(_) => {}
-            Ok(_) => {
-                let _ = self.mark_sign_in_required(&account);
-                if self
-                    .active_session
-                    .as_ref()
-                    .is_some_and(|active| account_ref(active) == account)
-                {
-                    self.active_session = None;
-                }
-                self.clear_provider_access(&backend_kind, &account).await;
+            Ok(Some(_) | None) => {
+                self.clear_unusable_stored_access(&backend_kind, &account)
+                    .await;
             }
+            Err(error) if is_stored_access_corrupt(error.category) => {
+                self.clear_unusable_stored_access(&backend_kind, &account)
+                    .await;
+            }
+            Err(_) => {}
         }
     }
 
-    async fn clear_provider_access(&mut self, backend_kind: &str, account: &AccountRef) {
-        if let Some(provider) = self.providers.get_mut(backend_kind) {
-            let _ = provider.forget_account(account).await;
+    async fn clear_unusable_stored_access(&mut self, backend_kind: &str, account: &AccountRef) {
+        let _ = self.mark_sign_in_required(account);
+        if self
+            .active_session
+            .as_ref()
+            .is_some_and(|active| account_ref(active) == *account)
+        {
+            self.active_session = None;
         }
+        self.clear_provider_access(backend_kind, account).await;
+    }
+
+    async fn clear_provider_access(&mut self, backend_kind: &str, account: &AccountRef) {
+        let cleared = match self.providers.get_mut(backend_kind) {
+            Some(provider) => provider.forget_account(account).await.is_ok(),
+            None => false,
+        };
+        if cleared {
+            let _ = self.storage.delete_pending_secret_cleanup(account);
+        } else {
+            let _ = self.record_pending_cleanup(backend_kind, account);
+        }
+    }
+
+    fn record_pending_cleanup(
+        &mut self,
+        backend_kind: &str,
+        account: &AccountRef,
+    ) -> Result<(), AuthError> {
+        self.storage
+            .save_pending_secret_cleanup(&PendingSecretCleanup {
+                account: account.clone(),
+                backend_kind: backend_kind.to_string(),
+            })
+            .map_err(AuthError::from)
     }
 
     #[must_use]
@@ -290,15 +335,25 @@ impl AuthCoordinator {
             self.clear_active_if_account(account)?;
             return Ok(AccountSelection::SignInRequired);
         }
-        let session = self
+        let restored = self
             .provider_mut(&backend_kind)?
             .restore_session(account)
-            .await?;
-        let Some(session) = session else {
-            self.clear_provider_access(&backend_kind, account).await;
-            self.mark_sign_in_required(account)?;
-            self.clear_active_if_account(account)?;
-            return Ok(AccountSelection::SignInRequired);
+            .await;
+        let session = match restored {
+            Ok(Some(session)) => session,
+            Ok(None) => {
+                self.clear_provider_access(&backend_kind, account).await;
+                self.mark_sign_in_required(account)?;
+                self.clear_active_if_account(account)?;
+                return Ok(AccountSelection::SignInRequired);
+            }
+            Err(error) if is_stored_access_corrupt(error.category) => {
+                self.clear_provider_access(&backend_kind, account).await;
+                self.mark_sign_in_required(account)?;
+                self.clear_active_if_account(account)?;
+                return Ok(AccountSelection::SignInRequired);
+            }
+            Err(error) => return Err(error),
         };
         let validation = self
             .provider_mut(&backend_kind)?
@@ -372,7 +427,21 @@ impl AuthCoordinator {
     pub async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
         let account = account_ref(session);
         let backend_kind = self.account_backend_kind(&account)?;
-        let outcome = self.provider_mut(&backend_kind)?.sign_out(session).await?;
+        let result = self.provider_mut(&backend_kind)?.sign_out(session).await;
+        let outcome = match result {
+            Ok(outcome) => {
+                let _ = self.storage.delete_pending_secret_cleanup(&account);
+                outcome
+            }
+            Err(error) => {
+                self.record_pending_cleanup(&backend_kind, &account)?;
+                SignOutOutcome {
+                    remote: RemoteSignOut::Failed {
+                        category: error.category,
+                    },
+                }
+            }
+        };
         self.mark_sign_in_required(&account)?;
         self.clear_active_if_account(&account)?;
         Ok(outcome)
@@ -388,16 +457,31 @@ impl AuthCoordinator {
         account: &AccountRef,
     ) -> Result<SignOutOutcome, AuthError> {
         let backend_kind = self.account_backend_kind(account)?;
-        let outcome = self
+        self.record_pending_cleanup(&backend_kind, account)?;
+        let result = self
             .provider_mut(&backend_kind)?
             .forget_account(account)
-            .await?;
+            .await;
+        let (outcome, cleared) = match result {
+            Ok(outcome) => (outcome, true),
+            Err(error) => (
+                SignOutOutcome {
+                    remote: RemoteSignOut::Failed {
+                        category: error.category,
+                    },
+                },
+                false,
+            ),
+        };
         self.storage.delete_user_data(account)?;
         let mut accounts = self.accounts.clone();
         accounts.retain(|saved| saved.account != *account);
         self.storage.save_accounts(&accounts)?;
         self.accounts = accounts;
         self.clear_active_if_account(account)?;
+        if cleared {
+            let _ = self.storage.delete_pending_secret_cleanup(account);
+        }
         Ok(outcome)
     }
 
@@ -480,6 +564,7 @@ impl AuthCoordinator {
 
         self.storage.save_accounts(&accounts)?;
         self.storage.save_active_account(Some(&account))?;
+        self.storage.delete_pending_secret_cleanup(&account)?;
         self.accounts = accounts;
         self.active_account = Some(account);
         self.active_session = Some(session);
@@ -554,6 +639,10 @@ fn is_auth_rejection(category: AuthErrorCategory) -> bool {
     )
 }
 
+fn is_stored_access_corrupt(category: AuthErrorCategory) -> bool {
+    is_auth_rejection(category)
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeMap, HashMap};
@@ -587,6 +676,7 @@ mod tests {
     #[derive(Default)]
     struct FakeFailures {
         forget_account: bool,
+        sign_out: bool,
     }
 
     struct FakeProvider {
@@ -736,6 +826,9 @@ mod tests {
         async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
             let account = account_ref(session);
             let mut state = self.state.lock().expect("fake state");
+            if state.failures.sign_out {
+                return Err(AuthError::new(AuthErrorCategory::Internal));
+            }
             state
                 .sessions
                 .retain(|_, stored| account_ref(stored) != account);
@@ -791,15 +884,6 @@ mod tests {
 
     fn coordinator() -> AuthCoordinator {
         coordinator_with(Arc::new(MemoryAppStorage::new()))
-    }
-
-    fn coordinator_with_state() -> (AuthCoordinator, Arc<Mutex<FakeState>>) {
-        let storage = Arc::new(MemoryAppStorage::new());
-        let (provider, state) = fake_provider("greader", CONNECTION_ID);
-        (
-            AuthCoordinator::new(vec![provider], storage).expect("coordinator"),
-            state,
-        )
     }
 
     fn test_identity(user_id: &str, display_name: &str, username: Option<&str>) -> UserIdentity {
@@ -1051,33 +1135,77 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn forgetting_account_keeps_local_state_when_credentials_cannot_be_cleared() {
-        let (mut coordinator, state) = coordinator_with_state();
+    async fn forgetting_account_removes_local_state_and_queues_cleanup_when_provider_fails() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
         let maya = sign_in(&mut coordinator, "maya").await;
         let account = account_ref(&maya);
         coordinator
             .set_preference("show_read.feed", &serde_json::json!(true))
             .expect("preference");
-        {
-            let mut fake = state.lock().expect("fake state");
-            fake.failures.forget_account = true;
-        }
+        state.lock().expect("fake state").failures.forget_account = true;
 
-        let error = coordinator
+        let outcome = coordinator
             .forget_account(&account)
             .await
-            .expect_err("credential clearing failed");
-
-        assert_eq!(error.category, AuthErrorCategory::Internal);
-        assert_eq!(coordinator.snapshot().accounts.len(), 1);
-        assert_eq!(coordinator.snapshot().active_session, Some(maya));
+            .expect("local removal completes");
         assert_eq!(
-            coordinator
-                .load_preferences()
-                .expect("kept preferences")
+            outcome.remote,
+            RemoteSignOut::Failed {
+                category: AuthErrorCategory::Internal
+            }
+        );
+        let snapshot = coordinator.snapshot();
+        assert_eq!(snapshot.accounts.len(), 0);
+        assert!(snapshot.active_session.is_none());
+        assert_eq!(
+            storage
+                .load_preferences(&account)
+                .expect("removed preferences")
                 .values
-                .get("show_read.feed"),
-            Some(&serde_json::json!(true))
+                .len(),
+            0
+        );
+        assert_eq!(
+            storage
+                .load_pending_secret_cleanups()
+                .expect("pending cleanup"),
+            vec![PendingSecretCleanup {
+                account: account.clone(),
+                backend_kind: "greader".to_string(),
+            }]
+        );
+        {
+            let fake = state.lock().expect("fake state");
+            assert!(fake.credentials.contains_key(&account));
+            assert!(fake.sessions.contains_key(&maya.session_ref.0));
+        }
+
+        state.lock().expect("fake state").failures.forget_account = false;
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        reopened.restore_active_account().await;
+        assert_eq!(
+            storage
+                .load_pending_secret_cleanups()
+                .expect("cleared pending cleanup")
+                .len(),
+            0
+        );
+        assert_eq!(reopened.snapshot().accounts.len(), 0);
+        {
+            let fake = state.lock().expect("fake state");
+            assert!(!fake.credentials.contains_key(&account));
+            assert_eq!(fake.sessions.len(), 0);
+        }
+        reopened.retry_pending_secret_cleanups().await;
+        assert_eq!(
+            storage
+                .load_pending_secret_cleanups()
+                .expect("idempotent cleanup")
+                .len(),
+            0
         );
     }
 
@@ -1616,6 +1744,135 @@ mod tests {
                 session: session.clone()
             }
         );
+    }
+
+    #[tokio::test]
+    async fn corrupt_stored_access_on_launch_requires_sign_in_and_clears_provider_access() {
+        for category in [
+            AuthErrorCategory::SessionExpired,
+            AuthErrorCategory::InvalidCredentials,
+        ] {
+            let storage = Arc::new(MemoryAppStorage::new());
+            let state = Arc::new(Mutex::new(FakeState::default()));
+            let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            let session = sign_in(&mut first, "maya").await;
+            let account = account_ref(&session);
+            drop(first);
+            state.lock().expect("fake state").restore_error = Some(category);
+
+            let mut reopened =
+                coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            reopened.restore_active_account().await;
+            let snapshot = reopened.snapshot();
+            assert!(snapshot.active_session.is_none());
+            assert!(!snapshot.accounts[0].has_stored_access);
+            assert!(!storage.load_accounts().expect("stored accounts")[0].has_stored_access);
+            let fake = state.lock().expect("fake state");
+            assert!(!fake.credentials.contains_key(&account));
+            assert_eq!(fake.sessions.len(), 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn corrupt_stored_access_during_selection_requires_sign_in_and_clears_provider_access() {
+        for category in [
+            AuthErrorCategory::SessionExpired,
+            AuthErrorCategory::InvalidCredentials,
+        ] {
+            let storage = Arc::new(MemoryAppStorage::new());
+            let state = Arc::new(Mutex::new(FakeState::default()));
+            let mut first = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            let session = sign_in(&mut first, "maya").await;
+            let account = account_ref(&session);
+            drop(first);
+            state.lock().expect("fake state").restore_error = Some(category);
+
+            let mut reopened =
+                coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+            assert_eq!(
+                reopened
+                    .select_account(&account)
+                    .await
+                    .expect("select corrupt"),
+                AccountSelection::SignInRequired
+            );
+            assert!(reopened.snapshot().active_session.is_none());
+            assert!(
+                !reopened
+                    .snapshot()
+                    .accounts
+                    .iter()
+                    .find(|saved| saved.account == account)
+                    .expect("saved account")
+                    .has_stored_access
+            );
+            assert_eq!(storage.load_active_account().expect("active"), None);
+            let fake = state.lock().expect("fake state");
+            assert!(!fake.credentials.contains_key(&account));
+            assert_eq!(fake.sessions.len(), 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn sign_out_queues_cleanup_retry_when_provider_cleanup_fails() {
+        let storage = Arc::new(MemoryAppStorage::new());
+        let state = Arc::new(Mutex::new(FakeState::default()));
+        let mut coordinator =
+            coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        let session = sign_in(&mut coordinator, "maya").await;
+        let account = account_ref(&session);
+        state.lock().expect("fake state").failures.sign_out = true;
+
+        let outcome = coordinator
+            .sign_out(&session)
+            .await
+            .expect("local sign-out completes");
+        assert_eq!(
+            outcome.remote,
+            RemoteSignOut::Failed {
+                category: AuthErrorCategory::Internal
+            }
+        );
+        let snapshot = coordinator.snapshot();
+        assert!(snapshot.active_session.is_none());
+        assert_eq!(snapshot.accounts.len(), 1);
+        assert!(!snapshot.accounts[0].has_stored_access);
+        assert_eq!(
+            storage
+                .load_pending_secret_cleanups()
+                .expect("pending cleanup"),
+            vec![PendingSecretCleanup {
+                account: account.clone(),
+                backend_kind: "greader".to_string(),
+            }]
+        );
+        assert!(
+            state
+                .lock()
+                .expect("fake state")
+                .credentials
+                .contains_key(&account)
+        );
+
+        state.lock().expect("fake state").failures.sign_out = false;
+        let mut reopened = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
+        reopened.restore_active_account().await;
+        assert_eq!(
+            storage
+                .load_pending_secret_cleanups()
+                .expect("cleared pending cleanup")
+                .len(),
+            0
+        );
+        assert!(
+            !state
+                .lock()
+                .expect("fake state")
+                .credentials
+                .contains_key(&account)
+        );
+        assert_eq!(reopened.snapshot().accounts.len(), 1);
+        assert!(!reopened.snapshot().accounts[0].has_stored_access);
     }
 
     #[tokio::test]

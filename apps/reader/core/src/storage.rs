@@ -15,7 +15,7 @@ use uuid::Uuid;
 use crate::{AccountRef, AuthError, AuthErrorCategory, SavedAccount};
 
 const METADATA_FILE: &str = "metadata.db";
-const METADATA_SCHEMA_VERSION: i64 = 3;
+const METADATA_SCHEMA_VERSION: i64 = 4;
 const ACCOUNT_SCHEMA_VERSION: i64 = 1;
 const KEYRING_SERVICE: &str = "dev.otium.reader";
 const KEYRING_PROBE_SERVICE: &str = "dev.otium.reader.probe";
@@ -51,6 +51,12 @@ impl From<StorageError> for AuthError {
 #[serde(transparent)]
 pub struct UserPreferences {
     pub values: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PendingSecretCleanup {
+    pub account: AccountRef,
+    pub backend_kind: String,
 }
 
 pub trait AppStorage: Send + Sync {
@@ -107,6 +113,30 @@ pub trait AppStorage: Send + Sync {
     ///
     /// Returns an error when local user data cannot be removed.
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError>;
+
+    /// Loads accounts whose provider-held secrets still need cleanup.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when pending cleanup entries cannot be read.
+    fn load_pending_secret_cleanups(&self) -> Result<Vec<PendingSecretCleanup>, StorageError>;
+
+    /// Adds or replaces a pending provider secret cleanup entry.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the pending cleanup entry cannot be written.
+    fn save_pending_secret_cleanup(
+        &self,
+        cleanup: &PendingSecretCleanup,
+    ) -> Result<(), StorageError>;
+
+    /// Removes a pending provider secret cleanup entry.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the pending cleanup entry cannot be removed.
+    fn delete_pending_secret_cleanup(&self, account: &AccountRef) -> Result<(), StorageError>;
 }
 
 pub trait SecretStore: Send + Sync {
@@ -385,7 +415,10 @@ struct FallbackSecretStore {
 
 impl SecretStore for FallbackSecretStore {
     fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
-        self.session.read(account, key)
+        match self.session.read(account, key)? {
+            Some(value) => Ok(Some(value)),
+            None => Err(StorageError::Unavailable),
+        }
     }
 
     fn write(&self, account: &AccountRef, key: &str, value: &[u8]) -> Result<(), StorageError> {
@@ -398,17 +431,23 @@ impl SecretStore for FallbackSecretStore {
 
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
         let session_result = self.session.delete_all(account);
-        if let Some(store) = self.initial_platform_store.clone()
-            && KeyringSecretStore::new(store, self.modifiers.clone())
+        let mut platform_cleared = false;
+        if let Some(store) = self.initial_platform_store.clone() {
+            platform_cleared = KeyringSecretStore::new(store, self.modifiers.clone())
                 .delete_all(account)
-                .is_ok()
-        {
-            return session_result;
+                .is_ok();
         }
-        if let Some(store) = (self.open_platform_store)() {
-            let _ = KeyringSecretStore::new(store, self.modifiers.clone()).delete_all(account);
+        if !platform_cleared && let Some(store) = (self.open_platform_store)() {
+            platform_cleared = KeyringSecretStore::new(store, self.modifiers.clone())
+                .delete_all(account)
+                .is_ok();
         }
-        session_result
+        session_result?;
+        if platform_cleared {
+            Ok(())
+        } else {
+            Err(StorageError::Unavailable)
+        }
     }
 }
 
@@ -551,6 +590,22 @@ impl SqliteAppStorage {
                 )
                 .map_err(|error| map_sqlite_error(&error))?;
             version = 3;
+        }
+        if version == 3 {
+            connection
+                .execute_batch(
+                    "BEGIN IMMEDIATE;
+                     CREATE TABLE pending_secret_cleanup (
+                        connection_id TEXT NOT NULL,
+                        user_id TEXT NOT NULL,
+                        backend_kind TEXT NOT NULL,
+                        PRIMARY KEY (connection_id, user_id)
+                     ) STRICT;
+                     PRAGMA user_version = 4;
+                     COMMIT;",
+                )
+                .map_err(|error| map_sqlite_error(&error))?;
+            version = 4;
         }
         if version != METADATA_SCHEMA_VERSION {
             return Err(StorageError::InvalidData);
@@ -784,6 +839,74 @@ impl AppStorage for SqliteAppStorage {
             .map_err(|error| map_sqlite_error(&error))
     }
 
+    fn load_pending_secret_cleanups(&self) -> Result<Vec<PendingSecretCleanup>, StorageError> {
+        let _guard = self.lock()?;
+        let connection = self.open_metadata()?;
+        let mut statement = connection
+            .prepare(
+                "SELECT connection_id, user_id, backend_kind
+                 FROM pending_secret_cleanup
+                 ORDER BY connection_id, user_id",
+            )
+            .map_err(|error| map_sqlite_error(&error))?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })
+            .map_err(|error| map_sqlite_error(&error))?;
+        let mut cleanups = Vec::new();
+        for row in rows {
+            let (connection_id, user_id, backend_kind) =
+                row.map_err(|error| map_sqlite_error(&error))?;
+            cleanups.push(PendingSecretCleanup {
+                account: AccountRef {
+                    connection_id: crate::ConnectionId(connection_id),
+                    user_id,
+                },
+                backend_kind,
+            });
+        }
+        Ok(cleanups)
+    }
+
+    fn save_pending_secret_cleanup(
+        &self,
+        cleanup: &PendingSecretCleanup,
+    ) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let connection = self.open_metadata()?;
+        connection
+            .execute(
+                "INSERT INTO pending_secret_cleanup (connection_id, user_id, backend_kind)
+                 VALUES (?1, ?2, ?3)
+                 ON CONFLICT(connection_id, user_id) DO UPDATE SET backend_kind = excluded.backend_kind",
+                rusqlite::params![
+                    cleanup.account.connection_id.0,
+                    cleanup.account.user_id,
+                    cleanup.backend_kind,
+                ],
+            )
+            .map_err(|error| map_sqlite_error(&error))?;
+        Ok(())
+    }
+
+    fn delete_pending_secret_cleanup(&self, account: &AccountRef) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let connection = self.open_metadata()?;
+        connection
+            .execute(
+                "DELETE FROM pending_secret_cleanup
+                 WHERE connection_id = ?1 AND user_id = ?2",
+                rusqlite::params![account.connection_id.0, account.user_id],
+            )
+            .map_err(|error| map_sqlite_error(&error))?;
+        Ok(())
+    }
+
     fn load_preferences(&self, account: &AccountRef) -> Result<UserPreferences, StorageError> {
         let _guard = self.lock()?;
         let metadata = self.open_metadata()?;
@@ -865,6 +988,7 @@ pub(crate) struct MemoryAppStorage {
 struct MemoryStorageState {
     accounts: Vec<SavedAccount>,
     active_account: Option<AccountRef>,
+    pending_secret_cleanups: Vec<PendingSecretCleanup>,
     preferences: HashMap<AccountRef, UserPreferences>,
 }
 
@@ -905,6 +1029,34 @@ impl AppStorage for MemoryAppStorage {
 
     fn save_active_account(&self, account: Option<&AccountRef>) -> Result<(), StorageError> {
         self.state()?.active_account = account.cloned();
+        Ok(())
+    }
+
+    fn load_pending_secret_cleanups(&self) -> Result<Vec<PendingSecretCleanup>, StorageError> {
+        Ok(self.state()?.pending_secret_cleanups.clone())
+    }
+
+    fn save_pending_secret_cleanup(
+        &self,
+        cleanup: &PendingSecretCleanup,
+    ) -> Result<(), StorageError> {
+        let mut state = self.state()?;
+        if let Some(existing) = state
+            .pending_secret_cleanups
+            .iter_mut()
+            .find(|existing| existing.account == cleanup.account)
+        {
+            *existing = cleanup.clone();
+        } else {
+            state.pending_secret_cleanups.push(cleanup.clone());
+        }
+        Ok(())
+    }
+
+    fn delete_pending_secret_cleanup(&self, account: &AccountRef) -> Result<(), StorageError> {
+        self.state()?
+            .pending_secret_cleanups
+            .retain(|cleanup| cleanup.account != *account);
         Ok(())
     }
 
@@ -1410,8 +1562,53 @@ mod tests {
         fail_probe_entry(&typed);
         let reopened = secret_store_or_session(Some(typed));
         assert_eq!(
-            reopened.read(&maya, "credentials").expect("reopened read"),
-            None
+            reopened
+                .read(&maya, "credentials")
+                .expect_err("reopened read"),
+            StorageError::Unavailable
+        );
+    }
+
+    #[test]
+    fn fallback_store_serves_current_session_secrets_without_platform_store() {
+        let fallback = secret_store_or_session_with(|| None);
+        let maya = account("maya");
+        fallback
+            .write(&maya, "credentials", b"session-secret")
+            .expect("session write");
+        assert_eq!(
+            fallback.read(&maya, "credentials").expect("session read"),
+            Some(b"session-secret".to_vec())
+        );
+        assert_eq!(
+            fallback
+                .delete_all(&maya)
+                .expect_err("platform cleanup unavailable"),
+            StorageError::Unavailable
+        );
+        assert_eq!(
+            fallback
+                .read(&maya, "credentials")
+                .expect_err("session cleared"),
+            StorageError::Unavailable
+        );
+    }
+
+    #[test]
+    fn keyring_secret_store_reports_corrupt_secret_data() {
+        let (_raw, typed) = mock_keyring_store();
+        let store = KeyringSecretStore::open(typed.clone()).expect("open keyring secrets");
+        let maya = account("maya");
+        let entry = Entry::new_in_store(&typed, KEYRING_SERVICE, &account_identifier(&maya))
+            .expect("account entry");
+        entry
+            .set_secret(b"not valid secret map")
+            .expect("write corrupt secret");
+        assert_eq!(
+            store
+                .read(&maya, "credentials")
+                .expect_err("corrupt secret data"),
+            StorageError::InvalidData
         );
     }
 
@@ -1441,8 +1638,8 @@ mod tests {
         assert_eq!(
             fallback
                 .read(&maya, "credentials")
-                .expect("fallback credentials"),
-            None
+                .expect_err("fallback credentials"),
+            StorageError::Unavailable
         );
         assert_eq!(
             platform
@@ -1591,8 +1788,8 @@ mod tests {
         assert_eq!(
             fallback
                 .read(&maya, "credentials")
-                .expect("fallback credentials"),
-            None
+                .expect_err("fallback credentials"),
+            StorageError::Unavailable
         );
         assert_eq!(
             platform
@@ -1604,5 +1801,132 @@ mod tests {
             platform.read(&maya, "session").expect("platform session"),
             None
         );
+    }
+
+    #[test]
+    fn sqlite_storage_persists_pending_secret_cleanups() {
+        let root = temporary_directory();
+        let storage = SqliteAppStorage::new(root.clone());
+        let cleanup = PendingSecretCleanup {
+            account: account("maya"),
+            backend_kind: "greader".to_string(),
+        };
+        storage
+            .save_pending_secret_cleanup(&cleanup)
+            .expect("save pending cleanup");
+
+        let reopened = SqliteAppStorage::new(root.clone());
+        assert_eq!(
+            reopened
+                .load_pending_secret_cleanups()
+                .expect("load pending cleanup"),
+            vec![cleanup.clone()]
+        );
+        reopened
+            .save_pending_secret_cleanup(&PendingSecretCleanup {
+                account: cleanup.account.clone(),
+                backend_kind: "local".to_string(),
+            })
+            .expect("replace pending cleanup");
+        assert_eq!(
+            reopened
+                .load_pending_secret_cleanups()
+                .expect("replaced pending cleanup"),
+            vec![PendingSecretCleanup {
+                account: cleanup.account.clone(),
+                backend_kind: "local".to_string(),
+            }]
+        );
+        reopened
+            .delete_pending_secret_cleanup(&cleanup.account)
+            .expect("delete pending cleanup");
+        assert_eq!(
+            reopened
+                .load_pending_secret_cleanups()
+                .expect("cleared pending cleanup")
+                .len(),
+            0
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn sqlite_storage_migrates_v3_metadata_preserving_accounts_and_active_account() {
+        let root = temporary_directory();
+        fs::create_dir_all(&root).expect("create root");
+        let legacy = Connection::open(root.join(METADATA_FILE)).expect("legacy metadata");
+        legacy
+            .execute_batch(
+                "CREATE TABLE accounts (
+                    connection_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    local_id TEXT NOT NULL UNIQUE,
+                    service_id TEXT NOT NULL,
+                    backend_kind TEXT NOT NULL,
+                    display_address TEXT NOT NULL,
+                    identity_json TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    has_stored_access INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (connection_id, user_id)
+                ) STRICT;
+                CREATE TABLE active_account (
+                    connection_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    PRIMARY KEY (connection_id, user_id)
+                ) STRICT;",
+            )
+            .expect("legacy schema");
+        let mut saved = saved_account("maya");
+        saved.has_stored_access = true;
+        let identity_json = serde_json::to_string(&saved.identity).expect("identity json");
+        legacy
+            .execute(
+                "INSERT INTO accounts (
+                    connection_id, user_id, local_id, service_id, backend_kind,
+                    display_address, identity_json, created_at, has_stored_access
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                rusqlite::params![
+                    saved.account.connection_id.0,
+                    saved.account.user_id,
+                    "local-maya",
+                    saved.service_id,
+                    saved.backend_kind,
+                    saved.display_address,
+                    identity_json,
+                    1,
+                    1,
+                ],
+            )
+            .expect("legacy account");
+        legacy
+            .execute(
+                "INSERT INTO active_account (connection_id, user_id) VALUES (?1, ?2)",
+                rusqlite::params![saved.account.connection_id.0, saved.account.user_id],
+            )
+            .expect("legacy active account");
+        legacy
+            .execute_batch("PRAGMA user_version = 3;")
+            .expect("legacy version");
+        drop(legacy);
+
+        let storage = SqliteAppStorage::new(root.clone());
+        assert_eq!(
+            storage.load_accounts().expect("migrated accounts"),
+            vec![saved.clone()]
+        );
+        assert_eq!(
+            storage
+                .load_active_account()
+                .expect("preserved active account"),
+            Some(saved.account.clone())
+        );
+        assert_eq!(
+            storage
+                .load_pending_secret_cleanups()
+                .expect("pending cleanups")
+                .len(),
+            0
+        );
+        let _ = fs::remove_dir_all(root);
     }
 }

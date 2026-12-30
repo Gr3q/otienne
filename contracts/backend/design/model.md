@@ -58,7 +58,7 @@ Sanitization, rendering, and style choices belong to the app/reader; content rep
 
 State semantics are fixed by the [Backend doc](../../../docs/foundations/technical/design/backend.md):
 
-- Reading transitions unread → in progress → read come from the reader's meaningful-scroll/end detection; opening and leaving at the top stays unread; manual Mark as read / Mark as unread overrides; Mark as unread clears saved progress.
+- Reading transitions unread → in progress → read come from the reader's first user-driven scroll and user-driven end detection; opening and leaving at the top stays unread; manual Mark as read / Mark as unread overrides; Mark as unread clears saved progress.
 - Dismissed, deferred, starred, reading state, and progress are independent. Dismiss/restore, defer/un-defer, star/unstar, and content refresh MUST NOT change the other facets.
 - Dismissed articles appear only in Dismissed, never in Feed, Later, Favourites, or Source view. Read later excludes an article from Feed only and places it in Later → Read later; it remains eligible in Source/Favourites. Dismissed wins over every other list rule.
 - Lists follow the approved six-layer content-control semantics: Dismissed → Read later → Include in Feed → Show read → First X per source → independent libraries (Favourites, Source view, Later sections). Feed/Later/Favourites/Dismissed/Source orderings follow the Backend doc.

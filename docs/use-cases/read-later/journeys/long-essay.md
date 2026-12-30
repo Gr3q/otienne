@@ -6,7 +6,7 @@
 
 **Persona:** Maya · **Duration:** two short sessions · **Device:** phone, installed app
 
-1. Opens long essay from Feed; reads first screen and scrolls; after ~viewport moves **In progress**, thin progress line on card/Reader; no "unfinished"/percentage.
+1. Opens long essay from Feed; reads first screen and scrolls; the first user-driven scroll moves **In progress**, thin progress line on card/Reader; no "unfinished"/percentage.
 2. Taps bookmark; closes article; essay leaves Feed, appears Later → Read later; progress/position preserved.
 3. Later opens **Later**: **Read later** with saved essay + **In progress** with another started-but-not-saved piece; neither duplicated; no counts.
 4. Opens saved essay; Reader resumes spot with quiet bar; reads to end; marked **Read** but stays under Read later until removed.

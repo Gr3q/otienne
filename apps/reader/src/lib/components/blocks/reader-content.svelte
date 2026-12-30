@@ -15,6 +15,7 @@
   import IconButton from '../ui/icon-button.svelte';
   import { i18n } from '../../i18n';
   import { progressPercent } from './progress';
+  import { readingMenuItems } from './reading-menu';
   import { cn } from '../../utils/cn';
 
   interface Props extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> {
@@ -26,7 +27,8 @@
     onback?: () => void;
     ontoggleReadLater?: () => void;
     ontoggleStar?: () => void;
-    ontoggleRead?: () => void;
+    onmarkRead?: () => void;
+    onmarkUnread?: () => void;
     ondismiss?: () => void;
     onopenoriginal?: () => void;
     onretry?: () => void;
@@ -42,7 +44,8 @@
     onback,
     ontoggleReadLater,
     ontoggleStar,
-    ontoggleRead,
+    onmarkRead,
+    onmarkUnread,
     ondismiss,
     onopenoriginal,
     onretry,
@@ -73,21 +76,22 @@
 
   const progressWidth = $derived(`${progressPercent(article.progress)}%`);
 
-  const menuItems = $derived<ActionMenuItem[]>([
-    {
-      ariaLabel:
-        article.readingState === 'read'
-          ? $i18n.t('article.markUnreadWithTitle', { title: article.title })
-          : $i18n.t('article.markReadWithTitle', { title: article.title }),
-      icon: 'check',
-      label:
-        article.readingState === 'read'
-          ? $i18n.t('article.markUnread')
-          : $i18n.t('article.markRead'),
-      onselect: () => {
-        ontoggleRead?.();
+  const readingActionItems = $derived(
+    readingMenuItems({
+      labels: {
+        markRead: $i18n.t('article.markRead'),
+        markReadWithTitle: $i18n.t('article.markReadWithTitle', { title: article.title }),
+        markUnread: $i18n.t('article.markUnread'),
+        markUnreadWithTitle: $i18n.t('article.markUnreadWithTitle', { title: article.title }),
       },
-    },
+      onmarkRead,
+      onmarkUnread,
+      readingState: article.readingState,
+    }),
+  );
+
+  const menuItems = $derived<ActionMenuItem[]>([
+    ...readingActionItems,
     {
       ariaLabel: $i18n.t('article.dismissWithTitle', { title: article.title }),
       icon: 'dismissed',

@@ -567,6 +567,10 @@ impl AuthProvider for GreaderAuthProvider {
         })
     }
 
+    fn supports_persistent_secret_storage(&self) -> bool {
+        self.secrets.supports_persistent_storage()
+    }
+
     fn has_persistent_secret_storage(&self) -> bool {
         self.secrets.persists_writes()
     }

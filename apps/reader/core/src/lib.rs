@@ -370,6 +370,11 @@ pub trait AuthProvider: Send {
     /// Returns a structured category when local provider storage cannot be cleared.
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError>;
 
+    /// Returns whether the provider's secret store supports persistent platform storage, even if temporarily unavailable.
+    fn supports_persistent_secret_storage(&self) -> bool {
+        false
+    }
+
     /// Returns whether saved access is written to persistent platform storage.
     fn has_persistent_secret_storage(&self) -> bool {
         false
@@ -380,10 +385,6 @@ pub trait AuthProvider: Send {
     /// # Errors
     ///
     /// Returns a structured category when the persistent secret store cannot be cleared.
-    async fn clear_pending_secret_cleanup(
-        &mut self,
-        account: &AccountRef,
-    ) -> Result<(), AuthError> {
-        self.forget_account(account).await.map(|_| ())
-    }
+    async fn clear_pending_secret_cleanup(&mut self, account: &AccountRef)
+    -> Result<(), AuthError>;
 }

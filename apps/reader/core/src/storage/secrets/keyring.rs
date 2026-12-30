@@ -200,6 +200,10 @@ impl SecretStore for KeyringSecretStore {
         self.delete_all(account)
     }
 
+    fn supports_persistent_storage(&self) -> bool {
+        true
+    }
+
     fn persists_writes(&self) -> bool {
         true
     }

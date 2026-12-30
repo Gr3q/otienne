@@ -34,8 +34,19 @@ fn unavailable_configured_platform_store_falls_back_preserving_access() {
     };
     assert_eq!(error, StorageError::Unavailable);
 
-    fail_probe_entry(&typed);
-    let secrets = secret_store_or_session(Some(typed.clone()));
+    let available = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&available);
+    let open_store = typed.clone();
+    let secrets = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
     assert!(!secrets.persists_writes());
     let maya = account("maya");
     secrets
@@ -48,14 +59,56 @@ fn unavailable_configured_platform_store_falls_back_preserving_access() {
         Some(b"session-only".to_vec())
     );
 
-    fail_probe_entry(&typed);
-    let reopened = secret_store_or_session(Some(typed));
+    let gate = Arc::clone(&available);
+    let open_store = typed;
+    let reopened = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
     assert_eq!(
         reopened
             .read(&maya, "credentials")
             .expect_err("reopened missing read"),
         StorageError::Unavailable
     );
+}
+
+#[test]
+fn probe_failure_recovers_persistent_access_on_retry() {
+    let (_raw, typed) = mock_keyring_store();
+    let platform = KeyringSecretStore::open(typed.clone()).expect("open platform");
+    let maya = account("maya");
+    platform
+        .write(&maya, "session", b"old-session")
+        .expect("old session");
+
+    fail_probe_entry(&typed);
+    let fallback = secret_store_or_session(Some(typed.clone()));
+    assert!(!fallback.persists_writes());
+    fail_probe_entry(&typed);
+    fallback
+        .write(&maya, "credentials", b"session-credentials")
+        .expect("session fallback write");
+    assert!(!fallback.persists_writes());
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect("session credentials"),
+        Some(b"session-credentials".to_vec())
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "session")
+            .expect("recovered persistent read"),
+        Some(b"old-session".to_vec())
+    );
+    assert!(fallback.persists_writes());
 }
 
 #[test]
@@ -101,11 +154,14 @@ fn fallback_store_clears_earlier_platform_secrets_on_delete_all() {
         .expect("sam credentials");
 
     fail_probe_entry(&typed);
-    let fallback = secret_store_or_session(Some(typed));
+    let fallback = secret_store_or_session(Some(typed.clone()));
+    fail_probe_entry(&typed);
     fallback
         .write(&maya, "credentials", b"session-only")
         .expect("session fallback");
+    assert!(!fallback.persists_writes());
     fallback.delete_all(&maya).expect("fallback delete all");
+    fail_probe_entry(&typed);
 
     assert_eq!(
         fallback
@@ -153,10 +209,14 @@ fn fallback_store_uses_configured_modifiers_for_platform_cleanup() {
         .expect("write session");
     fail_probe_entry_with_modifiers(&store, &modifiers);
 
-    let fallback = secret_store_or_session_with_modifiers(move || Some(store.clone()), &modifiers);
+    let open_store = store.clone();
+    let fallback =
+        secret_store_or_session_with_modifiers(move || Some(open_store.clone()), &modifiers);
+    fail_probe_entry_with_modifiers(&store, &modifiers);
     fallback
         .write(&maya, "credentials", b"session-only")
         .expect("session fallback");
+    assert!(!fallback.persists_writes());
     fallback.delete_all(&maya).expect("fallback cleanup");
 
     assert_eq!(
@@ -185,9 +245,11 @@ fn fallback_store_retries_platform_cleanup_when_store_becomes_available() {
     fail_probe_entry(&typed);
 
     let fallback = secret_store_or_session(Some(typed.clone()));
+    fail_probe_entry(&typed);
     fallback
         .write(&maya, "credentials", b"session-only")
         .expect("session fallback");
+    assert!(!fallback.persists_writes());
     fail_account_entry(&typed, &maya);
     assert_eq!(
         fallback
@@ -208,8 +270,8 @@ fn fallback_store_retries_platform_cleanup_when_store_becomes_available() {
     assert_eq!(
         fallback
             .read(&maya, "credentials")
-            .expect_err("configured fallback credentials"),
-        StorageError::Unavailable
+            .expect("cleared fallback credentials"),
+        None
     );
     assert_eq!(
         platform
@@ -310,8 +372,21 @@ fn unavailable_platform_open_preserves_access_and_retries_cleanup_when_available
 
 #[test]
 fn unsupported_platform_stays_session_only_for_access_and_cleanup() {
-    let fallback = secret_store_with_platform(|| PlatformStoreAvailability::Unsupported, &[]);
+    let (_raw, typed) = mock_keyring_store();
+    let calls = Arc::new(AtomicU64::new(0));
+    let observed_calls = Arc::clone(&calls);
+    let fallback = secret_store_with_platform(
+        move || {
+            if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                PlatformStoreAvailability::Unsupported
+            } else {
+                PlatformStoreAvailability::Available(typed.clone())
+            }
+        },
+        &[],
+    );
     let maya = account("maya");
+    assert!(!fallback.supports_persistent_storage());
     assert_eq!(
         fallback.read(&maya, "credentials").expect("missing access"),
         None
@@ -334,4 +409,117 @@ fn unsupported_platform_stays_session_only_for_access_and_cleanup() {
         None
     );
     assert!(!fallback.persists_writes());
+    assert_eq!(observed_calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn fallback_read_recovers_persistent_access_and_preserves_session_secrets() {
+    let (_raw, typed) = mock_keyring_store();
+    let platform = KeyringSecretStore::open(typed.clone()).expect("open platform");
+    let maya = account("maya");
+    let sam = account("sam");
+    platform
+        .write(&maya, "credentials", b"old-credentials")
+        .expect("old credentials");
+    platform
+        .write(&maya, "session", b"old-session")
+        .expect("old session");
+
+    let available = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&available);
+    let open_store = typed.clone();
+    let fallback = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
+    assert!(fallback.supports_persistent_storage());
+    assert!(!fallback.persists_writes());
+    fallback
+        .write(&sam, "credentials", b"session-credentials")
+        .expect("session fallback write");
+
+    available.store(true, Ordering::SeqCst);
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect("recovered persistent read"),
+        Some(b"old-credentials".to_vec())
+    );
+    assert!(fallback.persists_writes());
+    assert_eq!(
+        fallback
+            .read(&sam, "credentials")
+            .expect("session secret preserved"),
+        Some(b"session-credentials".to_vec())
+    );
+    fallback
+        .delete_persisted_all(&maya)
+        .expect("persistent cleanup");
+    assert_eq!(
+        fallback
+            .read(&sam, "credentials")
+            .expect("session secret kept after persistent cleanup"),
+        Some(b"session-credentials".to_vec())
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect("persistent secret cleared"),
+        None
+    );
+}
+
+#[test]
+fn fallback_write_recovers_persistent_writes_after_store_returns() {
+    let (_raw, typed) = mock_keyring_store();
+    let available = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&available);
+    let open_store = typed.clone();
+    let fallback = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
+    let maya = account("maya");
+    fallback
+        .write(&maya, "credentials", b"session-credentials")
+        .expect("session fallback write");
+    assert!(!fallback.persists_writes());
+    assert_eq!(
+        KeyringSecretStore::open(typed.clone())
+            .expect("open platform")
+            .read(&maya, "credentials")
+            .expect("missing persisted credentials"),
+        None
+    );
+
+    available.store(true, Ordering::SeqCst);
+    fallback
+        .write(&maya, "session", b"new-session")
+        .expect("recovered persistent write");
+    assert!(fallback.persists_writes());
+    assert_eq!(
+        KeyringSecretStore::open(typed)
+            .expect("open platform")
+            .read(&maya, "session")
+            .expect("persisted session"),
+        Some(b"new-session".to_vec())
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect("session credentials kept"),
+        Some(b"session-credentials".to_vec())
+    );
 }

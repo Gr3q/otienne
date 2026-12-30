@@ -176,6 +176,9 @@ pub trait SecretStore: Send + Sync {
     /// Returns an error when the persistent secret store is unavailable.
     fn delete_persisted_all(&self, account: &AccountRef) -> Result<(), StorageError>;
 
+    /// Returns whether the store is backed by a supported persistent platform store.
+    fn supports_persistent_storage(&self) -> bool;
+
     /// Returns whether writes are stored outside the current session.
     fn persists_writes(&self) -> bool;
 }

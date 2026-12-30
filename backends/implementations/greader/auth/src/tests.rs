@@ -2,8 +2,8 @@ use super::*;
 use otium_reader_core::{
     AccountSelection, AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore,
     PendingSecretCleanup, PlatformStoreAvailability, SecretStore, SessionSecretStore,
-    SqliteAppStorage, StorageError, ValidationStatus, secret_store_or_session,
-    secret_store_or_session_with, secret_store_with_platform,
+    SqliteAppStorage, ValidationStatus, secret_store_or_session, secret_store_or_session_with,
+    secret_store_with_platform,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -184,6 +184,23 @@ fn provider() -> GreaderAuthProvider {
 
 fn boxed_provider(secrets: Arc<dyn SecretStore>) -> Box<dyn AuthProvider> {
     Box::new(provider_with_secrets(secrets))
+}
+
+fn gated_platform_store(
+    available: &Arc<AtomicBool>,
+    store: Arc<keyring_core::CredentialStore>,
+) -> Arc<dyn SecretStore> {
+    let gate = Arc::clone(available);
+    secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    )
 }
 
 fn persistent_secrets() -> Arc<dyn SecretStore> {
@@ -797,8 +814,8 @@ async fn fallback_launch_sign_out_and_forget_clear_earlier_os_store_secrets() {
             .is_some()
     );
 
-    fail_probe(&store);
-    let fallback = secret_store_or_session(Some(store));
+    let available = Arc::new(AtomicBool::new(false));
+    let fallback = gated_platform_store(&available, store.clone());
     let mut second = provider_with_secrets(Arc::clone(&fallback));
 
     let fallback_session = sign_in(&mut second, &model).await;
@@ -808,6 +825,8 @@ async fn fallback_launch_sign_out_and_forget_clear_earlier_os_store_secrets() {
             .expect("fallback credentials")
             .is_some()
     );
+    assert!(!fallback.persists_writes());
+    available.store(true, Ordering::SeqCst);
     second
         .sign_out(&fallback_session)
         .await
@@ -815,8 +834,8 @@ async fn fallback_launch_sign_out_and_forget_clear_earlier_os_store_secrets() {
     assert_eq!(
         fallback
             .read(&account, CREDENTIALS_SECRET_KEY)
-            .expect_err("fallback credentials cleared"),
-        StorageError::Unavailable
+            .expect("fallback credentials cleared"),
+        None
     );
     assert_eq!(
         persistent
@@ -1053,8 +1072,8 @@ async fn unavailable_os_store_on_launch_and_selection_preserves_stored_access() 
     let account = account_ref(&session);
     drop(first);
 
-    fail_probe(&store);
-    let fallback = secret_store_or_session(Some(store));
+    let available = Arc::new(AtomicBool::new(false));
+    let fallback = gated_platform_store(&available, store.clone());
     let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
         .expect("fallback coordinator");
     second.restore_active_account().await;
@@ -1216,6 +1235,242 @@ async fn session_only_restart_requires_sign_in_and_completes_cleanup() {
             .len(),
         0
     );
+}
+
+#[tokio::test]
+async fn session_only_restart_marks_all_saved_accounts_sign_in_required() {
+    let model_one = FakeGreader::start().await;
+    let model_two = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
+    let fallback = secret_store_or_session_with(|| None);
+    let mut first = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("first coordinator");
+    let first_session = coordinator_sign_in(&mut first, &model_one).await;
+    let second_session = coordinator_sign_in(&mut first, &model_two).await;
+    let first_account = account_ref(&first_session);
+    let second_account = account_ref(&second_session);
+    assert_ne!(first_account, second_account);
+    assert_eq!(first.snapshot().accounts.len(), 2);
+    storage
+        .set_preference(&first_account, "show_read.feed", &serde_json::json!(true))
+        .expect("first preference");
+    storage
+        .set_preference(&second_account, "show_read.feed", &serde_json::json!(false))
+        .expect("second preference");
+    drop(first);
+
+    let fallback = secret_store_or_session_with(|| None);
+    let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("restart coordinator");
+    second.restore_active_account().await;
+    let snapshot = second.snapshot();
+    assert!(snapshot.active_session.is_none());
+    assert_eq!(snapshot.accounts.len(), 2);
+    assert!(
+        snapshot
+            .accounts
+            .iter()
+            .all(|saved| !saved.has_stored_access)
+    );
+    let stored = storage.load_accounts().expect("stored accounts");
+    assert_eq!(stored.len(), 2);
+    assert!(stored.iter().all(|saved| !saved.has_stored_access));
+    assert_eq!(
+        storage
+            .load_preferences(&first_account)
+            .expect("first preferences")
+            .values
+            .get("show_read.feed"),
+        Some(&serde_json::json!(true))
+    );
+    assert_eq!(
+        storage
+            .load_preferences(&second_account)
+            .expect("second preferences")
+            .values
+            .get("show_read.feed"),
+        Some(&serde_json::json!(false))
+    );
+    assert_eq!(
+        second
+            .select_account(&first_account)
+            .await
+            .expect("select inactive account"),
+        AccountSelection::SignInRequired
+    );
+    assert_eq!(
+        second
+            .select_account(&second_account)
+            .await
+            .expect("select active account"),
+        AccountSelection::SignInRequired
+    );
+    assert!(second.snapshot().active_session.is_none());
+}
+
+#[tokio::test]
+async fn unavailable_platform_store_recovers_for_selection_without_restart() {
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+    let store: Arc<keyring_core::CredentialStore> = raw;
+    let secrets = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
+        as Arc<dyn SecretStore>;
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
+    let mut first =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&secrets))], storage.clone())
+            .expect("first coordinator");
+    let session = coordinator_sign_in(&mut first, &model).await;
+    let account = account_ref(&session);
+    drop(first);
+
+    let available = Arc::new(AtomicBool::new(false));
+    let fallback = gated_platform_store(&available, store.clone());
+    let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
+        .expect("fallback coordinator");
+    second.restore_active_account().await;
+    assert!(second.snapshot().active_session.is_none());
+    assert!(second.snapshot().accounts[0].has_stored_access);
+    let error = second
+        .select_account(&account)
+        .await
+        .expect_err("unavailable store selection");
+    assert_eq!(error.category, AuthErrorCategory::Internal);
+    assert!(second.snapshot().accounts[0].has_stored_access);
+
+    available.store(true, Ordering::SeqCst);
+    assert_eq!(
+        second
+            .select_account(&account)
+            .await
+            .expect("recovered selection"),
+        AccountSelection::Active {
+            session: session.clone(),
+            validation: ValidationStatus::Validated,
+        }
+    );
+    assert_eq!(second.snapshot().active_session, Some(session));
+}
+
+#[tokio::test]
+async fn unavailable_platform_store_recovers_for_sign_in_without_restart() {
+    let model = FakeGreader::start().await;
+    let root = tempdir().expect("temporary directory");
+    let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+    let store: Arc<keyring_core::CredentialStore> = raw;
+    let storage = Arc::new(SqliteAppStorage::new(root.path().to_path_buf()));
+    let available = Arc::new(AtomicBool::new(false));
+    let fallback = gated_platform_store(&available, store.clone());
+    let mut coordinator =
+        AuthCoordinator::new(vec![boxed_provider(Arc::clone(&fallback))], storage.clone())
+            .expect("fallback coordinator");
+    let first_session = coordinator_sign_in(&mut coordinator, &model).await;
+    let account = account_ref(&first_session);
+    assert!(!fallback.persists_writes());
+    storage
+        .save_pending_secret_cleanup(&PendingSecretCleanup {
+            account: account.clone(),
+            backend_kind: "greader".to_string(),
+        })
+        .expect("pending cleanup");
+
+    available.store(true, Ordering::SeqCst);
+    let second_session = coordinator_sign_in(&mut coordinator, &model).await;
+    assert!(fallback.persists_writes());
+    assert_eq!(
+        storage
+            .load_pending_secret_cleanups()
+            .expect("pending cleanup resolved")
+            .len(),
+        0
+    );
+    let platform = KeyringSecretStore::open(store.clone()).expect("open platform store");
+    assert!(
+        platform
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("persistent credentials")
+            .is_some()
+    );
+    assert!(
+        platform
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("persistent session")
+            .is_some()
+    );
+    drop(coordinator);
+
+    let persistent = Arc::new(KeyringSecretStore::open(store).expect("open platform store"))
+        as Arc<dyn SecretStore>;
+    let mut restarted = AuthCoordinator::new(vec![boxed_provider(persistent)], storage.clone())
+        .expect("restart coordinator");
+    restarted.restore_active_account().await;
+    assert_eq!(restarted.snapshot().active_session, Some(second_session));
+}
+
+#[tokio::test]
+async fn pending_cleanup_preserves_active_fallback_session() {
+    let model = FakeGreader::start().await;
+    let raw = keyring_core::mock::Store::new().expect("mock keyring store");
+    let store: Arc<keyring_core::CredentialStore> = raw;
+    let persistent = Arc::new(KeyringSecretStore::open(store.clone()).expect("open platform store"))
+        as Arc<dyn SecretStore>;
+    let mut first = provider_with_secrets(Arc::clone(&persistent));
+    let old_session = sign_in(&mut first, &model).await;
+    let account = account_ref(&old_session);
+    drop(first);
+
+    let available = Arc::new(AtomicBool::new(false));
+    let fallback = gated_platform_store(&available, store.clone());
+    let mut second = provider_with_secrets(Arc::clone(&fallback));
+    let active_session = sign_in(&mut second, &model).await;
+    assert!(
+        fallback
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("fallback credentials")
+            .is_some()
+    );
+    assert!(
+        persistent
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("old persistent credentials")
+            .is_some()
+    );
+
+    available.store(true, Ordering::SeqCst);
+    second
+        .clear_pending_secret_cleanup(&account)
+        .await
+        .expect("persistent cleanup");
+    assert_eq!(
+        persistent
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("cleared persistent credentials"),
+        None
+    );
+    assert_eq!(
+        persistent
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("cleared persistent session"),
+        None
+    );
+    assert!(
+        fallback
+            .read(&account, CREDENTIALS_SECRET_KEY)
+            .expect("preserved fallback credentials")
+            .is_some()
+    );
+    assert!(
+        fallback
+            .read(&account, SESSION_SECRET_KEY)
+            .expect("preserved fallback session")
+            .is_some()
+    );
+    let validated = second
+        .validate_session(&active_session)
+        .await
+        .expect("active fallback session preserved");
+    assert_eq!(validated.session_ref, active_session.session_ref);
 }
 
 #[tokio::test]
@@ -1567,9 +1822,8 @@ async fn pending_cleanup_survives_fallback_sign_in_and_clears_old_secrets_on_rec
     let account = account_ref(&session);
     drop(first);
 
-    fail_probe(&store);
-    fail_account_entry(&store, &account);
-    let fallback = secret_store_or_session(Some(store.clone()));
+    let available = Arc::new(AtomicBool::new(false));
+    let fallback = gated_platform_store(&available, store.clone());
     let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
         .expect("cleanup coordinator");
     let outcome = second.sign_out(&session).await.expect("sign out");
@@ -1594,8 +1848,7 @@ async fn pending_cleanup_survives_fallback_sign_in_and_clears_old_secrets_on_rec
     );
     drop(second);
 
-    fail_probe(&store);
-    let fallback = secret_store_or_session(Some(store.clone()));
+    let fallback = gated_platform_store(&available, store.clone());
     let mut third = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
         .expect("fallback coordinator");
     let new_session = coordinator_sign_in(&mut third, &model).await;
@@ -1746,18 +1999,7 @@ async fn supported_platform_open_failure_preserves_access_and_retries_cleanup() 
     drop(first);
 
     let available = Arc::new(AtomicBool::new(false));
-    let gate = Arc::clone(&available);
-    let open_store = store.clone();
-    let fallback = secret_store_with_platform(
-        move || {
-            if gate.load(Ordering::SeqCst) {
-                PlatformStoreAvailability::Available(open_store.clone())
-            } else {
-                PlatformStoreAvailability::Unavailable
-            }
-        },
-        &[],
-    );
+    let fallback = gated_platform_store(&available, store.clone());
     let mut second = AuthCoordinator::new(vec![boxed_provider(fallback)], storage.clone())
         .expect("open-failure coordinator");
     second.restore_active_account().await;

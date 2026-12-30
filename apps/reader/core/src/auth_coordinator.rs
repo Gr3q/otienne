@@ -84,6 +84,12 @@ impl AuthCoordinator {
     /// secrets so a later launch or selection can restore them.
     pub async fn restore_active_account(&mut self) {
         self.retry_pending_secret_cleanups().await;
+        if self
+            .mark_unsupported_stored_access_sign_in_required()
+            .is_err()
+        {
+            return;
+        }
         let Some(account) = self.active_account.clone() else {
             return;
         };
@@ -130,6 +136,26 @@ impl AuthCoordinator {
             }
             Err(_) => {}
         }
+    }
+
+    fn mark_unsupported_stored_access_sign_in_required(&mut self) -> Result<(), AuthError> {
+        let mut accounts = self.accounts.clone();
+        let mut changed = false;
+        for saved in &mut accounts {
+            let unsupported = self
+                .providers
+                .get(&saved.backend_kind)
+                .is_some_and(|provider| !provider.supports_persistent_secret_storage());
+            if unsupported && saved.has_stored_access {
+                saved.has_stored_access = false;
+                changed = true;
+            }
+        }
+        if changed {
+            self.storage.save_accounts(&accounts)?;
+            self.accounts = accounts;
+        }
+        Ok(())
     }
 
     async fn clear_unusable_stored_access(&mut self, backend_kind: &str, account: &AccountRef) {

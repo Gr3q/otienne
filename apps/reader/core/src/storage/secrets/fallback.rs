@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use keyring_core::CredentialStore;
 
@@ -15,54 +15,141 @@ pub enum PlatformStoreAvailability {
 
 enum PlatformState {
     Unsupported,
+    Unavailable { store: Option<Arc<CredentialStore>> },
+    Persistent(Arc<KeyringSecretStore>),
+}
+
+enum PlatformAccess {
+    Unsupported,
     Unavailable,
-    Store(Arc<CredentialStore>),
+    Persistent(Arc<KeyringSecretStore>),
+}
+
+enum PersistedCleanup {
+    Opened(Arc<KeyringSecretStore>),
+    Raw(Arc<CredentialStore>),
 }
 
 struct FallbackSecretStore {
     session: SessionSecretStore,
-    platform: PlatformState,
+    platform: Mutex<PlatformState>,
     open_platform_store: Box<dyn Fn() -> PlatformStoreAvailability + Send + Sync>,
     modifiers: EntryModifiers,
 }
 
 impl FallbackSecretStore {
-    fn clear_persisted(&self, account: &AccountRef) -> Result<(), StorageError> {
-        match &self.platform {
-            PlatformState::Unsupported => Ok(()),
-            PlatformState::Store(store) => {
-                KeyringSecretStore::new(store.clone(), self.modifiers.clone()).delete_all(account)
+    fn lock_platform(&self) -> Result<std::sync::MutexGuard<'_, PlatformState>, StorageError> {
+        self.platform.lock().map_err(|_| StorageError::Unavailable)
+    }
+
+    fn access(&self) -> Result<PlatformAccess, StorageError> {
+        let mut state = self.lock_platform()?;
+        let existing = match &*state {
+            PlatformState::Unsupported => return Ok(PlatformAccess::Unsupported),
+            PlatformState::Persistent(store) => {
+                return Ok(PlatformAccess::Persistent(Arc::clone(store)));
             }
-            PlatformState::Unavailable => match (self.open_platform_store)() {
-                PlatformStoreAvailability::Available(store) => {
-                    KeyringSecretStore::new(store, self.modifiers.clone()).delete_all(account)
+            PlatformState::Unavailable { store } => store.clone(),
+        };
+        let store = match existing {
+            Some(store) => store,
+            None => match (self.open_platform_store)() {
+                PlatformStoreAvailability::Available(store) => store,
+                PlatformStoreAvailability::Unavailable => {
+                    return Ok(PlatformAccess::Unavailable);
                 }
-                PlatformStoreAvailability::Unavailable => Err(StorageError::Unavailable),
-                PlatformStoreAvailability::Unsupported => Ok(()),
+                PlatformStoreAvailability::Unsupported => {
+                    *state = PlatformState::Unsupported;
+                    return Ok(PlatformAccess::Unsupported);
+                }
             },
+        };
+        let modifiers = modifier_refs(&self.modifiers);
+        if let Ok(opened) = KeyringSecretStore::open_with_modifiers(store.clone(), &modifiers) {
+            let opened = Arc::new(opened);
+            *state = PlatformState::Persistent(Arc::clone(&opened));
+            Ok(PlatformAccess::Persistent(opened))
+        } else {
+            *state = PlatformState::Unavailable { store: Some(store) };
+            Ok(PlatformAccess::Unavailable)
+        }
+    }
+
+    fn clear_persisted(&self, account: &AccountRef) -> Result<(), StorageError> {
+        let target = {
+            let mut state = self.lock_platform()?;
+            let (target, mark_unsupported) = match &*state {
+                PlatformState::Unsupported => (None, false),
+                PlatformState::Persistent(store) => {
+                    (Some(PersistedCleanup::Opened(Arc::clone(store))), false)
+                }
+                PlatformState::Unavailable { store: Some(store) } => {
+                    (Some(PersistedCleanup::Raw(Arc::clone(store))), false)
+                }
+                PlatformState::Unavailable { store: None } => match (self.open_platform_store)() {
+                    PlatformStoreAvailability::Available(store) => {
+                        (Some(PersistedCleanup::Raw(store)), false)
+                    }
+                    PlatformStoreAvailability::Unavailable => {
+                        return Err(StorageError::Unavailable);
+                    }
+                    PlatformStoreAvailability::Unsupported => (None, true),
+                },
+            };
+            if mark_unsupported {
+                *state = PlatformState::Unsupported;
+            }
+            target
+        };
+        match target {
+            None => Ok(()),
+            Some(PersistedCleanup::Opened(store)) => store.delete_persisted_all(account),
+            Some(PersistedCleanup::Raw(store)) => {
+                KeyringSecretStore::new(store, self.modifiers.clone()).delete_all(account)
+            }
         }
     }
 }
 
+fn modifier_refs(modifiers: &EntryModifiers) -> Vec<(&str, &str)> {
+    modifiers
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect()
+}
+
 impl SecretStore for FallbackSecretStore {
     fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
-        match self.session.read(account, key)? {
-            Some(value) => Ok(Some(value)),
-            None => match &self.platform {
-                PlatformState::Unsupported => Ok(None),
-                PlatformState::Unavailable | PlatformState::Store(_) => {
-                    Err(StorageError::Unavailable)
-                }
-            },
+        if let Some(value) = self.session.read(account, key)? {
+            return Ok(Some(value));
+        }
+        match self.access()? {
+            PlatformAccess::Unsupported => Ok(None),
+            PlatformAccess::Unavailable => Err(StorageError::Unavailable),
+            PlatformAccess::Persistent(store) => store.read(account, key),
         }
     }
 
     fn write(&self, account: &AccountRef, key: &str, value: &[u8]) -> Result<(), StorageError> {
-        self.session.write(account, key, value)
+        match self.access()? {
+            PlatformAccess::Unsupported | PlatformAccess::Unavailable => {
+                self.session.write(account, key, value)
+            }
+            PlatformAccess::Persistent(store) => {
+                store.write(account, key, value)?;
+                self.session.write(account, key, value)
+            }
+        }
     }
 
     fn delete(&self, account: &AccountRef, key: &str) -> Result<(), StorageError> {
-        self.session.delete(account, key)
+        let session_result = self.session.delete(account, key);
+        let persisted_result = match self.access()? {
+            PlatformAccess::Unsupported | PlatformAccess::Unavailable => Ok(()),
+            PlatformAccess::Persistent(store) => store.delete(account, key),
+        };
+        session_result?;
+        persisted_result
     }
 
     fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
@@ -76,8 +163,16 @@ impl SecretStore for FallbackSecretStore {
         self.clear_persisted(account)
     }
 
+    fn supports_persistent_storage(&self) -> bool {
+        self.platform
+            .lock()
+            .map_or(true, |state| !matches!(&*state, PlatformState::Unsupported))
+    }
+
     fn persists_writes(&self) -> bool {
-        false
+        self.platform
+            .lock()
+            .is_ok_and(|state| matches!(&*state, PlatformState::Persistent(_)))
     }
 }
 
@@ -127,14 +222,14 @@ where
             if let Ok(secrets) = KeyringSecretStore::open_with_modifiers(store.clone(), modifiers) {
                 return Arc::new(secrets);
             }
-            PlatformState::Store(store)
+            PlatformState::Unavailable { store: Some(store) }
         }
-        PlatformStoreAvailability::Unavailable => PlatformState::Unavailable,
+        PlatformStoreAvailability::Unavailable => PlatformState::Unavailable { store: None },
         PlatformStoreAvailability::Unsupported => PlatformState::Unsupported,
     };
     Arc::new(FallbackSecretStore {
         session: SessionSecretStore::new(),
-        platform,
+        platform: Mutex::new(platform),
         open_platform_store: Box::new(open_platform_store),
         modifiers: owned_modifiers(modifiers),
     })

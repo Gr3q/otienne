@@ -59,6 +59,10 @@ impl SecretStore for SessionSecretStore {
         Ok(())
     }
 
+    fn supports_persistent_storage(&self) -> bool {
+        false
+    }
+
     fn persists_writes(&self) -> bool {
         false
     }

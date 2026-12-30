@@ -24,6 +24,7 @@ struct FakeState {
     restore_error: Option<AuthErrorCategory>,
     validate_error: Option<AuthErrorCategory>,
     persistent_secret_storage: bool,
+    supports_persistent_secret_storage: bool,
 }
 
 impl Default for FakeState {
@@ -37,6 +38,7 @@ impl Default for FakeState {
             restore_error: None,
             validate_error: None,
             persistent_secret_storage: true,
+            supports_persistent_secret_storage: true,
         }
     }
 }
@@ -208,16 +210,24 @@ impl AuthProvider for FakeProvider {
 
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
         let mut state = self.state.lock().expect("fake state");
-        if state.failures.forget_account {
-            return Err(AuthError::new(AuthErrorCategory::Internal));
-        }
+        let failed = state.failures.forget_account;
         state
             .sessions
             .retain(|_, stored| account_ref(stored) != *account);
+        if failed {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
         state.credentials.remove(account);
         Ok(SignOutOutcome {
             remote: RemoteSignOut::NotSupported,
         })
+    }
+
+    fn supports_persistent_secret_storage(&self) -> bool {
+        self.state
+            .lock()
+            .expect("fake state")
+            .supports_persistent_secret_storage
     }
 
     fn has_persistent_secret_storage(&self) -> bool {
@@ -225,6 +235,18 @@ impl AuthProvider for FakeProvider {
             .lock()
             .expect("fake state")
             .persistent_secret_storage
+    }
+
+    async fn clear_pending_secret_cleanup(
+        &mut self,
+        account: &AccountRef,
+    ) -> Result<(), AuthError> {
+        let mut state = self.state.lock().expect("fake state");
+        if state.failures.forget_account {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
+        state.credentials.remove(account);
+        Ok(())
     }
 }
 
@@ -550,7 +572,7 @@ async fn forgetting_account_removes_local_state_and_queues_cleanup_when_provider
     {
         let fake = state.lock().expect("fake state");
         assert!(fake.credentials.contains_key(&account));
-        assert!(fake.sessions.contains_key(&maya.session_ref.0));
+        assert!(!fake.sessions.contains_key(&maya.session_ref.0));
     }
 
     state.lock().expect("fake state").failures.forget_account = false;
@@ -1318,11 +1340,11 @@ async fn retry_pending_secret_cleanups_resolves_recovered_store_without_losing_e
                 backend_kind: "greader".to_string(),
             })
             .expect("pending cleanup");
-        state
-            .lock()
-            .expect("fake state")
-            .credentials
+        let mut fake = state.lock().expect("fake state");
+        fake.credentials
             .insert(account.clone(), credentials(&account.user_id));
+        let session = test_session(CONNECTION_ID, &account.user_id);
+        fake.sessions.insert(session.session_ref.0.clone(), session);
     }
     state.lock().expect("fake state").failures.forget_account = true;
     let mut coordinator = coordinator_with_shared_state(Arc::clone(&storage), Arc::clone(&state));
@@ -1339,6 +1361,8 @@ async fn retry_pending_secret_cleanups_resolves_recovered_store_without_losing_e
         let fake = state.lock().expect("fake state");
         assert!(fake.credentials.contains_key(&maya));
         assert!(fake.credentials.contains_key(&sam));
+        assert!(fake.sessions.contains_key("session-maya"));
+        assert!(fake.sessions.contains_key("session-sam"));
     }
 
     state.lock().expect("fake state").failures.forget_account = false;
@@ -1353,6 +1377,8 @@ async fn retry_pending_secret_cleanups_resolves_recovered_store_without_losing_e
     let fake = state.lock().expect("fake state");
     assert!(!fake.credentials.contains_key(&maya));
     assert!(!fake.credentials.contains_key(&sam));
+    assert!(fake.sessions.contains_key("session-maya"));
+    assert!(fake.sessions.contains_key("session-sam"));
 }
 
 #[tokio::test]

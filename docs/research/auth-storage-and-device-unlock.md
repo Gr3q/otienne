@@ -2,7 +2,7 @@
 
 # Credential storage, saved multi-account switching, and local device unlock
 
-Research report for Otienne (Tauri 2 desktop + mobile, Rust core, client-only SvelteKit UI). Scope: where backend credentials/session material live per saved account, how account switching works without re-entering credentials, and how a local device gate (biometric/passcode) relates to backend auth. Backend auth itself (GReader API-password credentials, session lifecycle) is governed by `docs/foundations/technical/design/auth.md` and is deliberately kept separate here: **backend credentials are what we store; the device gate is only how/when the app may use them.**
+Research report for Otium (Tauri 2 desktop + mobile, Rust core, client-only SvelteKit UI). Scope: where backend credentials/session material live per saved account, how account switching works without re-entering credentials, and how a local device gate (biometric/passcode) relates to backend auth. Backend auth itself (GReader API-password credentials, session lifecycle) is governed by `docs/foundations/technical/design/auth.md` and is deliberately kept separate here: **backend credentials are what we store; the device gate is only how/when the app may use them.**
 
 Written 2026-12-29. All external claims below were checked against official docs or source on this date unless explicitly marked **[UNVERIFIED]**. Fetched versions: Tauri plugins-workspace v2 branch, keyring 4.2.0 / keyring-core ecosystem (wiki documents 5.0+ direction), argon2 0.6.0, chacha20poly1305 0.11.0, zeroize 1.9.2, secrecy 0.10.3, rusqlite 0.44.0, androidx security-crypto 1.1.0.
 
@@ -15,7 +15,7 @@ Written 2026-12-29. All external claims below were checked against official docs
 3. **Linux is the honest weak spot**: Secret Service needs a session daemon + unlocked collection (absent/broken on headless or minimal setups); kernel keyutils never persists across reboots and expires after a few days by default. A designed fallback is mandatory, not an edge case.
 4. **Biometrics authenticate a person to a device; they are not secrets and must never be treated as credential substitutes.** The correct pattern on both platforms is biometric-gated *crypto keys* (Android Keystore `setUserAuthenticationRequired`, iOS `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` + access-control flags), with device-PIN/passcode fallback built into the platform prompts.
 5. **Tauri's own persistence options are unsuitable for secrets**: `tauri-plugin-store` writes pretty-printed plaintext JSON (verified in source); `tauri-plugin-stronghold` is a real encrypted vault but requires the vault password to come from somewhere (frontend prompt or OS store) and the upstream Stronghold engine's maintenance signal is mixed.
-6. **Recommended shape for Otienne**: saved-account *metadata* in the ordinary local database; secrets (per account: API password and/or session tokens) as individual entries in the OS secure store via `keyring-core` + per-platform store crates from the Rust core; optional biometric device gate as a UX gate over an OS-bound key, never as the secret itself; explicit, user-chosen fallback on Linux/unsupported setups (refuse to save, or passphrase-derived vault).
+6. **Recommended shape for Otium**: saved-account *metadata* in the ordinary local database; secrets (per account: API password and/or session tokens) as individual entries in the OS secure store via `keyring-core` + per-platform store crates from the Rust core; optional biometric device gate as a UX gate over an OS-bound key, never as the secret itself; explicit, user-chosen fallback on Linux/unsupported setups (refuse to save, or passphrase-derived vault).
 
 ---
 
@@ -92,7 +92,7 @@ The honest statement: OS stores defend the *at-rest* and *cross-app/cross-user* 
 | [`tauri-plugin-keyring-store` (s00d)](https://github.com/s00d/tauri-plugin-keyring-store) 0.3.2 | Stronghold-shaped API over `keyring-core`, no snapshot file | Single maintainer; recent (2026); promising shape, unproven. |
 | [`tauri-plugin-secure-storage`](https://crates.io/crates/tauri-plugin-secure-storage) 1.5.0 / [`tauri-plugin-secure-keystore`](https://crates.io/crates/tauri-plugin-secure-keystore) 0.0.2 | System-keyring wrapper / encrypted KV w/ optional biometric lock | Early/experimental versions. |
 
-None of these is needed if the Rust core talks to the keyring crates directly — which fits Otienne's architecture better anyway (auth and storage belong in Rust core crates without Tauri types; the Tauri layer stays a thin bridge).
+None of these is needed if the Rust core talks to the keyring crates directly — which fits Otium's architecture better anyway (auth and storage belong in Rust core crates without Tauri types; the Tauri layer stays a thin bridge).
 
 ### 3.3 Rust crates (versions verified on docs.rs/crates.io today)
 
@@ -107,15 +107,15 @@ None of these is needed if the Rust core talks to the keyring crates directly �
 - **zeroize 1.9.2** ([docs](https://docs.rs/crate/zeroize/latest)) — guaranteed-not-optimized-away memory clearing; **secrecy 0.10.3** ([docs](https://docs.rs/crate/secrecy/latest)) — `Secret<T>` wrappers that redact `Debug` and zeroize on drop. Both are the standard answers to OWASP MASVS MSTG-STORAGE-3/10 (no secrets in logs; clear memory promptly).
 - **rusqlite 0.44.0** — SQLCipher available via `bundled-sqlcipher` / `bundled-sqlcipher-vendored-openssl` / `sqlcipher` features ([feature list](https://docs.rs/crate/rusqlite/latest/features)). Relevant only if we ever decide reader-state DB needs at-rest encryption; account *metadata* (server URL, username, labels, last-used) is not secret and OWASP guidance explicitly prefers minimizing what is sensitive rather than encrypting everything.
 
-### 3.4 Backend credential shapes (grounding from FreshRSS/GReader + Otienne auth doc)
+### 3.4 Backend credential shapes (grounding from FreshRSS/GReader + Otium auth doc)
 
-- GReader Version 0 uses **API-password credentials** ([Otienne Auth doc](../foundations/technical/design/auth.md): ClientLogin/API password; no redirect/none options; no remote sign-out endpoint — sign-out clears local credentials/session material).
+- GReader Version 0 uses **API-password credentials** ([Otium Auth doc](../foundations/technical/design/auth.md): ClientLogin/API password; no redirect/none options; no remote sign-out endpoint — sign-out clears local credentials/session material).
 - FreshRSS official docs: the API password is a *separate, less-privileged password* set in Profile ([Mobile access docs](https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html)); `POST /accounts/ClientLogin` with Email+Passwd returns `Auth=<user>/<hash>` ([GReader API docs](https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html)). From [greader.php source](https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php): the auth value is derived from the API-password hash + salt → **effectively a long-lived bearer token, no expiry**, valid until the API password changes.
 - Consequence for storage design: per saved account there are up to two secret classes — (a) the **API password** (replayable credential, needed to re-authenticate if a token is rejected) and (b) the **Auth/write tokens** (bearer material, cacheable). Both belong in the vault; both must be cleared on sign-out/remove-account per the auth doc. Passkeys/WebAuthn are irrelevant here: the GReader API has no such flow, and even where a backend supports Redirect/SSO sign-in, the *result* stored locally is still session/token material — passkeys never replace stored backend credentials unless the backend itself issues them.
 
 ---
 
-## 4. Threat model for Otienne's local vault
+## 4. Threat model for Otium's local vault
 
 **What we protect:** per-account API passwords and session tokens (full read/write access to the reader backend, including marking, starring, feed management), for all saved accounts, on a device that may be shared (desktop) or stolen (mobile).
 
@@ -125,7 +125,7 @@ None of these is needed if the Rust core talks to the keyring crates directly �
 2. **Other local users / other apps on the same machine** — mitigated by OS store isolation (keychain ACLs, Credential Manager per-user, Keystore per-app, Secret Service per-user).
 3. **Backup extraction / device migration** — mitigated by `ThisDeviceOnly` classes and Android backup-rule hygiene; consequence is benign (re-sign-in), never data corruption.
 4. **Malware in the user's own unlocked session** — *not mitigated by anything here*; OS vendors' guidance accepts this boundary. Our duties: minimize lifetime in memory (zeroize), never log secrets (redaction via `secrecy` types), never pass secrets through the webview more than necessary, keep vault ops in Rust-core commands.
-5. **Otienne bugs leaking secrets** (crash logs, error strings embedding credentials, future telemetry) — process mitigations: secrets typed as `Secret<…>` end-to-end, deny-by-default redaction, no debug prints of auth structs.
+5. **Otium bugs leaking secrets** (crash logs, error strings embedding credentials, future telemetry) — process mitigations: secrets typed as `Secret<…>` end-to-end, deny-by-default redaction, no debug prints of auth structs.
 
 **Explicit non-goals:** protecting reader *content* caches at rest (out of scope; ordinary app data), defending against root/kernel attackers, hiding *which servers* the user has accounts on (metadata stays in the plain DB; if that is deemed sensitive later, revisit).
 
@@ -160,7 +160,7 @@ None of these is needed if the Rust core talks to the keyring crates directly �
 - **Android:** `BiometricPrompt` + `BiometricManager.canAuthenticate(BIOMETRIC_STRONG | DEVICE_CREDENTIAL)` ([BiometricPrompt](https://developer.android.com/reference/androidx/biometric/BiometricPrompt), [Authenticators](https://developer.android.com/reference/androidx/biometric/BiometricManager.Authenticators): `BIOMETRIC_STRONG` = Class 3). Auth-bound keys: `setUserAuthenticationRequired(true)`; by default keys are **irreversibly invalidated when biometrics are enrolled/removed** ([KeyGenParameterSpec.Builder](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder)) — OWASP calls keeping this default a best practice ([MASTG-BEST-0037](https://mas.owasp.org/MASTG/best-practices/MASTG-BEST-0037)).
 - **Tauri plugin mapping:** `tauri-plugin-biometric` exposes `checkStatus`, `authenticate` (with `allowDeviceCredential`), and Android-only `biometricCipher` (needs explicit permission) — enough to build the gate UX on all mobile platforms; desktop macOS gets Touch ID via 2.5.0; **Windows/Linux have no official biometric path** → desktop gate = OS session itself (already authenticated user), i.e., the vault is protected by the OS store, no second prompt.
 
-**Design consequences for Otienne:**
+**Design consequences for Otium:**
 
 1. The gate is an **app-local unlock** (calm, optional, per device): after initial login, opening the app or switching accounts may require device unlock *if* the user enabled it — implemented as "OS, prove the device owner is present", never as "verify a biometric against a stored template" (impossible/forbidden by design).
 2. **Enrollment-change handling must be designed, not discovered:** on Android, key invalidation on new biometrics ⇒ the gate key can vanish (`KeyPermanentlyInvalidatedException` semantics); on iOS, passcode removal deletes `WhenPasscodeSet` items. Both platforms thus guarantee a **fallback path**: device PIN/passcode always remains, and worst case the user re-enters the backend password once (credentials re-saved under a fresh key). The app must treat "gate key gone" as "gate disabled + re-arm offer", never as account loss.
@@ -192,7 +192,7 @@ Additional fallback hygiene (from verified sources): on Linux prefer Secret Serv
 
 1. Use the Rust core with **`keyring-core` + explicit store crates** (apple `keychain`/`protected`, `windows-native`, `zbus-secret-service`, `android-native` w/ `AndroidContext`, optional `linux-keyutils` cache) rather than any community Tauri plugin. Keep a tiny `Vault` trait in the core so fallbacks plug in per platform.
 2. **Do not** store anything sensitive via `tauri-plugin-store` (plaintext JSON, verified) and do not adopt `stronghold` unless a product decision later wants a single encrypted container; stronghold's password-management problem collapses to the same choices as §7 anyway.
-3. Vault entries per account (`service = "otienne/<backend>/<server-hash>"`, `user = account-id`); `Secret<…>`/zeroize through the auth provider; never log secret-bearing structs (use secrecy's redaction).
+3. Vault entries per account (`service = "otium/<backend>/<server-hash>"`, `user = account-id`); `Secret<…>`/zeroize through the auth provider; never log secret-bearing structs (use secrecy's redaction).
 4. Mobile: prefer credential entries with OS protection classes requiring unlock (`WhenUnlocked(ThisDeviceOnly)`-equivalent semantics via the store crates' defaults); add the `tauri-plugin-biometric` gate as an *optional* device gate with PIN fallback (`allowDeviceCredential: true`), and design the enrollment-change/re-arm flow explicitly (§6.2).
 5. Fallback ladder exactly as §7: refuse-to-save default; optional Argon2id+ChaCha20Poly1305 passphrase vault (or `secret-file-keyring-store`) as an explicit opt-in; no plaintext.
 6. Meta/account metadata table in the ordinary DB; no secret material, no token-shaped strings, there.
@@ -243,6 +243,6 @@ Additional fallback hygiene (from verified sources): on Linux prefer Secret Serv
 
 **Backend credential grounding**
 - FreshRSS GReader API (ClientLogin, tokens): https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html ; API password rationale: https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html ; token derivation in source: https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php
-- Otienne auth doc (repo, read-only): `docs/foundations/technical/design/auth.md` (GReader Version 0 API-password credentials; sign-out clears local credentials/session material; per-user isolation).
+- Otium auth doc (repo, read-only): `docs/foundations/technical/design/auth.md` (GReader Version 0 API-password credentials; sign-out clears local credentials/session material; per-user isolation).
 
 **Explicitly unverified items:** community-plugin security claims (§3.2); Windows Hello KeyCredentialManager current API guidance (§8 OQ-D); stronghold long-term maintenance trajectory beyond release evidence gathered.

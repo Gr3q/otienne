@@ -1,5 +1,5 @@
 [package]
-name = "otienne-reader-core"
+name = "otium-reader-core"
 version = "0.0.0"
 edition = "2024"
 publish = false

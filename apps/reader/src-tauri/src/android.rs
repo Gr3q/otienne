@@ -3,7 +3,7 @@ use jni::errors::ThrowRuntimeExAndDefault;
 use jni::objects::JObject;
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_otienne_reader_MainActivity_initPlatformTls<'caller>(
+pub extern "system" fn Java_dev_otium_reader_MainActivity_initPlatformTls<'caller>(
     mut env: EnvUnowned<'caller>,
     _activity: JObject<'caller>,
     context: JObject<'caller>,

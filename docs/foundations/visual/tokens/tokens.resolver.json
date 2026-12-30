@@ -1,8 +1,8 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
-  "name": "Otienne visual design tokens",
+  "name": "Otium visual design tokens",
   "version": "2025.10",
-  "description": "Otienne visual design tokens: theme-independent typography, layout, and motion sets plus light/dark theme colours and shadows.",
+  "description": "Otium visual design tokens: theme-independent typography, layout, and motion sets plus light/dark theme colours and shadows.",
   "sets": {
     "typography": {
       "description": "Font families and illustrative type roles",

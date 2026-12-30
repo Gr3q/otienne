@@ -1,6 +1,6 @@
-use otienne_greader_auth::GreaderAuthProvider;
-use otienne_greader_runtime::GReaderRuntime;
-use otienne_reader_core::{
+use otium_greader_auth::GreaderAuthProvider;
+use otium_greader_runtime::GReaderRuntime;
+use otium_reader_core::{
     AccountRef, AccountSelection, AttemptId, AuthCoordinator, AuthError, AuthSnapshot, AuthStep,
     Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId, RedirectResult, Session,
     SignOutOutcome,
@@ -159,5 +159,5 @@ pub fn run() {
             auth_forget_account,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Otienne");
+        .expect("error while running Otium");
 }

@@ -1,8 +1,8 @@
-# AGENTS.md — Otienne repository
+# AGENTS.md — Otium repository
 
 ## What this repository is
 
-Otienne is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
+Otium is an implementation-phase project for a calm, mobile-first feed reader experience, building **Version 0**.
 The current context is a **GReader** backend exposed in Version 0 through the **FreshRSS (GReader)** service representation (`freshrss-greader`) with API-password reader sign-in (FreshRSS standard API; further GReader-compatible representations are added only after testing, and the FreshRSS extension-only backend and SSO/redirect remain Post-Version 0 and unimplemented) and the approved Auth and Backend docs; the design corpus defines the Version 0 user experience, the [Auth](docs/foundations/technical/design/auth.md) doc covers connection, sign-in, and session ownership, and the [Backend](docs/foundations/technical/design/backend.md) doc covers capabilities and ownership.
 
 - **Phase:** Implementation — Version 0 in preparation. This repository contains the Version 0 product and UX design documents, the approved Auth and Backend docs and their contract material, static UI mocks, and the implementation structure as work begins.
@@ -19,7 +19,7 @@ The current context is a **GReader** backend exposed in Version 0 through the **
 - **Styling and tokens:** Tailwind CSS 4 CSS-first theme is generated from the DTCG resolver and themes via Terrazzo; generated CSS and tailwind-merge token lists are ignored and refreshed by package scripts. Base styles in `src/app.css` align with the mocks' global base reset.
 - **TypeScript 7.1 or newer:** minimum 7.1; `typescript` is declared `^7.1.2` and `pnpm-workspace.yaml` overrides reject older versions (the lockfile currently resolves 7.1.2). `svelte-check` uses `@sveltejs/ts-content-mapper` for TypeScript 7 content mapping. No TypeScript 6 or earlier, no tsconfig options removed in TypeScript 7, and no separate TypeScript toolchain.
 - **Linting and formatting:** apps/reader uses Oxlint with the type-aware `tsrs` backend (correctness, suspicious, pedantic, perf, style as errors), Prettier with `prettier-plugin-svelte`, and pnpm. Do not add ESLint/typescript-eslint (its current parser peer range excludes TypeScript 7.1 and newer).
-- **Backends:** the Version 0 GReader auth provider is the Tauri-free `otienne-greader-auth` crate in `backends/implementations/greader/auth`, separate from the Backend adapter `otienne-greader-adapter` placeholder in `backends/implementations/greader/adapter`; the private `otienne-greader-runtime` in `backends/implementations/greader/runtime` wraps `greader_api` and exposes auth control to the provider and data-only calls to the adapter. FreshRSS-specific implementation is extension-only (Post-Version 0, unimplemented; PHP when work starts), with migration from GReader/plain FreshRSS deferred. Future backend implementations keep their own tooling until chosen.
+- **Backends:** the Version 0 GReader auth provider is the Tauri-free `otium-greader-auth` crate in `backends/implementations/greader/auth`, separate from the Backend adapter `otium-greader-adapter` placeholder in `backends/implementations/greader/adapter`; the private `otium-greader-runtime` in `backends/implementations/greader/runtime` wraps `greader_api` and exposes auth control to the provider and data-only calls to the adapter. FreshRSS-specific implementation is extension-only (Post-Version 0, unimplemented; PHP when work starts), with migration from GReader/plain FreshRSS deferred. Future backend implementations keep their own tooling until chosen.
 - **Design corpus:** stays stack-agnostic; DTCG tokens flow to app CSS via Terrazzo, tracked in [OQ-43](docs/decisions.md). Static mocks remain hand-authored and openable from disk with no build step.
 
 ## Grounding in real docs and standard implementations
@@ -107,7 +107,7 @@ Never renumber existing IDs. Add new ones at the end of their sequence:
 
 When changing behavior, update every affected document and mock together. Documents are ordered by dependency, not numbered; start at [`docs/README.md`](docs/README.md).
 
-- `docs/ethos/app-purpose.md` — purpose, principles, and why Otienne exists
+- `docs/ethos/app-purpose.md` — purpose, principles, and why Otium exists
 - `docs/ethos/ux-philosophy.md` — UX principles
 - `docs/foundations/visual/ethos.md` — visual ethos/character
 - `docs/foundations/visual/design-system.md` — colour, themes, typography, spacing, motion, visual states
@@ -157,7 +157,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 ### Skills
 
 - Project skills live in the repo under `.agents/skills/` (discovered by OpenCode); do not install project skills in global OpenCode config.
-- `mr-review` lives in `.agents/skills/mr-review/` with Otienne's project profile in `.agents/mr-review/profile.md`.
+- `mr-review` lives in `.agents/skills/mr-review/` with Otium's project profile in `.agents/mr-review/profile.md`.
 
 ## Workflow for agents
 

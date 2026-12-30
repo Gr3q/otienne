@@ -107,7 +107,7 @@ export const en = {
         title: "Couldn't reach your reader",
       },
       unsupported: {
-        copy: "This version of Otienne can't connect to that reader.",
+        copy: "This version of Otium can't connect to that reader.",
         title: "This reader isn't supported",
       },
     },

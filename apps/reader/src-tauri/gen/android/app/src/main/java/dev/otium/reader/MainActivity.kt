@@ -1,4 +1,4 @@
-package dev.otienne.reader
+package dev.otium.reader
 
 import android.content.Context
 import android.os.Bundle

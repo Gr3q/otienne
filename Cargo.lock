@@ -2148,22 +2148,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
-name = "otienne-greader-adapter"
+name = "otium-greader-adapter"
 version = "0.0.0"
 
 [[package]]
-name = "otienne-greader-auth"
+name = "otium-greader-auth"
 version = "0.0.0"
 dependencies = [
  "async-trait",
- "otienne-greader-runtime",
- "otienne-reader-core",
+ "otium-greader-runtime",
+ "otium-reader-core",
  "reqwest",
  "tokio",
 ]
 
 [[package]]
-name = "otienne-greader-runtime"
+name = "otium-greader-runtime"
 version = "0.0.0"
 dependencies = [
  "greader_api",
@@ -2172,13 +2172,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "otienne-reader"
+name = "otium-reader"
 version = "0.0.0"
 dependencies = [
  "jni 0.22.4",
- "otienne-greader-auth",
- "otienne-greader-runtime",
- "otienne-reader-core",
+ "otium-greader-auth",
+ "otium-greader-runtime",
+ "otium-reader-core",
  "rustls-platform-verifier",
  "tauri",
  "tauri-build",
@@ -2186,7 +2186,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "otienne-reader-core"
+name = "otium-reader-core"
 version = "0.0.0"
 dependencies = [
  "async-trait",

@@ -1,5 +1,5 @@
 [package]
-name = "otienne-greader-runtime"
+name = "otium-greader-runtime"
 version = "0.0.0"
 edition = "2024"
 publish = false

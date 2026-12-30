@@ -1,10 +1,10 @@
-# Otienne
+# Otium
 
 A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend support.
 
 > **Status: implementation phase — Version 0 in preparation.**
 
-## Why Otienne exists
+## Why Otium exists
 
 Reading my feeds felt like a chore — a checklist always growing, never finished. FreshRSS and the apps I used made me feel that way. Opening an article to check its length marked it read; a piece paused halfway could vanish into "read". I wanted a place I can call my own and shape easily, where I can start, pause, save, and resume without guilt. Maybe later I can find new things and people to read based on what I've read before.
 
@@ -127,6 +127,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, an
 
 ## License
 
-Otienne is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).
+Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).
 
-Copyright (C) 2026 Otienne contributors.
+Copyright (C) 2026 Otium contributors.

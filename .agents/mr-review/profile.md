@@ -1,8 +1,8 @@
-# mr-review profile: Otienne
+# mr-review profile: Otium
 
 ## platform
 
-- Git repository hosted on GitHub (`origin`, `Gr3q/otienne`); `gh` CLI is authenticated. Merge is squash-merge; PR titles follow Conventional Commits, with `feat`/`fix` only for user-facing changes (see `CONTRIBUTING.md` and `.agents/conventions/conventional-commits.md`).
+- Git repository hosted on GitHub (`origin`, `Gr3q/otium`); `gh` CLI is authenticated. Merge is squash-merge; PR titles follow Conventional Commits, with `feat`/`fix` only for user-facing changes (see `CONTRIBUTING.md` and `.agents/conventions/conventional-commits.md`).
 - CI (`.github/workflows/ci.yml`) runs the documented reader and Rust checks on pull requests; docs and mock validation remain manual. Read what the author says they ran and what changed.
 - **PR URL or number:** inspect with `gh pr view <number> --comments` and `gh pr diff <number>`; fetch the head and base commits to read full files without switching branches. Search issues and PRs with `gh issue list` / `gh pr list`.
 - **Current branch:** default base ref is `main`. Inspect `git diff <base>...HEAD` and `git log <base>..HEAD --oneline`. On `main`, review either uncommitted work against `HEAD` (`git diff HEAD` plus untracked files) or the commits the user names.

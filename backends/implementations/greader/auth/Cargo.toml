@@ -1,5 +1,5 @@
 [package]
-name = "otienne-greader-auth"
+name = "otium-greader-auth"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -7,8 +7,8 @@ license.workspace = true
 
 [dependencies]
 async-trait = "0.1"
-otienne-greader-runtime = { path = "../runtime" }
-otienne-reader-core = { path = "../../../../apps/reader/core" }
+otium-greader-runtime = { path = "../runtime" }
+otium-reader-core = { path = "../../../../apps/reader/core" }
 reqwest = { version = "0.13", default-features = false }
 
 [dev-dependencies]

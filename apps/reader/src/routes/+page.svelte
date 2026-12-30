@@ -88,7 +88,7 @@
 </script>
 
 <svelte:head>
-  <title>Otienne</title>
+  <title>Otium</title>
 </svelte:head>
 
 <div

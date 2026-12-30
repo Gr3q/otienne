@@ -4,7 +4,7 @@ Always read this first, before any other convention. It is the _why_ behind [tes
 
 ## Preface
 
-Nobody should need deep knowledge of Otienne's design corpus to change it safely. Our checks — the design-corpus validation in [AGENTS.md](../../AGENTS.md) and browser checks — must either **guide** someone to the right change or **block** the wrong one. Knowledge that only lives in someone's head, a comment, or a doc is not protected.
+Nobody should need deep knowledge of Otium's design corpus to change it safely. Our checks — the design-corpus validation in [AGENTS.md](../../AGENTS.md) and browser checks — must either **guide** someone to the right change or **block** the wrong one. Knowledge that only lives in someone's head, a comment, or a doc is not protected.
 
 That doesn't mean guarding everything: guards are code too, and they cost upkeep. [When a guard is worth it](#when-a-guard-is-worth-it) says where to draw the line.
 

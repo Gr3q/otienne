@@ -229,4 +229,4 @@ The surveyed self-hosted servers map onto the contract without adding new behavi
 | Tiny Tiny RSS | Stateful `session_id` API (`login`/`logout`/`isLoggedIn`), per-user API enable, auth plugins/remote auth, configurable session lifetime | Opaque session, explicit remote sign-out, expiry, unavailable/unauthorized mapping |
 | CommaFeed | Local accounts with encrypted cookie sessions, OIDC with provider logout, API keys with endpoint limits | Opaque cookie session, redirect handoff, token-only credentials, `unauthorized` vs `session_expired`, remote sign-out |
 | Nextcloud News | HTTP Basic username/app password on every call; auth owned by Nextcloud | Reusable credential session, `not_supported` remote sign-out, `account_unavailable`/`unauthorized` mapping |
-| Yarr | Single-user with Basic auth for remote access | `none`/credentials with implicit user scope; confirms single-user servers do not fit Otienne's multi-user variant without a wrapper |
+| Yarr | Single-user with Basic auth for remote access | `none`/credentials with implicit user scope; confirms single-user servers do not fit Otium's multi-user variant without a wrapper |

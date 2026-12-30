@@ -1,6 +1,6 @@
-# Otienne reader app
+# Otium reader app
 
-The native reader app for Otienne: a calm, mobile-first feed reader on desktop and mobile. It provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, a saved-account auth flow for the GReader auth provider, and an authenticated empty shell with top bar, bottom navigation, and account menu. Saved accounts and credentials are in memory for now; a credential vault, per-account storage, the Backend adapter, and product feed content come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
+The native reader app for Otium: a calm, mobile-first feed reader on desktop and mobile. It provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, a saved-account auth flow for the GReader auth provider, and an authenticated empty shell with top bar, bottom navigation, and account menu. Saved accounts and credentials are in memory for now; a credential vault, per-account storage, the Backend adapter, and product feed content come later, following the approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs.
 
 ## Rules
 
@@ -36,7 +36,7 @@ The Android project lives in `src-tauri/gen/android`. With the [Tauri Android pr
 
 Signing follows the [Tauri Android signing guide](https://v2.tauri.app/distribute/sign/android/): `keystore.properties` beside the Android Gradle project sets `keyAlias`, `password`, and `storeFile`.
 
-The [Android workflow](../../.github/workflows/android.yml) builds the debug APK on pull requests and `main` pushes that change the app, backend, or Android build, and uploads it as `otienne-android-debug`. Manual dispatch chooses `debug` or `release`; the signed release build reads repository secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `ANDROID_KEY_BASE64` (base64-encoded keystore).
+The [Android workflow](../../.github/workflows/android.yml) builds the debug APK on pull requests and `main` pushes that change the app, backend, or Android build, and uploads it as `otium-android-debug`. Manual dispatch chooses `debug` or `release`; the signed release build reads repository secrets `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `ANDROID_KEY_BASE64` (base64-encoded keystore).
 
 ## Checks
 

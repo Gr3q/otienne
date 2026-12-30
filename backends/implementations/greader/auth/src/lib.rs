@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
-use otienne_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError};
-use otienne_reader_core::{
+use otium_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError};
+use otium_reader_core::{
     AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
     AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
     CredentialValues, OptionId, RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome,

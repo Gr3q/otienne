@@ -365,7 +365,7 @@ class AuthFlow {
   ): Promise<AuthEvent> {
     const { category } = toAuthCallError(error);
 
-    if (category !== 'invalid_credentials') {
+    if (category !== 'invalidCredentials') {
       return Promise.resolve(this.showFlowError(category, context));
     }
 
@@ -380,7 +380,7 @@ class AuthFlow {
     try {
       const step = await this.#auth.beginAuth(context.connection.id, context.optionId);
 
-      if (step.step === 'credentials_required') {
+      if (step.step === 'credentialsRequired') {
         const fields = this.withServiceHelp(step.fields, context.serviceId);
 
         this.credentials = {
@@ -424,7 +424,7 @@ class AuthFlow {
 
     if (selection.result === 'active') {
       await this.loadPreferencesForActiveAccount();
-      return { kind: 'signed-in' };
+      return { kind: 'signed-in', validation: selection.validation };
     }
 
     return this.startConnectionAuth({
@@ -505,12 +505,12 @@ class AuthFlow {
     context: Readonly<FlowContext>,
   ): Promise<AuthEvent> {
     switch (step.step) {
-      case 'credentials_required':
-      case 'challenge_required': {
+      case 'credentialsRequired':
+      case 'challengeRequired': {
         this.showCredentialsStep(step, context);
         return Promise.resolve({ kind: 'credentials' });
       }
-      case 'redirect_required': {
+      case 'redirectRequired': {
         return Promise.resolve(this.showFlowError('unsupported', context));
       }
       case 'completed': {
@@ -526,7 +526,7 @@ class AuthFlow {
   }
 
   private showCredentialsStep(
-    step: Readonly<Extract<AuthStep, { step: 'credentials_required' | 'challenge_required' }>>,
+    step: Readonly<Extract<AuthStep, { step: 'credentialsRequired' | 'challengeRequired' }>>,
     context: Readonly<FlowContext>,
   ): void {
     const fields = this.withServiceHelp(step.fields, context.serviceId);
@@ -536,7 +536,7 @@ class AuthFlow {
       busy: false,
       error: undefined,
       fields,
-      help: step.step === 'challenge_required' ? step.help : undefined,
+      help: step.step === 'challengeRequired' ? step.help : undefined,
       initialValues: this.initialCredentialValues(fields),
     };
   }

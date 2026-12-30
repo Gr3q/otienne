@@ -66,12 +66,12 @@ const savedAccount: SavedAccount = {
 };
 
 const signedOutAccount: SavedAccount = { ...savedAccount, hasStoredAccess: false };
-const notSupported = () => Promise.resolve({ remote: { status: 'not_supported' as const } });
+const notSupported = () => Promise.resolve({ remote: { status: 'notSupported' as const } });
 
 const credentialStep: AuthStep = {
   attemptId: 'attempt-1',
   fields: credentialFields,
-  step: 'credentials_required',
+  step: 'credentialsRequired',
 };
 
 const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) => {
@@ -86,7 +86,7 @@ const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) 
     describeConnection: vi.fn(() => Promise.resolve(connection)),
     forgetAccount: vi.fn(notSupported),
     getSnapshot: vi.fn(() => Promise.resolve(current)),
-    selectAccount: vi.fn(() => Promise.resolve({ result: 'sign_in_required' as const })),
+    selectAccount: vi.fn(() => Promise.resolve({ result: 'signInRequired' as const })),
     signOut: vi.fn(notSupported),
     submitCredentials: vi.fn(() => Promise.resolve({ session, step: 'completed' as const })),
     validateSession: vi.fn(() => Promise.resolve(session)),
@@ -134,13 +134,13 @@ const createInvalidCredentialsFlow = () => {
     .mockResolvedValueOnce({
       attemptId: 'attempt-2',
       fields: credentialFields,
-      step: 'credentials_required' as const,
+      step: 'credentialsRequired' as const,
     });
 
   fake.platform.beginAuth = beginAuth;
 
   fake.platform.submitCredentials = vi.fn(() =>
-    Promise.reject(new AuthCallError('invalid_credentials')),
+    Promise.reject(new AuthCallError('invalidCredentials')),
   );
 
   return { beginAuth, flow: new AuthFlow(fake.platform, fake.local) };
@@ -237,7 +237,7 @@ test('invalid credentials stay in the form with a fresh attempt and plain error 
 
 test('a signed-out saved account opens sign-in with its username prefilled', async () => {
   const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
-  const selectAccount = vi.fn(() => Promise.resolve({ result: 'sign_in_required' as const }));
+  const selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
   fake.platform.selectAccount = selectAccount;
 
   const event = await flow.selectAccount(signedOutAccount);
@@ -246,6 +246,20 @@ test('a signed-out saved account opens sign-in with its username prefilled', asy
   expect(event).toEqual({ kind: 'credentials' });
   expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
   expect(flow.savedAccountsBusyKey).toBeUndefined();
+});
+
+test('selecting a stored account preserves selection validation status', async () => {
+  const { fake, flow } = await createSavedAccountFlow(savedAccount);
+  fake.setSnapshot({ accounts: [savedAccount], activeSession: session });
+
+  fake.platform.selectAccount = vi.fn(() =>
+    Promise.resolve({ result: 'active', session, validation: 'deferred' } as const),
+  );
+
+  const event = await flow.selectAccount(savedAccount);
+
+  expect(event).toEqual({ kind: 'signed-in', validation: 'deferred' });
+  expect(flow.snapshot.activeSession).toEqual(session);
 });
 
 test('sign out keeps the account without stored access and returns to saved accounts', async () => {
@@ -264,7 +278,7 @@ test('sign out keeps the account without stored access and returns to saved acco
 
 test('sign-out failure shows a retryable error screen', async () => {
   const { fake, flow } = await createSignedInFlow();
-  fake.platform.signOut = vi.fn(() => Promise.reject(new AuthCallError('network_failure')));
+  fake.platform.signOut = vi.fn(() => Promise.reject(new AuthCallError('networkFailure')));
 
   const event = await flow.signOut();
 
@@ -299,7 +313,7 @@ test('removing another account while signed in returns to the shell', async () =
 
 test('removing an account failure keeps the saved account and reports the error inline', async () => {
   const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
-  fake.platform.forgetAccount = vi.fn(() => Promise.reject(new AuthCallError('network_failure')));
+  fake.platform.forgetAccount = vi.fn(() => Promise.reject(new AuthCallError('networkFailure')));
 
   const event = await flow.removeAccount(signedOutAccount);
 
@@ -338,7 +352,7 @@ test('message actions run retries and report the next auth event', async () => {
 
   const signOut = vi
     .fn()
-    .mockRejectedValueOnce(new AuthCallError('network_failure'))
+    .mockRejectedValueOnce(new AuthCallError('networkFailure'))
     .mockResolvedValue(await notSupported());
 
   fake.platform.signOut = signOut;

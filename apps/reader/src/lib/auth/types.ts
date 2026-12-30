@@ -64,32 +64,32 @@ interface AuthSnapshot {
 
 type AuthErrorCategory =
   | 'unreachable'
-  | 'network_failure'
-  | 'invalid_credentials'
+  | 'networkFailure'
+  | 'invalidCredentials'
   | 'cancelled'
   | 'denied'
-  | 'account_unavailable'
+  | 'accountUnavailable'
   | 'unauthorized'
-  | 'mfa_timeout'
-  | 'auth_options_changed'
+  | 'mfaTimeout'
+  | 'authOptionsChanged'
   | 'unsupported'
-  | 'session_expired'
+  | 'sessionExpired'
   | 'internal';
 
 type AuthStep =
   | {
-      readonly step: 'credentials_required';
+      readonly step: 'credentialsRequired';
       readonly attemptId: string;
       readonly fields: readonly CredentialField[];
     }
   | {
-      readonly step: 'challenge_required';
+      readonly step: 'challengeRequired';
       readonly attemptId: string;
       readonly fields: readonly CredentialField[];
       readonly help?: string;
     }
   | {
-      readonly step: 'redirect_required';
+      readonly step: 'redirectRequired';
       readonly attemptId: string;
       readonly handoffUrl: string;
     }
@@ -102,13 +102,19 @@ type AuthStep =
       readonly attemptId: string;
     };
 
+type ValidationStatus = 'validated' | 'deferred';
+
 type AccountSelection =
-  | { readonly result: 'active'; readonly session: Session }
-  | { readonly result: 'sign_in_required' };
+  | {
+      readonly result: 'active';
+      readonly session: Session;
+      readonly validation: ValidationStatus;
+    }
+  | { readonly result: 'signInRequired' };
 
 type RemoteSignOut =
   | { readonly status: 'ended' }
-  | { readonly status: 'not_supported' }
+  | { readonly status: 'notSupported' }
   | { readonly status: 'failed'; readonly category: AuthErrorCategory };
 
 interface SignOutOutcome {
@@ -132,4 +138,5 @@ export type {
   Session,
   SignOutOutcome,
   UserIdentity,
+  ValidationStatus,
 };

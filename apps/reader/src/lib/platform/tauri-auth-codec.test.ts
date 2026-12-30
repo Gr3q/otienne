@@ -14,15 +14,15 @@ const jsonNull: unknown = JSON.parse('null');
 
 const rawIdentity = {
   avatar: jsonNull,
-  display_name: 'Maya',
-  user_id: 'user-1',
+  displayName: 'Maya',
+  userId: 'user-1',
   username: jsonNull,
 };
 
 const rawSession = {
-  connection_id: 'connection-1',
+  connectionId: 'connection-1',
   identity: rawIdentity,
-  session_ref: 'session-1',
+  sessionRef: 'session-1',
 };
 
 const rawCredentialField = {
@@ -50,26 +50,26 @@ const parsedCredentialField = {
 };
 
 const rawConnection = {
-  auth_options: [
+  authOptions: [
     {
-      credential_fields: [rawCredentialField],
+      credentialFields: [rawCredentialField],
       help: 'Use the API password from your profile.',
       id: 'credentials',
       kind: 'credentials',
       label: 'Sign in',
     },
     {
-      credential_fields: [],
+      credentialFields: [],
       help: jsonNull,
       id: 'none',
       kind: 'none',
       label: 'Continue',
     },
   ],
-  backend_kind: 'greader',
-  display_address: 'reader.example',
+  backendKind: 'greader',
+  displayAddress: 'reader.example',
   id: 'connection-1',
-  service_id: 'freshrss-greader',
+  serviceId: 'freshrss-greader',
 };
 
 const expectedConnection = {
@@ -95,12 +95,12 @@ const expectedConnection = {
 };
 
 const rawAccount = {
-  account: { connection_id: 'connection-1', user_id: 'user-1' },
-  backend_kind: 'greader',
-  display_address: 'reader.example',
-  has_stored_access: true,
+  account: { connectionId: 'connection-1', userId: 'user-1' },
+  backendKind: 'greader',
+  displayAddress: 'reader.example',
+  hasStoredAccess: true,
   identity: rawIdentity,
-  service_id: 'freshrss-greader',
+  serviceId: 'freshrss-greader',
 };
 
 const parsedAccount = {
@@ -112,52 +112,62 @@ const parsedAccount = {
   serviceId: 'freshrss-greader',
 };
 
-test('parseConnection maps auth options and omits absent help', () => {
+test('parseConnection maps camelCase auth options and omits absent help', () => {
   expect(parseConnection(rawConnection)).toStrictEqual(expectedConnection);
+
+  expect(() =>
+    parseConnection({
+      auth_options: rawConnection.authOptions,
+      backend_kind: 'greader',
+      display_address: 'reader.example',
+      id: 'connection-1',
+      service_id: 'freshrss-greader',
+    }),
+  ).toThrow(ZodError);
 });
 
-test('parseSession maps identity and omits absent optional fields', () => {
+test('parseSession maps camelCase identity and omits absent optional fields', () => {
   expect(parseSession(rawSession)).toStrictEqual(parsedSession);
 });
 
 test('parseAuthStep maps credential and challenge steps', () => {
   expect(
     parseAuthStep({
-      attempt_id: 'attempt-1',
+      attemptId: 'attempt-1',
       fields: [rawCredentialField],
-      step: 'credentials_required',
+      step: 'credentialsRequired',
     }),
   ).toStrictEqual({
     attemptId: 'attempt-1',
     fields: [parsedCredentialField],
-    step: 'credentials_required',
+    step: 'credentialsRequired',
   });
 
   expect(
     parseAuthStep({
-      attempt_id: 'attempt-1',
+      attemptId: 'attempt-1',
       fields: [rawCredentialField],
       help: jsonNull,
-      step: 'challenge_required',
+      step: 'challengeRequired',
     }),
   ).toStrictEqual({
     attemptId: 'attempt-1',
     fields: [parsedCredentialField],
-    step: 'challenge_required',
+    step: 'challengeRequired',
   });
 });
 
 test('parseAuthStep maps redirect, completed, and cancelled steps', () => {
   expect(
     parseAuthStep({
-      attempt_id: 'attempt-1',
+      attemptId: 'attempt-1',
       handoff: { url: 'https://reader.example/login' },
-      step: 'redirect_required',
+      step: 'redirectRequired',
     }),
   ).toStrictEqual({
     attemptId: 'attempt-1',
     handoffUrl: 'https://reader.example/login',
-    step: 'redirect_required',
+    step: 'redirectRequired',
   });
 
   expect(
@@ -172,7 +182,7 @@ test('parseAuthStep maps redirect, completed, and cancelled steps', () => {
 
   expect(
     parseAuthStep({
-      attempt_id: 'attempt-1',
+      attemptId: 'attempt-1',
       step: 'cancelled',
     }),
   ).toStrictEqual({
@@ -186,9 +196,9 @@ test('parseAuthStep rejects malformed steps with a validation error', () => {
 
   expect(() =>
     parseAuthStep({
-      attempt_id: 'attempt-1',
+      attemptId: 'attempt-1',
       fields: [{ id: 'api_password', label: 'API password', secret: 'yes' }],
-      step: 'credentials_required',
+      step: 'credentialsRequired',
     }),
   ).toThrow(ZodError);
 });
@@ -197,7 +207,7 @@ test('parseSnapshot maps saved accounts and handles active session presence', ()
   expect(
     parseSnapshot({
       accounts: [rawAccount],
-      active_session: jsonNull,
+      activeSession: jsonNull,
     }),
   ).toStrictEqual({
     accounts: [parsedAccount],
@@ -206,7 +216,7 @@ test('parseSnapshot maps saved accounts and handles active session presence', ()
   expect(
     parseSnapshot({
       accounts: [],
-      active_session: rawSession,
+      activeSession: rawSession,
     }),
   ).toStrictEqual({
     accounts: [],
@@ -214,20 +224,32 @@ test('parseSnapshot maps saved accounts and handles active session presence', ()
   });
 });
 
-test('parseAccountSelection maps both selection results', () => {
-  expect(
+test('parseAccountSelection maps both selection results and validation states', () => {
+  for (const validation of ['validated', 'deferred']) {
+    expect(
+      parseAccountSelection({
+        result: 'active',
+        session: rawSession,
+        validation,
+      }),
+    ).toStrictEqual({
+      result: 'active',
+      session: parsedSession,
+      validation,
+    });
+  }
+
+  expect(parseAccountSelection({ result: 'signInRequired' })).toStrictEqual({
+    result: 'signInRequired',
+  });
+
+  expect(() =>
     parseAccountSelection({
       result: 'active',
       session: rawSession,
+      validation: 'unknown',
     }),
-  ).toStrictEqual({
-    result: 'active',
-    session: parsedSession,
-  });
-
-  expect(parseAccountSelection({ result: 'sign_in_required' })).toStrictEqual({
-    result: 'sign_in_required',
-  });
+  ).toThrow(ZodError);
 });
 
 test('parseSignOutOutcome maps remote results and validates categories', () => {
@@ -235,16 +257,16 @@ test('parseSignOutOutcome maps remote results and validates categories', () => {
     remote: { status: 'ended' },
   });
 
-  expect(parseSignOutOutcome({ remote: { status: 'not_supported' } })).toStrictEqual({
-    remote: { status: 'not_supported' },
+  expect(parseSignOutOutcome({ remote: { status: 'notSupported' } })).toStrictEqual({
+    remote: { status: 'notSupported' },
   });
 
   expect(
     parseSignOutOutcome({
-      remote: { category: 'network_failure', status: 'failed' },
+      remote: { category: 'networkFailure', status: 'failed' },
     }),
   ).toStrictEqual({
-    remote: { category: 'network_failure', status: 'failed' },
+    remote: { category: 'networkFailure', status: 'failed' },
   });
 
   expect(() =>

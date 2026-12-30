@@ -1,0 +1,105 @@
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use crate::storage::{AppStorage, PendingSecretCleanup, StorageError, UserPreferences};
+use crate::{AccountRef, SavedAccount};
+
+#[derive(Default)]
+pub(crate) struct MemoryAppStorage {
+    state: Mutex<MemoryStorageState>,
+}
+
+#[derive(Default)]
+struct MemoryStorageState {
+    accounts: Vec<SavedAccount>,
+    active_account: Option<AccountRef>,
+    pending_secret_cleanups: Vec<PendingSecretCleanup>,
+    preferences: HashMap<AccountRef, UserPreferences>,
+}
+
+impl MemoryAppStorage {
+    pub(crate) fn new() -> Self {
+        Self::default()
+    }
+
+    fn state(&self) -> Result<std::sync::MutexGuard<'_, MemoryStorageState>, StorageError> {
+        self.state.lock().map_err(|_| StorageError::Unavailable)
+    }
+}
+
+impl AppStorage for MemoryAppStorage {
+    fn load_accounts(&self) -> Result<Vec<SavedAccount>, StorageError> {
+        Ok(self.state()?.accounts.clone())
+    }
+
+    fn save_accounts(&self, accounts: &[SavedAccount]) -> Result<(), StorageError> {
+        self.state()?.accounts = accounts.to_vec();
+        Ok(())
+    }
+
+    fn load_active_account(&self) -> Result<Option<AccountRef>, StorageError> {
+        Ok(self.state()?.active_account.clone())
+    }
+
+    fn save_active_account(&self, account: Option<&AccountRef>) -> Result<(), StorageError> {
+        self.state()?.active_account = account.cloned();
+        Ok(())
+    }
+
+    fn load_pending_secret_cleanups(&self) -> Result<Vec<PendingSecretCleanup>, StorageError> {
+        Ok(self.state()?.pending_secret_cleanups.clone())
+    }
+
+    fn save_pending_secret_cleanup(
+        &self,
+        cleanup: &PendingSecretCleanup,
+    ) -> Result<(), StorageError> {
+        let mut state = self.state()?;
+        if let Some(existing) = state
+            .pending_secret_cleanups
+            .iter_mut()
+            .find(|existing| existing.account == cleanup.account)
+        {
+            *existing = cleanup.clone();
+        } else {
+            state.pending_secret_cleanups.push(cleanup.clone());
+        }
+        Ok(())
+    }
+
+    fn delete_pending_secret_cleanup(&self, account: &AccountRef) -> Result<(), StorageError> {
+        self.state()?
+            .pending_secret_cleanups
+            .retain(|cleanup| cleanup.account != *account);
+        Ok(())
+    }
+
+    fn load_preferences(&self, account: &AccountRef) -> Result<UserPreferences, StorageError> {
+        Ok(self
+            .state()?
+            .preferences
+            .get(account)
+            .cloned()
+            .unwrap_or_default())
+    }
+
+    fn set_preference(
+        &self,
+        account: &AccountRef,
+        key: &str,
+        value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        self.state()?
+            .preferences
+            .entry(account.clone())
+            .or_default()
+            .values
+            .insert(key.to_string(), value.clone());
+        Ok(())
+    }
+
+    fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {
+        self.state()?.preferences.remove(account);
+        Ok(())
+    }
+}

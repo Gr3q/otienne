@@ -1,26 +1,23 @@
+import { literal } from 'zod';
 import type { AuthErrorCategory } from './types';
 
-const isAuthErrorCategory = (value: unknown): value is AuthErrorCategory => {
-  switch (value) {
-    case 'unreachable':
-    case 'network_failure':
-    case 'invalid_credentials':
-    case 'cancelled':
-    case 'denied':
-    case 'account_unavailable':
-    case 'unauthorized':
-    case 'mfa_timeout':
-    case 'auth_options_changed':
-    case 'unsupported':
-    case 'session_expired':
-    case 'internal': {
-      return true;
-    }
-    default: {
-      return false;
-    }
-  }
-};
+const authErrorCategorySchema = literal([
+  'unreachable',
+  'networkFailure',
+  'invalidCredentials',
+  'cancelled',
+  'denied',
+  'accountUnavailable',
+  'unauthorized',
+  'mfaTimeout',
+  'authOptionsChanged',
+  'unsupported',
+  'sessionExpired',
+  'internal',
+]);
+
+const isAuthErrorCategory = (value: unknown): value is AuthErrorCategory =>
+  authErrorCategorySchema.safeParse(value).success;
 
 class AuthCallError extends Error {
   readonly category: AuthErrorCategory;
@@ -48,4 +45,4 @@ const toAuthCallError = (error: unknown): AuthCallError => {
   return new AuthCallError('internal');
 };
 
-export { AuthCallError, isAuthErrorCategory, toAuthCallError };
+export { AuthCallError, authErrorCategorySchema, isAuthErrorCategory, toAuthCallError };

@@ -249,7 +249,7 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 
 **Observed:** Zod 4.6.7 is MIT-licensed with no runtime dependencies and ships ESM, CommonJS, and TypeScript declarations. The documented API supports runtime schemas with inferred output types, discriminated unions, transforms, strict/exact optional properties, and unknown-key stripping on object schemas; `z.toZod<T>()` can enforce exact schema/interface agreement at compile time. Its baked-in validation covers JSON boundary shapes without custom parser helpers for primitives, optionals, arrays, literal unions, or discriminated unions.
 
-**Implications:** use Zod to validate untrusted external JSON at app boundaries, starting with Tauri auth command responses in `tauri-auth-codec.ts`. Keep wire schemas on the raw snake_case payloads and transform them into the app's camelCase interfaces, treating malformed payloads as the existing internal auth error. Keep manual runtime guards where they already serve as shared type predicates (for example `isAuthErrorCategory`) rather than duplicating them as schema literals.
+**Implications:** use Zod to validate untrusted external JSON at app boundaries, starting with Tauri auth command responses in `tauri-auth-codec.ts`. Keep wire types camelCase with serde so schemas validate payloads directly while omitting null optionals and materializing app-only fields such as `handoffUrl`, treating malformed payloads as the existing internal auth error. Share one Zod literal schema for `AuthErrorCategory` between the boundary decoder and the error guard rather than maintaining a manual switch.
 
 ## History, back navigation, and overlays
 

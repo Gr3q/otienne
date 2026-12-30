@@ -3,11 +3,11 @@ import { i18n } from '../i18n';
 import type { AuthErrorCategory } from './types';
 
 const ERROR_KEYS = {
-  account_unavailable: {
+  accountUnavailable: {
     copy: 'auth.errors.accountUnavailable.copy',
     title: 'auth.errors.accountUnavailable.title',
   },
-  auth_options_changed: {
+  authOptionsChanged: {
     copy: 'auth.errors.optionsChanged.copy',
     title: 'auth.errors.optionsChanged.title',
   },
@@ -23,19 +23,19 @@ const ERROR_KEYS = {
     copy: 'auth.errors.internal.copy',
     title: 'auth.errors.internal.title',
   },
-  invalid_credentials: {
+  invalidCredentials: {
     copy: 'auth.errors.invalidCredentials',
     title: 'auth.errors.cancelled.title',
   },
-  mfa_timeout: {
+  mfaTimeout: {
     copy: 'auth.errors.mfaTimeout.copy',
     title: 'auth.errors.mfaTimeout.title',
   },
-  network_failure: {
+  networkFailure: {
     copy: 'auth.errors.networkFailure.copy',
     title: 'auth.errors.networkFailure.title',
   },
-  session_expired: {
+  sessionExpired: {
     copy: 'auth.errors.sessionExpired.copy',
     title: 'auth.errors.sessionExpired.title',
   },

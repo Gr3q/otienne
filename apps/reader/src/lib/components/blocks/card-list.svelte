@@ -48,7 +48,7 @@
     banner?: CardListBanner | undefined;
     showNewArticles?: boolean;
     onshownewarticles?: () => void;
-    snackbar?: CardListSnackbar;
+    snackbar?: CardListSnackbar | undefined;
     onemptyaction?: (action: CardListEmptyAction) => void;
     onretry?: () => void;
     onopen?: (card: ArticleCardData) => void;
@@ -64,7 +64,12 @@
     virtualized?: boolean;
     hasMore?: boolean;
     loadingMore?: boolean;
+    loadMoreError?: boolean;
+    initialScrollTop?: number;
+    scrollToTopToken?: number;
     onloadmore?: () => void;
+    onretryloadmore?: () => void;
+    onviewscroll?: (scrollTop: number) => void;
     class?: string;
   }
 
@@ -115,7 +120,12 @@
     virtualized = false,
     hasMore = false,
     loadingMore = false,
+    loadMoreError = false,
+    initialScrollTop = 0,
+    scrollToTopToken = 0,
     onloadmore,
+    onretryloadmore,
+    onviewscroll,
     class: className,
     ...rest
   }: Props = $props();
@@ -332,7 +342,12 @@
       {readOnly}
       {hasMore}
       {loadingMore}
+      {loadMoreError}
+      {initialScrollTop}
+      {scrollToTopToken}
       {onloadmore}
+      {onretryloadmore}
+      {onviewscroll}
       {onopen}
       {onsource}
       {ontoggleStar}
@@ -358,6 +373,14 @@
           onrestore={() => onrestore?.(card)}
         />
       {/each}
+      {#if loadMoreError}
+        <div class="flex flex-col items-center gap-2 px-3 py-4 text-center">
+          <p class="font-ui text-body-ui text-text-muted">{$i18n.t('cardList.loadMore.error')}</p>
+          <Button variant="secondary" onclick={() => onretryloadmore?.()}>
+            {$i18n.t('common.tryAgain')}
+          </Button>
+        </div>
+      {/if}
     </div>
   {/if}
 

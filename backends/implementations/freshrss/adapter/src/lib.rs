@@ -13,7 +13,6 @@ use serde_json::json;
 
 const BACKEND_KIND: &str = "freshrss";
 const SERVICE_ROOT: &str = "api/misc.php/Otium/v1";
-const REFRESH_LIMIT: usize = 1_000;
 const REFRESH_PAGE: u32 = 200;
 const REFRESH_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const REFRESH_MAX_POLLS: usize = 480;
@@ -104,14 +103,16 @@ impl FreshRssBackendAdapter {
             .send_json(Method::GET, subscriptions_url, &connection.token, None)
             .await?;
         let mut articles = Vec::new();
+        let mut seen_links = Vec::new();
         let mut next = Some(service_url(
             &connection.base_url,
             &format!("articles?view=feed&showRead=true&limit={REFRESH_PAGE}"),
         )?);
         while let Some(url) = next.take() {
-            if articles.len() >= REFRESH_LIMIT {
+            if seen_links.contains(&url) {
                 break;
             }
+            seen_links.push(url.clone());
             let page: ArticlesResponse = self
                 .send_json(Method::GET, url.clone(), &connection.token, None)
                 .await?;
@@ -123,7 +124,6 @@ impl FreshRssBackendAdapter {
                 .transpose()
                 .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
         }
-        articles.truncate(REFRESH_LIMIT);
         articles.sort_by(|left, right| {
             right
                 .published_at

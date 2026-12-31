@@ -1,0 +1,283 @@
+// oxlint-disable eslint/max-statements -- Feed flow tests assert several state transitions per scenario.
+// oxlint-disable eslint/max-lines-per-function -- The in-memory feed stub keeps request routing and controls together.
+import { get } from 'svelte/store';
+import { expect, test, vi } from 'vitest';
+import { i18n } from '../i18n';
+import type { LocalStatePlatform, PreferenceValue } from '../platform/local-state-platform';
+import { FeedFlow } from './feed-flow.svelte';
+import type { FeedArticlePage, FeedArticleSummary, FeedPlatform, FeedSource } from './feed-types';
+
+const PAGE_SIZE = 50;
+const RESTORED_COUNT = 75;
+const RESTORED_PAGES = 2;
+const RESTORED_SCROLL = 420;
+const SCROLLED_OFFSET = 100;
+const TWO_ARTICLES = 2;
+
+interface FeedStub {
+  readonly platform: FeedPlatform;
+  readonly state: {
+    articleCalls: number;
+    refreshCalls: number;
+    sourceCalls: number;
+  };
+  setArticles: (articles: readonly FeedArticleSummary[]) => void;
+  setArticleErrorCursor: (cursor: string | undefined) => void;
+  setRefreshError: (failing: boolean) => void;
+  setSourcesError: (failing: boolean) => void;
+}
+
+interface LocalStub {
+  readonly platform: LocalStatePlatform;
+  readonly values: () => Record<string, PreferenceValue>;
+}
+
+const source: FeedSource = { sourceId: 'source-1', title: 'Field Notes' };
+
+const makeArticle = (
+  id: string,
+  readingState: 'unread' | 'read' = 'unread',
+): FeedArticleSummary => ({
+  articleId: id,
+  publishedAt: '2026-01-01T00:00:00Z',
+  sourceId: source.sourceId,
+  state: { dismissed: false, readLater: false, readingState, starred: false },
+  title: id,
+});
+
+const makeArticles = (count: number, prefix = 'article'): FeedArticleSummary[] =>
+  Array.from({ length: count }, (_value, index) => makeArticle(`${prefix}-${index}`));
+
+const articlePage = (
+  articles: readonly FeedArticleSummary[],
+  query: Parameters<FeedPlatform['getArticles']>[0],
+): FeedArticlePage => {
+  const offset = query.cursor === undefined ? 0 : Number(query.cursor);
+
+  const visible = articles.filter(
+    (article) => query.showRead || article.state.readingState !== 'read',
+  );
+
+  const limit = query.limit ?? PAGE_SIZE;
+  const items = visible.slice(offset, offset + limit);
+  const nextOffset = offset + limit;
+  return nextOffset < visible.length ? { items, nextCursor: String(nextOffset) } : { items };
+};
+
+const createFeedStub = (
+  initialSources: readonly FeedSource[],
+  initialArticles: readonly FeedArticleSummary[],
+): FeedStub => {
+  let articles = initialArticles;
+
+  const controls = {
+    articleErrorCursor: undefined as string | undefined,
+    refreshError: false,
+    sourcesError: false,
+  };
+
+  const state = { articleCalls: 0, refreshCalls: 0, sourceCalls: 0 };
+
+  const platform: FeedPlatform = {
+    getArticles: (query) => {
+      state.articleCalls += 1;
+      const offset = query.cursor === undefined ? 0 : Number(query.cursor);
+
+      if (
+        controls.articleErrorCursor !== undefined &&
+        offset === Number(controls.articleErrorCursor)
+      ) {
+        return Promise.reject(new Error('page failed'));
+      }
+
+      return Promise.resolve(articlePage(articles, query));
+    },
+    getSources: () => {
+      state.sourceCalls += 1;
+
+      return controls.sourcesError
+        ? Promise.reject(new Error('sources failed'))
+        : Promise.resolve(initialSources);
+    },
+    refresh: () => {
+      state.refreshCalls += 1;
+
+      return controls.refreshError
+        ? Promise.reject(new Error('refresh failed'))
+        : Promise.resolve();
+    },
+  };
+
+  return {
+    platform,
+    setArticleErrorCursor: (cursor) => {
+      controls.articleErrorCursor = cursor;
+    },
+    setArticles: (nextArticles) => {
+      articles = nextArticles;
+    },
+    setRefreshError: (failing) => {
+      controls.refreshError = failing;
+    },
+    setSourcesError: (failing) => {
+      controls.sourcesError = failing;
+    },
+    state,
+  };
+};
+
+const createLocal = (initial?: Readonly<Record<string, PreferenceValue>>): LocalStub => {
+  let values: Record<string, PreferenceValue> = { ...initial };
+
+  const platform: LocalStatePlatform = {
+    getPreferences: () => Promise.resolve({ values }),
+    setPreference: (key, value) => {
+      values = { ...values, [key]: value };
+      return Promise.resolve();
+    },
+  };
+
+  return { platform, values: () => values };
+};
+
+const createFlow = (
+  feed: Readonly<FeedPlatform>,
+  local: Readonly<LocalStatePlatform>,
+): FeedFlow => {
+  let showRead = false;
+
+  return new FeedFlow(feed, local, {
+    get: () => showRead,
+    set: (value) => {
+      showRead = value;
+    },
+  });
+};
+
+test('FeedFlow restores saved loaded pages and scroll position', async () => {
+  const stub = createFeedStub([source], makeArticles(RESTORED_COUNT));
+
+  const local = createLocal({
+    'feed.view': { loadedCount: RESTORED_COUNT, scrollTop: RESTORED_SCROLL },
+  });
+
+  const flow = createFlow(stub.platform, local.platform);
+
+  await flow.open();
+
+  expect(flow).toMatchObject({
+    initialScrollTop: RESTORED_SCROLL,
+    status: 'ready',
+  });
+
+  expect(flow.articles).toHaveLength(RESTORED_COUNT);
+  expect(stub.state).toMatchObject({ articleCalls: RESTORED_PAGES, sourceCalls: 1 });
+  flow.dispose();
+});
+
+test('FeedFlow failed load-more waits for explicit retry and does not show refresh banner', async () => {
+  const stub = createFeedStub([source], makeArticles(PAGE_SIZE + 1));
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  stub.setArticleErrorCursor(String(PAGE_SIZE));
+  await flow.loadMore();
+
+  expect(flow).toMatchObject({ banner: undefined, loadMoreError: true });
+  expect(flow.articles).toHaveLength(PAGE_SIZE);
+
+  const callsAfterFailure = stub.state.articleCalls;
+  await flow.loadMore();
+  expect(stub.state.articleCalls).toBe(callsAfterFailure);
+
+  stub.setArticleErrorCursor(undefined);
+  flow.retryLoadMore();
+
+  await vi.waitFor(() => {
+    expect(flow.articles).toHaveLength(PAGE_SIZE + 1);
+  });
+
+  expect(flow.loadMoreError).toBe(false);
+  flow.dispose();
+});
+
+test('FeedFlow refresh while scrolled keeps the view and offers new articles entry', async () => {
+  const top = makeArticle('top');
+  const existing = makeArticle('existing');
+  const stub = createFeedStub([source], [top, existing]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  flow.handleScroll(SCROLLED_OFFSET);
+  const fresh = makeArticle('fresh');
+  stub.setArticles([fresh, top, existing]);
+  await flow.refresh();
+
+  expect(flow).toMatchObject({ banner: undefined, showNewArticles: true });
+  expect(flow.articles[0]?.articleId).toBe('top');
+
+  flow.showPendingRefresh();
+  expect(flow).toMatchObject({ scrollToTopToken: 1, showNewArticles: false });
+  expect(flow.articles[0]?.articleId).toBe('fresh');
+  flow.dispose();
+});
+
+test('FeedFlow refresh reports up to date when the top article did not change', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  await flow.refresh();
+
+  expect(flow.snackbar?.message).toBe(get(i18n).t('cardList.refresh.upToDate'));
+  expect(flow.showNewArticles).toBe(false);
+  flow.dispose();
+});
+
+test('FeedFlow retryFeed retries an initial load failure', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  stub.setSourcesError(true);
+  await flow.open();
+  expect(flow.status).toBe('error');
+
+  stub.setSourcesError(false);
+  flow.retryFeed();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('ready');
+  });
+
+  expect(flow.articles).toHaveLength(1);
+  flow.dispose();
+});
+
+test('FeedFlow refresh failure with cached articles keeps cards and shows refresh banner', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  stub.setRefreshError(true);
+  await flow.refresh();
+
+  expect(flow.articles).toHaveLength(1);
+  expect(flow.banner?.variant).toBe('refresh-error');
+  flow.dispose();
+});
+
+test('FeedFlow restores multiple saved pages and keeps the next cursor', async () => {
+  const savedCount = PAGE_SIZE * TWO_ARTICLES + 1;
+  const stub = createFeedStub([source], makeArticles(savedCount + 1));
+
+  const local = createLocal({
+    'feed.view': { loadedCount: savedCount, scrollTop: 0 },
+  });
+
+  const flow = createFlow(stub.platform, local.platform);
+
+  await flow.open();
+
+  expect(flow.articles).toHaveLength(savedCount);
+  expect(flow.nextCursor).toBe(String(savedCount));
+  flow.dispose();
+});

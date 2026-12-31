@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { get } from 'svelte/store';
   import { createVirtualizer } from '@tanstack/svelte-virtual';
+  import Button from '../ui/button.svelte';
   import Card from './card.svelte';
+  import { i18n } from '../../i18n';
   import type { ArticleCardData } from './types';
 
   interface Props {
@@ -8,7 +11,12 @@
     readOnly?: boolean;
     hasMore?: boolean;
     loadingMore?: boolean;
+    loadMoreError?: boolean;
+    initialScrollTop?: number;
+    scrollToTopToken?: number;
     onloadmore?: (() => void) | undefined;
+    onretryloadmore?: (() => void) | undefined;
+    onviewscroll?: ((scrollTop: number) => void) | undefined;
     onopen?: ((card: ArticleCardData) => void) | undefined;
     onsource?: ((card: ArticleCardData) => void) | undefined;
     ontoggleStar?: ((card: ArticleCardData) => void) | undefined;
@@ -24,7 +32,12 @@
     readOnly = false,
     hasMore = false,
     loadingMore = false,
+    loadMoreError = false,
+    initialScrollTop = 0,
+    scrollToTopToken = 0,
     onloadmore,
+    onretryloadmore,
+    onviewscroll,
     onopen,
     onsource,
     ontoggleStar,
@@ -40,6 +53,8 @@
   const LOAD_MORE_THRESHOLD = 4;
 
   let scrollElement = $state<HTMLDivElement>();
+  let restoredScroll = false;
+  let lastScrollToken = 0;
 
   const virtualizer = createVirtualizer<HTMLElement, HTMLDivElement>({
     count: 0,
@@ -50,14 +65,14 @@
   });
 
   $effect(() => {
-    $virtualizer.setOptions({
+    get(virtualizer).setOptions({
       count: cards.length,
       getItemKey: (index: number) => cards[index]?.id ?? index,
     });
   });
 
   const measure = (node: HTMLDivElement) => {
-    $virtualizer.measureElement(node);
+    get(virtualizer).measureElement(node);
   };
 
   const virtualItems = $derived(
@@ -68,6 +83,25 @@
   );
 
   $effect(() => {
+    if (
+      !restoredScroll &&
+      scrollElement !== undefined &&
+      cards.length > 0 &&
+      initialScrollTop > 0
+    ) {
+      restoredScroll = true;
+      scrollElement.scrollTop = initialScrollTop;
+    }
+  });
+
+  $effect(() => {
+    if (scrollToTopToken !== lastScrollToken) {
+      lastScrollToken = scrollToTopToken;
+      scrollElement?.scrollTo({ behavior: 'smooth', top: 0 });
+    }
+  });
+
+  $effect(() => {
     const items = virtualItems;
 
     const last = items.at(LAST_ITEM_INDEX);
@@ -76,17 +110,25 @@
       last !== undefined &&
       hasMore &&
       !loadingMore &&
+      !loadMoreError &&
       last.index >= Math.max(0, cards.length - LOAD_MORE_THRESHOLD)
     ) {
       onloadmore?.();
     }
   });
+
+  const handleScroll = (): void => {
+    if (scrollElement !== undefined) {
+      onviewscroll?.(scrollElement.scrollTop);
+    }
+  };
 </script>
 
 <div
   bind:this={scrollElement}
   class="relative min-h-0 flex-1 overflow-y-auto px-3.5 pt-1 pb-3"
   data-testid="virtual-card-scroll"
+  onscroll={handleScroll}
 >
   <div class="relative w-full" style:height={`${$virtualizer.getTotalSize()}px`}>
     {#each virtualItems as item (item.key)}
@@ -111,4 +153,12 @@
       </div>
     {/each}
   </div>
+  {#if loadMoreError}
+    <div class="flex flex-col items-center gap-2 px-3 py-4 text-center">
+      <p class="font-ui text-body-ui text-text-muted">{$i18n.t('cardList.loadMore.error')}</p>
+      <Button variant="secondary" onclick={() => onretryloadmore?.()}>
+        {$i18n.t('common.tryAgain')}
+      </Button>
+    </div>
+  {/if}
 </div>

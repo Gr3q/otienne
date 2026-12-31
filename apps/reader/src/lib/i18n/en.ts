@@ -212,6 +212,12 @@ export const en = {
       copy: 'Check your connection and try again.',
       heading: "Couldn't load your feed.",
     },
+    loadMore: {
+      error: "Couldn't load more.",
+    },
+    refresh: {
+      upToDate: 'Up to date',
+    },
     sections: {
       readLater: 'Read later',
     },

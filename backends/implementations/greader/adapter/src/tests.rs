@@ -52,3 +52,12 @@ fn greader_excerpt_collapses_whitespace_and_truncates() {
     assert!(excerpt.ends_with('…'));
     assert!(excerpt.chars().count() <= EXCERPT_CHARS);
 }
+
+#[test]
+fn greader_title_decodes_freshrss_fullwidth_punctuation() {
+    assert_eq!(
+        decode_greader_title("Where’s Your Ed At ＆ Friends"),
+        "Where's Your Ed At & Friends"
+    );
+    assert_eq!(decode_greader_title("C++： A ／ B？"), "C++： A / B?");
+}

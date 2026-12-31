@@ -15,8 +15,7 @@ const BACKEND_KIND: &str = "greader";
 const READING_LIST: &str = "user/-/state/com.google/reading-list";
 const READ_STATE: &str = "/state/com.google/read";
 const STARRED_STATE: &str = "/state/com.google/starred";
-const REFRESH_LIMIT: usize = 500;
-const REFRESH_PAGE: usize = 200;
+const REFRESH_PAGE: u64 = 200;
 const EXCERPT_CHARS: usize = 240;
 
 pub struct GreaderBackendAdapter {
@@ -87,13 +86,10 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
     let mut articles = Vec::new();
     let mut continuation: Option<String> = None;
     let mut seen_continuations = Vec::new();
-    while articles.len() < REFRESH_LIMIT {
-        let remaining = REFRESH_LIMIT - articles.len();
-        let amount = u64::try_from(remaining.min(REFRESH_PAGE))
-            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+    loop {
         let query = models::StreamQuery {
             stream_id: Some(READING_LIST),
-            amount: Some(amount),
+            amount: Some(REFRESH_PAGE),
             continuation: continuation.as_deref(),
             ..models::StreamQuery::default()
         };
@@ -103,9 +99,6 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
             .map_err(map_runtime_error)?;
         let mut added = 0_usize;
         for item in stream.items {
-            if articles.len() >= REFRESH_LIMIT {
-                break;
-            }
             let source_id = source_ids
                 .get(&item.origin.stream_id)
                 .cloned()
@@ -114,7 +107,7 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
                     source_ids.insert(item.origin.stream_id.clone(), source_id.clone());
                     sources.push(Source {
                         source_id: source_id.clone(),
-                        title: item.origin.title.clone(),
+                        title: decode_greader_title(&item.origin.title),
                         site_url: item.origin.html_url.clone(),
                         feed_url: None,
                         icon_url: None,
@@ -145,7 +138,7 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
 fn source_from_feed(feed: &models::Feed) -> Source {
     Source {
         source_id: opaque_id("source", &feed.id),
-        title: feed.title.clone(),
+        title: decode_greader_title(&feed.title),
         site_url: feed.html_url.clone(),
         feed_url: Some(feed.url.clone()),
         icon_url: feed.icon_url.clone(),
@@ -167,8 +160,7 @@ fn article_from_item(item: &models::Item, source_id: &str) -> ArticleSummary {
         .as_deref()
         .map(str::trim)
         .filter(|title| !title.is_empty())
-        .unwrap_or("Untitled")
-        .to_string();
+        .map_or_else(|| "Untitled".to_string(), decode_greader_title);
     let excerpt = item
         .content
         .as_ref()
@@ -214,6 +206,28 @@ fn plain_excerpt(html: &str) -> String {
     };
     let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
     truncated(&collapsed, EXCERPT_CHARS)
+}
+
+fn decode_greader_title(title: &str) -> String {
+    title
+        .chars()
+        .map(|character| match character {
+            '＆' => '&',
+            '＜' => '<',
+            '＞' => '>',
+            '’' => '\'',
+            '＂' => '"',
+            '＾' => '^',
+            '？' => '?',
+            '＼' => '\\',
+            '／' => '/',
+            '，' => ',',
+            '；' => ';',
+            other => other,
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 fn truncated(value: &str, max_chars: usize) -> String {

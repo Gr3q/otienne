@@ -122,7 +122,7 @@ Top bar: Feed · Refresh · Show read · Feed controls · Account. Bottom nav Fe
 Card content as shared; source/time; reading metadata in the reading footer iff available; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only).
 States:
 - Initial load (no saved view): 4 skeleton cards + bars; pulls the initial snapshot once when none exists on device.
-- Reopen/resume: restored exact; no skeleton/refresh.
+- Reopen/resume: restored exact with a 32px sliver of the previous card above the saved top card (about the last excerpt line); no skeleton/refresh.
 - Populated Show read off/on.
 - New items after explicit refresh at top: with fewer than a screenful of arrivals cards fade/settle and existing cards shift smoothly down; a screenful or more crossfade the list; reduced motion instant.
 - New items after explicit refresh while scrolled: "New articles" pill.

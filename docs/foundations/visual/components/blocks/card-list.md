@@ -5,7 +5,7 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 ## Anatomy
 
 - **Shell:** top-bar title and actions (compact Back/source variants for Dismissed and Source view), optional banner/info note below the top bar, scrollable card list, optional section headings (Later: "Read later" and "In progress"), floating **Back to top** control when scrolled about three screens, snackbar above the bottom nav, and bottom nav with the origin tab selected.
-- **Populated list:** cards from the current context; no counts anywhere.
+- **Populated list:** cards from the current context; no counts anywhere. Restored scroll places the saved top card below a fixed 32px sliver of the previous card (about the last excerpt line) as position context; top-of-list restores stay at the top.
 - **Pull-to-refresh (Feed/Source):** touch/pen downward drag from list top reveals a monochrome indicator behind the content (arrow + "Pull to refresh" / "Release to refresh" / "Refreshing…"); resistance and release threshold prevent accidental refresh; scrolled lists, horizontal card swipes, and multi-touch leave it inactive/cancelled; top-bar Refresh remains the non-gesture alternative.
 - **Back to top:** labelled floating pill with arrow-up at lower right, appearing after scrolling about three screens; text label "Back to top"; stationary once shown; hides near top and lifts above an active snackbar; focuses the named list region with visible focus after returning to top (and moves focus there if the control hides while focused). The top-bar title is not an interactive control.
 - **Section headings:** Later shows real headings `Read later` and `In progress`; empty sections are hidden; no item appears in both sections.

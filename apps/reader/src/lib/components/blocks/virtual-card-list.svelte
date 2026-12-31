@@ -3,6 +3,7 @@
   const GO_TO_TOP_HIDE_SCREENS = 0.5;
   const GO_TO_TOP_MIN_PX = 600;
   const GO_TO_TOP_MIN_SCREENS = 3;
+  const RESTORE_CONTEXT_PX = 32;
 </script>
 
 <script lang="ts">
@@ -162,6 +163,7 @@
     getItemKey: (index) => cards[index]?.id ?? index,
     getScrollElement: () => scrollElement ?? document.documentElement,
     overscan: 5,
+    scrollPaddingStart: RESTORE_CONTEXT_PX,
   });
 
   $effect(() => {
@@ -223,7 +225,7 @@
     }
 
     const { scrollTop } = scrollElement;
-    const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop);
+    const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop + RESTORE_CONTEXT_PX);
     const anchorArticleId = topItem === undefined ? undefined : cards[topItem.index]?.id;
 
     untrack(() => {
@@ -261,7 +263,7 @@
     }
 
     const { scrollTop } = scrollElement;
-    const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop);
+    const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop + RESTORE_CONTEXT_PX);
 
     const anchorArticleId = topItem === undefined ? undefined : cards[topItem.index]?.id;
     updateGoToTopVisibility(scrollTop);

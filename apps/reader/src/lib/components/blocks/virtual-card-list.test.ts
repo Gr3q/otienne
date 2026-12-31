@@ -18,6 +18,7 @@ const RESTORED_ANCHOR = `card-${RESTORED_ANCHOR_INDEX}`;
 const TALL_CARD_EXTRA = 32;
 const MIXED_HEIGHT_VARIANTS = 3;
 const TOP_ALIGNMENT_TOLERANCE = 2;
+const RESTORE_CONTEXT_PX = 32;
 const DEEP_SCROLL_TOP = 4000;
 const BELOW_THRESHOLD_SCROLL_TOP = 2300;
 
@@ -170,16 +171,17 @@ test('VirtualCardList pauses load-more on error and exposes the retry row', asyn
   expect(onretryloadmore).toHaveBeenCalledOnce();
 });
 
-test('VirtualCardList restores the saved article as the first visible card with mixed heights', async () => {
+test('VirtualCardList restores the saved article below a fixed sliver of the previous card', async () => {
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
     configurable: true,
     get: mixedCardHeight,
   });
 
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
+  const onviewscroll = vi.fn();
 
   render(VirtualCardList, {
-    props: { cards, initialAnchorArticleId: RESTORED_ANCHOR },
+    props: { cards, initialAnchorArticleId: RESTORED_ANCHOR, onviewscroll },
   });
 
   await vi.waitFor(() => {
@@ -191,12 +193,28 @@ test('VirtualCardList restores the saved article as the first visible card with 
 
     expect(anchorStart).toBeDefined();
     expect(scroll.scrollTop).toBeGreaterThan(0);
-    expect(Math.abs(scroll.scrollTop - (anchorStart ?? 0))).toBeLessThan(TOP_ALIGNMENT_TOLERANCE);
+
+    expect(
+      Math.abs(scroll.scrollTop - Math.max(0, (anchorStart ?? 0) - RESTORE_CONTEXT_PX)),
+    ).toBeLessThan(TOP_ALIGNMENT_TOLERANCE);
+
+    const previous = scroll.querySelector<Readonly<HTMLElement>>(
+      `[data-index="${RESTORED_ANCHOR_INDEX - 1}"]`,
+    );
+
+    const previousStart = translateY(previous);
+    expect(previousStart).toBeDefined();
+    expect(previousStart ?? Number.POSITIVE_INFINITY).toBeLessThan(scroll.scrollTop);
+    expect((previousStart ?? 0) + (previous?.offsetHeight ?? 0)).toBeGreaterThan(scroll.scrollTop);
   });
 
   expect(firstVisibleCardIndex(screen.getByTestId('virtual-card-scroll'))).toBe(
-    RESTORED_ANCHOR_INDEX,
+    RESTORED_ANCHOR_INDEX - 1,
   );
+
+  await vi.waitFor(() => {
+    expect(onviewscroll).toHaveBeenLastCalledWith(expect.any(Number), RESTORED_ANCHOR);
+  });
 });
 
 test('VirtualCardList reports the new top article when the list changes at the top', async () => {

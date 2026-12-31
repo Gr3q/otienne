@@ -10,7 +10,7 @@ A calm, mobile-first feed reader for FreshRSS and future backends, designed arou
 
 ## Why Otium exists
 
-Reading my feeds felt like a chore — a checklist always growing, never finished. FreshRSS and the apps I used made me feel that way. Opening an article to check its length marked it read; a piece paused halfway could vanish into "read". I wanted a place I can call my own and shape easily, where I can start, pause, save, and resume without guilt. Maybe later I can find new things and people to read based on what I've read before.
+Reading my feeds felt like a chore — an email inbox always growing, never finished. FreshRSS and the apps I used made me feel that way. Opening an article to check its length marked it read; a piece paused halfway could vanish into "read". I wanted a place I can call my own and shape easily, where I can start, pause, save, and resume without guilt. Maybe later I can find new things and people to read based on what I've read before.
 
 See [app purpose](docs/ethos/app-purpose.md) and [UX philosophy](docs/ethos/ux-philosophy.md).
 

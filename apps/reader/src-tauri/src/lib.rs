@@ -220,15 +220,29 @@ async fn auth_submit_credentials(
 async fn auth_submit_redirect_result(
     app: tauri::AppHandle,
     state: State<'_, AuthState>,
+    callbacks: State<'_, RedirectCallbacks>,
     attempt_id: String,
-    result: RedirectResult,
+    mut result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
-    let step = lock_auth(state.inner())
-        .await
-        .submit_redirect_result(&AttemptId(attempt_id.clone()), result)
-        .await;
-    let _ = remove_pending_redirect(&app, Some(&attempt_id));
-    step
+    let attempt_id = AttemptId(attempt_id);
+    loop {
+        let step = lock_auth(state.inner())
+            .await
+            .submit_redirect_result(&attempt_id, result)
+            .await;
+        match step {
+            Ok(AuthStep::RedirectRequired {
+                attempt_id: pending,
+                ..
+            }) if pending == attempt_id => {
+                result = wait_for_auth_callback(callbacks.inner()).await;
+            }
+            other => {
+                let _ = remove_pending_redirect(&app, Some(&attempt_id.0));
+                return other;
+            }
+        }
+    }
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -259,7 +273,6 @@ async fn auth_redirect_handoff(app: tauri::AppHandle, url: String) -> RedirectRe
         };
     }
     let callbacks = app.state::<RedirectCallbacks>().inner().clone();
-    let mut receiver = callbacks.sender.subscribe();
     if app
         .opener()
         .open_url(parsed.as_str(), None::<&str>)
@@ -269,6 +282,11 @@ async fn auth_redirect_handoff(app: tauri::AppHandle, url: String) -> RedirectRe
             category: AuthErrorCategory::Unreachable,
         };
     }
+    wait_for_auth_callback(&callbacks).await
+}
+
+async fn wait_for_auth_callback(callbacks: &RedirectCallbacks) -> RedirectResult {
+    let mut receiver = callbacks.sender.subscribe();
     let deadline = tokio::time::Instant::now() + Duration::from_mins(5);
     loop {
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());

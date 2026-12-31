@@ -770,7 +770,10 @@ async fn redirect_rejects_wrong_state_and_maps_denied_and_cancelled() {
     else {
         panic!("expected redirect");
     };
-    let error = provider
+    let AuthStep::RedirectRequired {
+        attempt_id: pending,
+        ..
+    } = provider
         .submit_redirect_result(
             &attempt_id,
             RedirectResult::Callback {
@@ -778,8 +781,11 @@ async fn redirect_rejects_wrong_state_and_maps_denied_and_cancelled() {
             },
         )
         .await
-        .expect_err("wrong state");
-    assert_eq!(error.category, AuthErrorCategory::Denied);
+        .expect("wrong state ignored")
+    else {
+        panic!("expected pending redirect");
+    };
+    assert_eq!(pending, attempt_id);
 
     let AuthStep::RedirectRequired { attempt_id, .. } = provider
         .begin_auth(&connection.id, &option_id)
@@ -1192,6 +1198,7 @@ async fn callback_errors_and_mismatched_states_keep_pending_attempt() {
     else {
         panic!("expected redirect");
     };
+    let handoff_url = handoff.url.clone();
     let state = Url::parse(&handoff.url)
         .expect("handoff url")
         .query_pairs()
@@ -1202,11 +1209,18 @@ async fn callback_errors_and_mismatched_states_keep_pending_attempt() {
         format!("{REDIRECT_URI}?error=access_denied"),
         format!("{REDIRECT_URI}?code=web-code&state=wrong"),
     ] {
-        let error = provider
+        let AuthStep::RedirectRequired {
+            attempt_id: pending,
+            handoff,
+        } = provider
             .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
             .await
-            .expect_err("mismatched callback");
-        assert_eq!(error.category, AuthErrorCategory::Denied);
+            .expect("ignored callback")
+        else {
+            panic!("expected pending redirect");
+        };
+        assert_eq!(pending, attempt_id);
+        assert_eq!(handoff.url, handoff_url);
     }
     let callback = format!("{REDIRECT_URI}?code=web-code&state={state}");
     let AuthStep::Completed { session } = provider

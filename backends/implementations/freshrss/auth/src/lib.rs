@@ -298,6 +298,21 @@ impl FreshRssAuthProvider {
         }
     }
 
+    fn keep_pending_redirect(&self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
+        let Some(record) = self.load_pending_redirect()? else {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        };
+        if record.attempt_id != *attempt_id {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        }
+        Ok(AuthStep::RedirectRequired {
+            attempt_id: attempt_id.clone(),
+            handoff: RedirectHandoff {
+                url: record.handoff_url,
+            },
+        })
+    }
+
     fn clear_pending_redirect(&self, attempt_id: &AttemptId) {
         let account = pending_account();
         let should_clear = match self.load_pending_redirect() {
@@ -848,7 +863,10 @@ impl AuthProvider for FreshRssAuthProvider {
                 self.clear_pending_redirect(attempt_id);
                 return Err(AuthError::new(category));
             }
-            RedirectResult::Callback { url } => parse_callback(&url)?,
+            RedirectResult::Callback { url } => match parse_callback(&url) {
+                Ok(callback) => callback,
+                Err(_) => return self.keep_pending_redirect(attempt_id),
+            },
         };
         let state_matches = match self.attempts.get(attempt_id) {
             Some(
@@ -857,7 +875,7 @@ impl AuthProvider for FreshRssAuthProvider {
             None => return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged)),
         };
         if !state_matches {
-            return Err(AuthError::new(AuthErrorCategory::Denied));
+            return self.keep_pending_redirect(attempt_id);
         }
         let Some(attempt) = self.attempts.remove(attempt_id) else {
             return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));

@@ -120,8 +120,8 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
 - **`submitRedirectResult(attemptId, result) -> AuthStep`**
   - `result` is a platform-delivered callback or a cancellation/handoff failure.
   - The provider validates state/correlation and exchanges the result using its own mechanism.
-  - Returns `completed`, `challenge_required`, or `failed`.
-  - Late, duplicate, foreign, or post-cancel callbacks MUST be rejected.
+  - Returns `completed`, `challenge_required`, `failed`, or `redirect_required` for the same attempt when a late, duplicate, or foreign callback is rejected without consuming the active attempt; the app keeps waiting for the valid callback, and timeout/cancellation ends the attempt.
+  - Late, duplicate, foreign, or post-cancel callbacks MUST be rejected without creating or changing a session or consuming a still-active attempt.
 
 - **`cancelAuth(attemptId) -> cancelled`**
   - Idempotent. Clears temporary secrets, redirect state, and any pending listeners/exchanges. No session is created.

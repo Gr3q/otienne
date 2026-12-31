@@ -435,6 +435,10 @@ test('FeedFlow retries the initial snapshot pull after failure', async () => {
   expect(stub.state.ensureCalls).toBe(1);
   expect(stub.state.sourceCalls).toBe(0);
 
+  flow.changeShowRead(true);
+  expect(flow.status).toBe('error');
+  expect(stub.state.sourceCalls).toBe(0);
+
   stub.setEnsureError(false);
   flow.retryFeed();
 

@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { HTMLAttributes } from 'svelte/elements';
-  import BottomNav from './bottom-nav.svelte';
   import Card from './card.svelte';
   import VirtualCardList from './virtual-card-list.svelte';
   import {
@@ -9,7 +8,6 @@
     EMPTY_STATES,
     SKELETON_CARDS,
   } from './card-list-state';
-  import TopBar from './top-bar.svelte';
   import type {
     CardListBanner,
     CardListContext,
@@ -18,7 +16,6 @@
     CardListSnackbar,
     CardListStatus,
     ArticleCardData,
-    NavDestination,
   } from './types';
   import Banner from '../ui/banner.svelte';
   import Button from '../ui/button.svelte';
@@ -30,21 +27,11 @@
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'title'> {
     context: CardListContext;
-    activeTab: NavDestination;
     cards?: readonly ArticleCardData[];
     status?: CardListStatus;
     emptyKind?: CardListEmptyKind | undefined;
-    title?: string;
+    title?: string | undefined;
     showRead?: boolean;
-    onShowReadChange?: (showRead: boolean) => void;
-    onback?: () => void;
-    onrefresh?: () => void;
-    refreshing?: boolean;
-    oncontrols?: () => void;
-    controlsLabel?: string;
-    accountInitial?: string | undefined;
-    onaccount?: () => void;
-    onnavigate?: (destination: NavDestination) => void;
     banner?: CardListBanner | undefined;
     showNewArticles?: boolean;
     onshownewarticles?: () => void;
@@ -61,7 +48,6 @@
     onrestore?: (card: ArticleCardData) => void;
     readOnly?: boolean;
     allowFeedControls?: boolean;
-    chrome?: boolean;
     virtualized?: boolean;
     hasMore?: boolean;
     loadingMore?: boolean;
@@ -88,21 +74,11 @@
 
   let {
     context,
-    activeTab,
     cards = [],
     status = 'ready',
     emptyKind,
     title,
     showRead = false,
-    onShowReadChange,
-    onback,
-    onrefresh,
-    refreshing = false,
-    oncontrols,
-    controlsLabel,
-    accountInitial,
-    onaccount,
-    onnavigate,
     banner,
     showNewArticles = false,
     onshownewarticles,
@@ -119,7 +95,6 @@
     onrestore,
     readOnly = false,
     allowFeedControls = true,
-    chrome = true,
     virtualized = false,
     hasMore = false,
     loadingMore = false,
@@ -185,21 +160,6 @@
     className,
   )}
 >
-  {#if chrome}
-    <TopBar
-      title={listTitle}
-      {onback}
-      {showRead}
-      {onShowReadChange}
-      {onrefresh}
-      {refreshing}
-      {oncontrols}
-      {controlsLabel}
-      {accountInitial}
-      {onaccount}
-    />
-  {/if}
-
   <p class="sr-only" aria-atomic="true" aria-live="polite">
     {#if status === 'error'}
       {$i18n.t('cardList.error.heading')} {$i18n.t('cardList.error.copy')}
@@ -397,16 +357,9 @@
     </div>
   {/if}
 
-  {#if chrome}
-    <BottomNav active={activeTab} {onnavigate} />
-  {/if}
-
   {#if snackbar && snackbar.message.length > 0}
     <Snackbar
-      class={cn(
-        'absolute right-3.5 left-3.5 w-auto max-w-none translate-x-0',
-        chrome ? 'bottom-18' : 'bottom-3.5',
-      )}
+      class="absolute right-3.5 bottom-3.5 left-3.5 w-auto max-w-none translate-x-0"
       message={snackbar.message}
       {...snackbar.actionLabel !== undefined ? { actionLabel: snackbar.actionLabel } : {}}
       {...snackbar.icon !== undefined ? { icon: snackbar.icon } : {}}

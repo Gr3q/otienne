@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CardList from '../../../lib/components/blocks/card-list.svelte';
+  import CardListContent from '../../../lib/components/blocks/card-list-content.svelte';
   import type { CardListEmptyAction } from '../../../lib/components/blocks/types';
   import { applyTabNavigation } from '../../../lib/platform/app-navigation';
 
@@ -16,4 +16,4 @@
   };
 </script>
 
-<CardList activeTab={tab} chrome={false} context={tab} onemptyaction={handleEmptyAction} />
+<CardListContent context={tab} onemptyaction={handleEmptyAction} />

@@ -180,7 +180,7 @@ class FeedFlow {
   }
 
   changeShowRead(next: boolean): void {
-    if (this.status === 'loading' || this.status === 'restoring') {
+    if (this.status === 'loading' || this.status === 'restoring' || this.status === 'error') {
       return;
     }
 

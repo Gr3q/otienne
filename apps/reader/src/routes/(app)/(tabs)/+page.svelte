@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
-  import CardList from '../../../lib/components/blocks/card-list.svelte';
+  import CardListContent from '../../../lib/components/blocks/card-list-content.svelte';
   import type { ArticleCardData } from '../../../lib/components/blocks/types';
   import { toArticleCardData } from '../../../lib/feed/feed-cards';
   import { FeedFlow } from '../../../lib/feed/feed-flow.svelte';
@@ -47,7 +47,7 @@
       },
       refreshDisabled: busy,
       refreshing: feed.refreshing,
-      showReadDisabled: busy,
+      showReadDisabled: busy || feed.status === 'error',
     });
 
     return () => {
@@ -78,12 +78,10 @@
 
 {#if activeSession !== undefined}
   {#key accountKey}
-    <CardList
-      activeTab="feed"
+    <CardListContent
       allowFeedControls={false}
       banner={feed.banner}
       {cards}
-      chrome={false}
       context="feed"
       emptyKind={feed.emptyKind}
       hasMore={feed.nextCursor !== undefined && !feed.loadMoreError}
@@ -108,7 +106,6 @@
         feed.handleScroll(nextTop, anchorArticleId);
       }}
       readOnly={true}
-      refreshing={feed.refreshing}
       scrollToTopToken={feed.scrollToTopToken}
       showNewArticles={feed.showNewArticles}
       {showRead}

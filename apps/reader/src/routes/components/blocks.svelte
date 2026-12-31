@@ -1,7 +1,7 @@
 <script lang="ts">
   import BottomNav from '../../lib/components/blocks/bottom-nav.svelte';
   import Card from '../../lib/components/blocks/card.svelte';
-  import CardList from '../../lib/components/blocks/card-list.svelte';
+  import CardListContent from '../../lib/components/blocks/card-list-content.svelte';
   import Dialog from '../../lib/components/blocks/dialog.svelte';
   import ReaderContent from '../../lib/components/blocks/reader-content.svelte';
   import Sheet from '../../lib/components/blocks/sheet.svelte';
@@ -127,43 +127,29 @@
   <div
     class="relative flex h-150 flex-col overflow-hidden rounded-card border border-border-default bg-background-screen"
   >
-    <CardList
-      activeTab="feed"
+    <CardListContent
       banner={{ variant: 'offline' }}
       cards={[unreadCard, progressCard]}
       context="feed"
-      onaccount={noop}
-      oncontrols={noop}
-      onnavigate={noop}
-      onrefresh={noop}
       onshownewarticles={noop}
       showNewArticles
-      showRead={false}
       snackbar={{ actionLabel: 'Undo', message: 'Dismissed', onaction: noop }}
     />
   </div>
   <div
     class="relative flex h-150 flex-col overflow-hidden rounded-card border border-border-default bg-background-screen"
   >
-    <CardList
-      activeTab="later"
-      cards={[readCard, progressCard]}
-      context="later"
-      onaccount={noop}
-      oncontrols={noop}
-      onnavigate={noop}
-      showRead
-    />
+    <CardListContent cards={[readCard, progressCard]} context="later" showRead />
   </div>
   <div
     class="relative flex h-110 flex-col overflow-hidden rounded-card border border-border-default bg-background-screen"
   >
-    <CardList activeTab="feed" context="feed" onShowReadChange={noop} showRead={false} />
+    <CardListContent context="feed" showRead={false} />
   </div>
   <div
     class="relative flex h-150 flex-col overflow-hidden rounded-card border border-border-default bg-background-screen"
   >
-    <CardList activeTab="feed" context="feed" status="loading" />
+    <CardListContent context="feed" status="loading" />
   </div>
 </section>
 

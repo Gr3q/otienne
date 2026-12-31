@@ -188,10 +188,12 @@ All operations are asynchronous in spirit; blocking/threading/transport choices 
 - **`resetPresentationSettings(operationId?) -> Preferences`**
   - Resets Include in Feed and First X/overrides only; never other preferences or reader state.
 
+- **`ensureInitialSnapshot() -> OperationOutcome`**
+  - Fetches and stores the initial snapshot once when no local snapshot exists for the account; no-op when a snapshot already exists. The app invokes it only for a first Feed load with no saved snapshot, after Auth validates or renews the session, and surfaces failure as the normal error + retry. It never refreshes an existing snapshot.
 - **`refresh(sourceIds?: [SourceId]) -> OperationOutcome`**
-  - The only operation that may fetch new content. Runs only when explicitly invoked by the app/reader; returns per-source applied/rejected outcomes. No background/scheduled/automatic behavior is implied. After it returns, list/content queries reflect updated data; UI preserves scroll/calm updates.
+  - Fetches new content for an explicit reader refresh. Runs only when explicitly invoked by the app/reader; returns per-source applied/rejected outcomes. No background/scheduled/automatic refresh behavior is implied. After it returns, list/content queries reflect updated data; UI preserves scroll/calm updates.
 
-Version 0 has no public delta or cross-device state-reconciliation operation. A new device is assumed to start from clean local state and obtain data through normal backend queries/refresh. Adapters MAY internally reconcile state changes exposed by the backend, but MUST NOT insert/fetch article content except through explicit `refresh`; any future reconciliation capability is additive and preserves these semantics. Future operations (add/edit sources, imports/exports, filters/rules, tags) are added additively with capabilities and approved design; they do not change the semantics above.
+Version 0 has no public delta or cross-device state-reconciliation operation. A new device is assumed to start from clean local state and obtain data through normal backend queries, explicit `refresh`, or the one-time `ensureInitialSnapshot` when no local snapshot exists. Adapters MAY internally reconcile state changes exposed by the backend, but MUST NOT insert/fetch article content except through explicit `refresh` or `ensureInitialSnapshot`; any future reconciliation capability is additive and preserves these semantics. Future operations (add/edit sources, imports/exports, filters/rules, tags) are added additively with capabilities and approved design; they do not change the semantics above.
 
 ## 3. Invariants and lifecycle
 
@@ -208,7 +210,7 @@ Version 0 has no public delta or cross-device state-reconciliation operation. A 
 
 The table records **authority** (where truth lives for durable reader data); it is not an app-visible branching mechanism. `Backend` means the adapter's authoritative store (remote server, or local backend's database). `Device` means per-user app-local durable storage managed for the adapter. `App cache/outbox` is always local and non-authoritative for server-backed data.
 
-| Data class | GReader (V0 split store) | FreshRSS extension (V0 auth; adapter pending) | Fully local | Fully self-hosted |
+| Data class | GReader (V0 split store) | FreshRSS extension (V0 auth + pre-release v1 read-only feed) | Fully local | Fully self-hosted |
 | --- | --- | --- | --- | --- |
 | Sources/subscriptions, article content/metadata | Backend + device cache | Backend + cache | Backend (local DB) | Backend + cache |
 | Server-native read/starred | Backend | Backend | Backend (local DB) | Backend |
@@ -229,6 +231,6 @@ Other surveyed RSS/feed APIs are informative only; they are not approved variant
 - **Additive evolution:** add fields/capabilities/operations without renaming/reusing meanings; unknown capabilities and extension metadata are ignored by older clients; retired identifiers are never reused. A breaking semantic change requires a contract version rev.
 - **No user-visible counts:** no list, record, error, capability, or UI-facing contract field may expose unread/hidden/omitted counts or count-like aggregates. Internal adapter/storage counts are allowed when useful, must never become required for correctness, and are kept out of user-facing models.
 - **No backend leakage:** no backend-specific identifiers/concepts in app/UI; only opaque handles, provider-neutral records, capability ids, and closed error categories cross the boundary.
-- **No automation:** no automatic fetch, refresh, mark, dismiss, notify, rank, or reorder. Every content/state change comes from an explicit reader action or deterministic infrastructure response (session validity, offline replay).
+- **No automation:** no automatic fetch, refresh, mark, dismiss, notify, rank, or reorder. Every content/state change comes from an explicit reader action or deterministic infrastructure response (session validity, offline replay, or the one-time initial snapshot ensure when no local snapshot exists for a first Feed load, which never refreshes an existing snapshot).
 - **No notifications/tracking/profiling:** never expose or use reader data for engagement optimisation, recommendations, notifications, or third-party tracking.
 - **Open implementation/design questions** from research (for example progress-position format, sync-token retention, cache-retention/cleanup UX, exact local schema) do not change these semantics; they stay in [technical research notes](../../../docs/foundations/technical/research/README.md) / open questions until decided.

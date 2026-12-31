@@ -50,7 +50,7 @@ export const en = {
       dataLocation: {
         local: 'Everything is stored locally on this device.',
         mixed:
-          'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.',
+          'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported. Works without FreshRSS extensions.',
         server: 'Everything is stored on your server.',
       },
       placeholder: 'https://…',

@@ -18,7 +18,12 @@ use sha2::{Digest, Sha256};
 
 const BACKEND_KIND: &str = "freshrss";
 const BACKEND_PROFILE: &str = "freshrss";
+const CLIENT_ID: &str = "otium";
 const REDIRECT_URI: &str = "otium://auth/callback";
+const GRANT_AUTHORIZATION_CODE: &str = "authorization_code";
+const GRANT_PASSWORD: &str = "password";
+const GRANT_OIDC: &str = "urn:freshrss:client-auth:oidc";
+const GRANT_NONE: &str = "urn:freshrss:client-auth:none";
 const USERNAME_FIELD: &str = "username";
 const PASSWORD_FIELD: &str = "password";
 const FORM_OPTION_ID: &str = "freshrss-form-password";
@@ -85,7 +90,7 @@ struct StoredSessionRecord {
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 struct MetadataResponse {
     protocol: u32,
     auth_type: String,
@@ -93,45 +98,36 @@ struct MetadataResponse {
 }
 
 #[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 struct PublicOidc {
     authorization_endpoint: String,
     client_id: String,
     scopes: Vec<String>,
-    redirect_uri: String,
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ExtensionUser {
-    user_id: String,
-    display_name: Option<String>,
-    username: Option<String>,
-    avatar: Option<String>,
+struct TokenResponse {
+    access_token: String,
+    token_type: Option<String>,
 }
 
-impl ExtensionUser {
+#[derive(Deserialize)]
+struct UserInfo {
+    sub: String,
+    preferred_username: Option<String>,
+    name: Option<String>,
+    picture: Option<String>,
+}
+
+impl UserInfo {
     fn into_identity(self) -> UserIdentity {
         UserIdentity {
-            user_id: self.user_id,
-            display_name: self.display_name,
-            username: self.username,
-            avatar: self.avatar,
+            user_id: self.sub,
+            display_name: self.name,
+            username: self.preferred_username,
+            avatar: self.picture,
         }
     }
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ExtensionSession {
-    token: String,
-    user: ExtensionUser,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ExtensionSessionIdentity {
-    user: ExtensionUser,
 }
 
 #[derive(Deserialize)]
@@ -225,20 +221,20 @@ impl FreshRssAuthProvider {
         base_url: &str,
         action: &str,
         token: Option<&str>,
-        body: Option<&serde_json::Value>,
+        form: Option<&[(&str, &str)]>,
         probe: bool,
     ) -> Result<(StatusCode, Vec<u8>), AuthError> {
         let mut url = Url::parse(&format!("{base_url}/api/misc.php"))
             .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
         url.query_pairs_mut()
-            .append_pair("ext", "Otium")
+            .append_pair("ext", "ClientAuth")
             .append_pair("action", action);
         let mut request = self.client.request(method, url);
         if let Some(token) = token {
             request = request.bearer_auth(token);
         }
-        if let Some(body) = body {
-            request = request.json(body);
+        if let Some(form) = form {
+            request = request.form(form);
         }
         let response = request.send().await.map_err(|error| {
             let category = if error.is_connect() || error.is_timeout() {
@@ -286,23 +282,64 @@ impl FreshRssAuthProvider {
         base_url: &str,
         action: &str,
         token: Option<&str>,
-        body: Option<&serde_json::Value>,
+        form: Option<&[(&str, &str)]>,
         probe: bool,
     ) -> Result<T, AuthError> {
         let (_, bytes) = self
-            .extension_request(method, base_url, action, token, body, probe)
+            .extension_request(method, base_url, action, token, form, probe)
             .await?;
         serde_json::from_slice(&bytes).map_err(|_| AuthError::new(AuthErrorCategory::Internal))
     }
 
-    fn complete_sign_in(
+    async fn request_token(
+        &self,
+        base_url: &str,
+        form: &[(&str, &str)],
+    ) -> Result<String, AuthError> {
+        let response: TokenResponse = self
+            .extension_json(Method::POST, base_url, "token", None, Some(form), false)
+            .await?;
+        if response.access_token.is_empty() {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
+        if response
+            .token_type
+            .as_deref()
+            .is_some_and(|token_type| !token_type.eq_ignore_ascii_case("bearer"))
+        {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
+        Ok(response.access_token)
+    }
+
+    async fn complete_sign_in(
         &mut self,
         connection_id: ConnectionId,
         base_url: String,
         token: String,
-        user: ExtensionUser,
     ) -> Result<AuthStep, AuthError> {
-        if token.is_empty() || user.user_id.is_empty() {
+        if token.is_empty() {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
+        let user: UserInfo = match self
+            .extension_json(
+                Method::GET,
+                &base_url,
+                "userinfo",
+                Some(&token),
+                None,
+                false,
+            )
+            .await
+        {
+            Ok(user) => user,
+            Err(error) => {
+                let _ = self.revoke_token(&base_url, &token).await;
+                return Err(error);
+            }
+        };
+        if user.sub.is_empty() {
+            let _ = self.revoke_token(&base_url, &token).await;
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
         let identity = user.into_identity();
@@ -347,22 +384,14 @@ impl FreshRssAuthProvider {
         connection_id: &ConnectionId,
         connection: &ConnectionState,
     ) -> Result<AuthStep, AuthError> {
-        let session: ExtensionSession = self
-            .extension_json(
-                Method::POST,
+        let token = self
+            .request_token(
                 &connection.base_url,
-                "auth/none",
-                None,
-                Some(&serde_json::json!({})),
-                false,
+                &[("grant_type", GRANT_NONE), ("client_id", CLIENT_ID)],
             )
             .await?;
-        self.complete_sign_in(
-            connection_id.clone(),
-            connection.base_url.clone(),
-            session.token,
-            session.user,
-        )
+        self.complete_sign_in(connection_id.clone(), connection.base_url.clone(), token)
+            .await
     }
 
     fn begin_oidc_auth(
@@ -421,8 +450,10 @@ impl FreshRssAuthProvider {
             .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
         handoff
             .query_pairs_mut()
-            .append_pair("c", "Otium")
+            .append_pair("c", "ClientAuth")
             .append_pair("a", "authorize")
+            .append_pair("response_type", "code")
+            .append_pair("client_id", CLIENT_ID)
             .append_pair("redirect_uri", REDIRECT_URI)
             .append_pair("state", &state)
             .append_pair("code_challenge", &challenge)
@@ -446,7 +477,7 @@ impl FreshRssAuthProvider {
 
     async fn revoke_token(&self, base_url: &str, token: &str) -> RemoteSignOut {
         match self
-            .extension_request(Method::POST, base_url, "sign-out", Some(token), None, false)
+            .extension_request(Method::POST, base_url, "revoke", Some(token), None, false)
             .await
         {
             Ok(_) => RemoteSignOut::Ended,
@@ -478,18 +509,17 @@ impl AuthProvider for FreshRssAuthProvider {
         let metadata: MetadataResponse = self
             .extension_json(Method::GET, &base_url, "metadata", None, None, true)
             .await?;
-        if metadata.protocol != 1 {
+        if metadata.protocol != 2 {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
         }
         let mode = match metadata.auth_type.as_str() {
             "form" => Mode::Form,
             "http_auth" => match metadata.oidc {
-                Some(oidc) if oidc.redirect_uri == REDIRECT_URI => Mode::Oidc {
+                Some(oidc) => Mode::Oidc {
                     authorization_endpoint: oidc.authorization_endpoint,
                     client_id: oidc.client_id,
                     scopes: oidc.scopes,
                 },
-                Some(_) => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
                 None => Mode::WebRedirect,
             },
             "none" => Mode::None,
@@ -590,25 +620,20 @@ impl AuthProvider for FreshRssAuthProvider {
             .get(PASSWORD_FIELD)
             .map(String::as_str)
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
-        let session: ExtensionSession = self
-            .extension_json(
-                Method::POST,
+        let username = username.trim();
+        let token = self
+            .request_token(
                 &connection.base_url,
-                "auth/credentials",
-                None,
-                Some(&serde_json::json!({
-                    "username": username.trim(),
-                    "password": password,
-                })),
-                false,
+                &[
+                    ("grant_type", GRANT_PASSWORD),
+                    ("client_id", CLIENT_ID),
+                    ("username", username),
+                    ("password", password),
+                ],
             )
             .await?;
-        self.complete_sign_in(
-            connection_id,
-            connection.base_url,
-            session.token,
-            session.user,
-        )
+        self.complete_sign_in(connection_id, connection.base_url, token)
+            .await
     }
 
     async fn submit_redirect_result(
@@ -646,27 +671,21 @@ impl AuthProvider for FreshRssAuthProvider {
                 let Some(connection) = self.connections.get(&connection_id).cloned() else {
                     return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
                 };
-                let session: ExtensionSession = self
-                    .extension_json(
-                        Method::POST,
+                let token = self
+                    .request_token(
                         &connection.base_url,
-                        "auth/oidc/exchange",
-                        None,
-                        Some(&serde_json::json!({
-                            "code": callback.code,
-                            "codeVerifier": verifier,
-                            "nonce": nonce,
-                            "redirectUri": REDIRECT_URI,
-                        })),
-                        false,
+                        &[
+                            ("grant_type", GRANT_OIDC),
+                            ("client_id", CLIENT_ID),
+                            ("code", callback.code.as_str()),
+                            ("redirect_uri", REDIRECT_URI),
+                            ("code_verifier", verifier.as_str()),
+                            ("nonce", nonce.as_str()),
+                        ],
                     )
                     .await?;
-                self.complete_sign_in(
-                    connection_id,
-                    connection.base_url,
-                    session.token,
-                    session.user,
-                )
+                self.complete_sign_in(connection_id, connection.base_url, token)
+                    .await
             }
             AttemptState::WebRedirect {
                 connection_id,
@@ -679,25 +698,20 @@ impl AuthProvider for FreshRssAuthProvider {
                 let Some(connection) = self.connections.get(&connection_id).cloned() else {
                     return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
                 };
-                let session: ExtensionSession = self
-                    .extension_json(
-                        Method::POST,
+                let token = self
+                    .request_token(
                         &connection.base_url,
-                        "auth/code/exchange",
-                        None,
-                        Some(&serde_json::json!({
-                            "code": callback.code,
-                            "codeVerifier": verifier,
-                        })),
-                        false,
+                        &[
+                            ("grant_type", GRANT_AUTHORIZATION_CODE),
+                            ("client_id", CLIENT_ID),
+                            ("code", callback.code.as_str()),
+                            ("redirect_uri", REDIRECT_URI),
+                            ("code_verifier", verifier.as_str()),
+                        ],
                     )
                     .await?;
-                self.complete_sign_in(
-                    connection_id,
-                    connection.base_url,
-                    session.token,
-                    session.user,
-                )
+                self.complete_sign_in(connection_id, connection.base_url, token)
+                    .await
             }
         }
     }
@@ -760,10 +774,10 @@ impl AuthProvider for FreshRssAuthProvider {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         };
         let response = self
-            .extension_json::<ExtensionSessionIdentity>(
+            .extension_json::<UserInfo>(
                 Method::GET,
                 &stored.base_url,
-                "session",
+                "userinfo",
                 Some(&stored.token),
                 None,
                 false,
@@ -771,7 +785,7 @@ impl AuthProvider for FreshRssAuthProvider {
             .await;
         match response {
             Ok(response) => {
-                let identity = response.user.into_identity();
+                let identity = response.into_identity();
                 if let Some(current) = self.sessions.get_mut(&session.session_ref) {
                     current.identity = identity.clone();
                 }
@@ -900,13 +914,17 @@ fn map_secret_error(error: StorageError) -> AuthError {
 fn category_from_extension_error(code: &str) -> AuthErrorCategory {
     match code {
         "invalid_credentials" => AuthErrorCategory::InvalidCredentials,
+        "invalid_grant" | "access_denied" | "denied" => AuthErrorCategory::Denied,
         "cancelled" => AuthErrorCategory::Cancelled,
-        "denied" => AuthErrorCategory::Denied,
         "account_unavailable" => AuthErrorCategory::AccountUnavailable,
         "unauthorized" => AuthErrorCategory::Unauthorized,
         "mfa_timeout" => AuthErrorCategory::MfaTimeout,
         "auth_options_changed" => AuthErrorCategory::AuthOptionsChanged,
-        "unsupported" => AuthErrorCategory::Unsupported,
+        "invalid_request"
+        | "invalid_client"
+        | "unauthorized_client"
+        | "unsupported_grant_type"
+        | "unsupported" => AuthErrorCategory::Unsupported,
         "session_expired" => AuthErrorCategory::SessionExpired,
         "network_failure" => AuthErrorCategory::NetworkFailure,
         "unreachable" => AuthErrorCategory::Unreachable,

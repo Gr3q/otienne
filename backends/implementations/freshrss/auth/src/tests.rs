@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -12,10 +12,10 @@ struct FakeState {
     base_url: String,
     auth_type: String,
     oidc: bool,
-    valid_tokens: Mutex<HashSet<String>>,
+    valid_tokens: Mutex<HashMap<String, String>>,
     validation_unavailable: AtomicBool,
-    last_oidc_exchange: Mutex<Option<serde_json::Value>>,
-    last_code_exchange: Mutex<Option<serde_json::Value>>,
+    last_oidc_exchange: Mutex<Option<BTreeMap<String, String>>>,
+    last_code_exchange: Mutex<Option<BTreeMap<String, String>>>,
     sign_out_calls: AtomicU64,
 }
 
@@ -33,7 +33,7 @@ impl FakeFreshRss {
             base_url: base_url.clone(),
             auth_type: auth_type.to_string(),
             oidc,
-            valid_tokens: Mutex::new(HashSet::new()),
+            valid_tokens: Mutex::new(HashMap::new()),
             validation_unavailable: AtomicBool::new(false),
             last_oidc_exchange: Mutex::new(None),
             last_code_exchange: Mutex::new(None),
@@ -61,7 +61,7 @@ impl FakeFreshRss {
             .store(unavailable, Ordering::SeqCst);
     }
 
-    fn last_oidc_exchange(&self) -> serde_json::Value {
+    fn last_oidc_exchange(&self) -> BTreeMap<String, String> {
         self.state
             .last_oidc_exchange
             .lock()
@@ -70,7 +70,7 @@ impl FakeFreshRss {
             .expect("recorded oidc exchange")
     }
 
-    fn last_code_exchange(&self) -> serde_json::Value {
+    fn last_code_exchange(&self) -> BTreeMap<String, String> {
         self.state
             .last_code_exchange
             .lock()
@@ -91,6 +91,12 @@ fn json_response(status: u16, body: &serde_json::Value) -> ResponseTemplate {
     )
 }
 
+fn parse_form(request: &Request) -> BTreeMap<String, String> {
+    url::form_urlencoded::parse(&request.body)
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect()
+}
+
 fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
     if request.url.path() != "/api/misc.php" {
         return json_response(404, &serde_json::json!({"error": "unsupported"}));
@@ -100,18 +106,15 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
         .query_pairs()
         .map(|(key, value)| (key.into_owned(), value.into_owned()))
         .collect();
-    if query.get("ext").map(String::as_str) != Some("Otium") {
+    if query.get("ext").map(String::as_str) != Some("ClientAuth") {
         return json_response(404, &serde_json::json!({"error": "unsupported"}));
     }
     let action = query.get("action").map_or("", String::as_str);
     match action {
         "metadata" => metadata_response(state),
-        "auth/credentials" => credentials_response(state, request),
-        "auth/none" => none_response(state),
-        "auth/oidc/exchange" => oidc_exchange_response(state, request),
-        "auth/code/exchange" => code_exchange_response(state, request),
-        "session" => session_response(state, request),
-        "sign-out" => sign_out_response(state, request),
+        "token" => token_response(state, request),
+        "userinfo" => userinfo_response(state, request),
+        "revoke" => revoke_response(state, request),
         _ => json_response(404, &serde_json::json!({"error": "unsupported"})),
     }
 }
@@ -119,19 +122,24 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
 fn metadata_response(state: &FakeState) -> ResponseTemplate {
     let oidc = state.oidc.then(|| {
         serde_json::json!({
-            "authorizationEndpoint": format!("{}/idp/authorize", state.base_url),
-            "clientId": "otium-client",
+            "authorization_endpoint": format!("{}/idp/authorize", state.base_url),
+            "client_id": "otium-client",
             "scopes": ["openid", "profile"],
-            "redirectUri": "otium://auth/callback",
         })
     });
     json_response(
         200,
         &serde_json::json!({
-            "protocol": 1,
-            "extensionVersion": "0.1.0",
-            "freshRssVersion": "1.31.0",
-            "authType": state.auth_type,
+            "protocol": 2,
+            "extension_version": "0.1.0",
+            "fresh_rss_version": "1.31.0",
+            "auth_type": state.auth_type,
+            "grant_types": [
+                GRANT_AUTHORIZATION_CODE,
+                GRANT_PASSWORD,
+                GRANT_OIDC,
+                GRANT_NONE,
+            ],
             "oidc": oidc,
         }),
     )
@@ -146,107 +154,110 @@ fn issue_token(state: &FakeState, username: &str) -> ResponseTemplate {
         .valid_tokens
         .lock()
         .expect("tokens")
-        .insert(token.clone());
+        .insert(token.clone(), username.to_string());
     json_response(
         200,
         &serde_json::json!({
-            "token": token,
-            "expiresAt": 1_801_000_000,
-            "user": {
-                "userId": username,
-                "username": username,
-                "displayName": username,
-            },
+            "access_token": token,
+            "token_type": "Bearer",
+            "expires_in": 2_592_000,
         }),
     )
 }
 
-fn credentials_response(state: &FakeState, request: &Request) -> ResponseTemplate {
-    if state.auth_type != "form" {
-        return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
+fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
+    let form = parse_form(request);
+    if form.get("client_id").map(String::as_str) != Some(CLIENT_ID) {
+        return json_response(401, &serde_json::json!({"error": "invalid_client"}));
     }
-    let body: serde_json::Value =
-        serde_json::from_slice(&request.body).unwrap_or(serde_json::Value::Null);
-    if body.get("username").and_then(serde_json::Value::as_str) == Some("alice")
-        && body.get("password").and_then(serde_json::Value::as_str) == Some("secret")
-    {
-        issue_token(state, "alice")
-    } else {
-        json_response(401, &serde_json::json!({"error": "invalid_credentials"}))
+    match form.get("grant_type").map(String::as_str) {
+        Some(GRANT_PASSWORD) => {
+            if state.auth_type != "form" {
+                return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
+            }
+            if form.get("username").map(String::as_str) == Some("alice")
+                && form.get("password").map(String::as_str) == Some("secret")
+            {
+                issue_token(state, "alice")
+            } else {
+                json_response(401, &serde_json::json!({"error": "invalid_credentials"}))
+            }
+        }
+        Some(GRANT_NONE) => {
+            if state.auth_type != "none" {
+                return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
+            }
+            issue_token(state, "admin")
+        }
+        Some(GRANT_OIDC) => {
+            if state.auth_type != "http_auth" || !state.oidc {
+                return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
+            }
+            if form.get("code").map(String::as_str) != Some("oidc-code")
+                || form.get("redirect_uri").map(String::as_str) != Some(REDIRECT_URI)
+            {
+                return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
+            }
+            *state.last_oidc_exchange.lock().expect("oidc exchange") = Some(form);
+            issue_token(state, "alice")
+        }
+        Some(GRANT_AUTHORIZATION_CODE) => {
+            if form.get("code").map(String::as_str) != Some("web-code")
+                || form.get("redirect_uri").map(String::as_str) != Some(REDIRECT_URI)
+            {
+                return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
+            }
+            *state.last_code_exchange.lock().expect("code exchange") = Some(form);
+            issue_token(state, "alice")
+        }
+        _ => json_response(400, &serde_json::json!({"error": "unsupported_grant_type"})),
     }
 }
 
-fn none_response(state: &FakeState) -> ResponseTemplate {
-    if state.auth_type != "none" {
-        return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
-    }
-    issue_token(state, "admin")
-}
-
-fn oidc_exchange_response(state: &FakeState, request: &Request) -> ResponseTemplate {
-    if state.auth_type != "http_auth" || !state.oidc {
-        return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
-    }
-    let body: serde_json::Value =
-        serde_json::from_slice(&request.body).unwrap_or(serde_json::Value::Null);
-    if body.get("code").and_then(serde_json::Value::as_str) != Some("oidc-code") {
-        return json_response(401, &serde_json::json!({"error": "denied"}));
-    }
-    *state.last_oidc_exchange.lock().expect("oidc exchange") = Some(body);
-    issue_token(state, "alice")
-}
-
-fn code_exchange_response(state: &FakeState, request: &Request) -> ResponseTemplate {
-    let body: serde_json::Value =
-        serde_json::from_slice(&request.body).unwrap_or(serde_json::Value::Null);
-    if body.get("code").and_then(serde_json::Value::as_str) != Some("web-code") {
-        return json_response(401, &serde_json::json!({"error": "denied"}));
-    }
-    *state.last_code_exchange.lock().expect("code exchange") = Some(body);
-    issue_token(state, "alice")
-}
-
-fn session_response(state: &FakeState, request: &Request) -> ResponseTemplate {
-    if state.validation_unavailable.load(Ordering::SeqCst) {
-        return json_response(502, &serde_json::json!({"error": "network_failure"}));
-    }
-    let token = request
-        .headers
-        .get("authorization")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "));
-    let valid = token.is_some_and(|token| {
-        state
-            .valid_tokens
-            .lock()
-            .is_ok_and(|tokens| tokens.contains(token))
-    });
-    if !valid {
-        return json_response(401, &serde_json::json!({"error": "session_expired"}));
-    }
-    json_response(
-        200,
-        &serde_json::json!({
-            "user": {
-                "userId": "alice",
-                "username": "alice",
-                "displayName": "Alice",
-            },
-            "expiresAt": 1_801_000_000,
-        }),
-    )
-}
-
-fn sign_out_response(state: &FakeState, request: &Request) -> ResponseTemplate {
-    state.sign_out_calls.fetch_add(1, Ordering::SeqCst);
-    if let Some(token) = request
+fn bearer_token(request: &Request) -> Option<String> {
+    request
         .headers
         .get("authorization")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
+        .map(str::to_string)
+}
+
+fn userinfo_response(state: &FakeState, request: &Request) -> ResponseTemplate {
+    if state.validation_unavailable.load(Ordering::SeqCst) {
+        return json_response(502, &serde_json::json!({"error": "network_failure"}));
+    }
+    let username = bearer_token(request).and_then(|token| {
+        state
+            .valid_tokens
+            .lock()
+            .ok()
+            .and_then(|tokens| tokens.get(&token).cloned())
+    });
+    let Some(username) = username else {
+        return json_response(401, &serde_json::json!({"error": "session_expired"}));
+    };
+    let name = if username == "alice" {
+        "Alice"
+    } else {
+        username.as_str()
+    };
+    json_response(
+        200,
+        &serde_json::json!({
+            "sub": username,
+            "preferred_username": username,
+            "name": name,
+        }),
+    )
+}
+
+fn revoke_response(state: &FakeState, request: &Request) -> ResponseTemplate {
+    state.sign_out_calls.fetch_add(1, Ordering::SeqCst);
+    if let Some(token) = bearer_token(request)
         && let Ok(mut tokens) = state.valid_tokens.lock()
     {
-        tokens.remove(token);
+        tokens.remove(&token);
     }
     ResponseTemplate::new(204)
 }
@@ -451,9 +462,23 @@ async fn oidc_redirects_directly_to_identity_provider_and_exchanges_code() {
     };
     assert_eq!(session.identity.user_id, "alice");
     let exchange = model.last_oidc_exchange();
-    assert_eq!(exchange["redirectUri"], REDIRECT_URI);
-    assert_eq!(exchange["nonce"], *nonce);
-    let verifier = exchange["codeVerifier"].as_str().expect("verifier");
+    assert_eq!(
+        exchange.get("grant_type").map(String::as_str),
+        Some(GRANT_OIDC)
+    );
+    assert_eq!(
+        exchange.get("client_id").map(String::as_str),
+        Some(CLIENT_ID)
+    );
+    assert_eq!(
+        exchange.get("redirect_uri").map(String::as_str),
+        Some(REDIRECT_URI)
+    );
+    assert_eq!(
+        exchange.get("nonce").map(String::as_str),
+        Some(nonce.as_str())
+    );
+    let verifier = exchange.get("code_verifier").expect("verifier");
     assert_eq!(&code_challenge(verifier), challenge);
 }
 
@@ -484,8 +509,10 @@ async fn web_redirect_uses_freshrss_authorize_and_exchanges_code() {
         .query_pairs()
         .map(|(key, value)| (key.into_owned(), value.into_owned()))
         .collect();
-    assert_eq!(query.get("c").map(String::as_str), Some("Otium"));
+    assert_eq!(query.get("c").map(String::as_str), Some("ClientAuth"));
     assert_eq!(query.get("a").map(String::as_str), Some("authorize"));
+    assert_eq!(query.get("response_type").map(String::as_str), Some("code"));
+    assert_eq!(query.get("client_id").map(String::as_str), Some(CLIENT_ID));
     assert_eq!(
         query.get("redirect_uri").map(String::as_str),
         Some(REDIRECT_URI)
@@ -502,7 +529,19 @@ async fn web_redirect_uses_freshrss_authorize_and_exchanges_code() {
     };
     assert_eq!(session.identity.user_id, "alice");
     let exchange = model.last_code_exchange();
-    let verifier = exchange["codeVerifier"].as_str().expect("verifier");
+    assert_eq!(
+        exchange.get("grant_type").map(String::as_str),
+        Some(GRANT_AUTHORIZATION_CODE)
+    );
+    assert_eq!(
+        exchange.get("client_id").map(String::as_str),
+        Some(CLIENT_ID)
+    );
+    assert_eq!(
+        exchange.get("redirect_uri").map(String::as_str),
+        Some(REDIRECT_URI)
+    );
+    let verifier = exchange.get("code_verifier").expect("verifier");
     assert_eq!(&code_challenge(verifier), challenge);
 }
 

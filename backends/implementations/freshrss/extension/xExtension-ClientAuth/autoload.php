@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 spl_autoload_register(static function (string $class): void {
 	$prefixes = [
-		'Otium\\FreshrssAuth\\' => __DIR__ . '/src/',
+		'FreshRssClientAuth\\' => __DIR__ . '/src/',
 		'Firebase\\JWT\\' => __DIR__ . '/vendor/firebase/php-jwt/',
 	];
 

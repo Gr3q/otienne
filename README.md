@@ -49,7 +49,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- FreshRSS extension reader-data/preferences adapter (server-side preference sync) and migration from GReader/plain FreshRSS; extension authentication including direct OIDC/SSO is already Version 0.
+- Separate Otium storage extension and reader-data/preferences adapter (server-side preference sync) and migration from GReader/plain FreshRSS; FreshRSS authentication including direct OIDC/SSO through the generic ClientAuth bridge extension is already Version 0.
 - Curated starter feed list (optional editorial list).
 - Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
 - Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).
@@ -91,7 +91,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. Connect offers `FreshRSS (GReader)` (standard GReader API with API-password credentials), `FreshRSS (extension)` (native FreshRSS Form/HTTP auth, direct OIDC/SSO redirect, or no-auth, requiring the [FreshRSS extension](backends/implementations/freshrss/extension/README.md)), and `On this device` (provisional username-only local users with isolated data and no server address); saved-account switching/removal and sign-out follow the approved [Auth](docs/foundations/technical/design/auth.md) doc for all three, with per-user Show read preferences stored on device and the active account restored locally on launch. The app lands on an empty authenticated shell with top bar and bottom navigation. Platform secret storage, session-only fallback, and local session storage follow the Auth doc and are detailed in [apps/reader/README.md](apps/reader/README.md); Feed content and the Backend adapter are not built yet. Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. Connect offers `FreshRSS (GReader)` (standard GReader API with API-password credentials), `FreshRSS (extension)` (native FreshRSS Form/HTTP auth, direct OIDC/SSO redirect, or no-auth through the generic [FreshRSS ClientAuth bridge extension](backends/implementations/freshrss/extension/README.md)), and `On this device` (provisional username-only local users with isolated data and no server address); saved-account switching/removal and sign-out follow the approved [Auth](docs/foundations/technical/design/auth.md) doc for all three, with per-user Show read preferences stored on device and the active account restored locally on launch. The app lands on an empty authenticated shell with top bar and bottom navigation. Platform secret storage, session-only fallback, and local session storage follow the Auth doc and are detailed in [apps/reader/README.md](apps/reader/README.md); Feed content and the Backend adapter are not built yet. Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
 
 Useful frontend commands, also from `apps/reader/`:
 
@@ -127,6 +127,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, an
 
 ## License
 
-Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).
+Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE). The FreshRSS extensions in [`backends/implementations/freshrss/extension/`](backends/implementations/freshrss/extension/README.md) are MIT-licensed; their bundled third-party code keeps its own licence notices.
 
 Copyright (C) 2026 Otium contributors.

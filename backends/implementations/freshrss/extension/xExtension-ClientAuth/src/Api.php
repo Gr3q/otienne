@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Otium\FreshrssAuth;
+namespace FreshRssClientAuth;
 
 final class Api {
 	private const MAX_BODY_BYTES = 65_536;
@@ -21,7 +21,7 @@ final class Api {
 		} catch (ApiError $error) {
 			self::respond($error->status, ['error' => $error->errorCode]);
 		} catch (\Throwable $error) {
-			\Minz_Log::warning('Otium extension API failure: ' . $error::class);
+			\Minz_Log::warning('ClientAuth extension API failure: ' . $error::class);
 			self::respond(500, ['error' => 'internal']);
 		}
 	}
@@ -29,32 +29,60 @@ final class Api {
 	private static function route(string $action): ?array {
 		return match ($action) {
 			'metadata' => self::metadata(),
-			'auth/credentials' => self::credentials(),
-			'auth/none' => self::none(),
-			'auth/oidc/exchange' => self::oidcExchange(),
-			'auth/code/exchange' => self::codeExchange(),
-			'session' => self::session(),
-			'sign-out' => self::signOut(),
+			'token' => self::token(),
+			'userinfo' => self::userinfo(),
+			'revoke' => self::revoke(),
 			default => throw new ApiError(404, 'unsupported'),
 		};
 	}
 
 	private static function metadata(): array {
 		return [
-			'protocol' => 1,
-			'extensionVersion' => '0.1.0',
-			'freshRssVersion' => defined('FRESHRSS_VERSION') ? (string) FRESHRSS_VERSION : null,
-			'authType' => Config::authType(),
+			'protocol' => Config::PROTOCOL,
+			'extension_version' => '0.1.0',
+			'fresh_rss_version' => defined('FRESHRSS_VERSION') ? (string) FRESHRSS_VERSION : null,
+			'auth_type' => Config::authType(),
+			'grant_types' => Config::grants(),
 			'oidc' => Config::publicOidc(),
 		];
 	}
 
-	private static function credentials(): array {
+	private static function token(): array {
 		self::requireMethod('POST');
+		$body = self::formBody();
+		$grantType = self::stringValue($body, 'grant_type', true);
+		$clientId = self::stringValue($body, 'client_id', true);
+		Config::requireClient($clientId);
+
+		return match ($grantType) {
+			Config::GRANT_AUTHORIZATION_CODE => self::authorizationCodeGrant($clientId, $body),
+			Config::GRANT_PASSWORD => self::passwordGrant($clientId, $body),
+			Config::GRANT_OIDC => self::oidcGrant($clientId, $body),
+			Config::GRANT_NONE => self::noneGrant($clientId),
+			default => throw new ApiError(400, 'unsupported_grant_type'),
+		};
+	}
+
+	private static function authorizationCodeGrant(string $clientId, array $body): array {
+		$code = self::stringValue($body, 'code', true);
+		$redirectUri = self::stringValue($body, 'redirect_uri', true);
+		$verifier = self::stringValue($body, 'code_verifier', true);
+		if (!self::redirectAllowed($clientId, $redirectUri)) {
+			throw new ApiError(400, 'invalid_request');
+		}
+		$record = Store::consumeCode($code, $verifier, $clientId, $redirectUri);
+		if ($record === null) {
+			throw new ApiError(401, 'invalid_grant');
+		}
+		$username = (string) $record['username'];
+		self::requireEnabledForToken($username);
+		return self::issueToken($username, $clientId);
+	}
+
+	private static function passwordGrant(string $clientId, array $body): array {
 		if (Config::authType() !== 'form') {
 			throw new ApiError(409, 'auth_options_changed');
 		}
-		$body = self::jsonBody();
 		$username = self::stringValue($body, 'username', false);
 		$password = self::stringValue($body, 'password', false);
 		$logUsername = \FreshRSS_user_Controller::checkUsername($username) ? $username : '(invalid)';
@@ -63,61 +91,43 @@ final class Api {
 			: null;
 		if ($config === null || !$config->enabled || $config->passwordHash === '') {
 			usleep(random_int(100, 10000));
-			\Minz_Log::warning("Otium extension: invalid credentials for user={$logUsername}");
+			\Minz_Log::warning("ClientAuth extension: invalid credentials for user={$logUsername}");
 			throw new ApiError(401, 'invalid_credentials');
 		}
 		if (!\FreshRSS_FormAuth::checkCredentials($username, $config->passwordHash, $password)) {
-			\Minz_Log::warning("Otium extension: password mismatch for user={$logUsername}");
+			\Minz_Log::warning("ClientAuth extension: password mismatch for user={$logUsername}");
 			throw new ApiError(401, 'invalid_credentials');
 		}
-		return self::issueSession($username);
+		return self::issueToken($username, $clientId);
 	}
 
-	private static function none(): array {
-		self::requireMethod('POST');
+	private static function oidcGrant(string $clientId, array $body): array {
+		if (Config::authType() !== 'http_auth' || Config::oidc() === null) {
+			throw new ApiError(409, 'auth_options_changed');
+		}
+		$code = self::stringValue($body, 'code', true);
+		$redirectUri = self::stringValue($body, 'redirect_uri', true);
+		$verifier = self::stringValue($body, 'code_verifier', true);
+		$nonce = self::stringValue($body, 'nonce', true);
+		if (!self::redirectAllowed($clientId, $redirectUri)) {
+			throw new ApiError(400, 'invalid_request');
+		}
+		$identity = Oidc::exchange($code, $verifier, $nonce, $redirectUri);
+		$username = User::resolveOidcUser($identity['username'], $identity['email']);
+		self::requireEnabledForToken($username);
+		return self::issueToken($username, $clientId);
+	}
+
+	private static function noneGrant(string $clientId): array {
 		if (Config::authType() !== 'none') {
 			throw new ApiError(409, 'auth_options_changed');
 		}
 		$username = (string) (\FreshRSS_Context::systemConf()->default_user ?? '');
-		try {
-			User::requireEnabled($username);
-		} catch (ApiError) {
-			throw new ApiError(403, 'account_unavailable');
-		}
-		return self::issueSession($username);
+		self::requireEnabledForToken($username);
+		return self::issueToken($username, $clientId);
 	}
 
-	private static function oidcExchange(): array {
-		self::requireMethod('POST');
-		$body = self::jsonBody();
-		$code = self::stringValue($body, 'code', true);
-		$verifier = self::stringValue($body, 'codeVerifier', true);
-		$nonce = self::stringValue($body, 'nonce', true);
-		$redirectUri = self::stringValue($body, 'redirectUri', true);
-		$identity = Oidc::exchange($code, $verifier, $nonce, $redirectUri);
-		$username = User::resolveOidcUser($identity['username'], $identity['email']);
-		return self::issueSession($username);
-	}
-
-	private static function codeExchange(): array {
-		self::requireMethod('POST');
-		$body = self::jsonBody();
-		$code = self::stringValue($body, 'code', true);
-		$verifier = self::stringValue($body, 'codeVerifier', true);
-		$record = Store::consumeCode($code, $verifier);
-		if ($record === null) {
-			throw new ApiError(401, 'denied');
-		}
-		$username = (string) $record['username'];
-		try {
-			User::requireEnabled($username);
-		} catch (ApiError) {
-			throw new ApiError(403, 'account_unavailable');
-		}
-		return self::issueSession($username);
-	}
-
-	private static function session(): array {
+	private static function userinfo(): array {
 		self::requireMethod('GET');
 		$token = self::bearerToken();
 		if ($token === null) {
@@ -134,31 +144,45 @@ final class Api {
 			Store::deleteToken($token);
 			throw new ApiError(401, 'session_expired');
 		}
-		return [
-			'user' => User::identity($username),
-			'expiresAt' => (int) $record['expires'],
-		];
+		return User::identity($username);
 	}
 
-	private static function signOut(): array|null {
+	private static function revoke(): ?array {
 		self::requireMethod('POST');
 		$token = self::bearerToken();
-		if ($token !== null) {
-			Store::deleteToken($token);
+		if ($token === null) {
+			$body = self::formBody();
+			$token = is_string($body['token'] ?? null) && $body['token'] !== '' ? $body['token'] : null;
 		}
+		if ($token === null) {
+			throw new ApiError(400, 'invalid_request');
+		}
+		Store::deleteToken($token);
 		return null;
 	}
 
-	private static function issueSession(string $username): array {
-		$issued = Store::issueToken($username);
+	private static function requireEnabledForToken(string $username): void {
+		try {
+			User::requireEnabled($username);
+		} catch (ApiError) {
+			throw new ApiError(403, 'account_unavailable');
+		}
+	}
+
+	private static function redirectAllowed(string $clientId, string $redirectUri): bool {
+		return Config::redirectAllowed($clientId, $redirectUri);
+	}
+
+	private static function issueToken(string $username, string $clientId): array {
+		$issued = Store::issueToken($username, $clientId);
 		return [
-			'token' => $issued['token'],
-			'expiresAt' => $issued['expiresAt'],
-			'user' => User::identity($username),
+			'access_token' => $issued['token'],
+			'token_type' => 'Bearer',
+			'expires_in' => $issued['expiresIn'],
 		];
 	}
 
-	private static function jsonBody(): array {
+	private static function formBody(): array {
 		$raw = file_get_contents('php://input');
 		if (!is_string($raw)) {
 			throw new ApiError(400, 'internal');
@@ -169,11 +193,7 @@ final class Api {
 		if (trim($raw) === '') {
 			return [];
 		}
-		try {
-			$decoded = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
-		} catch (\Throwable) {
-			throw new ApiError(400, 'internal');
-		}
+		parse_str($raw, $decoded);
 		if (!is_array($decoded)) {
 			throw new ApiError(400, 'internal');
 		}
@@ -183,7 +203,7 @@ final class Api {
 	private static function stringValue(array $body, string $key, bool $requireNonEmpty): string {
 		$value = $body[$key] ?? null;
 		if (!is_string($value) || ($requireNonEmpty && $value === '')) {
-			throw new ApiError(400, 'internal');
+			throw new ApiError(400, 'invalid_request');
 		}
 		return $value;
 	}

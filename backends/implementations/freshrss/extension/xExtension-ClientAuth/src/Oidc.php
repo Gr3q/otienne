@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Otium\FreshrssAuth;
+namespace FreshRssClientAuth;
 
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
@@ -15,10 +15,10 @@ final class Oidc {
 	public static function exchange(string $code, string $verifier, string $nonce, string $redirectUri): array {
 		$config = Config::oidc();
 		if ($config === null || Config::authType() !== 'http_auth') {
-			throw new ApiError(400, 'unsupported');
+			throw new ApiError(409, 'auth_options_changed');
 		}
-		if ($redirectUri !== Config::REDIRECT_URI) {
-			throw new ApiError(400, 'internal');
+		if (!Config::validRedirectUri($redirectUri)) {
+			throw new ApiError(400, 'invalid_request');
 		}
 
 		$metadata = Http::json('GET', $config['metadataUrl'], ['Accept: application/json']);
@@ -54,16 +54,16 @@ final class Oidc {
 			http_build_query($form, '', '&', PHP_QUERY_RFC3986),
 		);
 		if ($response['status'] !== 200) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		try {
 			$tokens = json_decode($response['body'], true, 64, JSON_THROW_ON_ERROR);
 		} catch (\Throwable) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		$idToken = is_array($tokens) ? ($tokens['id_token'] ?? null) : null;
 		if (!is_string($idToken) || $idToken === '') {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 
 		$jwks = Http::json('GET', $jwksUri, ['Accept: application/json']);
@@ -82,22 +82,22 @@ final class Oidc {
 	private static function validateIdToken(string $idToken, array $jwks, string $issuer, string $clientId, string $nonce): \stdClass {
 		$parts = explode('.', $idToken);
 		if (count($parts) !== 3) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		try {
 			$header = json_decode(JWT::urlsafeB64Decode($parts[0]), true, 16, JSON_THROW_ON_ERROR);
 		} catch (\Throwable) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		$alg = is_array($header) ? ($header['alg'] ?? null) : null;
 		$allowedAlgorithms = ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'EdDSA'];
 		if (!is_string($alg) || !in_array($alg, $allowedAlgorithms, true)) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		$keyId = is_string($header['kid'] ?? null) ? $header['kid'] : null;
 		$keys = $jwks['keys'] ?? null;
 		if (!is_array($keys)) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		$key = null;
 		foreach ($keys as $jwk) {
@@ -118,32 +118,32 @@ final class Oidc {
 			}
 		}
 		if ($key === null) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 
 		try {
 			JWT::$leeway = 60;
 			$claims = JWT::decode($idToken, $key);
 		} catch (\Throwable) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 
 		if (!isset($claims->iss) || !is_string($claims->iss) || !hash_equals($issuer, $claims->iss)) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		$audience = $claims->aud ?? null;
 		$audiences = is_string($audience) ? [$audience] : (is_array($audience) ? $audience : []);
 		if (!in_array($clientId, $audiences, true)) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		if (count($audiences) > 1 && (!isset($claims->azp) || !is_string($claims->azp) || !hash_equals($clientId, $claims->azp))) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		if (!isset($claims->nonce) || !is_string($claims->nonce) || !hash_equals($nonce, $claims->nonce)) {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 		if (!isset($claims->sub) || !is_string($claims->sub) || $claims->sub === '') {
-			throw new ApiError(401, 'denied');
+			throw new ApiError(401, 'invalid_grant');
 		}
 
 		return $claims;
@@ -159,7 +159,7 @@ final class Oidc {
 
 	private static function metadataUrl(array $metadata, string $key): string {
 		$value = self::metadataString($metadata, $key);
-		if (!Config::validUrl($value)) {
+		if (!Config::validHttpUrl($value)) {
 			throw new ApiError(502, 'network_failure');
 		}
 		return $value;

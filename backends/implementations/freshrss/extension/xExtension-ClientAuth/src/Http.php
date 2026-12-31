@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Otium\FreshrssAuth;
+namespace FreshRssClientAuth;
 
 final class Http {
 	private const MAX_RESPONSE_BYTES = 1_048_576;
 
 	public static function request(string $method, string $url, array $headers = [], ?string $body = null): array {
-		if (!Config::validUrl($url)) {
+		if (!Config::validHttpUrl($url)) {
 			throw new ApiError(502, 'network_failure');
 		}
 		$curl = curl_init($url);
@@ -24,7 +24,7 @@ final class Http {
 			CURLOPT_FOLLOWLOCATION => false,
 			CURLOPT_SSL_VERIFYPEER => true,
 			CURLOPT_SSL_VERIFYHOST => 2,
-			CURLOPT_USERAGENT => 'Otium-FreshRSS-Extension/1',
+			CURLOPT_USERAGENT => 'FreshRSS-ClientAuth-Extension/1',
 			CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$response): int {
 				if (strlen($response) + strlen($chunk) > self::MAX_RESPONSE_BYTES) {
 					return 0;

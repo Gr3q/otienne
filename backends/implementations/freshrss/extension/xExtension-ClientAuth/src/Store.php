@@ -1,22 +1,27 @@
 <?php
 declare(strict_types=1);
 
-namespace Otium\FreshrssAuth;
+namespace FreshRssClientAuth;
 
 final class Store {
 	private const TOKEN_TTL_SECONDS = 2_592_000;
 	private const CODE_TTL_SECONDS = 120;
 
-	public static function issueToken(string $username): array {
+	public static function issueToken(string $username, string $clientId): array {
 		$token = self::randomValue();
 		$now = time();
 		$expires = $now + self::TOKEN_TTL_SECONDS;
 		self::write(self::tokenName($token), [
 			'username' => $username,
+			'clientId' => $clientId,
 			'created' => $now,
 			'expires' => $expires,
 		]);
-		return ['token' => $token, 'expiresAt' => $expires];
+		return [
+			'token' => $token,
+			'expiresAt' => $expires,
+			'expiresIn' => self::TOKEN_TTL_SECONDS,
+		];
 	}
 
 	public static function findToken(string $token): ?array {
@@ -28,7 +33,9 @@ final class Store {
 		if ($record === null) {
 			return null;
 		}
-		if (!isset($record['username'], $record['expires']) || !is_string($record['username']) || !is_int($record['expires'])) {
+		if (!isset($record['username'], $record['expires'])
+			|| !is_string($record['username'])
+			|| !is_int($record['expires'])) {
 			return null;
 		}
 		if ($record['expires'] <= time()) {
@@ -45,10 +52,11 @@ final class Store {
 		@unlink(self::directory() . '/' . self::tokenName($token));
 	}
 
-	public static function createCode(string $username, string $challenge, string $redirectUri): string {
+	public static function createCode(string $username, string $clientId, string $challenge, string $redirectUri): string {
 		$code = self::randomValue();
 		self::write(self::codeName($code), [
 			'username' => $username,
+			'clientId' => $clientId,
 			'challenge' => $challenge,
 			'redirectUri' => $redirectUri,
 			'expires' => time() + self::CODE_TTL_SECONDS,
@@ -56,8 +64,11 @@ final class Store {
 		return $code;
 	}
 
-	public static function consumeCode(string $code, string $verifier): ?array {
-		if (!self::validValue($code, 32, 128) || !self::validValue($verifier, 43, 128)) {
+	public static function consumeCode(string $code, string $verifier, string $clientId, string $redirectUri): ?array {
+		if (!self::validValue($code, 32, 128)
+			|| !self::validValue($verifier, 43, 128)
+			|| $clientId === ''
+			|| $redirectUri === '') {
 			return null;
 		}
 		$path = self::directory() . '/' . self::codeName($code);
@@ -73,20 +84,30 @@ final class Store {
 			$raw = stream_get_contents($handle);
 			$record = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
 			if (!is_array($record)) {
+				ftruncate($handle, 0);
+				@unlink($path);
 				return null;
 			}
 			$expires = $record['expires'] ?? null;
 			$challenge = $record['challenge'] ?? null;
 			$username = $record['username'] ?? null;
-			if (!is_int($expires) || !is_string($challenge) || !is_string($username)) {
-				return null;
-			}
-			if ($expires <= time()) {
+			$recordClientId = $record['clientId'] ?? null;
+			$recordRedirectUri = $record['redirectUri'] ?? null;
+			if (!is_int($expires)
+				|| !is_string($challenge)
+				|| !is_string($username)
+				|| !is_string($recordClientId)
+				|| !is_string($recordRedirectUri)) {
 				ftruncate($handle, 0);
 				@unlink($path);
 				return null;
 			}
-			if (!hash_equals($challenge, self::challenge($verifier))) {
+			if ($expires <= time()
+				|| !hash_equals($recordClientId, $clientId)
+				|| !hash_equals($recordRedirectUri, $redirectUri)
+				|| !hash_equals($challenge, self::challenge($verifier))) {
+				ftruncate($handle, 0);
+				@unlink($path);
 				return null;
 			}
 			ftruncate($handle, 0);
@@ -104,7 +125,7 @@ final class Store {
 	}
 
 	private static function directory(): string {
-		$directory = DATA_PATH . '/extensions-data/Otium';
+		$directory = DATA_PATH . '/extensions-data/ClientAuth';
 		if (!is_dir($directory)) {
 			@mkdir($directory, 0700, true);
 		}

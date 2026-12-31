@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Otium\FreshrssAuth;
+namespace FreshRssClientAuth;
 
 final class ApiError extends \RuntimeException {
 	public function __construct(

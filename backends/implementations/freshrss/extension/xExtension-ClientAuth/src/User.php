@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace Otium\FreshrssAuth;
+namespace FreshRssClientAuth;
 
 final class User {
 	public static function identity(string $username): array {
 		return [
-			'userId' => $username,
-			'username' => $username,
-			'displayName' => $username,
+			'sub' => $username,
+			'preferred_username' => $username,
+			'name' => $username,
 		];
 	}
 

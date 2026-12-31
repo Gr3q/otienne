@@ -124,6 +124,7 @@ class AuthFlow {
         ...(pending.connection.displayAddress === ''
           ? {}
           : { serverAddress: pending.connection.displayAddress }),
+        resumedAfterRestart: true,
       };
 
       this.redirect = {
@@ -232,11 +233,10 @@ class AuthFlow {
     const context = this.authContext;
     const serverAddress = context?.serverAddress ?? this.connectContext.serverAddress;
     const serviceId = context?.serviceId ?? this.connectContext.serviceId;
-    const navigation = context?.account === undefined ? 'back' : 'replace';
 
     return this.openConnectEvent({
       fromAccounts: this.snapshot.accounts.length > 0,
-      navigation,
+      navigation: this.connectNavigation(context),
       serverAddress,
       serviceId,
     });
@@ -399,13 +399,22 @@ class AuthFlow {
     return { kind: 'message' };
   }
 
+  private connectNavigation(
+    context: Readonly<FlowContext> | undefined,
+  ): Extract<AuthEvent, { kind: 'connect' }>['navigation'] {
+    return context !== undefined &&
+      (context.account !== undefined || context.resumedAfterRestart === true)
+      ? 'replace'
+      : 'back';
+  }
+
   private showFlowError(category: AuthErrorCategory, context: Readonly<FlowContext>): AuthEvent {
     return this.showAuthError(category, {
       changeServer: () =>
         Promise.resolve(
           this.openConnectEvent({
             fromAccounts: this.snapshot.accounts.length > 0,
-            navigation: context.account === undefined ? 'back' : 'replace',
+            navigation: this.connectNavigation(context),
             serverAddress: context.serverAddress ?? '',
             serviceId: context.serviceId,
           }),
@@ -416,14 +425,14 @@ class AuthFlow {
 
   private async retryFlow(context: Readonly<FlowContext>): Promise<AuthEvent> {
     try {
-      return await this.startConnectionAuth(this.requestFromContext(context));
+      return await this.startConnectionAuth(this.requestFromContext(context), context);
     } catch (error) {
       return this.reportError(error, {
         changeServer: () =>
           Promise.resolve(
             this.openConnectEvent({
               fromAccounts: this.snapshot.accounts.length > 0,
-              navigation: context.account === undefined ? 'back' : 'replace',
+              navigation: this.connectNavigation(context),
               serverAddress: context.serverAddress ?? '',
               serviceId: context.serviceId,
             }),
@@ -534,7 +543,10 @@ class AuthFlow {
     });
   }
 
-  private async startConnectionAuth(request: Readonly<StartAuthRequest>): Promise<AuthEvent> {
+  private async startConnectionAuth(
+    request: Readonly<StartAuthRequest>,
+    previous?: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
     const connection = await this.#auth.describeConnection({
       serviceId: request.serviceId,
       ...(request.serverAddress === undefined ? {} : { serverAddress: request.serverAddress }),
@@ -550,7 +562,13 @@ class AuthFlow {
       throw new AuthCallError('unsupported');
     }
 
-    const context = this.flowContext(connection, option.id, request);
+    const baseContext = this.flowContext(connection, option.id, request);
+
+    const context =
+      previous?.resumedAfterRestart === true
+        ? { ...baseContext, resumedAfterRestart: true }
+        : baseContext;
+
     this.authContext = context;
     return this.handleAuthStep(await this.#auth.beginAuth(connection.id, option.id), context);
   }

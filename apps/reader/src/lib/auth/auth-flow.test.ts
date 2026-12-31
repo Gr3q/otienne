@@ -586,6 +586,7 @@ test('redirect handoff failure maps to the plain-language error screen', async (
   expect(event).toEqual({ kind: 'message' });
   expect(flow.redirect).toBeUndefined();
   expect(flow.message?.title).toBe("Couldn't reach your reader");
+  expect(await flow.message?.actions[1]?.run()).toEqual({ kind: 'connect', navigation: 'back' });
 });
 
 const createPendingRedirectFlow = async (accounts: readonly SavedAccount[] = []) => {
@@ -660,4 +661,39 @@ test('pending redirect failure keeps saved accounts loaded', async () => {
 
   expect(event).toEqual({ kind: 'message' });
   expect(flow.snapshot.accounts).toEqual([savedAccount]);
+
+  expect(await flow.message?.actions[1]?.run()).toEqual({
+    kind: 'connect',
+    navigation: 'replace',
+  });
+});
+
+test('retrying a cold-start redirect keeps replacing on later failure', async () => {
+  const { fake, flow, pendingConnection } = await createPendingRedirectFlow();
+
+  fake.platform.submitRedirectResult = vi
+    .fn()
+    .mockRejectedValueOnce(new AuthCallError('denied'))
+    .mockRejectedValueOnce(new AuthCallError('denied'));
+
+  fake.platform.describeConnection = vi.fn(() => Promise.resolve(pendingConnection));
+
+  fake.platform.beginAuth = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'redirect-attempt-2',
+      handoffUrl: REDIRECT_URL,
+      step: 'redirectRequired' as const,
+    }),
+  );
+
+  expect(await flow.performRedirect()).toEqual({ kind: 'message' });
+
+  expect(await flow.message?.actions[0]?.run()).toEqual({ kind: 'redirect' });
+  expect(flow.authContext?.resumedAfterRestart).toBe(true);
+  expect(await flow.performRedirect()).toEqual({ kind: 'message' });
+
+  expect(await flow.message?.actions[1]?.run()).toEqual({
+    kind: 'connect',
+    navigation: 'replace',
+  });
 });

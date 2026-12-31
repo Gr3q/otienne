@@ -32,6 +32,7 @@ interface FlowContext {
   readonly serviceId: string;
   readonly account?: SavedAccount;
   readonly initialUsername?: string;
+  readonly resumedAfterRestart?: boolean;
 }
 
 interface CredentialsState {
@@ -66,6 +67,7 @@ interface StartAuthRequest {
   readonly serviceId: string;
   readonly account?: SavedAccount;
   readonly initialUsername?: string;
+  readonly resumedAfterRestart?: boolean;
 }
 
 interface ErrorActions {

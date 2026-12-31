@@ -32,7 +32,12 @@ impl SqliteAppStorage {
     }
 }
 
-fn open_connection(path: &Path) -> Result<Connection, StorageError> {
+/// Opens a `SQLite` database with the application's standard connection pragmas.
+///
+/// # Errors
+///
+/// Returns a storage error when the file cannot be opened or configured.
+pub fn open_connection(path: &Path) -> Result<Connection, StorageError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|_| StorageError::Io)?;
     }

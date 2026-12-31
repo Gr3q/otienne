@@ -37,7 +37,12 @@ pub(crate) fn migrate_account(
     migrate_database(connection, database_path, &account_runner())
 }
 
-fn migrate_database(
+/// Applies embedded migrations to one `SQLite` database with history validation and snapshots.
+///
+/// # Errors
+///
+/// Returns a storage error when the database is unreadable, has divergent history, or a migration fails.
+pub fn migrate_database(
     connection: &mut Connection,
     database_path: &Path,
     runner: &Runner,

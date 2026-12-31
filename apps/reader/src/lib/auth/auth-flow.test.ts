@@ -40,6 +40,7 @@ const connection: Connection = {
   authOptions: [
     {
       credentialFields,
+      help: "Use your reader's username and API password.",
       id: 'greader-api-password',
       kind: 'credentials',
       label: 'Sign in with API password',
@@ -239,7 +240,7 @@ test('connecting probes the server and shows provider credential fields', async 
   });
 
   expect(flow.credentials?.fields).toEqual(freshrssCredentialFields);
-  expect(flow.credentials?.help).toBeUndefined();
+  expect(flow.credentials?.help).toBe("Use your reader's username and API password.");
 });
 
 test('submitting credentials saves the account and signs in', async () => {

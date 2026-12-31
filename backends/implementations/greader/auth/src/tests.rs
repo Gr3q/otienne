@@ -281,6 +281,10 @@ async fn credentials_sign_in_restore_validate_and_sign_out() {
     assert_eq!(provider.backend_kind(), BACKEND_KIND);
     assert_eq!(connection.auth_options.len(), 1);
     assert_eq!(connection.auth_options[0].kind, AuthOptionKind::Credentials);
+    assert_eq!(
+        connection.auth_options[0].help.as_deref(),
+        Some("Use your reader's username and API password.")
+    );
     assert!(
         connection.auth_options[0].credential_fields[1]
             .help

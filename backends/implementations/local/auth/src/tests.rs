@@ -127,9 +127,11 @@ async fn local_sign_in_restores_offline_and_clears_on_sign_out_and_forget() {
     let directory = tempdir().expect("temporary directory");
     let mut provider = provider_at(directory.path());
     let session = sign_in(&mut provider, "  alice  ").await;
-    assert_eq!(session.identity.user_id, "alice");
+    assert_ne!(session.identity.user_id, "alice");
+    assert!(uuid::Uuid::parse_str(&session.identity.user_id).is_ok());
     assert_eq!(session.identity.username.as_deref(), Some("alice"));
     let account = account_ref(&session);
+    let user_id = session.identity.user_id.clone();
 
     let mut restarted = provider_at(directory.path());
     let restored = restarted
@@ -162,6 +164,7 @@ async fn local_sign_in_restores_offline_and_clears_on_sign_out_and_forget() {
 
     let session = sign_in(&mut restarted, "alice").await;
     assert_eq!(account_ref(&session), account);
+    assert_eq!(session.identity.user_id, user_id);
     let mut after_restart = provider_at(directory.path());
     let outcome = after_restart
         .forget_account(&account)
@@ -175,6 +178,8 @@ async fn local_sign_in_restores_offline_and_clears_on_sign_out_and_forget() {
             .expect("restore after forget")
             .is_none()
     );
+    let recreated = sign_in(&mut after_restart, "alice").await;
+    assert_eq!(recreated.identity.user_id, user_id);
 }
 
 #[tokio::test]
@@ -206,7 +211,8 @@ async fn local_sign_in_rejects_empty_or_control_usernames_and_retries() {
     }
 
     let session = sign_in(&mut provider, "alice").await;
-    assert_eq!(session.identity.user_id, "alice");
+    assert_ne!(session.identity.user_id, "alice");
+    assert_eq!(session.identity.username.as_deref(), Some("alice"));
 }
 
 #[tokio::test]
@@ -273,13 +279,15 @@ async fn coordinator_switches_local_users_and_isolates_preferences() {
     let mut coordinator = coordinator_at(root);
 
     let alice = connect(&mut coordinator, "alice").await;
-    assert_eq!(alice.identity.user_id, "alice");
+    assert_eq!(alice.identity.username.as_deref(), Some("alice"));
+    assert_ne!(alice.identity.user_id, "alice");
     coordinator
         .set_preference("show_read.feed", &serde_json::json!(true))
         .expect("alice preference");
 
     let bob = connect(&mut coordinator, "bob").await;
-    assert_eq!(bob.identity.user_id, "bob");
+    assert_eq!(bob.identity.username.as_deref(), Some("bob"));
+    assert_ne!(bob.identity.user_id, alice.identity.user_id);
     assert_eq!(
         coordinator
             .load_preferences()
@@ -304,7 +312,8 @@ async fn coordinator_switches_local_users_and_isolates_preferences() {
     else {
         panic!("expected active alice");
     };
-    assert_eq!(selected.identity.user_id, "alice");
+    assert_eq!(selected.identity.username.as_deref(), Some("alice"));
+    assert_eq!(selected.identity.user_id, alice.identity.user_id);
     assert_eq!(validation, ValidationStatus::Validated);
     assert_eq!(
         coordinator
@@ -357,7 +366,7 @@ async fn coordinator_sign_out_keeps_local_data_and_restart_restores_active_local
         snapshot
             .active_session
             .as_ref()
-            .map(|session| session.identity.user_id.as_str()),
+            .and_then(|session| session.identity.username.as_deref()),
         Some("alice")
     );
     assert_eq!(
@@ -391,7 +400,10 @@ async fn coordinator_removing_local_account_clears_its_data_and_session() {
         .expect("remove bob");
     let snapshot = coordinator.snapshot();
     assert_eq!(snapshot.accounts.len(), 1);
-    assert_eq!(snapshot.accounts[0].identity.user_id, "alice");
+    assert_eq!(
+        snapshot.accounts[0].identity.username.as_deref(),
+        Some("alice")
+    );
     assert_eq!(
         storage
             .load_preferences(&bob_account)

@@ -15,12 +15,13 @@ pub(crate) mod test_support;
 
 #[cfg(test)]
 pub(crate) use memory::MemoryAppStorage;
+pub use migrations::migrate_database;
 pub use secrets::{
     KeyringSecretStore, PlatformStoreAvailability, SessionSecretStore, secret_store_or_session,
     secret_store_or_session_with, secret_store_or_session_with_modifiers,
     secret_store_with_platform,
 };
-pub use sqlite::SqliteAppStorage;
+pub use sqlite::{SqliteAppStorage, open_connection as open_sqlite_connection};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StorageError {

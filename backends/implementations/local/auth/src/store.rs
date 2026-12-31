@@ -1,12 +1,13 @@
-use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
+use otium_reader_core::storage::{migrate_database, open_sqlite_connection};
 use otium_reader_core::{AuthError, AuthErrorCategory};
 use rusqlite::{Connection, OptionalExtension, params};
+use uuid::Uuid;
 
-const SCHEMA_VERSION: i64 = 1;
-const MIGRATION_V1: &str = include_str!("../migrations/V1__sessions.sql");
+mod embedded {
+    refinery::embed_migrations!("migrations");
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct StoredSession {
@@ -24,28 +25,57 @@ impl SessionStore {
         Self { path }
     }
 
-    pub fn save(&self, session: &StoredSession) -> Result<(), AuthError> {
-        let connection = self.open()?;
-        connection
+    pub fn start_session(
+        &self,
+        username: &str,
+        session_ref: &str,
+    ) -> Result<StoredSession, AuthError> {
+        let mut connection = self.open()?;
+        let transaction = connection.transaction().map_err(|_| invalid_store())?;
+        let existing = transaction
+            .query_row(
+                "SELECT user_id FROM local_users WHERE username = ?1",
+                params![username],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()
+            .map_err(|_| invalid_store())?;
+        let user_id = if let Some(user_id) = existing {
+            user_id
+        } else {
+            let user_id = Uuid::now_v7().to_string();
+            transaction
+                .execute(
+                    "INSERT INTO local_users (user_id, username) VALUES (?1, ?2)",
+                    params![user_id, username],
+                )
+                .map_err(|_| invalid_store())?;
+            user_id
+        };
+        transaction
             .execute(
-                "INSERT INTO local_sessions (user_id, username, session_ref)
-                 VALUES (?1, ?2, ?3)
-                 ON CONFLICT(user_id) DO UPDATE SET
-                    username = excluded.username,
-                    session_ref = excluded.session_ref",
-                params![session.user_id, session.username, session.session_ref],
+                "INSERT INTO local_sessions (user_id, session_ref)
+                 VALUES (?1, ?2)
+                 ON CONFLICT(user_id) DO UPDATE SET session_ref = excluded.session_ref",
+                params![user_id, session_ref],
             )
             .map_err(|_| invalid_store())?;
-        Ok(())
+        transaction.commit().map_err(|_| invalid_store())?;
+        Ok(StoredSession {
+            user_id,
+            username: username.to_string(),
+            session_ref: session_ref.to_string(),
+        })
     }
 
-    pub fn find_by_user(&self, user_id: &str) -> Result<Option<StoredSession>, AuthError> {
+    pub fn find_session(&self, user_id: &str) -> Result<Option<StoredSession>, AuthError> {
         let connection = self.open()?;
         connection
             .query_row(
-                "SELECT user_id, username, session_ref
-                 FROM local_sessions
-                 WHERE user_id = ?1",
+                "SELECT users.user_id, users.username, sessions.session_ref
+                 FROM local_users AS users
+                 JOIN local_sessions AS sessions ON sessions.user_id = users.user_id
+                 WHERE users.user_id = ?1",
                 params![user_id],
                 |row| {
                     Ok(StoredSession {
@@ -59,7 +89,7 @@ impl SessionStore {
             .map_err(|_| invalid_store())
     }
 
-    pub fn delete_user(&self, user_id: &str) -> Result<(), AuthError> {
+    pub fn delete_session(&self, user_id: &str) -> Result<(), AuthError> {
         let connection = self.open()?;
         connection
             .execute(
@@ -71,48 +101,15 @@ impl SessionStore {
     }
 
     fn open(&self) -> Result<Connection, AuthError> {
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent).map_err(|_| invalid_store())?;
-        }
-        let mut connection = open_connection(&self.path)?;
-        migrate(&mut connection)?;
-        Ok(connection)
+        open_and_migrate(&self.path)
     }
 }
 
-fn open_connection(path: &Path) -> Result<Connection, AuthError> {
-    let connection = Connection::open(path).map_err(|_| invalid_store())?;
-    connection
-        .busy_timeout(Duration::from_secs(5))
-        .map_err(|_| invalid_store())?;
-    connection
-        .execute_batch(
-            "PRAGMA journal_mode = WAL;
-             PRAGMA synchronous = NORMAL;",
-        )
-        .map_err(|_| invalid_store())?;
+fn open_and_migrate(path: &Path) -> Result<Connection, AuthError> {
+    let mut connection = open_sqlite_connection(path).map_err(AuthError::from)?;
+    migrate_database(&mut connection, path, &embedded::migrations::runner())
+        .map_err(AuthError::from)?;
     Ok(connection)
-}
-
-fn migrate(connection: &mut Connection) -> Result<(), AuthError> {
-    let version: i64 = connection
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .map_err(|_| invalid_store())?;
-    match version {
-        0 => {
-            let transaction = connection.transaction().map_err(|_| invalid_store())?;
-            transaction
-                .execute_batch(MIGRATION_V1)
-                .map_err(|_| invalid_store())?;
-            transaction
-                .pragma_update(None, "user_version", SCHEMA_VERSION)
-                .map_err(|_| invalid_store())?;
-            transaction.commit().map_err(|_| invalid_store())?;
-            Ok(())
-        }
-        SCHEMA_VERSION => Ok(()),
-        _ => Err(invalid_store()),
-    }
 }
 
 fn invalid_store() -> AuthError {
@@ -125,50 +122,71 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn sessions_persist_and_are_removed_per_user() {
+    fn users_get_stable_opaque_ids_across_sessions() {
         let directory = tempdir().expect("temporary directory");
         let path = directory.path().join("local").join("auth.db");
         let store = SessionStore::new(path.clone());
-        let first = StoredSession {
-            session_ref: "session-1".to_string(),
-            user_id: "maya".to_string(),
-            username: "Maya".to_string(),
-        };
-        let second = StoredSession {
-            session_ref: "session-2".to_string(),
-            user_id: "sam".to_string(),
-            username: "Sam".to_string(),
-        };
-        store.save(&first).expect("save first");
-        store.save(&second).expect("save second");
+
+        let first = store
+            .start_session("alice", "session-1")
+            .expect("start first");
+        assert_ne!(first.user_id, "alice");
+        assert!(Uuid::parse_str(&first.user_id).is_ok());
+        let second = store
+            .start_session("bob", "session-2")
+            .expect("start second");
+        assert_ne!(second.user_id, first.user_id);
 
         let reopened = SessionStore::new(path);
         assert_eq!(
-            reopened.find_by_user("maya").expect("find"),
+            reopened.find_session(&first.user_id).expect("find first"),
             Some(first.clone())
         );
-        assert_eq!(
-            reopened.find_by_user("sam").expect("find"),
-            Some(second.clone())
-        );
 
-        reopened.delete_user("maya").expect("delete");
-        assert_eq!(reopened.find_by_user("maya").expect("find"), None);
-        assert_eq!(reopened.find_by_user("sam").expect("find"), Some(second));
+        reopened
+            .delete_session(&first.user_id)
+            .expect("end first session");
+        assert_eq!(reopened.find_session(&first.user_id).expect("find"), None);
+        let restarted = reopened
+            .start_session("alice", "session-3")
+            .expect("restart first");
+        assert_eq!(restarted.user_id, first.user_id);
+        assert_eq!(
+            reopened.find_session(&second.user_id).expect("find second"),
+            Some(second)
+        );
     }
 
     #[test]
-    fn unknown_schema_version_is_rejected() {
+    fn fresh_database_records_refinery_history() {
+        let directory = tempdir().expect("temporary directory");
+        let path = directory.path().join("auth.db");
+        let store = SessionStore::new(path);
+        let connection = store.open().expect("open migrated database");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM refinery_schema_history WHERE version = 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("history row");
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn pre_refinery_database_is_rejected() {
         let directory = tempdir().expect("temporary directory");
         let path = directory.path().join("auth.db");
         let connection = Connection::open(&path).expect("create database");
         connection
-            .execute_batch("PRAGMA user_version = 99;")
-            .expect("set version");
+            .execute_batch("CREATE TABLE legacy_sessions (user_id TEXT PRIMARY KEY);")
+            .expect("legacy table");
         drop(connection);
 
         let store = SessionStore::new(path);
-        let error = store.find_by_user("maya").expect_err("future schema");
+        let error = store
+            .find_session("user")
+            .expect_err("pre-refinery database");
         assert_eq!(error.category, AuthErrorCategory::Internal);
     }
 }

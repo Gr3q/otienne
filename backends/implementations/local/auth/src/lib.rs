@@ -118,17 +118,15 @@ impl AuthProvider for LocalAuthProvider {
         if username.is_empty() || username.chars().any(char::is_control) {
             return Err(AuthError::new(AuthErrorCategory::InvalidCredentials));
         }
-        let session = Session {
-            session_ref: SessionRef(format!("local-session-{}", Uuid::now_v7())),
-            connection_id,
-            identity: identity_from_username(username),
-        };
-        self.store.save(&StoredSession {
-            user_id: session.identity.user_id.clone(),
-            username: username.to_string(),
-            session_ref: session.session_ref.0.clone(),
-        })?;
-        Ok(AuthStep::Completed { session })
+        let session_ref = format!("local-session-{}", Uuid::now_v7());
+        let stored = self.store.start_session(username, &session_ref)?;
+        Ok(AuthStep::Completed {
+            session: Session {
+                session_ref: SessionRef(stored.session_ref),
+                connection_id,
+                identity: identity_from_user(&stored.user_id, &stored.username),
+            },
+        })
     }
 
     async fn submit_redirect_result(
@@ -153,7 +151,7 @@ impl AuthProvider for LocalAuthProvider {
         if account.connection_id.0 != CONNECTION_ID {
             return Ok(None);
         }
-        let Some(stored) = self.store.find_by_user(&account.user_id)? else {
+        let Some(stored) = self.store.find_session(&account.user_id)? else {
             return Ok(None);
         };
         Ok(Some(session_from_stored(&account.connection_id, &stored)))
@@ -163,7 +161,7 @@ impl AuthProvider for LocalAuthProvider {
         if session.connection_id.0 != CONNECTION_ID {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         }
-        let Some(stored) = self.store.find_by_user(&session.identity.user_id)? else {
+        let Some(stored) = self.store.find_session(&session.identity.user_id)? else {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         };
         if stored.session_ref != session.session_ref.0 {
@@ -173,14 +171,14 @@ impl AuthProvider for LocalAuthProvider {
     }
 
     async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
-        self.store.delete_user(&session.identity.user_id)?;
+        self.store.delete_session(&session.identity.user_id)?;
         Ok(SignOutOutcome {
             remote: RemoteSignOut::NotSupported,
         })
     }
 
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
-        self.store.delete_user(&account.user_id)?;
+        self.store.delete_session(&account.user_id)?;
         Ok(SignOutOutcome {
             remote: RemoteSignOut::NotSupported,
         })
@@ -198,7 +196,7 @@ impl AuthProvider for LocalAuthProvider {
         &mut self,
         account: &AccountRef,
     ) -> Result<(), AuthError> {
-        self.store.delete_user(&account.user_id)
+        self.store.delete_session(&account.user_id)
     }
 }
 
@@ -206,13 +204,13 @@ fn session_from_stored(connection_id: &ConnectionId, stored: &StoredSession) -> 
     Session {
         session_ref: SessionRef(stored.session_ref.clone()),
         connection_id: connection_id.clone(),
-        identity: identity_from_username(&stored.username),
+        identity: identity_from_user(&stored.user_id, &stored.username),
     }
 }
 
-fn identity_from_username(username: &str) -> UserIdentity {
+fn identity_from_user(user_id: &str, username: &str) -> UserIdentity {
     UserIdentity {
-        user_id: username.to_string(),
+        user_id: user_id.to_string(),
         display_name: Some(username.to_string()),
         username: Some(username.to_string()),
         avatar: None,

@@ -164,7 +164,7 @@ fn metadata_response(state: &FakeState) -> ResponseTemplate {
             "auth_type": state.auth_type,
             "grant_types": [
                 GRANT_AUTHORIZATION_CODE,
-                GRANT_PASSWORD,
+                GRANT_REFRESH_TOKEN,
                 GRANT_OIDC,
                 GRANT_NONE,
             ],
@@ -204,18 +204,6 @@ fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
         return json_response(401, &serde_json::json!({"error": "invalid_client"}));
     }
     match form.get("grant_type").map(String::as_str) {
-        Some(GRANT_PASSWORD) => {
-            if state.auth_type != "form" {
-                return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
-            }
-            if form.get("username").map(String::as_str) == Some("alice")
-                && form.get("password").map(String::as_str) == Some("secret")
-            {
-                issue_token(state, "alice")
-            } else {
-                json_response(401, &serde_json::json!({"error": "invalid_credentials"}))
-            }
-        }
         Some(GRANT_NONE) => {
             if state.auth_type != "none" {
                 return json_response(409, &serde_json::json!({"error": "auth_options_changed"}));
@@ -324,13 +312,6 @@ fn provider() -> (FreshRssAuthProvider, Arc<dyn SecretStore>) {
     (provider_with_secrets(Arc::clone(&secrets)), secrets)
 }
 
-fn credential_values(username: &str, password: &str) -> CredentialValues {
-    CredentialValues::from([
-        (USERNAME_FIELD.to_string(), username.to_string()),
-        (PASSWORD_FIELD.to_string(), password.to_string()),
-    ])
-}
-
 fn account_ref(session: &Session) -> AccountRef {
     AccountRef {
         connection_id: session.connection_id.clone(),
@@ -338,31 +319,15 @@ fn account_ref(session: &Session) -> AccountRef {
     }
 }
 
-async fn begin_form(
-    provider: &mut FreshRssAuthProvider,
-    model: &FakeFreshRss,
-) -> (ConnectionId, AuthStep) {
+async fn sign_in_none(provider: &mut FreshRssAuthProvider, model: &FakeFreshRss) -> Session {
     let connection = provider
         .describe_connection(draft(model))
         .await
         .expect("describe");
-    let option_id = connection.auth_options[0].id.clone();
-    let step = provider
-        .begin_auth(&connection.id, &option_id)
-        .await
-        .expect("begin");
-    (connection.id, step)
-}
-
-async fn sign_in_form(provider: &mut FreshRssAuthProvider, model: &FakeFreshRss) -> Session {
-    let (_, step) = begin_form(provider, model).await;
-    let AuthStep::CredentialsRequired { attempt_id, .. } = step else {
-        panic!("expected credentials required");
-    };
     let AuthStep::Completed { session } = provider
-        .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+        .begin_auth(&connection.id, &connection.auth_options[0].id)
         .await
-        .expect("submit credentials")
+        .expect("begin none")
     else {
         panic!("expected completed");
     };
@@ -370,9 +335,9 @@ async fn sign_in_form(provider: &mut FreshRssAuthProvider, model: &FakeFreshRss)
 }
 
 #[tokio::test]
-async fn form_connection_signs_in_validates_restores_and_signs_out() {
+async fn form_connection_uses_freshrss_browser_redirect() {
     let model = FakeFreshRss::start("form", false).await;
-    let (mut provider, secrets) = provider();
+    let (mut provider, _) = provider();
     let connection = provider
         .describe_connection(draft(&model))
         .await
@@ -385,50 +350,43 @@ async fn form_connection_signs_in_validates_restores_and_signs_out() {
     assert_eq!(connection.display_address, model.base_url);
     assert_eq!(connection.auth_options.len(), 1);
     let option = &connection.auth_options[0];
-    assert_eq!(option.kind, AuthOptionKind::Credentials);
-    assert_eq!(option.id.0, FORM_OPTION_ID);
-    assert_eq!(option.credential_fields.len(), 2);
-    assert!(!option.credential_fields[0].secret);
-    assert!(option.credential_fields[1].secret);
+    assert_eq!(option.kind, AuthOptionKind::Redirect);
+    assert_eq!(option.id.0, WEB_OPTION_ID);
 
-    let session = sign_in_form(&mut provider, &model).await;
-    assert_eq!(session.identity.user_id, "alice");
-    let validated = provider.validate_session(&session).await.expect("validate");
-    assert_eq!(validated.identity.display_name.as_deref(), Some("Alice"));
-
-    let mut restarted = provider_with_secrets(Arc::clone(&secrets));
-    let restored = restarted
-        .restore_session(&account_ref(&session))
+    let AuthStep::RedirectRequired {
+        attempt_id,
+        handoff,
+    } = provider
+        .begin_auth(&connection.id, &option.id)
         .await
-        .expect("restore")
-        .expect("restored session");
-    assert_eq!(restored.session_ref, session.session_ref);
-
-    let outcome = restarted.sign_out(&restored).await.expect("sign out");
-    assert_eq!(outcome.remote, RemoteSignOut::Ended);
-    assert_eq!(model.sign_out_calls(), 1);
-    assert!(
-        restarted
-            .restore_session(&account_ref(&session))
-            .await
-            .expect("restore after sign-out")
-            .is_none()
-    );
-}
-
-#[tokio::test]
-async fn form_invalid_credentials_map_to_invalid_credentials() {
-    let model = FakeFreshRss::start("form", false).await;
-    let (mut provider, _) = provider();
-    let (_, step) = begin_form(&mut provider, &model).await;
-    let AuthStep::CredentialsRequired { attempt_id, .. } = step else {
-        panic!("expected credentials required");
+        .expect("begin form redirect")
+    else {
+        panic!("expected redirect required");
     };
-    let error = provider
-        .submit_credentials(&attempt_id, &credential_values("alice", "wrong"))
+    let handoff_url = Url::parse(&handoff.url).expect("handoff url");
+    assert_eq!(handoff_url.path(), "/i/");
+    let query: BTreeMap<String, String> = handoff_url
+        .query_pairs()
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    assert_eq!(query.get("c").map(String::as_str), Some("ClientAuth"));
+    assert_eq!(query.get("a").map(String::as_str), Some("authorize"));
+    assert_eq!(query.get("response_type").map(String::as_str), Some("code"));
+    assert_eq!(query.get("client_id").map(String::as_str), Some(CLIENT_ID));
+    assert_eq!(
+        query.get("redirect_uri").map(String::as_str),
+        Some(REDIRECT_URI)
+    );
+    let state = query.get("state").expect("state");
+    let callback = format!("{REDIRECT_URI}?code=web-code&state={state}");
+    let AuthStep::Completed { session } = provider
+        .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
         .await
-        .expect_err("invalid credentials");
-    assert_eq!(error.category, AuthErrorCategory::InvalidCredentials);
+        .expect("callback")
+    else {
+        panic!("expected completed");
+    };
+    assert_eq!(session.identity.user_id, "alice");
 }
 
 #[tokio::test]
@@ -655,9 +613,9 @@ async fn redirect_rejects_wrong_state_and_maps_denied_and_cancelled() {
 
 #[tokio::test]
 async fn offline_validation_preserves_access_and_expiry_clears_it() {
-    let model = FakeFreshRss::start("form", false).await;
+    let model = FakeFreshRss::start("none", false).await;
     let (mut provider, secrets) = provider();
-    let session = sign_in_form(&mut provider, &model).await;
+    let session = sign_in_none(&mut provider, &model).await;
     let account = account_ref(&session);
 
     model.set_validation_unavailable(true);
@@ -693,9 +651,9 @@ async fn offline_validation_preserves_access_and_expiry_clears_it() {
 
 #[tokio::test]
 async fn forget_account_revokes_remote_session_and_clears_local_access() {
-    let model = FakeFreshRss::start("form", false).await;
+    let model = FakeFreshRss::start("none", false).await;
     let (mut provider, _) = provider();
-    let session = sign_in_form(&mut provider, &model).await;
+    let session = sign_in_none(&mut provider, &model).await;
     let outcome = provider
         .forget_account(&account_ref(&session))
         .await
@@ -811,21 +769,20 @@ async fn disabled_freshrss_api_maps_to_unauthorized() {
 
 #[tokio::test]
 async fn failed_session_save_revokes_issued_token() {
-    let model = FakeFreshRss::start("form", false).await;
+    let model = FakeFreshRss::start("none", false).await;
     let mut provider = provider_with_secrets(Arc::new(FailingWriteStore));
-    let (_, step) = begin_form(&mut provider, &model).await;
-    let AuthStep::CredentialsRequired { attempt_id, .. } = step else {
-        panic!("expected credentials required");
-    };
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
     let error = provider
-        .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+        .begin_auth(&connection.id, &connection.auth_options[0].id)
         .await
         .expect_err("save failure");
     assert_eq!(error.category, AuthErrorCategory::Internal);
     assert_eq!(model.sign_out_calls(), 1);
     assert!(model.state.valid_tokens.lock().expect("tokens").is_empty());
 }
-
 #[tokio::test]
 async fn redirect_attempt_resumes_after_provider_restart() {
     let model = FakeFreshRss::start("http_auth", true).await;
@@ -910,14 +867,14 @@ async fn cancel_clears_pending_redirect_attempt() {
 
 #[tokio::test]
 async fn access_expiry_refreshes_tokens_silently() {
-    let model = FakeFreshRss::start("form", false).await;
+    let model = FakeFreshRss::start("none", false).await;
     let (mut provider, _) = provider();
-    let session = sign_in_form(&mut provider, &model).await;
+    let session = sign_in_none(&mut provider, &model).await;
     model.expire_access_tokens();
     let validated = provider
         .validate_session(&session)
         .await
         .expect("refresh access token");
-    assert_eq!(validated.identity.user_id, "alice");
+    assert_eq!(validated.identity.user_id, "admin");
     assert_eq!(model.refresh_calls(), 1);
 }

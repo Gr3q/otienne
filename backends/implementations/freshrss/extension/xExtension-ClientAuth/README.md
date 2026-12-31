@@ -29,7 +29,6 @@ The extension requires FreshRSS API access because its token, userinfo, and revo
 - `POST /api/misc.php?ext=ClientAuth&action=token` accepts form-encoded OAuth-style token requests. Supported grants:
   - `authorization_code` with `client_id`, `code`, `redirect_uri`, `code_verifier`.
   - `refresh_token` with `client_id`, `refresh_token`; rotates the refresh token and revokes the previous access token.
-  - `password` with `client_id`, `username`, `password` when FreshRSS uses Form authentication.
   - `urn:freshrss:client-auth:oidc` with `client_id`, `code`, `redirect_uri`, `code_verifier`, `nonce` for direct OIDC sign-in when FreshRSS uses HTTP authentication with OIDC configured.
   - `urn:freshrss:client-auth:none` with `client_id` when FreshRSS uses No Authentication, signing in as FreshRSS's configured default user.
 - `GET /api/misc.php?ext=ClientAuth&action=userinfo` returns OIDC-style `sub`, `preferred_username`, and `name` for a valid bearer token.
@@ -39,7 +38,7 @@ Token responses are `access_token`, `token_type` (`Bearer`), `expires_in` (1 hou
 
 ## FreshRSS authentication modes
 
-- **Form authentication:** the `password` grant verifies FreshRSS user configuration and password rules.
+- **Form authentication:** the authorize endpoint drives FreshRSS's own `/i/` Form login page, preserving the authorize request across login; FreshRSS verifies the reader's credentials and returns a one-time authorization code through the registered redirect URI. No password grant or app-side password collection is exposed.
 - **HTTP authentication:** the authorize endpoint drives FreshRSS's `/i/` authentication flow, letting the web server, reverse proxy, or SSO provider complete access control, then returns a one-time authorization code through the registered redirect URI.
 - **OpenID Connect:** when FreshRSS's OIDC environment configuration is present with HTTP authentication, the metadata endpoint exposes the IdP authorization endpoint, client ID, and scopes. The client redirects directly to the IdP with Authorization Code + PKCE and exchanges the code through the OIDC grant. Add the client's redirect URI to the FreshRSS OIDC client in the IdP. The extension reads FreshRSS's `OIDC_ENABLED`, `OIDC_PROVIDER_METADATA_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (or `_FILE`), `OIDC_REMOTE_USER_CLAIM` (default `preferred_username`), and `OIDC_SCOPES` (default `openid`). It exchanges the code server-side using the client secret, verifies the ID token signature, issuer, audience, nonce, and expiry against the provider's JWKS, and maps the claim to an enabled FreshRSS user (auto-registering only when FreshRSS's `http_auth_auto_register` is enabled).
 - **No authentication:** the none grant uses the configured FreshRSS default user without input.

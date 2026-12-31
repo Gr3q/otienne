@@ -7,7 +7,6 @@ final class Config {
 	public const PROTOCOL = 2;
 	public const GRANT_AUTHORIZATION_CODE = 'authorization_code';
 	public const GRANT_REFRESH_TOKEN = 'refresh_token';
-	public const GRANT_PASSWORD = 'password';
 	public const GRANT_OIDC = 'urn:freshrss:client-auth:oidc';
 	public const GRANT_NONE = 'urn:freshrss:client-auth:none';
 
@@ -19,7 +18,6 @@ final class Config {
 		return [
 			self::GRANT_AUTHORIZATION_CODE,
 			self::GRANT_REFRESH_TOKEN,
-			self::GRANT_PASSWORD,
 			self::GRANT_OIDC,
 			self::GRANT_NONE,
 		];

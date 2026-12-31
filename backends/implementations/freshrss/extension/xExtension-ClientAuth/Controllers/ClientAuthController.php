@@ -4,7 +4,13 @@ declare(strict_types=1);
 final class FreshExtension_ClientAuth_Controller extends Minz_ActionController {
 	public function authorizeAction(): void {
 		if (!FreshRSS_Auth::hasAccess()) {
-			Minz_Request::forward(['c' => 'auth', 'a' => 'login']);
+			Minz_Request::forward([
+				'c' => 'auth',
+				'a' => 'login',
+				'params' => [
+					'original_request' => Minz_Url::serialize(Minz_Request::modifiedCurrentRequest()),
+				],
+			]);
 			return;
 		}
 

@@ -7,9 +7,9 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use otium_reader_core::{
     AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
-    AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
-    CredentialValues, OptionId, RedirectHandoff, RedirectResult, RemoteSignOut, SecretStore,
-    Session, SessionRef, SignOutOutcome, StorageError, UserIdentity,
+    AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialValues, OptionId,
+    RedirectHandoff, RedirectResult, RemoteSignOut, SecretStore, Session, SessionRef,
+    SignOutOutcome, StorageError, UserIdentity,
 };
 use reqwest::{Client, Method, StatusCode, Url};
 use serde::de::DeserializeOwned;
@@ -22,12 +22,8 @@ const CLIENT_ID: &str = "otium";
 const REDIRECT_URI: &str = "dev.otium.reader://auth/callback";
 const GRANT_AUTHORIZATION_CODE: &str = "authorization_code";
 const GRANT_REFRESH_TOKEN: &str = "refresh_token";
-const GRANT_PASSWORD: &str = "password";
 const GRANT_OIDC: &str = "urn:freshrss:client-auth:oidc";
 const GRANT_NONE: &str = "urn:freshrss:client-auth:none";
-const USERNAME_FIELD: &str = "username";
-const PASSWORD_FIELD: &str = "password";
-const FORM_OPTION_ID: &str = "freshrss-form-password";
 const OIDC_OPTION_ID: &str = "freshrss-oidc";
 const WEB_OPTION_ID: &str = "freshrss-web";
 const NONE_OPTION_ID: &str = "freshrss-none";
@@ -39,7 +35,6 @@ const PENDING_REDIRECT_TTL_NANOS: u64 = 10 * 60 * 1_000_000_000;
 
 #[derive(Clone, Serialize, Deserialize)]
 enum Mode {
-    Form,
     Oidc {
         authorization_endpoint: String,
         client_id: String,
@@ -57,10 +52,6 @@ struct ConnectionState {
 
 #[derive(Clone, Serialize, Deserialize)]
 enum AttemptState {
-    Credentials {
-        connection_id: ConnectionId,
-        fields: Vec<CredentialField>,
-    },
     OidcRedirect {
         connection_id: ConnectionId,
         state: String,
@@ -616,7 +607,7 @@ impl AuthProvider for FreshRssAuthProvider {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
         }
         let mode = match metadata.auth_type.as_str() {
-            "form" => Mode::Form,
+            "form" => Mode::WebRedirect,
             "http_auth" => match metadata.oidc {
                 Some(oidc) => Mode::Oidc {
                     authorization_endpoint: oidc.authorization_endpoint,
@@ -669,18 +660,6 @@ impl AuthProvider for FreshRssAuthProvider {
             return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
         }
         match connection.mode.clone() {
-            Mode::Form => {
-                let fields = credential_fields();
-                let attempt_id = AttemptId(self.next_id("attempt"));
-                self.attempts.insert(
-                    attempt_id.clone(),
-                    AttemptState::Credentials {
-                        connection_id: connection_id.clone(),
-                        fields: fields.clone(),
-                    },
-                );
-                Ok(AuthStep::CredentialsRequired { attempt_id, fields })
-            }
             Mode::None => self.begin_none_auth(connection_id, &connection).await,
             Mode::Oidc {
                 authorization_endpoint,
@@ -700,49 +679,11 @@ impl AuthProvider for FreshRssAuthProvider {
     async fn submit_credentials(
         &mut self,
         attempt_id: &AttemptId,
-        values: &CredentialValues,
+        _values: &CredentialValues,
     ) -> Result<AuthStep, AuthError> {
-        let Some(AttemptState::Credentials {
-            connection_id,
-            fields,
-        }) = self.attempts.remove(attempt_id)
-        else {
-            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-        };
-        let expected: Vec<&str> = fields.iter().map(|field| field.id.as_str()).collect();
-        if values.len() != expected.len()
-            || expected.iter().any(|field| !values.contains_key(*field))
-        {
-            return Err(AuthError::new(AuthErrorCategory::Internal));
-        }
-        let Some(connection) = self.connections.get(&connection_id).cloned() else {
-            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-        };
-        if !matches!(connection.mode, Mode::Form) {
-            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-        }
-        let username = values
-            .get(USERNAME_FIELD)
-            .map(String::as_str)
-            .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
-        let password = values
-            .get(PASSWORD_FIELD)
-            .map(String::as_str)
-            .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
-        let username = username.trim();
-        let token = self
-            .request_token(
-                &connection.base_url,
-                &[
-                    ("grant_type", GRANT_PASSWORD),
-                    ("client_id", CLIENT_ID),
-                    ("username", username),
-                    ("password", password),
-                ],
-            )
-            .await?;
-        self.complete_sign_in(connection_id, connection.base_url, token)
-            .await
+        self.attempts.remove(attempt_id);
+        self.clear_pending_redirect_matching(attempt_id);
+        Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged))
     }
 
     async fn submit_redirect_result(
@@ -766,9 +707,6 @@ impl AuthProvider for FreshRssAuthProvider {
             RedirectResult::Callback { url } => parse_callback(&url)?,
         };
         match attempt {
-            AttemptState::Credentials { .. } => {
-                Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged))
-            }
             AttemptState::OidcRedirect {
                 connection_id,
                 state,
@@ -1197,13 +1135,6 @@ fn set_once(slot: &mut Option<String>, value: String) -> Result<(), AuthError> {
 
 fn auth_options(mode: &Mode) -> Vec<AuthOption> {
     let option = match mode {
-        Mode::Form => AuthOption {
-            id: OptionId(FORM_OPTION_ID.to_string()),
-            kind: AuthOptionKind::Credentials,
-            label: "Sign in with password".to_string(),
-            help: Some("Use your FreshRSS username and password.".to_string()),
-            credential_fields: credential_fields(),
-        },
         Mode::Oidc { .. } => AuthOption {
             id: OptionId(OIDC_OPTION_ID.to_string()),
             kind: AuthOptionKind::Redirect,
@@ -1231,28 +1162,10 @@ fn auth_options(mode: &Mode) -> Vec<AuthOption> {
 
 fn option_id_for_mode(mode: &Mode) -> &'static str {
     match mode {
-        Mode::Form => FORM_OPTION_ID,
         Mode::Oidc { .. } => OIDC_OPTION_ID,
         Mode::WebRedirect => WEB_OPTION_ID,
         Mode::None => NONE_OPTION_ID,
     }
-}
-
-fn credential_fields() -> Vec<CredentialField> {
-    vec![
-        CredentialField {
-            id: USERNAME_FIELD.to_string(),
-            label: "Username".to_string(),
-            help: None,
-            secret: false,
-        },
-        CredentialField {
-            id: PASSWORD_FIELD.to_string(),
-            label: "Password".to_string(),
-            help: None,
-            secret: true,
-        },
-    ]
 }
 
 fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {

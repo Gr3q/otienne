@@ -119,7 +119,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-93</span><strong>Sign in — credentials</strong>
-      <p>Used when the backend reports credential sign-in, showing the FreshRSS (GReader) fields. The headline copy is the provider option help when supplied (otherwise the generic copy), with credential labels and field helper copy supplied by the selected service representation and backend; the app renders a consistent form with visible labels, password show/hide for secret fields, autofill/password-manager support, and no separate sign-up or password reset. The FreshRSS (GReader) representation asks for the FreshRSS username and API password; FreshRSS users must enable API access. The FreshRSS (extension) representation's Form auth uses username + FreshRSS password with its own provider help (M-167). The local backend uses one username field without a password (M-165).</p>
+      <p>Used when the backend reports credential sign-in, showing the FreshRSS (GReader) fields. The headline copy is the provider option help when supplied (otherwise the generic copy), with credential labels and field helper copy supplied by the selected service representation and backend; the app renders a consistent form with visible labels, password show/hide for secret fields, autofill/password-manager support, and no separate sign-up or password reset. The FreshRSS (GReader) representation asks for the FreshRSS username and API password; FreshRSS users must enable API access. FreshRSS (extension) Form/HTTP auth uses the browser redirect handoff instead of app credential fields. The local backend uses one username field without a password (M-165).</p>
     </figcaption>
   </figure>
   <figure id="M-94" class="mock">
@@ -282,33 +282,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-166</span><strong>Connect — FreshRSS (extension)</strong>
-      <p>S-01 Connect with the FreshRSS extension service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>On this device</code> (M-164). The help states that data stays on the server and the address field remains because this service uses a server. FreshRSS (extension) requires both FreshRSS extensions installed and enabled: the ClientAuth bridge (implemented) and the planned Otium extension implementing the full Otium HTTP backend (not implemented yet). Continue asks the installed ClientAuth bridge extension how the server is configured to authenticate: Form shows username + FreshRSS password (M-167), HTTP or OIDC/SSO opens the redirect handoff (M-01), and no authentication proceeds directly to the default FreshRSS user and empty Feed.</p>
-    </figcaption>
-  </figure>
-  <figure id="M-167" class="mock">
-    <div class="phone"><div class="phone-screen">
-      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
-      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:12px;">
-        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
-        <div>
-          <h2 class="auth-title">Sign in to your reader</h2>
-          <p class="auth-copy" style="margin-top:6px;">Use your FreshRSS username and password.</p>
-        </div>
-        <div class="form-field">
-          <span class="label">Username</span>
-          <div class="input"><span>maya</span></div>
-        </div>
-        <div class="form-field">
-          <span class="label">Password</span>
-          <div class="input"><span>••••••••••••</span><span style="margin-left:auto;color:var(--muted);"><svg class="icon small"><use href="#i-eye"/></svg></span></div>
-        </div>
-        <span class="btn btn-primary btn-full">Sign in</span>
-        <span class="inline-link">Change server</span>
-      </div>
-    </div></div>
-    <figcaption>
-      <span class="id">M-167</span><strong>Sign in — FreshRSS (extension) password</strong>
-      <p>Used when the FreshRSS ClientAuth bridge extension reports Form authentication. The provider supplies the username and FreshRSS password fields and headline help; this is the account password used to sign in to FreshRSS, not the GReader API password. The FreshRSS ClientAuth extension verifies credentials against FreshRSS's user rules; no separate sign-up or password reset is shown.</p>
+      <p>S-01 Connect with the FreshRSS extension service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>On this device</code> (M-164). The help states that data stays on the server and the address field remains because this service uses a server. FreshRSS (extension) requires both FreshRSS extensions installed and enabled: the ClientAuth bridge (implemented) and the planned Otium extension implementing the full Otium HTTP backend (not implemented yet). Continue asks the installed ClientAuth bridge extension how the server is configured to authenticate: Form or HTTP opens FreshRSS's browser login/SSO flow, OIDC/SSO opens the direct identity-provider redirect handoff (M-01), and no authentication proceeds directly to the default FreshRSS user and empty Feed.</p>
     </figcaption>
   </figure>
 </main>

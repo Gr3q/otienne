@@ -57,7 +57,6 @@ final class Api {
 		return match ($grantType) {
 			Config::GRANT_AUTHORIZATION_CODE => self::authorizationCodeGrant($clientId, $body),
 			Config::GRANT_REFRESH_TOKEN => self::refreshTokenGrant($clientId, $body),
-			Config::GRANT_PASSWORD => self::passwordGrant($clientId, $body),
 			Config::GRANT_OIDC => self::oidcGrant($clientId, $body),
 			Config::GRANT_NONE => self::noneGrant($clientId),
 			default => throw new ApiError(400, 'unsupported_grant_type'),
@@ -93,28 +92,6 @@ final class Api {
 			throw $error;
 		}
 		return self::tokenResponse($issued);
-	}
-
-	private static function passwordGrant(string $clientId, array $body): array {
-		if (Config::authType() !== 'form') {
-			throw new ApiError(409, 'auth_options_changed');
-		}
-		$username = self::stringValue($body, 'username', false);
-		$password = self::stringValue($body, 'password', false);
-		$logUsername = \FreshRSS_user_Controller::checkUsername($username) ? $username : '(invalid)';
-		$config = \FreshRSS_user_Controller::checkUsername($username) && \FreshRSS_user_Controller::userExists($username)
-			? \FreshRSS_UserConfiguration::getForUser($username)
-			: null;
-		if ($config === null || !$config->enabled || $config->passwordHash === '') {
-			usleep(random_int(100, 10000));
-			\Minz_Log::warning("ClientAuth extension: invalid credentials for user={$logUsername}");
-			throw new ApiError(401, 'invalid_credentials');
-		}
-		if (!\FreshRSS_FormAuth::checkCredentials($username, $config->passwordHash, $password)) {
-			\Minz_Log::warning("ClientAuth extension: password mismatch for user={$logUsername}");
-			throw new ApiError(401, 'invalid_credentials');
-		}
-		return self::issueToken($username, $clientId);
 	}
 
 	private static function oidcGrant(string $clientId, array $body): array {

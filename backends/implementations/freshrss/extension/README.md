@@ -2,7 +2,7 @@
 
 Two FreshRSS extensions belong to the FreshRSS backend:
 
-- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge. It exposes FreshRSS's configured Form, HTTP/SSO, OIDC, and no-auth modes to trusted clients with registered redirect URIs, PKCE, short-lived opaque access tokens with rotating refresh tokens, userinfo, and revocation. Otium authenticates with the `otium` client ID and `dev.otium.reader://auth/callback` redirect URI.
+- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge. It exposes FreshRSS's configured Form, HTTP/SSO, OIDC, and no-auth modes to trusted clients with registered redirect URIs, PKCE, short-lived opaque access tokens with rotating refresh tokens, userinfo, and revocation. Form and HTTP authentication use FreshRSS's browser login flow; OIDC runs directly against the configured identity provider. Otium authenticates with the `otium` client ID and `dev.otium.reader://auth/callback` redirect URI.
 - [`xExtension-Otium`](xExtension-Otium/README.md) — planned Otium FreshRSS extension implementing the full Otium HTTP backend contract for FreshRSS: feeds and articles, reader data/state, server-side preferences, and sync. It relies on ClientAuth for authentication and is not implemented yet.
 
 Both extensions are MIT-licensed and each carries its own `LICENSE` file so copied or mounted extension directories include it. The ClientAuth extension bundles `firebase/php-jwt` v6.11.1 under BSD-3-Clause (licence retained in `vendor/`).

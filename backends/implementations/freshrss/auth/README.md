@@ -6,7 +6,7 @@ Rust implementation of the approved [Auth](../../../../docs/foundations/technica
 
 - Registers in the bridge as OAuth client `otium` with redirect URI `dev.otium.reader://auth/callback`.
 - `describe_connection` probes the ClientAuth bridge metadata endpoint and maps the FreshRSS auth mode to one auth option:
-  - Form authentication -> **Credentials** (username and password, exchanged through the bridge `password` grant using FreshRSS's native password rules).
+  - Form authentication -> **Redirect** through FreshRSS's `/i/` authorize endpoint and Form login page using the bridge authorization-code grant.
   - HTTP authentication with OIDC configured -> **Redirect** directly to the identity provider (Authorization Code + PKCE, nonce, `dev.otium.reader://auth/callback`; the bridge handles server-side code exchange and ID-token verification through its OIDC grant).
   - HTTP authentication without OIDC -> **Redirect** through FreshRSS's `/i/` authorization flow using the bridge OAuth authorize endpoint and `authorization_code` grant.
   - No authentication -> **None** (default FreshRSS user through the bridge none grant).

@@ -309,7 +309,9 @@ final class Api {
 	}
 
 	private static function excerpt(string $html): ?string {
-		$text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$withoutHidden = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $html) ?? $html;
+		$spaced = preg_replace('/<[^>]+>/', ' ', $withoutHidden) ?? $withoutHidden;
+		$text = html_entity_decode($spaced, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 		$text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 		$text = trim($text);
 		if ($text === '') {

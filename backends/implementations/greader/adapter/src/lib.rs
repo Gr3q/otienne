@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use html2text::render::TextDecorator;
 use otium_greader_runtime::{DataClient, GReaderRuntime, RuntimeError, models};
 use otium_reader_core::{
     AppStorage, ArticlePage, ArticleState, ArticleSummary, BackendError, BackendErrorCategory,
@@ -221,9 +222,83 @@ fn article_from_item(item: &models::Item, source_id: &str) -> ArticleSummary {
     }
 }
 
+#[derive(Clone, Debug)]
+struct ExcerptDecorator;
+
+impl TextDecorator for ExcerptDecorator {
+    type Annotation = ();
+
+    fn decorate_link_start(&mut self, _url: &str) -> (String, Self::Annotation) {
+        (String::new(), ())
+    }
+
+    fn decorate_link_end(&mut self) -> String {
+        String::new()
+    }
+
+    fn decorate_em_start(&self) -> (String, Self::Annotation) {
+        (String::new(), ())
+    }
+
+    fn decorate_em_end(&self) -> String {
+        String::new()
+    }
+
+    fn decorate_strong_start(&self) -> (String, Self::Annotation) {
+        (String::new(), ())
+    }
+
+    fn decorate_strong_end(&self) -> String {
+        String::new()
+    }
+
+    fn decorate_strikeout_start(&self) -> (String, Self::Annotation) {
+        (String::new(), ())
+    }
+
+    fn decorate_strikeout_end(&self) -> String {
+        String::new()
+    }
+
+    fn decorate_code_start(&self) -> (String, Self::Annotation) {
+        (String::new(), ())
+    }
+
+    fn decorate_code_end(&self) -> String {
+        String::new()
+    }
+
+    fn decorate_preformat_first(&self) -> Self::Annotation {}
+    fn decorate_preformat_cont(&self) -> Self::Annotation {}
+
+    fn decorate_image(&mut self, _src: &str, _title: &str) -> (String, Self::Annotation) {
+        (String::new(), ())
+    }
+
+    fn header_prefix(&self, _level: usize) -> String {
+        String::new()
+    }
+
+    fn quote_prefix(&self) -> String {
+        String::new()
+    }
+
+    fn unordered_item_prefix(&self) -> String {
+        String::new()
+    }
+
+    fn ordered_item_prefix(&self, _index: i64) -> String {
+        String::new()
+    }
+
+    fn make_subblock_decorator(&self) -> Self {
+        self.clone()
+    }
+}
+
 fn plain_excerpt(html: &str) -> String {
-    let Ok(text) = html2text::config::plain_no_decorate().string_from_read(html.as_bytes(), 100)
-    else {
+    let config = html2text::config::with_decorator(ExcerptDecorator);
+    let Ok(text) = config.string_from_read(html.as_bytes(), 100) else {
         return String::new();
     };
     let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");

@@ -54,6 +54,16 @@ fn greader_excerpt_collapses_whitespace_and_truncates() {
 }
 
 #[test]
+fn greader_excerpt_keeps_link_labels_without_decorations_or_image_alt_text() {
+    let html = "<p>Article URL: <a href=\"https://example.com/post\">https://example.com/post</a></p><p>Comments URL: <a href=\"https://example.com/comments\">Comments</a></p><figure><img src=\"x.png\" alt=\"ignored caption\"></figure><p>Next paragraph</p>";
+    let excerpt = plain_excerpt(html);
+    assert_eq!(
+        excerpt,
+        "Article URL: https://example.com/post Comments URL: Comments Next paragraph"
+    );
+}
+
+#[test]
 fn greader_title_decodes_freshrss_fullwidth_punctuation() {
     assert_eq!(
         decode_greader_title("Where’s Your Ed At ＆ Friends"),

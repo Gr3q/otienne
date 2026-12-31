@@ -63,6 +63,35 @@ test('sends camelCase connection draft arguments', async () => {
   });
 });
 
+test('runs redirect handoff and submits its callback outcome', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce({
+    result: 'callback',
+    url: 'otium://auth/callback?code=code-1&state=state-1',
+  });
+
+  const redirect = await platform.performRedirect('https://idp.example/authorize?state=state-1');
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_redirect_handoff', {
+    url: 'https://idp.example/authorize?state=state-1',
+  });
+
+  expect(redirect).toEqual({
+    result: 'callback',
+    url: 'otium://auth/callback?code=code-1&state=state-1',
+  });
+
+  invoke.mockResolvedValueOnce({ attemptId: 'attempt-1', step: 'cancelled' });
+
+  await platform.submitRedirectResult('attempt-1', redirect);
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_submit_redirect_result', {
+    attemptId: 'attempt-1',
+    result: redirect,
+  });
+});
+
 test('preserves selection validation status', async () => {
   const platform = createTauriAuthPlatform();
 

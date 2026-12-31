@@ -112,6 +112,10 @@ export const en = {
         title: "This reader isn't supported",
       },
     },
+    redirect: {
+      copy: "Taking you to your reader's sign-in. You'll come straight back here.",
+      title: 'Signing you in…',
+    },
     removeAccount: {
       body: "Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone.",
       cancel: 'Cancel',
@@ -132,6 +136,9 @@ export const en = {
       title: 'Choose an account',
     },
     services: {
+      freshrssExtension: {
+        label: 'FreshRSS (extension)',
+      },
       freshrssGreader: {
         apiPasswordHelp: 'Enable API access in your FreshRSS profile and use its API password.',
         label: 'FreshRSS (GReader)',

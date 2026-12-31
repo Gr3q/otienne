@@ -13,6 +13,21 @@ test('auth screens push forward and replace the current failure screen', () => {
     type: 'push',
   });
 
+  expect(planAuthNavigation({ kind: 'redirect' }, AUTH_PATHS.connect)).toEqual({
+    path: AUTH_PATHS.redirect,
+    type: 'push',
+  });
+
+  expect(planAuthNavigation({ kind: 'redirect' }, AUTH_PATHS.accounts)).toEqual({
+    path: AUTH_PATHS.redirect,
+    type: 'push',
+  });
+
+  expect(planAuthNavigation({ kind: 'redirect' }, AUTH_PATHS.message)).toEqual({
+    path: AUTH_PATHS.redirect,
+    type: 'replace',
+  });
+
   expect(planAuthNavigation({ kind: 'message' }, AUTH_PATHS.credentials)).toEqual({
     path: AUTH_PATHS.message,
     type: 'replace',
@@ -106,5 +121,9 @@ test('initial auth state routes to the matching landing screen', () => {
   expect(planInitialAuthNavigation({ kind: 'message' }, READER_TAB_PATHS.feed)).toEqual({
     path: AUTH_PATHS.message,
     type: 'replace',
+  });
+
+  expect(planInitialAuthNavigation({ kind: 'redirect' }, AUTH_PATHS.redirect)).toEqual({
+    type: 'none',
   });
 });

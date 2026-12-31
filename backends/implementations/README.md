@@ -5,8 +5,8 @@ The endgame backend variants, each split into its own independently tooled folde
 | Path | Role |
 | --- | --- |
 | [`greader/`](greader/README.md) | Generic GReader API backend (Version 0; works with plain FreshRSS standard API) |
-| [`freshrss/`](freshrss/README.md) | FreshRSS extension-only backend (Post-Version 0, unimplemented) |
+| [`freshrss/`](freshrss/README.md) | FreshRSS extension-only backend (native FreshRSS auth and direct OIDC implemented; Backend adapter placeholder) |
 | [`local/`](local/README.md) | On-device backend (Version 0; username auth implemented, read adapter next) |
 | [`self-hosted/`](self-hosted/README.md) | Standalone Otium self-hosted backend (future) |
 
-All implement the same approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs. GReader and local auth providers exist; Backend adapters and other variants remain placeholders.
+All implement the same approved [Auth](../../docs/foundations/technical/design/auth.md) and [Backend](../../docs/foundations/technical/design/backend.md) docs. GReader, FreshRSS, and local auth providers exist; Backend adapters and other variants remain placeholders.

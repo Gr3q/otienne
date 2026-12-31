@@ -102,6 +102,19 @@ type AuthStep =
       readonly attemptId: string;
     };
 
+type RedirectResult =
+  | {
+      readonly result: 'callback';
+      readonly url: string;
+    }
+  | {
+      readonly result: 'cancelled';
+    }
+  | {
+      readonly result: 'failed';
+      readonly category: AuthErrorCategory;
+    };
+
 type ValidationStatus = 'validated' | 'deferred';
 
 type AccountSelection =
@@ -133,6 +146,7 @@ export type {
   ConnectionDraft,
   CredentialField,
   CredentialValues,
+  RedirectResult,
   RemoteSignOut,
   SavedAccount,
   Session,

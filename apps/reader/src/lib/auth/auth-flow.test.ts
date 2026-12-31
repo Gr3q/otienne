@@ -119,9 +119,13 @@ const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) 
     describeConnection: vi.fn(() => Promise.resolve(connection)),
     forgetAccount: vi.fn(notSupported),
     getSnapshot: vi.fn(() => Promise.resolve(current)),
+    performRedirect: vi.fn(() => Promise.resolve({ result: 'cancelled' as const })),
     selectAccount: vi.fn(() => Promise.resolve({ result: 'signInRequired' as const })),
     signOut: vi.fn(notSupported),
     submitCredentials: vi.fn(() => Promise.resolve({ session, step: 'completed' as const })),
+    submitRedirectResult: vi.fn(() =>
+      Promise.resolve({ attemptId: 'attempt-1', step: 'cancelled' as const }),
+    ),
     validateSession: vi.fn(() => Promise.resolve(session)),
   };
 
@@ -490,4 +494,96 @@ test('blank local usernames show the local username error copy', async () => {
 
   expect(event).toEqual({ kind: 'credentials' });
   expect(flow.credentials?.error).toBe('Enter a username to continue.');
+});
+
+const redirectConnection: Connection = {
+  authOptions: [
+    {
+      credentialFields: [],
+      help: 'Continue to your identity provider to sign in.',
+      id: 'freshrss-oidc',
+      kind: 'redirect',
+      label: 'Sign in with single sign-on',
+    },
+  ],
+  backendKind: 'freshrss',
+  displayAddress: SERVER_ADDRESS,
+  id: 'freshrss:https://reader.example',
+  serviceId: 'freshrss-extension',
+};
+
+const redirectSession: Session = {
+  connectionId: redirectConnection.id,
+  identity: { displayName: 'Alice', userId: 'alice', username: 'alice' },
+  sessionRef: 'redirect-session-1',
+};
+
+const REDIRECT_URL = 'https://idp.example/authorize?state=abc';
+const REDIRECT_CALLBACK = 'otium://auth/callback?code=code-1&state=abc';
+
+const createRedirectFlow = async () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  fake.platform.describeConnection = vi.fn(() => Promise.resolve(redirectConnection));
+
+  fake.platform.beginAuth = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'redirect-attempt-1',
+      handoffUrl: REDIRECT_URL,
+      step: 'redirectRequired' as const,
+    }),
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+
+  const event = await flow.submitConnect({
+    serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-extension',
+  });
+
+  return { event, fake, flow };
+};
+
+test('redirect sign-in hands off through the platform and resumes after callback', async () => {
+  const { event, fake, flow } = await createRedirectFlow();
+
+  expect(event).toEqual({ kind: 'redirect' });
+
+  expect(flow.redirect).toEqual({
+    attemptId: 'redirect-attempt-1',
+    handoffUrl: REDIRECT_URL,
+  });
+
+  fake.platform.performRedirect = vi.fn(() =>
+    Promise.resolve({ result: 'callback' as const, url: REDIRECT_CALLBACK }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() =>
+    Promise.resolve({ session: redirectSession, step: 'completed' as const }),
+  );
+
+  fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+
+  const signedInEvent = await flow.performRedirect();
+
+  expect(fake.platform.performRedirect).toHaveBeenCalledWith(REDIRECT_URL);
+
+  expect(fake.platform.submitRedirectResult).toHaveBeenCalledWith('redirect-attempt-1', {
+    result: 'callback',
+    url: REDIRECT_CALLBACK,
+  });
+
+  expect(signedInEvent).toEqual({ kind: 'signed-in' });
+});
+
+test('redirect handoff failure maps to the plain-language error screen', async () => {
+  const { fake, flow } = await createRedirectFlow();
+  fake.platform.performRedirect = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+  const event = await flow.performRedirect();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.redirect).toBeUndefined();
+  expect(flow.message?.title).toBe("Couldn't reach your reader");
 });

@@ -22,5 +22,18 @@
     "security": {
       "csp": null
     }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["otium"]
+      },
+      "mobile": [
+        {
+          "scheme": ["otium"],
+          "appLink": false
+        }
+      ]
+    }
   }
 }

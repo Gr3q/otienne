@@ -8,6 +8,7 @@ import type {
   Connection,
   ConnectionDraft,
   CredentialField,
+  RedirectResult,
   RemoteSignOut,
   Session,
   SignOutOutcome,
@@ -214,6 +215,37 @@ const remoteSignOutSchema = discriminatedUnion('status', [
 
 const signOutOutcomeSchema = object({ remote: remoteSignOutSchema }).readonly();
 
+const redirectResultSchema = discriminatedUnion('result', [
+  object({
+    result: literal('callback'),
+    url: string(),
+  }),
+  object({
+    result: literal('cancelled'),
+  }),
+  object({
+    category: authErrorCategorySchema,
+    result: literal('failed'),
+  }),
+])
+  .readonly()
+  .transform((result): RedirectResult => {
+    switch (result.result) {
+      case 'callback': {
+        return { result: result.result, url: result.url };
+      }
+      case 'cancelled': {
+        return { result: result.result };
+      }
+      case 'failed': {
+        return { category: result.category, result: result.result };
+      }
+      default: {
+        throw new AuthCallError('internal');
+      }
+    }
+  });
+
 const toRawConnectionDraft = (draft: Readonly<ConnectionDraft>) => ({
   ...(draft.serverAddress === undefined ? {} : { serverAddress: draft.serverAddress }),
   serviceId: draft.serviceId,
@@ -226,6 +258,8 @@ const parseAuthStep = (value: unknown): AuthStep => authStepSchema.parse(value);
 
 const parseConnection = (value: unknown): Connection => connectionSchema.parse(value);
 
+const parseRedirectResult = (value: unknown): RedirectResult => redirectResultSchema.parse(value);
+
 const parseSession = (value: unknown): Session => sessionSchema.parse(value);
 
 const parseSignOutOutcome = (value: unknown): SignOutOutcome => signOutOutcomeSchema.parse(value);
@@ -236,6 +270,7 @@ export {
   parseAccountSelection,
   parseAuthStep,
   parseConnection,
+  parseRedirectResult,
   parseSession,
   parseSignOutOutcome,
   parseSnapshot,

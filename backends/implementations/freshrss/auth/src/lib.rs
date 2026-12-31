@@ -1,0 +1,1079 @@
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use async_trait::async_trait;
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use otium_reader_core::{
+    AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
+    AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
+    CredentialValues, OptionId, RedirectHandoff, RedirectResult, RemoteSignOut, SecretStore,
+    Session, SessionRef, SignOutOutcome, StorageError, UserIdentity,
+};
+use reqwest::{Client, Method, StatusCode, Url};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use sha2::{Digest, Sha256};
+
+const BACKEND_KIND: &str = "freshrss";
+const BACKEND_PROFILE: &str = "freshrss";
+const REDIRECT_URI: &str = "otium://auth/callback";
+const USERNAME_FIELD: &str = "username";
+const PASSWORD_FIELD: &str = "password";
+const FORM_OPTION_ID: &str = "freshrss-form-password";
+const OIDC_OPTION_ID: &str = "freshrss-oidc";
+const WEB_OPTION_ID: &str = "freshrss-web";
+const NONE_OPTION_ID: &str = "freshrss-none";
+const SESSION_SECRET_KEY: &str = "session";
+
+#[derive(Clone)]
+enum Mode {
+    Form,
+    Oidc {
+        authorization_endpoint: String,
+        client_id: String,
+        scopes: Vec<String>,
+    },
+    WebRedirect,
+    None,
+}
+
+#[derive(Clone)]
+struct ConnectionState {
+    base_url: String,
+    mode: Mode,
+}
+
+enum AttemptState {
+    Credentials {
+        connection_id: ConnectionId,
+        fields: Vec<CredentialField>,
+    },
+    OidcRedirect {
+        connection_id: ConnectionId,
+        state: String,
+        verifier: String,
+        nonce: String,
+    },
+    WebRedirect {
+        connection_id: ConnectionId,
+        state: String,
+        verifier: String,
+    },
+}
+
+#[derive(Clone)]
+struct StoredSession {
+    account: AccountRef,
+    connection_id: ConnectionId,
+    identity: UserIdentity,
+    created: u64,
+    base_url: String,
+    token: String,
+}
+
+#[derive(serde::Serialize, Deserialize)]
+struct StoredSessionRecord {
+    account: AccountRef,
+    session_ref: SessionRef,
+    connection_id: ConnectionId,
+    identity: UserIdentity,
+    created: u64,
+    base_url: String,
+    token: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MetadataResponse {
+    protocol: u32,
+    auth_type: String,
+    oidc: Option<PublicOidc>,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PublicOidc {
+    authorization_endpoint: String,
+    client_id: String,
+    scopes: Vec<String>,
+    redirect_uri: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExtensionUser {
+    user_id: String,
+    display_name: Option<String>,
+    username: Option<String>,
+    avatar: Option<String>,
+}
+
+impl ExtensionUser {
+    fn into_identity(self) -> UserIdentity {
+        UserIdentity {
+            user_id: self.user_id,
+            display_name: self.display_name,
+            username: self.username,
+            avatar: self.avatar,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExtensionSession {
+    token: String,
+    user: ExtensionUser,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExtensionSessionIdentity {
+    user: ExtensionUser,
+}
+
+#[derive(Deserialize)]
+struct ExtensionError {
+    error: Option<String>,
+}
+
+struct CallbackParams {
+    code: String,
+    state: String,
+}
+
+pub struct FreshRssAuthProvider {
+    client: Client,
+    secrets: Arc<dyn SecretStore>,
+    connections: HashMap<ConnectionId, ConnectionState>,
+    attempts: HashMap<AttemptId, AttemptState>,
+    sessions: HashMap<SessionRef, StoredSession>,
+    sequence: u64,
+    created: u64,
+}
+
+impl FreshRssAuthProvider {
+    /// Creates a `FreshRSS` auth provider backed by the injected secret store.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Internal` when the HTTP client cannot be created.
+    pub fn new(secrets: Arc<dyn SecretStore>) -> Result<Self, AuthError> {
+        let client = Client::builder()
+            .timeout(Duration::from_secs(15))
+            .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
+            .build()
+            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+        Ok(Self {
+            client,
+            secrets,
+            connections: HashMap::new(),
+            attempts: HashMap::new(),
+            sessions: HashMap::new(),
+            sequence: 0,
+            created: now_nanos(),
+        })
+    }
+
+    fn next_id(&mut self, prefix: &str) -> String {
+        self.sequence = self.sequence.wrapping_add(1);
+        format!("{prefix}-{}-{}", self.created, self.sequence)
+    }
+
+    fn save_session_record(
+        &self,
+        account: &AccountRef,
+        record: &StoredSessionRecord,
+    ) -> Result<(), AuthError> {
+        let bytes =
+            serde_json::to_vec(record).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+        self.secrets
+            .write(account, SESSION_SECRET_KEY, &bytes)
+            .map_err(map_secret_error)
+    }
+
+    fn load_session_record(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<StoredSessionRecord>, AuthError> {
+        let bytes = match self.secrets.read(account, SESSION_SECRET_KEY) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return Ok(None),
+            Err(StorageError::InvalidData) => {
+                let _ = self.secrets.delete(account, SESSION_SECRET_KEY);
+                return Ok(None);
+            }
+            Err(error) => return Err(map_secret_error(error)),
+        };
+        if let Ok(record) = serde_json::from_slice::<StoredSessionRecord>(&bytes) {
+            Ok(Some(record))
+        } else {
+            let _ = self.secrets.delete(account, SESSION_SECRET_KEY);
+            Ok(None)
+        }
+    }
+
+    fn clear_account_secrets(&self, account: &AccountRef) -> Result<(), AuthError> {
+        self.secrets.delete_all(account).map_err(map_secret_error)
+    }
+
+    async fn extension_request(
+        &self,
+        method: Method,
+        base_url: &str,
+        action: &str,
+        token: Option<&str>,
+        body: Option<&serde_json::Value>,
+        probe: bool,
+    ) -> Result<(StatusCode, Vec<u8>), AuthError> {
+        let mut url = Url::parse(&format!("{base_url}/api/misc.php"))
+            .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
+        url.query_pairs_mut()
+            .append_pair("ext", "Otium")
+            .append_pair("action", action);
+        let mut request = self.client.request(method, url);
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
+        }
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        let response = request.send().await.map_err(|error| {
+            let category = if error.is_connect() || error.is_timeout() {
+                if probe {
+                    AuthErrorCategory::Unreachable
+                } else {
+                    AuthErrorCategory::NetworkFailure
+                }
+            } else {
+                AuthErrorCategory::NetworkFailure
+            };
+            AuthError::new(category)
+        })?;
+        let status = response.status();
+        let bytes = response
+            .bytes()
+            .await
+            .map_err(|_| AuthError::new(AuthErrorCategory::NetworkFailure))?
+            .to_vec();
+        if status.is_success() {
+            return Ok((status, bytes));
+        }
+        let category = serde_json::from_slice::<ExtensionError>(&bytes)
+            .ok()
+            .and_then(|error| error.error)
+            .map_or_else(
+                || match status {
+                    StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
+                        AuthErrorCategory::Unauthorized
+                    }
+                    StatusCode::NOT_FOUND
+                    | StatusCode::METHOD_NOT_ALLOWED
+                    | StatusCode::NOT_IMPLEMENTED => AuthErrorCategory::Unsupported,
+                    StatusCode::SERVICE_UNAVAILABLE => AuthErrorCategory::AccountUnavailable,
+                    _ => AuthErrorCategory::Internal,
+                },
+                |code| category_from_extension_error(&code),
+            );
+        Err(AuthError::new(category))
+    }
+
+    async fn extension_json<T: DeserializeOwned>(
+        &self,
+        method: Method,
+        base_url: &str,
+        action: &str,
+        token: Option<&str>,
+        body: Option<&serde_json::Value>,
+        probe: bool,
+    ) -> Result<T, AuthError> {
+        let (_, bytes) = self
+            .extension_request(method, base_url, action, token, body, probe)
+            .await?;
+        serde_json::from_slice(&bytes).map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+    }
+
+    fn complete_sign_in(
+        &mut self,
+        connection_id: ConnectionId,
+        base_url: String,
+        token: String,
+        user: ExtensionUser,
+    ) -> Result<AuthStep, AuthError> {
+        if token.is_empty() || user.user_id.is_empty() {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
+        let identity = user.into_identity();
+        let session_ref = SessionRef(self.next_id("session"));
+        let account = AccountRef {
+            connection_id: connection_id.clone(),
+            user_id: identity.user_id.clone(),
+        };
+        let created = now_nanos();
+        let record = StoredSessionRecord {
+            account: account.clone(),
+            session_ref: session_ref.clone(),
+            connection_id: connection_id.clone(),
+            identity: identity.clone(),
+            created,
+            base_url: base_url.clone(),
+            token: token.clone(),
+        };
+        self.save_session_record(&account, &record)?;
+        self.sessions.insert(
+            session_ref.clone(),
+            StoredSession {
+                account,
+                connection_id: connection_id.clone(),
+                identity: identity.clone(),
+                created,
+                base_url,
+                token,
+            },
+        );
+        Ok(AuthStep::Completed {
+            session: Session {
+                session_ref,
+                connection_id,
+                identity,
+            },
+        })
+    }
+
+    async fn begin_none_auth(
+        &mut self,
+        connection_id: &ConnectionId,
+        connection: &ConnectionState,
+    ) -> Result<AuthStep, AuthError> {
+        let session: ExtensionSession = self
+            .extension_json(
+                Method::POST,
+                &connection.base_url,
+                "auth/none",
+                None,
+                Some(&serde_json::json!({})),
+                false,
+            )
+            .await?;
+        self.complete_sign_in(
+            connection_id.clone(),
+            connection.base_url.clone(),
+            session.token,
+            session.user,
+        )
+    }
+
+    fn begin_oidc_auth(
+        &mut self,
+        connection_id: &ConnectionId,
+        authorization_endpoint: &str,
+        client_id: &str,
+        scopes: &[String],
+    ) -> Result<AuthStep, AuthError> {
+        let mut handoff = Url::parse(authorization_endpoint)
+            .map_err(|_| AuthError::new(AuthErrorCategory::Unsupported))?;
+        if !matches!(handoff.scheme(), "http" | "https") {
+            return Err(AuthError::new(AuthErrorCategory::Unsupported));
+        }
+        let state = random_value()?;
+        let verifier = random_value()?;
+        let nonce = random_value()?;
+        let challenge = code_challenge(&verifier);
+        handoff
+            .query_pairs_mut()
+            .append_pair("response_type", "code")
+            .append_pair("client_id", client_id)
+            .append_pair("redirect_uri", REDIRECT_URI)
+            .append_pair("scope", &scopes.join(" "))
+            .append_pair("state", &state)
+            .append_pair("nonce", &nonce)
+            .append_pair("code_challenge", &challenge)
+            .append_pair("code_challenge_method", "S256");
+        let attempt_id = AttemptId(self.next_id("attempt"));
+        self.attempts.insert(
+            attempt_id.clone(),
+            AttemptState::OidcRedirect {
+                connection_id: connection_id.clone(),
+                state,
+                verifier,
+                nonce,
+            },
+        );
+        Ok(AuthStep::RedirectRequired {
+            attempt_id,
+            handoff: RedirectHandoff {
+                url: handoff.to_string(),
+            },
+        })
+    }
+
+    fn begin_web_auth(
+        &mut self,
+        connection_id: &ConnectionId,
+        base_url: &str,
+    ) -> Result<AuthStep, AuthError> {
+        let state = random_value()?;
+        let verifier = random_value()?;
+        let challenge = code_challenge(&verifier);
+        let mut handoff = Url::parse(&format!("{}/i/", base_url.trim_end_matches('/')))
+            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+        handoff
+            .query_pairs_mut()
+            .append_pair("c", "Otium")
+            .append_pair("a", "authorize")
+            .append_pair("redirect_uri", REDIRECT_URI)
+            .append_pair("state", &state)
+            .append_pair("code_challenge", &challenge)
+            .append_pair("code_challenge_method", "S256");
+        let attempt_id = AttemptId(self.next_id("attempt"));
+        self.attempts.insert(
+            attempt_id.clone(),
+            AttemptState::WebRedirect {
+                connection_id: connection_id.clone(),
+                state,
+                verifier,
+            },
+        );
+        Ok(AuthStep::RedirectRequired {
+            attempt_id,
+            handoff: RedirectHandoff {
+                url: handoff.to_string(),
+            },
+        })
+    }
+
+    async fn revoke_token(&self, base_url: &str, token: &str) -> RemoteSignOut {
+        match self
+            .extension_request(Method::POST, base_url, "sign-out", Some(token), None, false)
+            .await
+        {
+            Ok(_) => RemoteSignOut::Ended,
+            Err(error) => RemoteSignOut::Failed {
+                category: error.category,
+            },
+        }
+    }
+}
+
+#[async_trait]
+impl AuthProvider for FreshRssAuthProvider {
+    fn backend_kind(&self) -> &'static str {
+        BACKEND_KIND
+    }
+
+    async fn describe_connection(
+        &mut self,
+        draft: BackendConnectionDraft,
+    ) -> Result<BackendConnection, AuthError> {
+        if draft.profile != BACKEND_PROFILE {
+            return Err(AuthError::new(AuthErrorCategory::Unsupported));
+        }
+        let raw_address = draft
+            .server_address
+            .as_deref()
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Unreachable))?;
+        let (base_url, display_address) = normalize_address(raw_address)?;
+        let metadata: MetadataResponse = self
+            .extension_json(Method::GET, &base_url, "metadata", None, None, true)
+            .await?;
+        if metadata.protocol != 1 {
+            return Err(AuthError::new(AuthErrorCategory::Unsupported));
+        }
+        let mode = match metadata.auth_type.as_str() {
+            "form" => Mode::Form,
+            "http_auth" => match metadata.oidc {
+                Some(oidc) if oidc.redirect_uri == REDIRECT_URI => Mode::Oidc {
+                    authorization_endpoint: oidc.authorization_endpoint,
+                    client_id: oidc.client_id,
+                    scopes: oidc.scopes,
+                },
+                Some(_) => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
+                None => Mode::WebRedirect,
+            },
+            "none" => Mode::None,
+            _ => return Err(AuthError::new(AuthErrorCategory::Unsupported)),
+        };
+        if let Mode::Oidc {
+            authorization_endpoint,
+            client_id,
+            scopes,
+        } = &mode
+        {
+            let valid_url = Url::parse(authorization_endpoint).is_ok_and(|url| {
+                matches!(url.scheme(), "http" | "https") && url.host_str().is_some()
+            });
+            if !valid_url || client_id.is_empty() || scopes.is_empty() {
+                return Err(AuthError::new(AuthErrorCategory::Unsupported));
+            }
+        }
+        let auth_options = auth_options(&mode);
+        self.connections.insert(
+            ConnectionId(format!("{BACKEND_KIND}:{base_url}")),
+            ConnectionState {
+                base_url: base_url.clone(),
+                mode,
+            },
+        );
+        Ok(BackendConnection {
+            id: ConnectionId(format!("{BACKEND_KIND}:{base_url}")),
+            display_address,
+            auth_options,
+        })
+    }
+
+    async fn begin_auth(
+        &mut self,
+        connection_id: &ConnectionId,
+        option_id: &OptionId,
+    ) -> Result<AuthStep, AuthError> {
+        let Some(connection) = self.connections.get(connection_id).cloned() else {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        };
+        let expected_option = option_id_for_mode(&connection.mode);
+        if option_id.0 != expected_option {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        }
+        match connection.mode {
+            Mode::Form => {
+                let fields = credential_fields();
+                let attempt_id = AttemptId(self.next_id("attempt"));
+                self.attempts.insert(
+                    attempt_id.clone(),
+                    AttemptState::Credentials {
+                        connection_id: connection_id.clone(),
+                        fields: fields.clone(),
+                    },
+                );
+                Ok(AuthStep::CredentialsRequired { attempt_id, fields })
+            }
+            Mode::None => self.begin_none_auth(connection_id, &connection).await,
+            Mode::Oidc {
+                authorization_endpoint,
+                client_id,
+                scopes,
+            } => self.begin_oidc_auth(connection_id, &authorization_endpoint, &client_id, &scopes),
+            Mode::WebRedirect => self.begin_web_auth(connection_id, &connection.base_url),
+        }
+    }
+
+    async fn submit_credentials(
+        &mut self,
+        attempt_id: &AttemptId,
+        values: &CredentialValues,
+    ) -> Result<AuthStep, AuthError> {
+        let Some(AttemptState::Credentials {
+            connection_id,
+            fields,
+        }) = self.attempts.remove(attempt_id)
+        else {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        };
+        let expected: Vec<&str> = fields.iter().map(|field| field.id.as_str()).collect();
+        if values.len() != expected.len()
+            || expected.iter().any(|field| !values.contains_key(*field))
+        {
+            return Err(AuthError::new(AuthErrorCategory::Internal));
+        }
+        let Some(connection) = self.connections.get(&connection_id).cloned() else {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        };
+        if !matches!(connection.mode, Mode::Form) {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        }
+        let username = values
+            .get(USERNAME_FIELD)
+            .map(String::as_str)
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
+        let password = values
+            .get(PASSWORD_FIELD)
+            .map(String::as_str)
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))?;
+        let session: ExtensionSession = self
+            .extension_json(
+                Method::POST,
+                &connection.base_url,
+                "auth/credentials",
+                None,
+                Some(&serde_json::json!({
+                    "username": username.trim(),
+                    "password": password,
+                })),
+                false,
+            )
+            .await?;
+        self.complete_sign_in(
+            connection_id,
+            connection.base_url,
+            session.token,
+            session.user,
+        )
+    }
+
+    async fn submit_redirect_result(
+        &mut self,
+        attempt_id: &AttemptId,
+        result: RedirectResult,
+    ) -> Result<AuthStep, AuthError> {
+        let Some(attempt) = self.attempts.remove(attempt_id) else {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        };
+        let callback = match result {
+            RedirectResult::Cancelled => {
+                return Ok(AuthStep::Cancelled {
+                    attempt_id: attempt_id.clone(),
+                });
+            }
+            RedirectResult::Failed { category } => {
+                return Err(AuthError::new(category));
+            }
+            RedirectResult::Callback { url } => parse_callback(&url)?,
+        };
+        match attempt {
+            AttemptState::Credentials { .. } => {
+                Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged))
+            }
+            AttemptState::OidcRedirect {
+                connection_id,
+                state,
+                verifier,
+                nonce,
+            } => {
+                if callback.state != state {
+                    return Err(AuthError::new(AuthErrorCategory::Denied));
+                }
+                let Some(connection) = self.connections.get(&connection_id).cloned() else {
+                    return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+                };
+                let session: ExtensionSession = self
+                    .extension_json(
+                        Method::POST,
+                        &connection.base_url,
+                        "auth/oidc/exchange",
+                        None,
+                        Some(&serde_json::json!({
+                            "code": callback.code,
+                            "codeVerifier": verifier,
+                            "nonce": nonce,
+                            "redirectUri": REDIRECT_URI,
+                        })),
+                        false,
+                    )
+                    .await?;
+                self.complete_sign_in(
+                    connection_id,
+                    connection.base_url,
+                    session.token,
+                    session.user,
+                )
+            }
+            AttemptState::WebRedirect {
+                connection_id,
+                state,
+                verifier,
+            } => {
+                if callback.state != state {
+                    return Err(AuthError::new(AuthErrorCategory::Denied));
+                }
+                let Some(connection) = self.connections.get(&connection_id).cloned() else {
+                    return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+                };
+                let session: ExtensionSession = self
+                    .extension_json(
+                        Method::POST,
+                        &connection.base_url,
+                        "auth/code/exchange",
+                        None,
+                        Some(&serde_json::json!({
+                            "code": callback.code,
+                            "codeVerifier": verifier,
+                        })),
+                        false,
+                    )
+                    .await?;
+                self.complete_sign_in(
+                    connection_id,
+                    connection.base_url,
+                    session.token,
+                    session.user,
+                )
+            }
+        }
+    }
+
+    async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
+        self.attempts.remove(attempt_id);
+        Ok(AuthStep::Cancelled {
+            attempt_id: attempt_id.clone(),
+        })
+    }
+
+    async fn restore_session(
+        &mut self,
+        account: &AccountRef,
+    ) -> Result<Option<Session>, AuthError> {
+        if let Some(session_ref) = self
+            .sessions
+            .iter()
+            .filter(|(_, stored)| stored.account == *account)
+            .max_by_key(|(_, stored)| stored.created)
+            .map(|(session_ref, _)| session_ref.clone())
+        {
+            let Some(stored) = self.sessions.get(&session_ref) else {
+                return Ok(None);
+            };
+            return Ok(Some(Session {
+                session_ref,
+                connection_id: stored.connection_id.clone(),
+                identity: stored.identity.clone(),
+            }));
+        }
+        let Some(record) = self.load_session_record(account)? else {
+            return Ok(None);
+        };
+        if record.account != *account || record.identity.user_id != account.user_id {
+            let _ = self.secrets.delete(account, SESSION_SECRET_KEY);
+            return Ok(None);
+        }
+        let session = Session {
+            session_ref: record.session_ref.clone(),
+            connection_id: record.connection_id.clone(),
+            identity: record.identity.clone(),
+        };
+        self.sessions.insert(
+            record.session_ref,
+            StoredSession {
+                account: record.account,
+                connection_id: record.connection_id,
+                identity: record.identity,
+                created: record.created,
+                base_url: record.base_url,
+                token: record.token,
+            },
+        );
+        Ok(Some(session))
+    }
+
+    async fn validate_session(&mut self, session: &Session) -> Result<Session, AuthError> {
+        let Some(stored) = self.sessions.get(&session.session_ref).cloned() else {
+            return Err(AuthError::new(AuthErrorCategory::SessionExpired));
+        };
+        let response = self
+            .extension_json::<ExtensionSessionIdentity>(
+                Method::GET,
+                &stored.base_url,
+                "session",
+                Some(&stored.token),
+                None,
+                false,
+            )
+            .await;
+        match response {
+            Ok(response) => {
+                let identity = response.user.into_identity();
+                if let Some(current) = self.sessions.get_mut(&session.session_ref) {
+                    current.identity = identity.clone();
+                }
+                Ok(Session {
+                    session_ref: session.session_ref.clone(),
+                    connection_id: session.connection_id.clone(),
+                    identity,
+                })
+            }
+            Err(error)
+                if matches!(
+                    error.category,
+                    AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
+                ) =>
+            {
+                self.sessions.remove(&session.session_ref);
+                self.clear_account_secrets(&stored.account)?;
+                Err(AuthError::new(AuthErrorCategory::SessionExpired))
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
+        let account = self.sessions.get(&session.session_ref).map_or_else(
+            || AccountRef {
+                connection_id: session.connection_id.clone(),
+                user_id: session.identity.user_id.clone(),
+            },
+            |stored| stored.account.clone(),
+        );
+        let remote_target = self
+            .sessions
+            .get(&session.session_ref)
+            .map(|stored| (stored.base_url.clone(), stored.token.clone()))
+            .or_else(|| {
+                self.load_session_record(&account)
+                    .ok()
+                    .flatten()
+                    .map(|record| (record.base_url, record.token))
+            });
+        let remote = match remote_target {
+            Some((base_url, token)) => self.revoke_token(&base_url, &token).await,
+            None => RemoteSignOut::NotSupported,
+        };
+        let clear_result = self.clear_account_secrets(&account);
+        let session_refs: Vec<SessionRef> = self
+            .sessions
+            .iter()
+            .filter(|(_, stored)| stored.account == account)
+            .map(|(session_ref, _)| session_ref.clone())
+            .collect();
+        for session_ref in session_refs {
+            self.sessions.remove(&session_ref);
+        }
+        self.sessions.remove(&session.session_ref);
+        clear_result?;
+        Ok(SignOutOutcome { remote })
+    }
+
+    async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
+        let remote_target = self
+            .sessions
+            .iter()
+            .find_map(|(_, stored)| {
+                (stored.account == *account)
+                    .then(|| (stored.base_url.clone(), stored.token.clone()))
+            })
+            .or_else(|| {
+                self.load_session_record(account)
+                    .ok()
+                    .flatten()
+                    .map(|record| (record.base_url, record.token))
+            });
+        let remote = match remote_target {
+            Some((base_url, token)) => self.revoke_token(&base_url, &token).await,
+            None => RemoteSignOut::NotSupported,
+        };
+        let clear_result = self.clear_account_secrets(account);
+        let session_refs: Vec<SessionRef> = self
+            .sessions
+            .iter()
+            .filter(|(_, stored)| stored.account == *account)
+            .map(|(session_ref, _)| session_ref.clone())
+            .collect();
+        for session_ref in session_refs {
+            self.sessions.remove(&session_ref);
+        }
+        clear_result?;
+        Ok(SignOutOutcome { remote })
+    }
+
+    fn supports_persistent_access(&self) -> bool {
+        self.secrets.supports_persistent_storage()
+    }
+
+    fn has_persistent_access(&self) -> bool {
+        self.secrets.persists_writes()
+    }
+
+    async fn clear_pending_secret_cleanup(
+        &mut self,
+        account: &AccountRef,
+    ) -> Result<(), AuthError> {
+        self.secrets
+            .delete_persisted_all(account)
+            .map_err(AuthError::from)
+    }
+}
+
+fn now_nanos() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| {
+            u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX)
+        })
+}
+
+fn map_secret_error(error: StorageError) -> AuthError {
+    match error {
+        StorageError::InvalidData => AuthError::new(AuthErrorCategory::SessionExpired),
+        StorageError::Unavailable | StorageError::Io => AuthError::new(AuthErrorCategory::Internal),
+    }
+}
+
+fn category_from_extension_error(code: &str) -> AuthErrorCategory {
+    match code {
+        "invalid_credentials" => AuthErrorCategory::InvalidCredentials,
+        "cancelled" => AuthErrorCategory::Cancelled,
+        "denied" => AuthErrorCategory::Denied,
+        "account_unavailable" => AuthErrorCategory::AccountUnavailable,
+        "unauthorized" => AuthErrorCategory::Unauthorized,
+        "mfa_timeout" => AuthErrorCategory::MfaTimeout,
+        "auth_options_changed" => AuthErrorCategory::AuthOptionsChanged,
+        "unsupported" => AuthErrorCategory::Unsupported,
+        "session_expired" => AuthErrorCategory::SessionExpired,
+        "network_failure" => AuthErrorCategory::NetworkFailure,
+        "unreachable" => AuthErrorCategory::Unreachable,
+        _ => AuthErrorCategory::Internal,
+    }
+}
+
+fn random_value() -> Result<String, AuthError> {
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn code_challenge(verifier: &str) -> String {
+    let digest = Sha256::digest(verifier.as_bytes());
+    URL_SAFE_NO_PAD.encode(digest)
+}
+
+fn parse_callback(raw: &str) -> Result<CallbackParams, AuthError> {
+    let url = Url::parse(raw).map_err(|_| AuthError::new(AuthErrorCategory::Denied))?;
+    if url.scheme() != "otium" || url.host_str() != Some("auth") || url.path() != "/callback" {
+        return Err(AuthError::new(AuthErrorCategory::Denied));
+    }
+    let mut code = None;
+    let mut state = None;
+    let mut error = None;
+    for (key, value) in url.query_pairs() {
+        match key.as_ref() {
+            "code" => set_once(&mut code, value.into_owned())?,
+            "state" => set_once(&mut state, value.into_owned())?,
+            "error" => set_once(&mut error, value.into_owned())?,
+            _ => {}
+        }
+    }
+    if let Some(error) = error {
+        return Err(AuthError::new(match error.as_str() {
+            "server_error" => AuthErrorCategory::Internal,
+            "temporarily_unavailable" => AuthErrorCategory::Unreachable,
+            _ => AuthErrorCategory::Denied,
+        }));
+    }
+    let Some(code) = code else {
+        return Err(AuthError::new(AuthErrorCategory::Denied));
+    };
+    let Some(state) = state else {
+        return Err(AuthError::new(AuthErrorCategory::Denied));
+    };
+    if code.is_empty() || state.is_empty() {
+        return Err(AuthError::new(AuthErrorCategory::Denied));
+    }
+    Ok(CallbackParams { code, state })
+}
+
+fn set_once(slot: &mut Option<String>, value: String) -> Result<(), AuthError> {
+    if slot.replace(value).is_some() {
+        return Err(AuthError::new(AuthErrorCategory::Denied));
+    }
+    Ok(())
+}
+
+fn auth_options(mode: &Mode) -> Vec<AuthOption> {
+    let option = match mode {
+        Mode::Form => AuthOption {
+            id: OptionId(FORM_OPTION_ID.to_string()),
+            kind: AuthOptionKind::Credentials,
+            label: "Sign in with password".to_string(),
+            help: Some("Use your FreshRSS username and password.".to_string()),
+            credential_fields: credential_fields(),
+        },
+        Mode::Oidc { .. } => AuthOption {
+            id: OptionId(OIDC_OPTION_ID.to_string()),
+            kind: AuthOptionKind::Redirect,
+            label: "Sign in with single sign-on".to_string(),
+            help: Some("Continue to your identity provider to sign in.".to_string()),
+            credential_fields: Vec::new(),
+        },
+        Mode::WebRedirect => AuthOption {
+            id: OptionId(WEB_OPTION_ID.to_string()),
+            kind: AuthOptionKind::Redirect,
+            label: "Sign in with your reader".to_string(),
+            help: Some("Continue in your browser to sign in.".to_string()),
+            credential_fields: Vec::new(),
+        },
+        Mode::None => AuthOption {
+            id: OptionId(NONE_OPTION_ID.to_string()),
+            kind: AuthOptionKind::None,
+            label: "Continue".to_string(),
+            help: None,
+            credential_fields: Vec::new(),
+        },
+    };
+    vec![option]
+}
+
+fn option_id_for_mode(mode: &Mode) -> &'static str {
+    match mode {
+        Mode::Form => FORM_OPTION_ID,
+        Mode::Oidc { .. } => OIDC_OPTION_ID,
+        Mode::WebRedirect => WEB_OPTION_ID,
+        Mode::None => NONE_OPTION_ID,
+    }
+}
+
+fn credential_fields() -> Vec<CredentialField> {
+    vec![
+        CredentialField {
+            id: USERNAME_FIELD.to_string(),
+            label: "Username".to_string(),
+            help: None,
+            secret: false,
+        },
+        CredentialField {
+            id: PASSWORD_FIELD.to_string(),
+            label: "Password".to_string(),
+            help: None,
+            secret: true,
+        },
+    ]
+}
+
+fn normalize_address(raw: &str) -> Result<(String, String), AuthError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(AuthError::new(AuthErrorCategory::Unreachable));
+    }
+    let with_scheme = if trimmed.contains("://") {
+        trimmed.to_string()
+    } else {
+        format!("https://{trimmed}")
+    };
+    let mut url =
+        Url::parse(&with_scheme).map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
+    if !matches!(url.scheme(), "http" | "https")
+        || url.host_str().is_none()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(AuthError::new(AuthErrorCategory::Unreachable));
+    }
+    let mut display_url = url.clone();
+    let display_path = display_url.path().trim_end_matches('/').to_string();
+    if display_path.is_empty() {
+        display_url.set_path("/");
+    } else {
+        display_url.set_path(&display_path);
+    }
+    let display_address = display_url.as_str().trim_end_matches('/').to_string();
+
+    let path = url.path().trim_end_matches('/').to_string();
+    let path_lower = path.to_ascii_lowercase();
+    let base_path = if path_lower.ends_with("/api/misc.php") {
+        path[..path.len() - "/api/misc.php".len()].to_string()
+    } else if path_lower.ends_with("/i") {
+        path[..path.len() - "/i".len()].to_string()
+    } else {
+        path
+    };
+    url.set_path(if base_path.is_empty() {
+        "/"
+    } else {
+        &base_path
+    });
+    url.set_query(None);
+    url.set_fragment(None);
+    let base_url = url.as_str().trim_end_matches('/').to_string();
+    Ok((base_url, display_address))
+}
+
+#[cfg(test)]
+mod tests;

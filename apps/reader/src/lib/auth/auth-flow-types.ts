@@ -11,6 +11,7 @@ type TabDestination = 'feed' | 'later' | 'favourites';
 type AuthEvent =
   | { readonly kind: 'none' }
   | { readonly kind: 'credentials' }
+  | { readonly kind: 'redirect' }
   | { readonly kind: 'message' }
   | { readonly kind: 'signed-in'; readonly validation?: ValidationStatus }
   | { readonly kind: 'accounts'; readonly navigation: 'back' | 'reset' }
@@ -40,6 +41,11 @@ interface CredentialsState {
   readonly fields: readonly CredentialField[];
   readonly help: string | undefined;
   readonly initialValues: CredentialValues;
+}
+
+interface RedirectState {
+  readonly attemptId: string;
+  readonly handoffUrl: string;
 }
 
 interface MessageAction {
@@ -74,6 +80,7 @@ export type {
   FlowContext,
   MessageAction,
   MessageState,
+  RedirectState,
   StartAuthRequest,
   TabDestination,
 };

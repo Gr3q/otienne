@@ -1,0 +1,8 @@
+{
+  "name": "Otium",
+  "entrypoint": "Otium",
+  "author": "Otium",
+  "description": "Authentication bridge for Otium.",
+  "version": "0.1.0",
+  "type": "system"
+}

@@ -14,13 +14,19 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 keyring-core = "1.1"
+otium-freshrss-auth = { path = "../../../backends/implementations/freshrss/auth" }
 otium-greader-auth = { path = "../../../backends/implementations/greader/auth" }
 otium-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
 otium-local-auth = { path = "../../../backends/implementations/local/auth" }
 otium-reader-core = { path = "../core" }
 serde_json = "1"
 tauri = { version = "2", features = [] }
-tokio = { version = "1", features = ["sync"] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-opener = "2"
+tokio = { version = "1", features = ["sync", "time"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-native-keyring-store = "2"

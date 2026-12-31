@@ -12,6 +12,7 @@ import type {
   FlowContext,
   MessageAction,
   MessageState,
+  RedirectState,
   StartAuthRequest,
   TabDestination,
 } from './auth-flow-types';
@@ -84,6 +85,7 @@ class AuthFlow {
   connecting = $state(false);
   authContext = $state<FlowContext>();
   credentials = $state<CredentialsState>();
+  redirect = $state<RedirectState>();
   message = $state<MessageState>();
   savedAccountsBusyKey = $state<string>();
   savedAccountsError = $state<string>();
@@ -172,6 +174,32 @@ class AuthFlow {
         current,
         submittedValues: values,
       });
+    }
+  }
+
+  performRedirect(): Promise<AuthEvent> {
+    const current = this.redirect;
+    const context = this.authContext;
+
+    if (current === undefined || context === undefined) {
+      return Promise.resolve({ kind: 'none' });
+    }
+
+    return this.completeRedirect(current, context);
+  }
+
+  private async completeRedirect(
+    state: Readonly<RedirectState>,
+    context: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
+    try {
+      const result = await this.#auth.performRedirect(state.handoffUrl);
+      const step = await this.#auth.submitRedirectResult(state.attemptId, result);
+      this.redirect = undefined;
+      return await this.handleAuthStep(step, context);
+    } catch (error) {
+      this.redirect = undefined;
+      return this.showFlowError(toAuthCallError(error).category, context);
     }
   }
 
@@ -271,6 +299,7 @@ class AuthFlow {
   openConnect(serviceId: string, serverAddress: string, fromAccounts: boolean): void {
     this.clearCredentialAttempt();
     this.credentials = undefined;
+    this.redirect = undefined;
     this.message = undefined;
     this.savedAccountsError = undefined;
     this.savedAccountsBusyKey = undefined;
@@ -540,7 +569,12 @@ class AuthFlow {
         return Promise.resolve({ kind: 'credentials' });
       }
       case 'redirectRequired': {
-        return Promise.resolve(this.showFlowError('unsupported', context));
+        this.redirect = {
+          attemptId: step.attemptId,
+          handoffUrl: step.handoffUrl,
+        };
+
+        return Promise.resolve({ kind: 'redirect' });
       }
       case 'completed': {
         return this.completeSignIn();
@@ -603,6 +637,7 @@ class AuthFlow {
   private async completeSignIn(): Promise<AuthEvent> {
     this.snapshot = await this.refreshSnapshot();
     this.credentials = undefined;
+    this.redirect = undefined;
     this.authContext = undefined;
     this.message = undefined;
     await this.loadPreferencesForActiveAccount();
@@ -647,6 +682,7 @@ class AuthFlow {
     const attemptId = this.credentials?.attemptId;
 
     this.credentials = undefined;
+    this.redirect = undefined;
     this.authContext = undefined;
 
     if (attemptId !== undefined) {

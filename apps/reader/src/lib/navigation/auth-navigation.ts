@@ -35,11 +35,23 @@ const planMessageNavigation = (currentPath: string): NavigationAction => {
     return { path: AUTH_PATHS.message, type: 'reset' };
   }
 
-  if (currentPath === AUTH_PATHS.connect) {
+  if (currentPath === AUTH_PATHS.connect || currentPath === AUTH_PATHS.redirect) {
     return { path: AUTH_PATHS.message, type: 'push' };
   }
 
   return { path: AUTH_PATHS.message, type: 'replace' };
+};
+
+const planRedirectNavigation = (currentPath: string): NavigationAction => {
+  if (currentPath === AUTH_PATHS.redirect) {
+    return { type: 'none' };
+  }
+
+  if (currentPath === AUTH_PATHS.connect || currentPath === AUTH_PATHS.accounts) {
+    return { path: AUTH_PATHS.redirect, type: 'push' };
+  }
+
+  return { path: AUTH_PATHS.redirect, type: 'replace' };
 };
 
 const planConnectNavigation = (
@@ -61,8 +73,11 @@ const planAuthNavigation = (event: AuthEvent, currentPath: string): NavigationAc
     case 'none': {
       return { type: 'none' };
     }
-    case 'credentials': {
-      return planCredentialsNavigation(currentPath);
+    case 'credentials':
+    case 'redirect': {
+      return event.kind === 'redirect'
+        ? planRedirectNavigation(currentPath)
+        : planCredentialsNavigation(currentPath);
     }
     case 'message': {
       return planMessageNavigation(currentPath);
@@ -94,7 +109,10 @@ const planAuthNavigation = (event: AuthEvent, currentPath: string): NavigationAc
 };
 
 const isSignedInAuthPath = (path: string): boolean =>
-  path === AUTH_PATHS.connect || path === AUTH_PATHS.credentials || path === AUTH_PATHS.message;
+  path === AUTH_PATHS.connect ||
+  path === AUTH_PATHS.credentials ||
+  path === AUTH_PATHS.message ||
+  path === AUTH_PATHS.redirect;
 
 const planInitialSignedIn = (currentPath: string): NavigationAction =>
   isSignedInAuthPath(currentPath)
@@ -105,7 +123,8 @@ const planInitialAccounts = (currentPath: string): NavigationAction => {
   if (
     isReaderPath(currentPath) ||
     currentPath === AUTH_PATHS.credentials ||
-    currentPath === AUTH_PATHS.message
+    currentPath === AUTH_PATHS.message ||
+    currentPath === AUTH_PATHS.redirect
   ) {
     return { path: AUTH_PATHS.accounts, type: 'replace' };
   }
@@ -122,7 +141,8 @@ const planInitialConnect = (currentPath: string): NavigationAction => {
     isReaderPath(currentPath) ||
     currentPath === AUTH_PATHS.accounts ||
     currentPath === AUTH_PATHS.credentials ||
-    currentPath === AUTH_PATHS.message
+    currentPath === AUTH_PATHS.message ||
+    currentPath === AUTH_PATHS.redirect
   ) {
     return { path: AUTH_PATHS.connect, type: 'replace' };
   }
@@ -148,6 +168,7 @@ const planInitialAuthNavigation = (event: AuthEvent, currentPath: string): Navig
     }
     case 'none':
     case 'credentials':
+    case 'redirect':
     case 'shell':
     case 'signed-out': {
       return { type: 'none' };

@@ -6,6 +6,7 @@ members = [
     "backends/implementations/greader/adapter",
     "backends/implementations/greader/auth",
     "backends/implementations/greader/runtime",
+    "backends/implementations/freshrss/auth",
     "backends/implementations/local/auth",
 ]
 

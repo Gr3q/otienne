@@ -11,6 +11,7 @@ const AUTH_PATHS = {
   connect: '/connect',
   credentials: '/credentials',
   message: '/message',
+  redirect: '/redirect',
 } as const;
 
 type TabNavigationAction = 'none' | 'push' | 'replace' | 'back';

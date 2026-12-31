@@ -6,6 +6,7 @@ import type {
   Connection,
   ConnectionDraft,
   CredentialValues,
+  RedirectResult,
   Session,
   SignOutOutcome,
 } from '../auth/types';
@@ -15,6 +16,8 @@ interface AuthPlatform {
   describeConnection: (draft: ConnectionDraft) => Promise<Connection>;
   beginAuth: (connectionId: string, optionId: string) => Promise<AuthStep>;
   submitCredentials: (attemptId: string, values: CredentialValues) => Promise<AuthStep>;
+  performRedirect: (handoffUrl: string) => Promise<RedirectResult>;
+  submitRedirectResult: (attemptId: string, result: RedirectResult) => Promise<AuthStep>;
   cancelAuth: (attemptId: string) => Promise<AuthStep>;
   selectAccount: (account: AccountRef) => Promise<AccountSelection>;
   validateSession: (session: Session) => Promise<Session>;

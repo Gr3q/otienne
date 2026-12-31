@@ -44,7 +44,7 @@ final class Oidc {
 			$form['client_id'] = $config['clientId'];
 			$form['client_secret'] = $config['clientSecret'];
 		} else {
-			$headers[] = 'Authorization: Basic ' . base64_encode($config['clientId'] . ':' . $config['clientSecret']);
+			$headers[] = 'Authorization: Basic ' . base64_encode(urlencode($config['clientId']) . ':' . urlencode($config['clientSecret']));
 		}
 
 		$response = Http::request(

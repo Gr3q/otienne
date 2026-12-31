@@ -113,6 +113,27 @@ class AuthFlow {
   }
 
   private async loadInitialState(): Promise<AuthEvent> {
+    const pending = await this.#auth.getPendingRedirect?.();
+
+    if (pending !== undefined) {
+      this.authContext = {
+        connection: pending.connection,
+        optionId: pending.optionId,
+        serviceId: pending.connection.serviceId,
+        ...(pending.connection.displayAddress === ''
+          ? {}
+          : { serverAddress: pending.connection.displayAddress }),
+      };
+
+      this.redirect = {
+        attemptId: pending.attemptId,
+        callbackUrl: pending.callbackUrl,
+        handoffUrl: '',
+      };
+
+      return { kind: 'redirect' };
+    }
+
     const next = await this.refreshSnapshot();
 
     if (next.activeSession !== undefined) {
@@ -193,12 +214,17 @@ class AuthFlow {
     context: Readonly<FlowContext>,
   ): Promise<AuthEvent> {
     try {
-      const result = await this.#auth.performRedirect(state.handoffUrl);
+      const result =
+        state.callbackUrl === undefined
+          ? await this.#auth.performRedirect(state.handoffUrl)
+          : { result: 'callback' as const, url: state.callbackUrl };
+
       const step = await this.#auth.submitRedirectResult(state.attemptId, result);
       this.redirect = undefined;
       return await this.handleAuthStep(step, context);
     } catch (error) {
       this.redirect = undefined;
+      void this.#auth.cancelAuth(state.attemptId).catch(() => false);
       return this.showFlowError(toAuthCallError(error).category, context);
     }
   }

@@ -3,11 +3,20 @@
 Two FreshRSS extensions belong to the FreshRSS backend:
 
 - [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge. It exposes FreshRSS's configured Form, HTTP/SSO, OIDC, and no-auth modes to trusted clients with registered redirect URIs, PKCE, opaque access tokens, userinfo, and revocation. Otium authenticates with the `otium` client ID and `otium://auth/callback` redirect URI.
-- [`xExtension-Otium`](xExtension-Otium/README.md) — Otium storage extension placeholder for future FreshRSS reader data and preferences. Not implemented yet.
+- [`xExtension-Otium`](xExtension-Otium/README.md) — planned Otium FreshRSS extension implementing the full Otium HTTP backend contract for FreshRSS: feeds and articles, reader data/state, server-side preferences, and sync. It relies on ClientAuth for authentication and is not implemented yet.
 
-The extensions in this directory are MIT-licensed; see [LICENSE](LICENSE). The ClientAuth extension bundles `firebase/php-jwt` v6.11.1 under BSD-3-Clause (licence retained in `vendor/`).
+Both extensions are MIT-licensed and each carries its own `LICENSE` file so copied or mounted extension directories include it. The ClientAuth extension bundles `firebase/php-jwt` v6.11.1 under BSD-3-Clause (licence retained in `vendor/`).
 
 Plain FreshRSS in Version 0 also works without either extension through the standard GReader API in the [GReader backend](../../greader/README.md).
+
+## Which extensions to install
+
+The `FreshRSS (extension)` service requires **both** FreshRSS extensions:
+
+- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — implemented; provides authentication, session validation, and revocation.
+- [`xExtension-Otium`](xExtension-Otium/README.md) — planned, not implemented yet; implements the full Otium HTTP backend contract (reader data, server-side state, and preferences) and relies on ClientAuth for authentication/access rules.
+
+**Storage note:** until `xExtension-Otium` ships, FreshRSS (extension) keeps per-user preferences on the device even though the Connect screen shows the all-server data-location help for the completed backend. The help copy stays as the target behavior.
 
 ## ClientAuth install
 

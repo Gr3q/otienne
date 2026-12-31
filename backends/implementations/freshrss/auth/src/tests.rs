@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use otium_reader_core::SessionSecretStore;
+use otium_reader_core::{SecretStore, SessionSecretStore, StorageError};
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
@@ -14,6 +14,7 @@ struct FakeState {
     oidc: bool,
     valid_tokens: Mutex<HashMap<String, String>>,
     validation_unavailable: AtomicBool,
+    api_disabled: AtomicBool,
     last_oidc_exchange: Mutex<Option<BTreeMap<String, String>>>,
     last_code_exchange: Mutex<Option<BTreeMap<String, String>>>,
     sign_out_calls: AtomicU64,
@@ -35,6 +36,7 @@ impl FakeFreshRss {
             oidc,
             valid_tokens: Mutex::new(HashMap::new()),
             validation_unavailable: AtomicBool::new(false),
+            api_disabled: AtomicBool::new(false),
             last_oidc_exchange: Mutex::new(None),
             last_code_exchange: Mutex::new(None),
             sign_out_calls: AtomicU64::new(0),
@@ -59,6 +61,10 @@ impl FakeFreshRss {
         self.state
             .validation_unavailable
             .store(unavailable, Ordering::SeqCst);
+    }
+
+    fn set_api_disabled(&self, disabled: bool) {
+        self.state.api_disabled.store(disabled, Ordering::SeqCst);
     }
 
     fn last_oidc_exchange(&self) -> BTreeMap<String, String> {
@@ -98,6 +104,9 @@ fn parse_form(request: &Request) -> BTreeMap<String, String> {
 }
 
 fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
+    if state.api_disabled.load(Ordering::SeqCst) {
+        return ResponseTemplate::new(503).set_body_string("Service Unavailable!");
+    }
     if request.url.path() != "/api/misc.php" {
         return json_response(404, &serde_json::json!({"error": "unsupported"}));
     }
@@ -717,4 +726,147 @@ async fn normalized_connection_address_accepts_freshrss_i_paths() {
         format!("{BACKEND_KIND}:{}", model.base_url)
     );
     assert_eq!(connection.display_address, format!("{}/i", model.base_url));
+}
+
+struct FailingWriteStore;
+
+impl SecretStore for FailingWriteStore {
+    fn read(&self, _account: &AccountRef, _key: &str) -> Result<Option<Vec<u8>>, StorageError> {
+        Ok(None)
+    }
+
+    fn write(&self, _account: &AccountRef, _key: &str, _value: &[u8]) -> Result<(), StorageError> {
+        Err(StorageError::Unavailable)
+    }
+
+    fn delete(&self, _account: &AccountRef, _key: &str) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn delete_all(&self, _account: &AccountRef) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn delete_persisted_all(&self, _account: &AccountRef) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn supports_persistent_storage(&self) -> bool {
+        false
+    }
+
+    fn persists_writes(&self) -> bool {
+        false
+    }
+}
+
+#[tokio::test]
+async fn disabled_freshrss_api_maps_to_unauthorized() {
+    let model = FakeFreshRss::start("form", false).await;
+    model.set_api_disabled(true);
+    let (mut provider, _) = provider();
+    let error = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect_err("disabled api");
+    assert_eq!(error.category, AuthErrorCategory::Unauthorized);
+}
+
+#[tokio::test]
+async fn failed_session_save_revokes_issued_token() {
+    let model = FakeFreshRss::start("form", false).await;
+    let mut provider = provider_with_secrets(Arc::new(FailingWriteStore));
+    let (_, step) = begin_form(&mut provider, &model).await;
+    let AuthStep::CredentialsRequired { attempt_id, .. } = step else {
+        panic!("expected credentials required");
+    };
+    let error = provider
+        .submit_credentials(&attempt_id, &credential_values("alice", "secret"))
+        .await
+        .expect_err("save failure");
+    assert_eq!(error.category, AuthErrorCategory::Internal);
+    assert_eq!(model.sign_out_calls(), 1);
+    assert!(model.state.valid_tokens.lock().expect("tokens").is_empty());
+}
+
+#[tokio::test]
+async fn redirect_attempt_resumes_after_provider_restart() {
+    let model = FakeFreshRss::start("http_auth", true).await;
+    let secrets: Arc<dyn SecretStore> = Arc::new(SessionSecretStore::new());
+    let mut provider = provider_with_secrets(Arc::clone(&secrets));
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired {
+        attempt_id,
+        handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    let state = Url::parse(&handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    let callback = format!("{REDIRECT_URI}?code=oidc-code&state={state}");
+
+    let mut restarted = provider_with_secrets(secrets);
+    let restored = restarted
+        .restore_redirect_attempt(&attempt_id)
+        .await
+        .expect("restore")
+        .expect("restored attempt");
+    assert!(matches!(
+        restored,
+        AuthStep::RedirectRequired { attempt_id: ref id, .. } if *id == attempt_id
+    ));
+    let AuthStep::Completed { session } = restarted
+        .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
+        .await
+        .expect("submit callback")
+    else {
+        panic!("expected completed");
+    };
+    assert_eq!(session.identity.user_id, "alice");
+    assert!(
+        restarted
+            .restore_redirect_attempt(&attempt_id)
+            .await
+            .expect("restore after completion")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn cancel_clears_pending_redirect_attempt() {
+    let model = FakeFreshRss::start("http_auth", false).await;
+    let secrets: Arc<dyn SecretStore> = Arc::new(SessionSecretStore::new());
+    let mut provider = provider_with_secrets(Arc::clone(&secrets));
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired { attempt_id, .. } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    provider.cancel_auth(&attempt_id).await.expect("cancel");
+    let mut restarted = provider_with_secrets(secrets);
+    assert!(
+        restarted
+            .restore_redirect_attempt(&attempt_id)
+            .await
+            .expect("restore after cancel")
+            .is_none()
+    );
 }

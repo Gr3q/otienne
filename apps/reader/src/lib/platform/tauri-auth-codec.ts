@@ -8,6 +8,7 @@ import type {
   Connection,
   ConnectionDraft,
   CredentialField,
+  PendingRedirect,
   RedirectResult,
   RemoteSignOut,
   Session,
@@ -53,6 +54,13 @@ const connectionSchema = object({
   displayAddress: string(),
   id: string(),
   serviceId: string(),
+}).readonly();
+
+const pendingRedirectSchema = object({
+  attemptId: string(),
+  callbackUrl: string(),
+  connection: connectionSchema,
+  optionId: string(),
 }).readonly();
 
 const userIdentitySchema = object({
@@ -258,6 +266,9 @@ const parseAuthStep = (value: unknown): AuthStep => authStepSchema.parse(value);
 
 const parseConnection = (value: unknown): Connection => connectionSchema.parse(value);
 
+const parsePendingRedirect = (value: unknown): PendingRedirect =>
+  pendingRedirectSchema.parse(value);
+
 const parseRedirectResult = (value: unknown): RedirectResult => redirectResultSchema.parse(value);
 
 const parseSession = (value: unknown): Session => sessionSchema.parse(value);
@@ -270,6 +281,7 @@ export {
   parseAccountSelection,
   parseAuthStep,
   parseConnection,
+  parsePendingRedirect,
   parseRedirectResult,
   parseSession,
   parseSignOutOutcome,

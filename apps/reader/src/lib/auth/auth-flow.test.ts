@@ -587,3 +587,67 @@ test('redirect handoff failure maps to the plain-language error screen', async (
   expect(flow.redirect).toBeUndefined();
   expect(flow.message?.title).toBe("Couldn't reach your reader");
 });
+
+const createPendingRedirectFlow = async () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  const pendingConnection: Connection = {
+    authOptions: [
+      {
+        credentialFields: [],
+        help: 'Continue to your identity provider to sign in.',
+        id: 'freshrss-oidc',
+        kind: 'redirect',
+        label: 'Sign in with single sign-on',
+      },
+    ],
+    backendKind: 'freshrss',
+    displayAddress: SERVER_ADDRESS,
+    id: 'freshrss:https://reader.example',
+    serviceId: 'freshrss-extension',
+  };
+
+  fake.platform.getPendingRedirect = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'redirect-attempt-1',
+      callbackUrl: REDIRECT_CALLBACK,
+      connection: pendingConnection,
+      optionId: 'freshrss-oidc',
+    }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() =>
+    Promise.resolve({ session: redirectSession, step: 'completed' as const }),
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+  const event = await flow.initialize();
+
+  return { event, fake, flow, pendingConnection };
+};
+
+test('pending redirect sign-in resumes after app restart without reopening the browser', async () => {
+  const { event, fake, flow, pendingConnection } = await createPendingRedirectFlow();
+
+  expect(event).toEqual({ kind: 'redirect' });
+
+  expect(flow.redirect).toEqual({
+    attemptId: 'redirect-attempt-1',
+    callbackUrl: REDIRECT_CALLBACK,
+    handoffUrl: '',
+  });
+
+  expect(flow.authContext?.connection).toEqual(pendingConnection);
+
+  fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+  const completed = await flow.performRedirect();
+
+  expect(fake.platform.performRedirect).not.toHaveBeenCalled();
+
+  expect(fake.platform.submitRedirectResult).toHaveBeenCalledWith('redirect-attempt-1', {
+    result: 'callback',
+    url: REDIRECT_CALLBACK,
+  });
+
+  expect(completed).toEqual({ kind: 'signed-in' });
+});

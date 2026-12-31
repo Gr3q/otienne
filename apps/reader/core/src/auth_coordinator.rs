@@ -13,6 +13,7 @@ struct ConnectionInfo {
     service_id: String,
     backend_kind: String,
     display_address: String,
+    auth_options: Vec<crate::AuthOption>,
 }
 
 pub struct AuthCoordinator {
@@ -263,9 +264,61 @@ impl AuthCoordinator {
                 service_id: connection.service_id.clone(),
                 backend_kind: connection.backend_kind.clone(),
                 display_address: connection.display_address.clone(),
+                auth_options: connection.auth_options.clone(),
             },
         );
         Ok(connection)
+    }
+
+    /// Returns a previously described connection for pending redirect persistence.
+    #[must_use]
+    pub fn connection(&self, connection_id: &ConnectionId) -> Option<Connection> {
+        let info = self.connections.get(connection_id)?;
+        Some(Connection {
+            id: connection_id.clone(),
+            service_id: info.service_id.clone(),
+            backend_kind: info.backend_kind.clone(),
+            display_address: info.display_address.clone(),
+            auth_options: info.auth_options.clone(),
+        })
+    }
+
+    /// Restores a persisted redirect attempt after an app restart.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the provider cannot read the stored attempt.
+    pub async fn restore_redirect_attempt(
+        &mut self,
+        attempt_id: &AttemptId,
+        connection: &Connection,
+    ) -> Result<Option<AuthStep>, AuthError> {
+        let backend_kind = connection.backend_kind.clone();
+        let Some(provider) = self.providers.get_mut(&backend_kind) else {
+            return Ok(None);
+        };
+        let Some(step) = provider.restore_redirect_attempt(attempt_id).await? else {
+            return Ok(None);
+        };
+        if !matches!(
+            &step,
+            AuthStep::RedirectRequired { attempt_id: step_attempt_id, .. }
+                if step_attempt_id == attempt_id
+        ) {
+            return Ok(None);
+        }
+        self.connections.insert(
+            connection.id.clone(),
+            ConnectionInfo {
+                service_id: connection.service_id.clone(),
+                backend_kind,
+                display_address: connection.display_address.clone(),
+                auth_options: connection.auth_options.clone(),
+            },
+        );
+        self.attempts
+            .insert(attempt_id.clone(), connection.backend_kind.clone());
+        Ok(Some(step))
     }
 
     /// Starts a sign-in option on a described connection.

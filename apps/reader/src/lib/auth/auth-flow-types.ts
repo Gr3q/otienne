@@ -46,6 +46,7 @@ interface CredentialsState {
 interface RedirectState {
   readonly attemptId: string;
   readonly handoffUrl: string;
+  readonly callbackUrl?: string;
 }
 
 interface MessageAction {

@@ -1,4 +1,7 @@
+use std::fs;
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::Mutex as StdMutex;
 use std::time::Duration;
 
 use otium_freshrss_auth::FreshRssAuthProvider;
@@ -11,6 +14,7 @@ use otium_reader_core::{
     ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
     SqliteAppStorage, UserPreferences,
 };
+use serde::{Deserialize, Serialize};
 use tauri::{Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
@@ -26,6 +30,79 @@ type AuthState = Arc<Mutex<AuthCoordinator>>;
 #[derive(Clone)]
 struct RedirectCallbacks {
     sender: broadcast::Sender<String>,
+    startup_callback: Arc<StdMutex<Option<String>>>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PendingRedirectRecord {
+    attempt_id: String,
+    connection: Connection,
+    option_id: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PendingRedirectInfo {
+    attempt_id: String,
+    connection: Connection,
+    option_id: String,
+    callback_url: String,
+}
+
+fn pending_redirect_path(app: &tauri::AppHandle) -> Result<PathBuf, AuthError> {
+    app.path()
+        .app_data_dir()
+        .map(|directory| directory.join("pending-redirect.json"))
+        .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+}
+
+fn write_pending_redirect(
+    app: &tauri::AppHandle,
+    record: &PendingRedirectRecord,
+) -> Result<(), AuthError> {
+    let path = pending_redirect_path(app)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+    }
+    let bytes =
+        serde_json::to_vec(record).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+    fs::write(path, bytes).map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+}
+
+fn read_pending_redirect(
+    app: &tauri::AppHandle,
+) -> Result<Option<PendingRedirectRecord>, AuthError> {
+    let path = pending_redirect_path(app)?;
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err(AuthError::new(AuthErrorCategory::Internal)),
+    };
+    if let Ok(record) = serde_json::from_slice(&bytes) {
+        Ok(Some(record))
+    } else {
+        let _ = fs::remove_file(path);
+        Ok(None)
+    }
+}
+
+fn remove_pending_redirect(
+    app: &tauri::AppHandle,
+    attempt_id: Option<&str>,
+) -> Result<(), AuthError> {
+    let path = pending_redirect_path(app)?;
+    if let Some(attempt_id) = attempt_id
+        && let Some(record) = read_pending_redirect(app)?
+        && record.attempt_id != attempt_id
+    {
+        return Ok(());
+    }
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(AuthError::new(AuthErrorCategory::Internal)),
+    }
 }
 
 async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
@@ -58,14 +135,71 @@ async fn auth_describe_connection(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 async fn auth_begin(
+    app: tauri::AppHandle,
     state: State<'_, AuthState>,
     connection_id: String,
     option_id: String,
 ) -> Result<AuthStep, AuthError> {
-    lock_auth(state.inner())
+    let mut coordinator = lock_auth(state.inner()).await;
+    let step = coordinator
+        .begin_auth(
+            &ConnectionId(connection_id.clone()),
+            &OptionId(option_id.clone()),
+        )
+        .await?;
+    if let AuthStep::RedirectRequired { attempt_id, .. } = &step
+        && let Some(connection) = coordinator.connection(&ConnectionId(connection_id))
+    {
+        write_pending_redirect(
+            &app,
+            &PendingRedirectRecord {
+                attempt_id: attempt_id.0.clone(),
+                connection,
+                option_id,
+            },
+        )?;
+    }
+    Ok(step)
+}
+
+#[tauri::command]
+async fn auth_pending_redirect(
+    app: tauri::AppHandle,
+    state: State<'_, AuthState>,
+    callbacks: State<'_, RedirectCallbacks>,
+) -> Result<Option<PendingRedirectInfo>, AuthError> {
+    let callback = callbacks
+        .startup_callback
+        .lock()
+        .ok()
+        .and_then(|guard| guard.clone());
+    let Some(callback) = callback else {
+        return Ok(None);
+    };
+    let Some(record) = read_pending_redirect(&app)? else {
+        if let Ok(mut guard) = callbacks.startup_callback.lock() {
+            *guard = None;
+        }
+        return Ok(None);
+    };
+    let step = lock_auth(state.inner())
         .await
-        .begin_auth(&ConnectionId(connection_id), &OptionId(option_id))
-        .await
+        .restore_redirect_attempt(&AttemptId(record.attempt_id.clone()), &record.connection)
+        .await?;
+    if let Ok(mut guard) = callbacks.startup_callback.lock() {
+        *guard = None;
+    }
+    if matches!(step, Some(AuthStep::RedirectRequired { .. })) {
+        Ok(Some(PendingRedirectInfo {
+            attempt_id: record.attempt_id,
+            connection: record.connection,
+            option_id: record.option_id,
+            callback_url: callback,
+        }))
+    } else {
+        let _ = remove_pending_redirect(&app, Some(&record.attempt_id));
+        Ok(None)
+    }
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -84,26 +218,32 @@ async fn auth_submit_credentials(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 async fn auth_submit_redirect_result(
+    app: tauri::AppHandle,
     state: State<'_, AuthState>,
     attempt_id: String,
     result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
-    lock_auth(state.inner())
+    let step = lock_auth(state.inner())
         .await
-        .submit_redirect_result(&AttemptId(attempt_id), result)
-        .await
+        .submit_redirect_result(&AttemptId(attempt_id.clone()), result)
+        .await;
+    let _ = remove_pending_redirect(&app, Some(&attempt_id));
+    step
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 async fn auth_cancel(
+    app: tauri::AppHandle,
     state: State<'_, AuthState>,
     attempt_id: String,
 ) -> Result<AuthStep, AuthError> {
-    lock_auth(state.inner())
+    let step = lock_auth(state.inner())
         .await
-        .cancel_auth(&AttemptId(attempt_id))
-        .await
+        .cancel_auth(&AttemptId(attempt_id.clone()))
+        .await;
+    let _ = remove_pending_redirect(&app, Some(&attempt_id));
+    step
 }
 
 #[tauri::command]
@@ -232,6 +372,7 @@ pub fn run() {
     let (redirect_sender, _) = broadcast::channel(16);
     let redirect_callbacks = RedirectCallbacks {
         sender: redirect_sender,
+        startup_callback: Arc::new(StdMutex::new(None)),
     };
     #[cfg(desktop)]
     let builder =
@@ -243,6 +384,23 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(redirect_callbacks.clone())
         .setup(move |app| {
+            let startup_callback = app
+                .deep_link()
+                .get_current()
+                .ok()
+                .flatten()
+                .and_then(|urls| {
+                    urls.into_iter()
+                        .find_map(|url| is_auth_callback(url.as_str()).then(|| url.to_string()))
+                })
+                .or_else(|| {
+                    std::env::args()
+                        .skip(1)
+                        .find(|argument| is_auth_callback(argument))
+                });
+            if let Ok(mut slot) = redirect_callbacks.startup_callback.lock() {
+                *slot = startup_callback;
+            }
             let sender = redirect_callbacks.sender;
             app.deep_link().on_open_url(move |event| {
                 for url in event.urls() {
@@ -275,6 +433,7 @@ pub fn run() {
             auth_get_snapshot,
             auth_describe_connection,
             auth_begin,
+            auth_pending_redirect,
             auth_submit_credentials,
             auth_submit_redirect_result,
             auth_cancel,

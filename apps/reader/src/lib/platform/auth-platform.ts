@@ -6,12 +6,14 @@ import type {
   Connection,
   ConnectionDraft,
   CredentialValues,
+  PendingRedirect,
   RedirectResult,
   Session,
   SignOutOutcome,
 } from '../auth/types';
 
 interface AuthPlatform {
+  getPendingRedirect?: () => Promise<PendingRedirect | undefined>;
   getSnapshot: () => Promise<AuthSnapshot>;
   describeConnection: (draft: ConnectionDraft) => Promise<Connection>;
   beginAuth: (connectionId: string, optionId: string) => Promise<AuthStep>;

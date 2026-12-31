@@ -1,5 +1,9 @@
 # FreshRSS ClientAuth extension
 
+MIT-licensed; see [LICENSE](LICENSE).
+
+The `FreshRSS (extension)` service requires both this extension and the separate `xExtension-Otium` extension, a future placeholder for the full Otium HTTP backend (reader data and server-side state/preferences). `xExtension-Otium` is not implemented yet; until it ships, preferences stay device-local while the Connect help keeps the all-server target copy.
+
 Generic OAuth 2.0-style authorization bridge that exposes FreshRSS's configured authentication to trusted native or web clients.
 
 ## Install

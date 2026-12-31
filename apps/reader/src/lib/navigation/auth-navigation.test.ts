@@ -126,4 +126,9 @@ test('initial auth state routes to the matching landing screen', () => {
   expect(planInitialAuthNavigation({ kind: 'redirect' }, AUTH_PATHS.redirect)).toEqual({
     type: 'none',
   });
+
+  expect(planInitialAuthNavigation({ kind: 'redirect' }, READER_TAB_PATHS.feed)).toEqual({
+    path: AUTH_PATHS.redirect,
+    type: 'replace',
+  });
 });

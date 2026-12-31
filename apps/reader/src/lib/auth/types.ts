@@ -57,6 +57,13 @@ interface SavedAccount {
   readonly hasStoredAccess: boolean;
 }
 
+interface PendingRedirect {
+  readonly attemptId: string;
+  readonly connection: Connection;
+  readonly optionId: string;
+  readonly callbackUrl: string;
+}
+
 interface AuthSnapshot {
   readonly accounts: readonly SavedAccount[];
   readonly activeSession?: Session;
@@ -146,6 +153,7 @@ export type {
   ConnectionDraft,
   CredentialField,
   CredentialValues,
+  PendingRedirect,
   RedirectResult,
   RemoteSignOut,
   SavedAccount,

@@ -166,9 +166,13 @@ const planInitialAuthNavigation = (event: AuthEvent, currentPath: string): Navig
         ? { type: 'none' }
         : { path: AUTH_PATHS.message, type: 'replace' };
     }
+    case 'redirect': {
+      return currentPath === AUTH_PATHS.redirect
+        ? { type: 'none' }
+        : { path: AUTH_PATHS.redirect, type: 'replace' };
+    }
     case 'none':
     case 'credentials':
-    case 'redirect':
     case 'shell':
     case 'signed-out': {
       return { type: 'none' };

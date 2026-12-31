@@ -4,6 +4,7 @@ import type {
   AccountRef,
   ConnectionDraft,
   CredentialValues,
+  PendingRedirect,
   RedirectResult,
   Session,
 } from '../auth/types';
@@ -12,6 +13,7 @@ import {
   parseAccountSelection,
   parseAuthStep,
   parseConnection,
+  parsePendingRedirect,
   parseRedirectResult,
   parseSession,
   parseSignOutOutcome,
@@ -42,6 +44,14 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     ),
   forgetAccount: (account: Readonly<AccountRef>) =>
     call(() => invoke<unknown>('auth_forget_account', { account }), parseSignOutOutcome),
+  getPendingRedirect: async (): Promise<PendingRedirect | undefined> => {
+    try {
+      const raw = await invoke<unknown>('auth_pending_redirect');
+      return raw === null || raw === undefined ? undefined : parsePendingRedirect(raw);
+    } catch (error) {
+      throw toAuthCallError(error);
+    }
+  },
   getSnapshot: () => call(() => invoke<unknown>('auth_get_snapshot'), parseSnapshot),
   performRedirect: (handoffUrl: string) =>
     call(() => invoke<unknown>('auth_redirect_handoff', { url: handoffUrl }), parseRedirectResult),

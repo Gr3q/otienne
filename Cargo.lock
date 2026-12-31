@@ -2851,6 +2851,7 @@ dependencies = [
  "otium-local-auth",
  "otium-reader-core",
  "rustls-platform-verifier",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",

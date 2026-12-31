@@ -264,8 +264,8 @@ impl FreshRssAuthProvider {
         let category = serde_json::from_slice::<ExtensionError>(&bytes)
             .ok()
             .and_then(|error| error.error)
-            .map_or_else(
-                || match status {
+            .map_or(
+                match status {
                     StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
                         AuthErrorCategory::Unauthorized
                     }

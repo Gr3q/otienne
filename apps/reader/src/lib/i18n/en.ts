@@ -88,7 +88,7 @@ export const en = {
         title: 'Sign-in timed out',
       },
       missingAuthExtension: {
-        copy: 'FreshRSS sign-in needs the ClientAuth extension, including for SSO/OIDC. Install and enable it on your FreshRSS server, then try again.',
+        copy: 'You need the ClientAuth extension to be able to log in to FreshRSS. Install and enable it on your FreshRSS server, then try again.',
         title: 'FreshRSS sign-in extension needed',
       },
       missingServiceExtension: {

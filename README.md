@@ -95,7 +95,7 @@ pnpm tauri dev
 
 Useful frontend commands, also from `apps/reader/`:
 
-- `pnpm dev` — SvelteKit/Vite frontend dev server only; open `http://localhost:1420/components` for the unlinked design-system component and block preview
+- `pnpm dev` — SvelteKit/Vite frontend dev server only
 - `pnpm test` — Vitest component tests
 - `pnpm build` — build the static SPA into `build/`
 - `pnpm tauri build` — build a release desktop app bundle

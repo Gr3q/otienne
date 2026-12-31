@@ -14,7 +14,7 @@
 
 **`docs/foundations/technical/design/backend.md`** (approved) establishes:
 
-- **Backend variants** (table): GReader (first/current; feeds/articles/read/starred from the server; app-only states "mapped behind adapter"; labels/tags unexposed), FreshRSS extension-only (Post-Version 0, unimplemented; server-side preferences, SSO/redirect), fully local (future), fully self-hosted (future). "Every backend has users from the start."
+- **Backend variants** (table): GReader (first/current; feeds/articles/read/starred from the server; app-only states "mapped behind adapter"; labels/tags unexposed), FreshRSS extension-only (Version 0 auth + pre-release v1 read-only feed/refresh API; full server-side preferences/state and migration deferred), fully local (future), fully self-hosted (future). "Every backend has users from the start."
 - **What never changes per backend:** UX flows/copy/state semantics; per-user scoping; "no backend-specific identifiers/concepts/logic in UI (backends return opaque handles)."
 - **Ownership:** backend owns users/identity, durable reader data (sources, articles, source settings, reading state unread/in-progress/read, progress, read later, starred, dismissed), durable preferences where supported, capability metadata. App owns presentation, per-user cache/offline queue, optimistic updates/rollback, local prefs when server-side unavailable.
 - **Never part of the backend:** unread counts as required/displayed value; hidden-item aggregates; screens assuming SSO/one credential type/FreshRSS specifics.
@@ -180,7 +180,7 @@ For the Otium HTTP wire, each category maps to RFC 9457 problem types (`type` UR
 
 Authority levels: **Backend** (backend store is source of truth; device keeps cache), **Device** (device store is source of truth for that facet), **Device-only** (exists only on device, per-user).
 
-| Data class | GReader (V0) | FreshRSS extension (post-V0) | Fully local | Fully self-hosted |
+| Data class | GReader (V0) | FreshRSS extension (V0 auth + pre-release v1 read-only feed) | Fully local | Fully self-hosted |
 | --- | --- | --- | --- | --- |
 | Subscriptions/sources | Backend (read-only V0) | Backend | Device | Backend |
 | Article content | Backend + device cache | Backend + cache | Device-only | Backend + cache |

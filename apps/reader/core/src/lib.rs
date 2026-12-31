@@ -1,6 +1,7 @@
 mod auth_coordinator;
 pub mod backend;
 pub mod storage;
+mod text;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -12,7 +13,7 @@ pub use auth_coordinator::{ActiveBackendContext, AuthCoordinator};
 pub use backend::{
     ArticlePage, ArticleState, ArticleSummary, BackendCoordinator, BackendError,
     BackendErrorCategory, BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState, Source,
-    list_feed_page,
+    SourceFetchState, list_feed_page,
 };
 pub use storage::{
     AppStorage, KeyringSecretStore, PendingSecretCleanup, PlatformStoreAvailability, SecretStore,
@@ -20,6 +21,7 @@ pub use storage::{
     secret_store_or_session_with, secret_store_or_session_with_modifiers,
     secret_store_with_platform,
 };
+pub use text::{EXCERPT_CHARS, html_to_plain_text, plain_excerpt, plain_text};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]

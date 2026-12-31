@@ -1,6 +1,7 @@
 use otium_greader_runtime::models::{Alternate, Item, Origin, Summary};
 
 use super::*;
+use otium_reader_core::EXCERPT_CHARS;
 
 #[test]
 fn greader_item_maps_to_opaque_article_with_state() {

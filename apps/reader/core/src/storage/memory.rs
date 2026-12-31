@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use crate::storage::{AppStorage, PendingSecretCleanup, StorageError, UserPreferences};
-use crate::{AccountRef, FeedSnapshot, SavedAccount};
+use crate::{AccountRef, FeedSnapshot, SavedAccount, SourceFetchState};
 
 #[derive(Default)]
 pub(crate) struct MemoryAppStorage {
@@ -16,6 +16,7 @@ struct MemoryStorageState {
     pending_secret_cleanups: Vec<PendingSecretCleanup>,
     preferences: HashMap<AccountRef, UserPreferences>,
     feed_snapshots: HashMap<AccountRef, FeedSnapshot>,
+    source_fetch_states: HashMap<AccountRef, HashMap<String, SourceFetchState>>,
 }
 
 impl MemoryAppStorage {
@@ -117,10 +118,34 @@ impl AppStorage for MemoryAppStorage {
         Ok(())
     }
 
+    fn load_source_fetch_states(
+        &self,
+        account: &AccountRef,
+    ) -> Result<HashMap<String, SourceFetchState>, StorageError> {
+        Ok(self
+            .state()?
+            .source_fetch_states
+            .get(account)
+            .cloned()
+            .unwrap_or_default())
+    }
+
+    fn save_source_fetch_states(
+        &self,
+        account: &AccountRef,
+        states: &HashMap<String, SourceFetchState>,
+    ) -> Result<(), StorageError> {
+        self.state()?
+            .source_fetch_states
+            .insert(account.clone(), states.clone());
+        Ok(())
+    }
+
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {
         let mut state = self.state()?;
         state.preferences.remove(account);
         state.feed_snapshots.remove(account);
+        state.source_fetch_states.remove(account);
         Ok(())
     }
 }

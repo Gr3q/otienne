@@ -1,9 +1,11 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccountRef, AuthError, AuthErrorCategory, FeedSnapshot, SavedAccount};
+use crate::{
+    AccountRef, AuthError, AuthErrorCategory, FeedSnapshot, SavedAccount, SourceFetchState,
+};
 
 #[cfg(test)]
 mod memory;
@@ -128,6 +130,27 @@ pub trait AppStorage: Send + Sync {
         &self,
         account: &AccountRef,
         snapshot: &FeedSnapshot,
+    ) -> Result<(), StorageError>;
+
+    /// Loads cached HTTP fetch state for one account's sources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when stored data cannot be read or understood.
+    fn load_source_fetch_states(
+        &self,
+        account: &AccountRef,
+    ) -> Result<HashMap<String, SourceFetchState>, StorageError>;
+
+    /// Replaces cached HTTP fetch state for one account's sources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the fetch state cannot be written.
+    fn save_source_fetch_states(
+        &self,
+        account: &AccountRef,
+        states: &HashMap<String, SourceFetchState>,
     ) -> Result<(), StorageError>;
 
     /// Deletes all local user data for one account.

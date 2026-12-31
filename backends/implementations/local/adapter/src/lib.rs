@@ -1,55 +1,131 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use otium_reader_core::{
     AppStorage, ArticlePage, BackendError, BackendErrorCategory, BackendScope, FeedBackend,
-    FeedQuery, FeedSnapshot, Source, list_feed_page,
+    FeedQuery, FeedSnapshot, Source, SourceFetchState, list_feed_page,
 };
+use otium_self_hosted_core::FeedRefresher;
+use serde::Deserialize;
 
 const BACKEND_KIND: &str = "local";
 const FIXTURE: &str = include_str!("../fixtures/feed.json");
 
+#[derive(Deserialize)]
+struct Fixture {
+    sources: Vec<Source>,
+}
+
 pub struct LocalBackendAdapter {
     storage: Arc<dyn AppStorage>,
-    seed_fixture: Option<FeedSnapshot>,
+    seed_sources: Vec<Source>,
+    refresher: FeedRefresher,
 }
 
 impl LocalBackendAdapter {
-    /// Creates the local read adapter, optionally seeding empty accounts from the bundled development fixture.
+    /// Creates the local read adapter, optionally seeding empty accounts with the bundled development sources.
     ///
     /// # Errors
     ///
-    /// Returns `internal` when the bundled fixture cannot be parsed.
+    /// Returns an error when the bundled fixture or HTTP client cannot be initialized.
     pub fn new(storage: Arc<dyn AppStorage>, seed_fixture: bool) -> Result<Self, BackendError> {
-        let seed_fixture = if seed_fixture {
-            Some(
-                serde_json::from_str(FIXTURE)
-                    .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?,
-            )
+        let seed_sources = if seed_fixture {
+            let fixture: Fixture = serde_json::from_str(FIXTURE)
+                .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+            fixture.sources
         } else {
-            None
+            Vec::new()
         };
+        Self::with_seed_sources(storage, seed_sources)
+    }
+
+    fn with_seed_sources(
+        storage: Arc<dyn AppStorage>,
+        seed_sources: Vec<Source>,
+    ) -> Result<Self, BackendError> {
         Ok(Self {
             storage,
-            seed_fixture,
+            seed_sources,
+            refresher: FeedRefresher::new()?,
         })
     }
 
-    fn load_or_seed_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
-        if let Some(snapshot) = self
-            .storage
+    fn load_stored_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<Option<FeedSnapshot>, BackendError> {
+        self.storage
             .load_feed_snapshot(&scope.account)
-            .map_err(map_storage)?
-        {
-            return Ok(snapshot);
+            .map_err(map_storage)
+    }
+
+    fn load_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
+        Ok(self
+            .load_stored_snapshot(scope)?
+            .unwrap_or_else(|| FeedSnapshot {
+                sources: self.seed_sources.clone(),
+                articles: Vec::new(),
+            }))
+    }
+
+    fn save_snapshot(
+        &self,
+        scope: &BackendScope,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), BackendError> {
+        self.storage
+            .save_feed_snapshot(&scope.account, snapshot)
+            .map_err(map_storage)
+    }
+
+    fn load_fetch_states(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<HashMap<String, SourceFetchState>, BackendError> {
+        self.storage
+            .load_source_fetch_states(&scope.account)
+            .map_err(map_storage)
+    }
+
+    fn save_fetch_states(
+        &self,
+        scope: &BackendScope,
+        states: &HashMap<String, SourceFetchState>,
+    ) -> Result<(), BackendError> {
+        self.storage
+            .save_source_fetch_states(&scope.account, states)
+            .map_err(map_storage)
+    }
+
+    async fn run_refresh(
+        &self,
+        scope: &BackendScope,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), BackendError> {
+        if snapshot.sources.is_empty() {
+            return Ok(());
         }
-        let snapshot = self.seed_fixture.clone().unwrap_or_default();
-        if !snapshot.sources.is_empty() || !snapshot.articles.is_empty() {
-            self.storage
-                .save_feed_snapshot(&scope.account, &snapshot)
-                .map_err(map_storage)?;
+        let fetch_states = self.load_fetch_states(scope)?;
+        let report = self
+            .refresher
+            .refresh(&snapshot.sources, &snapshot.articles, &fetch_states)
+            .await;
+        if report.failures.len() == snapshot.sources.len() {
+            let category = report
+                .failures
+                .first()
+                .map_or(BackendErrorCategory::Unavailable, |failure| {
+                    failure.category
+                });
+            return Err(BackendError::new(category));
         }
-        Ok(snapshot)
+        let updated = FeedSnapshot {
+            sources: report.sources,
+            articles: report.articles,
+        };
+        self.save_snapshot(scope, &updated)?;
+        self.save_fetch_states(scope, &report.fetch_states)
     }
 }
 
@@ -60,7 +136,7 @@ impl FeedBackend for LocalBackendAdapter {
     }
 
     async fn list_sources(&self, scope: &BackendScope) -> Result<Vec<Source>, BackendError> {
-        Ok(self.load_or_seed_snapshot(scope)?.sources)
+        Ok(self.load_snapshot(scope)?.sources)
     }
 
     async fn list_feed(
@@ -68,18 +144,24 @@ impl FeedBackend for LocalBackendAdapter {
         scope: &BackendScope,
         query: &FeedQuery,
     ) -> Result<ArticlePage, BackendError> {
-        let snapshot = self.load_or_seed_snapshot(scope)?;
+        let snapshot = self.load_snapshot(scope)?;
         list_feed_page(&snapshot, query)
     }
 
     async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
-        let _snapshot = self.load_or_seed_snapshot(scope)?;
-        Ok(())
+        if self.load_stored_snapshot(scope)?.is_some() {
+            return Ok(());
+        }
+        let snapshot = FeedSnapshot {
+            sources: self.seed_sources.clone(),
+            articles: Vec::new(),
+        };
+        self.run_refresh(scope, &snapshot).await
     }
 
     async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
-        let _snapshot = self.load_or_seed_snapshot(scope)?;
-        Ok(())
+        let snapshot = self.load_snapshot(scope)?;
+        self.run_refresh(scope, &snapshot).await
     }
 }
 

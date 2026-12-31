@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 async-trait = "0.1"
 base64 = "0.22"
+html2text = "0.17.5"
 keyring-core = "1.1"
 refinery = { version = "=0.10.0", default-features = false }
 refinery-core = { version = "=0.10.0", default-features = false }

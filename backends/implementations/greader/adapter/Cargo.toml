@@ -7,7 +7,6 @@ publish = false
 
 [dependencies]
 async-trait = "0.1"
-html2text = "0.17.5"
 otium-greader-runtime = { path = "../runtime" }
 otium-reader-core = { path = "../../../../apps/reader/core" }
 serde = { version = "1", features = ["derive"] }

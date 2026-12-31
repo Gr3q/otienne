@@ -116,6 +116,8 @@ fn fresh_account_database_applies_migrations_and_records_history() {
     assert_eq!(account_runner().get_migrations().len(), 1);
     assert_eq!(account_runner().get_migrations()[0].name(), "preferences");
     assert!(table_exists(&connection, "preferences"));
+    assert!(table_exists(&connection, "feed_snapshot"));
+    assert!(table_exists(&connection, "source_fetch_state"));
     assert_eq!(snapshot_names(root.path()).len(), 0);
     drop(connection);
 }

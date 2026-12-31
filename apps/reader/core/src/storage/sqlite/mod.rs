@@ -1,6 +1,7 @@
 mod account;
 mod metadata;
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -8,9 +9,9 @@ use std::time::Duration;
 
 use rusqlite::{Connection, ErrorCode};
 
-use crate::FeedSnapshot;
 use crate::storage::{AppStorage, PendingSecretCleanup, StorageError, UserPreferences};
 use crate::{AccountRef, SavedAccount};
+use crate::{FeedSnapshot, SourceFetchState};
 
 const METADATA_FILE: &str = "metadata.db";
 
@@ -165,6 +166,34 @@ impl AppStorage for SqliteAppStorage {
         let local_id = metadata::require_local_id(&metadata, account)?;
         let connection = account::open(&self.root, &local_id)?;
         account::save_feed_snapshot(&connection, snapshot)
+    }
+
+    fn load_source_fetch_states(
+        &self,
+        account: &AccountRef,
+    ) -> Result<HashMap<String, SourceFetchState>, StorageError> {
+        let _guard = self.lock()?;
+        let metadata = metadata::open(&self.root)?;
+        let Some(local_id) = metadata::find_local_id(&metadata, account)? else {
+            return Ok(HashMap::new());
+        };
+        if !account::database_path(&self.root, &local_id).exists() {
+            return Ok(HashMap::new());
+        }
+        let connection = account::open(&self.root, &local_id)?;
+        account::load_source_fetch_states(&connection)
+    }
+
+    fn save_source_fetch_states(
+        &self,
+        account: &AccountRef,
+        states: &HashMap<String, SourceFetchState>,
+    ) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let metadata = metadata::open(&self.root)?;
+        let local_id = metadata::require_local_id(&metadata, account)?;
+        let connection = account::open(&self.root, &local_id)?;
+        account::save_source_fetch_states(&connection, states)
     }
 
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {

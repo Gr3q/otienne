@@ -477,6 +477,22 @@ impl AppStorage for FakeAppStorage {
         Ok(())
     }
 
+    fn load_source_fetch_states(
+        &self,
+        _account: &AccountRef,
+    ) -> Result<std::collections::HashMap<String, otium_reader_core::SourceFetchState>, StorageError>
+    {
+        Ok(std::collections::HashMap::new())
+    }
+
+    fn save_source_fetch_states(
+        &self,
+        _account: &AccountRef,
+        _states: &std::collections::HashMap<String, otium_reader_core::SourceFetchState>,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
     fn delete_user_data(&self, _account: &AccountRef) -> Result<(), StorageError> {
         Ok(())
     }

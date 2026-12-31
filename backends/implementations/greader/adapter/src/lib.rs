@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use html2text::render::TextDecorator;
 use otium_greader_runtime::{DataClient, GReaderRuntime, RuntimeError, models};
 use otium_reader_core::{
     AppStorage, ArticlePage, ArticleState, ArticleSummary, BackendError, BackendErrorCategory,
     BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState, Source, list_feed_page,
+    plain_excerpt,
 };
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -17,7 +17,6 @@ const READING_LIST: &str = "user/-/state/com.google/reading-list";
 const READ_STATE: &str = "/state/com.google/read";
 const STARRED_STATE: &str = "/state/com.google/starred";
 const REFRESH_PAGE: u64 = 200;
-const EXCERPT_CHARS: usize = 240;
 
 pub struct GreaderBackendAdapter {
     runtime: GReaderRuntime,
@@ -222,89 +221,6 @@ fn article_from_item(item: &models::Item, source_id: &str) -> ArticleSummary {
     }
 }
 
-#[derive(Clone, Debug)]
-struct ExcerptDecorator;
-
-impl TextDecorator for ExcerptDecorator {
-    type Annotation = ();
-
-    fn decorate_link_start(&mut self, _url: &str) -> (String, Self::Annotation) {
-        (String::new(), ())
-    }
-
-    fn decorate_link_end(&mut self) -> String {
-        String::new()
-    }
-
-    fn decorate_em_start(&self) -> (String, Self::Annotation) {
-        (String::new(), ())
-    }
-
-    fn decorate_em_end(&self) -> String {
-        String::new()
-    }
-
-    fn decorate_strong_start(&self) -> (String, Self::Annotation) {
-        (String::new(), ())
-    }
-
-    fn decorate_strong_end(&self) -> String {
-        String::new()
-    }
-
-    fn decorate_strikeout_start(&self) -> (String, Self::Annotation) {
-        (String::new(), ())
-    }
-
-    fn decorate_strikeout_end(&self) -> String {
-        String::new()
-    }
-
-    fn decorate_code_start(&self) -> (String, Self::Annotation) {
-        (String::new(), ())
-    }
-
-    fn decorate_code_end(&self) -> String {
-        String::new()
-    }
-
-    fn decorate_preformat_first(&self) -> Self::Annotation {}
-    fn decorate_preformat_cont(&self) -> Self::Annotation {}
-
-    fn decorate_image(&mut self, _src: &str, _title: &str) -> (String, Self::Annotation) {
-        (String::new(), ())
-    }
-
-    fn header_prefix(&self, _level: usize) -> String {
-        String::new()
-    }
-
-    fn quote_prefix(&self) -> String {
-        String::new()
-    }
-
-    fn unordered_item_prefix(&self) -> String {
-        String::new()
-    }
-
-    fn ordered_item_prefix(&self, _index: i64) -> String {
-        String::new()
-    }
-
-    fn make_subblock_decorator(&self) -> Self {
-        self.clone()
-    }
-}
-
-fn plain_excerpt(html: &str) -> String {
-    let config = html2text::config::with_decorator(ExcerptDecorator);
-    let Ok(text) = config.string_from_read(html.as_bytes(), 100) else {
-        return String::new();
-    };
-    let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    truncated(&collapsed, EXCERPT_CHARS)
-}
-
 fn decode_greader_title(title: &str) -> String {
     title
         .chars()
@@ -325,15 +241,6 @@ fn decode_greader_title(title: &str) -> String {
         .collect::<String>()
         .trim()
         .to_string()
-}
-
-fn truncated(value: &str, max_chars: usize) -> String {
-    if value.chars().count() <= max_chars {
-        return value.to_string();
-    }
-    let mut result: String = value.chars().take(max_chars.saturating_sub(1)).collect();
-    result.push('…');
-    result
 }
 
 fn opaque_id(kind: &str, native: &str) -> String {

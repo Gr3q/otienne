@@ -10,6 +10,7 @@ members = [
     "backends/implementations/freshrss/auth",
     "backends/implementations/local/adapter",
     "backends/implementations/local/auth",
+    "backends/implementations/self-hosted/core",
 ]
 
 [workspace.package]

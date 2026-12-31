@@ -419,7 +419,8 @@ pub fn run() {
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
             let secrets = secret_store::open();
             let provider = GreaderAuthProvider::new(runtime, Arc::clone(&secrets));
-            let fresh_rss = FreshRssAuthProvider::new(secrets).map_err(std::io::Error::other)?;
+            let fresh_rss = FreshRssAuthProvider::new(secrets, Arc::clone(&storage))
+                .map_err(std::io::Error::other)?;
             let providers: Vec<Box<dyn AuthProvider>> = vec![
                 Box::new(provider),
                 Box::new(fresh_rss),

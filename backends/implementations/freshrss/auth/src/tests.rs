@@ -2,7 +2,10 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use otium_reader_core::{SecretStore, SessionSecretStore, StorageError};
+use otium_reader_core::{
+    AppStorage, PendingSecretCleanup, SavedAccount, SecretStore, SessionSecretStore, StorageError,
+    UserPreferences,
+};
 use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
@@ -14,6 +17,7 @@ struct FakeState {
     oidc: bool,
     valid_tokens: Mutex<HashMap<String, String>>,
     refresh_tokens: Mutex<HashMap<String, String>>,
+    token_pairs: Mutex<HashMap<String, String>>,
     token_sequence: AtomicU64,
     refresh_calls: AtomicU64,
     validation_unavailable: AtomicBool,
@@ -41,6 +45,7 @@ impl FakeFreshRss {
             oidc,
             valid_tokens: Mutex::new(HashMap::new()),
             refresh_tokens: Mutex::new(HashMap::new()),
+            token_pairs: Mutex::new(HashMap::new()),
             token_sequence: AtomicU64::new(0),
             refresh_calls: AtomicU64::new(0),
             validation_unavailable: AtomicBool::new(false),
@@ -70,10 +75,38 @@ impl FakeFreshRss {
             .lock()
             .expect("refresh tokens")
             .clear();
+        self.state.token_pairs.lock().expect("token pairs").clear();
     }
 
     fn expire_access_tokens(&self) {
         self.state.valid_tokens.lock().expect("tokens").clear();
+    }
+
+    fn has_access_token(&self, token: &str) -> bool {
+        self.state
+            .valid_tokens
+            .lock()
+            .expect("tokens")
+            .contains_key(token)
+    }
+
+    fn has_refresh_token(&self, token: &str) -> bool {
+        self.state
+            .refresh_tokens
+            .lock()
+            .expect("refresh tokens")
+            .contains_key(token)
+    }
+
+    fn token_pair(&self) -> (String, String) {
+        self.state
+            .token_pairs
+            .lock()
+            .expect("token pairs")
+            .iter()
+            .next()
+            .map(|(access, refresh)| (access.clone(), refresh.clone()))
+            .expect("token pair")
     }
 
     fn refresh_calls(&self) -> u64 {
@@ -224,6 +257,11 @@ fn issue_token(state: &FakeState, username: &str) -> ResponseTemplate {
         .lock()
         .expect("refresh tokens")
         .insert(refresh_token.clone(), username.to_string());
+    state
+        .token_pairs
+        .lock()
+        .expect("token pairs")
+        .insert(token.clone(), refresh_token.clone());
     json_response(
         200,
         &serde_json::json!({
@@ -270,6 +308,24 @@ fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
             let Some(username) = username else {
                 return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
             };
+            let old_access = state
+                .token_pairs
+                .lock()
+                .expect("token pairs")
+                .iter()
+                .find_map(|(access, refresh)| (refresh == refresh_token).then(|| access.clone()));
+            if let Some(old_access) = old_access {
+                state
+                    .token_pairs
+                    .lock()
+                    .expect("token pairs")
+                    .remove(&old_access);
+                state
+                    .valid_tokens
+                    .lock()
+                    .expect("tokens")
+                    .remove(&old_access);
+            }
             issue_token(state, &username)
         }
         Some(GRANT_AUTHORIZATION_CODE) => {
@@ -325,10 +381,40 @@ fn userinfo_response(state: &FakeState, request: &Request) -> ResponseTemplate {
 
 fn revoke_response(state: &FakeState, request: &Request) -> ResponseTemplate {
     state.sign_out_calls.fetch_add(1, Ordering::SeqCst);
-    if let Some(token) = bearer_token(request)
-        && let Ok(mut tokens) = state.valid_tokens.lock()
-    {
-        tokens.remove(&token);
+    if let Some(token) = bearer_token(request) {
+        let refresh = state
+            .token_pairs
+            .lock()
+            .expect("token pairs")
+            .remove(&token);
+        if let Some(refresh) = refresh {
+            state.valid_tokens.lock().expect("tokens").remove(&token);
+            state
+                .refresh_tokens
+                .lock()
+                .expect("refresh tokens")
+                .remove(&refresh);
+        } else if state
+            .refresh_tokens
+            .lock()
+            .expect("refresh tokens")
+            .remove(&token)
+            .is_some()
+        {
+            let access = {
+                let mut pairs = state.token_pairs.lock().expect("token pairs");
+                let access = pairs
+                    .iter()
+                    .find_map(|(access, refresh)| (refresh == &token).then(|| access.clone()));
+                if let Some(access) = &access {
+                    pairs.remove(access);
+                }
+                access
+            };
+            if let Some(access) = access {
+                state.valid_tokens.lock().expect("tokens").remove(&access);
+            }
+        }
     }
     ResponseTemplate::new(204)
 }
@@ -340,8 +426,89 @@ fn draft(model: &FakeFreshRss) -> BackendConnectionDraft {
     }
 }
 
+#[derive(Default)]
+struct FakeAppStorage {
+    cleanups: Mutex<Vec<PendingSecretCleanup>>,
+}
+
+impl FakeAppStorage {
+    fn cleanups(&self) -> Vec<PendingSecretCleanup> {
+        self.cleanups.lock().expect("cleanups").clone()
+    }
+}
+
+impl AppStorage for FakeAppStorage {
+    fn load_accounts(&self) -> Result<Vec<SavedAccount>, StorageError> {
+        Ok(Vec::new())
+    }
+
+    fn save_accounts(&self, _accounts: &[SavedAccount]) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn load_active_account(&self) -> Result<Option<AccountRef>, StorageError> {
+        Ok(None)
+    }
+
+    fn save_active_account(&self, _account: Option<&AccountRef>) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn load_preferences(&self, _account: &AccountRef) -> Result<UserPreferences, StorageError> {
+        Ok(UserPreferences::default())
+    }
+
+    fn set_preference(
+        &self,
+        _account: &AccountRef,
+        _key: &str,
+        _value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn delete_user_data(&self, _account: &AccountRef) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn load_pending_secret_cleanups(&self) -> Result<Vec<PendingSecretCleanup>, StorageError> {
+        Ok(self.cleanups())
+    }
+
+    fn save_pending_secret_cleanup(
+        &self,
+        cleanup: &PendingSecretCleanup,
+    ) -> Result<(), StorageError> {
+        let mut cleanups = self.cleanups.lock().expect("cleanups");
+        if let Some(existing) = cleanups
+            .iter_mut()
+            .find(|existing| existing.account == cleanup.account)
+        {
+            *existing = cleanup.clone();
+        } else {
+            cleanups.push(cleanup.clone());
+        }
+        Ok(())
+    }
+
+    fn delete_pending_secret_cleanup(&self, account: &AccountRef) -> Result<(), StorageError> {
+        self.cleanups
+            .lock()
+            .expect("cleanups")
+            .retain(|cleanup| cleanup.account != *account);
+        Ok(())
+    }
+}
+
+fn provider_with_storage(
+    secrets: Arc<dyn SecretStore>,
+    storage: Arc<dyn AppStorage>,
+) -> FreshRssAuthProvider {
+    FreshRssAuthProvider::new(secrets, storage).expect("provider")
+}
+
 fn provider_with_secrets(secrets: Arc<dyn SecretStore>) -> FreshRssAuthProvider {
-    FreshRssAuthProvider::new(secrets).expect("provider")
+    provider_with_storage(secrets, Arc::new(FakeAppStorage::default()))
 }
 
 fn provider() -> (FreshRssAuthProvider, Arc<dyn SecretStore>) {
@@ -760,6 +927,72 @@ async fn normalized_connection_address_accepts_freshrss_i_paths() {
     assert_eq!(connection.display_address, format!("{}/i", model.base_url));
 }
 
+struct ToggleSecretStore {
+    inner: SessionSecretStore,
+    fail_writes: AtomicBool,
+    fail_deletes: AtomicBool,
+}
+
+impl ToggleSecretStore {
+    fn new() -> Self {
+        Self {
+            inner: SessionSecretStore::new(),
+            fail_writes: AtomicBool::new(false),
+            fail_deletes: AtomicBool::new(false),
+        }
+    }
+
+    fn set_fail_writes(&self, fail: bool) {
+        self.fail_writes.store(fail, Ordering::SeqCst);
+    }
+
+    fn set_fail_deletes(&self, fail: bool) {
+        self.fail_deletes.store(fail, Ordering::SeqCst);
+    }
+}
+
+impl SecretStore for ToggleSecretStore {
+    fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
+        self.inner.read(account, key)
+    }
+
+    fn write(&self, account: &AccountRef, key: &str, value: &[u8]) -> Result<(), StorageError> {
+        if self.fail_writes.load(Ordering::SeqCst) {
+            return Err(StorageError::Unavailable);
+        }
+        self.inner.write(account, key, value)
+    }
+
+    fn delete(&self, account: &AccountRef, key: &str) -> Result<(), StorageError> {
+        if self.fail_deletes.load(Ordering::SeqCst) {
+            return Err(StorageError::Unavailable);
+        }
+        self.inner.delete(account, key)
+    }
+
+    fn delete_all(&self, account: &AccountRef) -> Result<(), StorageError> {
+        if self.fail_deletes.load(Ordering::SeqCst) {
+            return Err(StorageError::Unavailable);
+        }
+        self.inner.delete_all(account)
+    }
+
+    fn delete_persisted_all(&self, account: &AccountRef) -> Result<(), StorageError> {
+        if self.fail_deletes.load(Ordering::SeqCst) {
+            return Err(StorageError::Unavailable);
+        }
+        self.inner.delete_all(account)
+    }
+
+    fn supports_persistent_storage(&self) -> bool {
+        true
+    }
+
+    fn persists_writes(&self) -> bool {
+        false
+    }
+}
+
 struct FailingWriteStore;
 
 impl SecretStore for FailingWriteStore {
@@ -938,4 +1171,206 @@ async fn missing_client_auth_extension_maps_to_missing_auth_extension() {
         .await
         .expect_err("missing client auth extension");
     assert_eq!(error.category, AuthErrorCategory::MissingAuthExtension);
+}
+
+#[tokio::test]
+async fn callback_errors_and_mismatched_states_keep_pending_attempt() {
+    let model = FakeFreshRss::start("http_auth", false).await;
+    let (mut provider, _) = provider();
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired {
+        attempt_id,
+        handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    let state = Url::parse(&handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    for callback in [
+        format!("{REDIRECT_URI}?error=access_denied&state=wrong"),
+        format!("{REDIRECT_URI}?error=access_denied"),
+        format!("{REDIRECT_URI}?code=web-code&state=wrong"),
+    ] {
+        let error = provider
+            .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
+            .await
+            .expect_err("mismatched callback");
+        assert_eq!(error.category, AuthErrorCategory::Denied);
+    }
+    let callback = format!("{REDIRECT_URI}?code=web-code&state={state}");
+    let AuthStep::Completed { session } = provider
+        .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
+        .await
+        .expect("valid callback")
+    else {
+        panic!("expected completed");
+    };
+    assert_eq!(session.identity.user_id, "alice");
+
+    let AuthStep::RedirectRequired {
+        attempt_id,
+        handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    let state = Url::parse(&handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    let error = provider
+        .submit_redirect_result(
+            &attempt_id,
+            RedirectResult::Callback {
+                url: format!("{REDIRECT_URI}?error=access_denied&state={state}"),
+            },
+        )
+        .await
+        .expect_err("matching error");
+    assert_eq!(error.category, AuthErrorCategory::Denied);
+    let error = provider
+        .submit_redirect_result(
+            &attempt_id,
+            RedirectResult::Callback {
+                url: format!("{REDIRECT_URI}?code=web-code&state={state}"),
+            },
+        )
+        .await
+        .expect_err("consumed attempt");
+    assert_eq!(error.category, AuthErrorCategory::AuthOptionsChanged);
+}
+
+#[tokio::test]
+async fn refresh_save_failure_preserves_session_and_retries_persistence() {
+    let model = FakeFreshRss::start("none", false).await;
+    let store = Arc::new(ToggleSecretStore::new());
+    let secrets: Arc<dyn SecretStore> = store.clone();
+    let storage: Arc<dyn AppStorage> = Arc::new(FakeAppStorage::default());
+    let mut provider = provider_with_storage(Arc::clone(&secrets), Arc::clone(&storage));
+    let session = sign_in_none(&mut provider, &model).await;
+    let initial = model.token_pair();
+
+    model.expire_access_tokens();
+    store.set_fail_writes(true);
+    let validated = provider
+        .validate_session(&session)
+        .await
+        .expect("refresh without persistence");
+    assert_eq!(validated.identity.user_id, "admin");
+    assert_eq!(model.refresh_calls(), 1);
+    assert_eq!(model.sign_out_calls(), 0);
+    let refreshed = model.token_pair();
+    assert_ne!(refreshed.0, initial.0);
+    assert!(!model.has_access_token(&initial.0));
+    assert!(!model.has_refresh_token(&initial.1));
+    assert!(model.has_refresh_token(&refreshed.1));
+
+    store.set_fail_writes(false);
+    let validated = provider
+        .validate_session(&session)
+        .await
+        .expect("persistence retry");
+    assert_eq!(validated.identity.user_id, "admin");
+
+    let mut restarted = provider_with_storage(Arc::clone(&secrets), Arc::clone(&storage));
+    let restored = restarted
+        .restore_session(&account_ref(&session))
+        .await
+        .expect("restore")
+        .expect("stored session");
+    model.expire_access_tokens();
+    let validated = restarted
+        .validate_session(&restored)
+        .await
+        .expect("refresh from persisted rotated token");
+    assert_eq!(validated.identity.user_id, "admin");
+    assert_eq!(model.refresh_calls(), 2);
+}
+
+#[tokio::test]
+async fn repeated_sign_in_revokes_previous_tokens() {
+    let model = FakeFreshRss::start("none", false).await;
+    let (mut provider, _) = provider();
+    let first = sign_in_none(&mut provider, &model).await;
+    let first_pair = model.token_pair();
+    let second = sign_in_none(&mut provider, &model).await;
+    assert_eq!(first.identity.user_id, second.identity.user_id);
+    assert_eq!(model.sign_out_calls(), 1);
+    assert!(!model.has_access_token(&first_pair.0));
+    assert!(!model.has_refresh_token(&first_pair.1));
+    let second_pair = model.token_pair();
+    assert!(model.has_access_token(&second_pair.0));
+    assert!(model.has_refresh_token(&second_pair.1));
+}
+
+#[tokio::test]
+async fn pending_redirect_cleanup_is_queued_and_retried() {
+    let model = FakeFreshRss::start("http_auth", false).await;
+    let store = Arc::new(ToggleSecretStore::new());
+    let secrets: Arc<dyn SecretStore> = store.clone();
+    let storage = Arc::new(FakeAppStorage::default());
+    let storage_trait: Arc<dyn AppStorage> = storage.clone();
+    let mut provider = provider_with_storage(secrets, storage_trait);
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired { attempt_id, .. } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    let pending = pending_account();
+    store.set_fail_deletes(true);
+    let AuthStep::Cancelled { .. } = provider.cancel_auth(&attempt_id).await.expect("cancel")
+    else {
+        panic!("expected cancelled");
+    };
+    assert_eq!(
+        storage.cleanups(),
+        vec![PendingSecretCleanup {
+            account: pending.clone(),
+            backend_kind: BACKEND_KIND.to_string(),
+        }]
+    );
+    assert!(
+        store
+            .inner
+            .read(&pending, PENDING_REDIRECT_KEY)
+            .expect("read pending")
+            .is_some()
+    );
+
+    store.set_fail_deletes(false);
+    let outcome = provider
+        .remove_account(&pending)
+        .await
+        .expect("retry cleanup");
+    assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
+    assert!(
+        store
+            .inner
+            .read(&pending, PENDING_REDIRECT_KEY)
+            .expect("read pending")
+            .is_none()
+    );
+    assert_eq!(storage.cleanups(), vec![]);
 }

@@ -6,10 +6,10 @@ use async_trait::async_trait;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use otium_reader_core::{
-    AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
-    AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialValues, OptionId,
-    RedirectHandoff, RedirectResult, RemoteSignOut, SecretStore, Session, SessionRef,
-    SignOutOutcome, StorageError, UserIdentity,
+    AccountRef, AppStorage, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind,
+    AuthProvider, AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId,
+    CredentialValues, OptionId, PendingSecretCleanup, RedirectHandoff, RedirectResult,
+    RemoteSignOut, SecretStore, Session, SessionRef, SignOutOutcome, StorageError, UserIdentity,
 };
 use reqwest::{Client, Method, StatusCode, Url};
 use serde::de::DeserializeOwned;
@@ -87,6 +87,7 @@ struct StoredSession {
     base_url: String,
     token: String,
     refresh_token: String,
+    needs_save: bool,
 }
 
 #[derive(serde::Serialize, Deserialize)]
@@ -160,13 +161,15 @@ struct ExtensionError {
 }
 
 struct CallbackParams {
-    code: String,
-    state: String,
+    code: Option<String>,
+    state: Option<String>,
+    error: Option<String>,
 }
 
 pub struct FreshRssAuthProvider {
     client: Client,
     secrets: Arc<dyn SecretStore>,
+    storage: Arc<dyn AppStorage>,
     connections: HashMap<ConnectionId, ConnectionState>,
     attempts: HashMap<AttemptId, AttemptState>,
     sessions: HashMap<SessionRef, StoredSession>,
@@ -180,7 +183,10 @@ impl FreshRssAuthProvider {
     /// # Errors
     ///
     /// Returns `Internal` when the HTTP client cannot be created.
-    pub fn new(secrets: Arc<dyn SecretStore>) -> Result<Self, AuthError> {
+    pub fn new(
+        secrets: Arc<dyn SecretStore>,
+        storage: Arc<dyn AppStorage>,
+    ) -> Result<Self, AuthError> {
         let client = Client::builder()
             .timeout(Duration::from_secs(15))
             .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
@@ -189,6 +195,7 @@ impl FreshRssAuthProvider {
         Ok(Self {
             client,
             secrets,
+            storage,
             connections: HashMap::new(),
             attempts: HashMap::new(),
             sessions: HashMap::new(),
@@ -212,6 +219,26 @@ impl FreshRssAuthProvider {
         self.secrets
             .write(account, SESSION_SECRET_KEY, &bytes)
             .map_err(map_secret_error)
+    }
+
+    fn save_stored_session(
+        &self,
+        stored: &StoredSession,
+        session_ref: &SessionRef,
+        token: &str,
+        refresh_token: &str,
+    ) -> bool {
+        let record = StoredSessionRecord {
+            account: stored.account.clone(),
+            session_ref: session_ref.clone(),
+            connection_id: stored.connection_id.clone(),
+            identity: stored.identity.clone(),
+            created: stored.created,
+            base_url: stored.base_url.clone(),
+            token: token.to_string(),
+            refresh_token: refresh_token.to_string(),
+        };
+        self.save_session_record(&stored.account, &record).is_ok()
     }
 
     fn load_session_record(
@@ -242,19 +269,23 @@ impl FreshRssAuthProvider {
     fn save_pending_redirect(&self, record: &PendingRedirectRecord) -> Result<(), AuthError> {
         let bytes =
             serde_json::to_vec(record).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+        let account = pending_account();
         self.secrets
-            .write(&pending_account(), PENDING_REDIRECT_KEY, &bytes)
-            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+            .write(&account, PENDING_REDIRECT_KEY, &bytes)
+            .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+        if self.secrets.persists_writes() {
+            let _ = self.storage.delete_pending_secret_cleanup(&account);
+        }
+        Ok(())
     }
 
     fn load_pending_redirect(&self) -> Result<Option<PendingRedirectRecord>, AuthError> {
-        let bytes = match self.secrets.read(&pending_account(), PENDING_REDIRECT_KEY) {
+        let account = pending_account();
+        let bytes = match self.secrets.read(&account, PENDING_REDIRECT_KEY) {
             Ok(Some(bytes)) => bytes,
             Ok(None) => return Ok(None),
             Err(StorageError::InvalidData) => {
-                let _ = self
-                    .secrets
-                    .delete(&pending_account(), PENDING_REDIRECT_KEY);
+                let _ = self.secrets.delete(&account, PENDING_REDIRECT_KEY);
                 return Ok(None);
             }
             Err(_) => return Err(AuthError::new(AuthErrorCategory::Internal)),
@@ -262,21 +293,30 @@ impl FreshRssAuthProvider {
         if let Ok(record) = serde_json::from_slice(&bytes) {
             Ok(Some(record))
         } else {
-            let _ = self
-                .secrets
-                .delete(&pending_account(), PENDING_REDIRECT_KEY);
+            let _ = self.secrets.delete(&account, PENDING_REDIRECT_KEY);
             Ok(None)
         }
     }
 
-    fn clear_pending_redirect_matching(&self, attempt_id: &AttemptId) {
-        let Ok(Some(record)) = self.load_pending_redirect() else {
-            return;
+    fn clear_pending_redirect(&self, attempt_id: &AttemptId) {
+        let account = pending_account();
+        let should_clear = match self.load_pending_redirect() {
+            Ok(Some(record)) => record.attempt_id == *attempt_id,
+            Ok(None) => return,
+            Err(_) => true,
         };
-        if record.attempt_id == *attempt_id {
+        if !should_clear {
+            return;
+        }
+        if self.secrets.delete_all(&account).is_ok() {
+            let _ = self.storage.delete_pending_secret_cleanup(&account);
+        } else {
             let _ = self
-                .secrets
-                .delete(&pending_account(), PENDING_REDIRECT_KEY);
+                .storage
+                .save_pending_secret_cleanup(&PendingSecretCleanup {
+                    account,
+                    backend_kind: BACKEND_KIND.to_string(),
+                });
         }
     }
 
@@ -434,6 +474,7 @@ impl FreshRssAuthProvider {
             user_id: identity.user_id.clone(),
         };
         let created = now_nanos();
+        let previous = self.token_targets(&account);
         let record = StoredSessionRecord {
             account: account.clone(),
             session_ref: session_ref.clone(),
@@ -448,6 +489,15 @@ impl FreshRssAuthProvider {
             let _ = self.revoke_token(&base_url, &token.access_token).await;
             return Err(error);
         }
+        let previous_sessions: Vec<SessionRef> = self
+            .sessions
+            .iter()
+            .filter(|(_, stored)| stored.account == account)
+            .map(|(session_ref, _)| session_ref.clone())
+            .collect();
+        for previous_session in previous_sessions {
+            self.sessions.remove(&previous_session);
+        }
         self.sessions.insert(
             session_ref.clone(),
             StoredSession {
@@ -458,8 +508,10 @@ impl FreshRssAuthProvider {
                 base_url,
                 token: token.access_token,
                 refresh_token: token.refresh_token,
+                needs_save: false,
             },
         );
+        let _ = self.revoke_targets(&previous).await;
         Ok(AuthStep::Completed {
             session: Session {
                 session_ref,
@@ -595,6 +647,42 @@ impl FreshRssAuthProvider {
                 category: error.category,
             },
         }
+    }
+
+    fn token_targets(&self, account: &AccountRef) -> Vec<(String, String)> {
+        let mut targets = Vec::new();
+        for stored in self
+            .sessions
+            .values()
+            .filter(|stored| stored.account == *account)
+        {
+            let target = (stored.base_url.clone(), stored.token.clone());
+            if !targets.contains(&target) {
+                targets.push(target);
+            }
+        }
+        if let Ok(Some(record)) = self.load_session_record(account) {
+            let target = (record.base_url, record.token);
+            if !targets.contains(&target) {
+                targets.push(target);
+            }
+        }
+        targets
+    }
+
+    async fn revoke_targets(&self, targets: &[(String, String)]) -> RemoteSignOut {
+        if targets.is_empty() {
+            return RemoteSignOut::NotSupported;
+        }
+        let mut remote = RemoteSignOut::Ended;
+        for (base_url, token) in targets {
+            if let RemoteSignOut::Failed { category } = self.revoke_token(base_url, token).await
+                && matches!(remote, RemoteSignOut::Ended)
+            {
+                remote = RemoteSignOut::Failed { category };
+            }
+        }
+        remote
     }
 
     fn update_validated_identity(&mut self, session: &Session, response: UserInfo) -> Session {
@@ -738,7 +826,7 @@ impl AuthProvider for FreshRssAuthProvider {
         _values: &CredentialValues,
     ) -> Result<AuthStep, AuthError> {
         self.attempts.remove(attempt_id);
-        self.clear_pending_redirect_matching(attempt_id);
+        self.clear_pending_redirect(attempt_id);
         Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged))
     }
 
@@ -747,31 +835,54 @@ impl AuthProvider for FreshRssAuthProvider {
         attempt_id: &AttemptId,
         result: RedirectResult,
     ) -> Result<AuthStep, AuthError> {
-        let Some(attempt) = self.attempts.remove(attempt_id) else {
-            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-        };
-        self.clear_pending_redirect_matching(attempt_id);
         let callback = match result {
             RedirectResult::Cancelled => {
+                self.attempts.remove(attempt_id);
+                self.clear_pending_redirect(attempt_id);
                 return Ok(AuthStep::Cancelled {
                     attempt_id: attempt_id.clone(),
                 });
             }
             RedirectResult::Failed { category } => {
+                self.attempts.remove(attempt_id);
+                self.clear_pending_redirect(attempt_id);
                 return Err(AuthError::new(category));
             }
             RedirectResult::Callback { url } => parse_callback(&url)?,
         };
+        let state_matches = match self.attempts.get(attempt_id) {
+            Some(
+                AttemptState::OidcRedirect { state, .. } | AttemptState::WebRedirect { state, .. },
+            ) => callback.state.as_deref() == Some(state.as_str()),
+            None => return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged)),
+        };
+        if !state_matches {
+            return Err(AuthError::new(AuthErrorCategory::Denied));
+        }
+        let Some(attempt) = self.attempts.remove(attempt_id) else {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        };
+        self.clear_pending_redirect(attempt_id);
+        if let Some(error) = callback.error {
+            return Err(AuthError::new(match error.as_str() {
+                "server_error" => AuthErrorCategory::Internal,
+                "temporarily_unavailable" => AuthErrorCategory::Unreachable,
+                _ => AuthErrorCategory::Denied,
+            }));
+        }
+        let Some(code) = callback.code else {
+            return Err(AuthError::new(AuthErrorCategory::Denied));
+        };
+        if code.is_empty() {
+            return Err(AuthError::new(AuthErrorCategory::Denied));
+        }
         match attempt {
             AttemptState::OidcRedirect {
                 connection_id,
-                state,
                 verifier,
                 nonce,
+                ..
             } => {
-                if callback.state != state {
-                    return Err(AuthError::new(AuthErrorCategory::Denied));
-                }
                 let Some(connection) = self.connections.get(&connection_id).cloned() else {
                     return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
                 };
@@ -781,7 +892,7 @@ impl AuthProvider for FreshRssAuthProvider {
                         &[
                             ("grant_type", GRANT_OIDC),
                             ("client_id", CLIENT_ID),
-                            ("code", callback.code.as_str()),
+                            ("code", code.as_str()),
                             ("redirect_uri", REDIRECT_URI),
                             ("code_verifier", verifier.as_str()),
                             ("nonce", nonce.as_str()),
@@ -793,12 +904,9 @@ impl AuthProvider for FreshRssAuthProvider {
             }
             AttemptState::WebRedirect {
                 connection_id,
-                state,
                 verifier,
+                ..
             } => {
-                if callback.state != state {
-                    return Err(AuthError::new(AuthErrorCategory::Denied));
-                }
                 let Some(connection) = self.connections.get(&connection_id).cloned() else {
                     return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
                 };
@@ -808,7 +916,7 @@ impl AuthProvider for FreshRssAuthProvider {
                         &[
                             ("grant_type", GRANT_AUTHORIZATION_CODE),
                             ("client_id", CLIENT_ID),
-                            ("code", callback.code.as_str()),
+                            ("code", code.as_str()),
                             ("redirect_uri", REDIRECT_URI),
                             ("code_verifier", verifier.as_str()),
                         ],
@@ -822,7 +930,7 @@ impl AuthProvider for FreshRssAuthProvider {
 
     async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
         self.attempts.remove(attempt_id);
-        self.clear_pending_redirect_matching(attempt_id);
+        self.clear_pending_redirect(attempt_id);
         Ok(AuthStep::Cancelled {
             attempt_id: attempt_id.clone(),
         })
@@ -844,7 +952,7 @@ impl AuthProvider for FreshRssAuthProvider {
                 AttemptState::OidcRedirect { .. } | AttemptState::WebRedirect { .. }
             )
         {
-            self.clear_pending_redirect_matching(attempt_id);
+            self.clear_pending_redirect(attempt_id);
             return Ok(None);
         }
         self.connections.insert(
@@ -905,6 +1013,7 @@ impl AuthProvider for FreshRssAuthProvider {
                 base_url: record.base_url,
                 token: record.token,
                 refresh_token: record.refresh_token,
+                needs_save: false,
             },
         );
         Ok(Some(session))
@@ -914,6 +1023,17 @@ impl AuthProvider for FreshRssAuthProvider {
         let Some(stored) = self.sessions.get(&session.session_ref).cloned() else {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         };
+        if stored.needs_save
+            && self.save_stored_session(
+                &stored,
+                &session.session_ref,
+                &stored.token,
+                &stored.refresh_token,
+            )
+            && let Some(current) = self.sessions.get_mut(&session.session_ref)
+        {
+            current.needs_save = false;
+        }
         match self.fetch_userinfo(&stored.base_url, &stored.token).await {
             Ok(response) => {
                 return Ok(self.update_validated_identity(session, response));
@@ -962,25 +1082,16 @@ impl AuthProvider for FreshRssAuthProvider {
             }
             Err(error) => return Err(error),
         };
-        let record = StoredSessionRecord {
-            account: stored.account.clone(),
-            session_ref: session.session_ref.clone(),
-            connection_id: stored.connection_id.clone(),
-            identity: stored.identity.clone(),
-            created: stored.created,
-            base_url: stored.base_url.clone(),
-            token: token.access_token.clone(),
-            refresh_token: token.refresh_token.clone(),
-        };
-        if let Err(error) = self.save_session_record(&stored.account, &record) {
-            let _ = self
-                .revoke_token(&stored.base_url, &token.access_token)
-                .await;
-            return Err(error);
-        }
+        let persisted = self.save_stored_session(
+            &stored,
+            &session.session_ref,
+            &token.access_token,
+            &token.refresh_token,
+        );
         if let Some(current) = self.sessions.get_mut(&session.session_ref) {
             current.token.clone_from(&token.access_token);
             current.refresh_token = token.refresh_token;
+            current.needs_save = !persisted;
         }
         let response = match self
             .fetch_userinfo(&stored.base_url, &token.access_token)
@@ -1011,20 +1122,8 @@ impl AuthProvider for FreshRssAuthProvider {
             },
             |stored| stored.account.clone(),
         );
-        let remote_target = self
-            .sessions
-            .get(&session.session_ref)
-            .map(|stored| (stored.base_url.clone(), stored.token.clone()))
-            .or_else(|| {
-                self.load_session_record(&account)
-                    .ok()
-                    .flatten()
-                    .map(|record| (record.base_url, record.token))
-            });
-        let remote = match remote_target {
-            Some((base_url, token)) => self.revoke_token(&base_url, &token).await,
-            None => RemoteSignOut::NotSupported,
-        };
+        let targets = self.token_targets(&account);
+        let remote = self.revoke_targets(&targets).await;
         let clear_result = self.clear_account_secrets(&account);
         let session_refs: Vec<SessionRef> = self
             .sessions
@@ -1037,27 +1136,13 @@ impl AuthProvider for FreshRssAuthProvider {
         }
         self.sessions.remove(&session.session_ref);
         clear_result?;
+        let _ = self.storage.delete_pending_secret_cleanup(&account);
         Ok(SignOutOutcome { remote })
     }
 
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
-        let remote_target = self
-            .sessions
-            .iter()
-            .find_map(|(_, stored)| {
-                (stored.account == *account)
-                    .then(|| (stored.base_url.clone(), stored.token.clone()))
-            })
-            .or_else(|| {
-                self.load_session_record(account)
-                    .ok()
-                    .flatten()
-                    .map(|record| (record.base_url, record.token))
-            });
-        let remote = match remote_target {
-            Some((base_url, token)) => self.revoke_token(&base_url, &token).await,
-            None => RemoteSignOut::NotSupported,
-        };
+        let targets = self.token_targets(account);
+        let remote = self.revoke_targets(&targets).await;
         let clear_result = self.clear_account_secrets(account);
         let session_refs: Vec<SessionRef> = self
             .sessions
@@ -1069,7 +1154,18 @@ impl AuthProvider for FreshRssAuthProvider {
             self.sessions.remove(&session_ref);
         }
         clear_result?;
+        let _ = self.storage.delete_pending_secret_cleanup(account);
         Ok(SignOutOutcome { remote })
+    }
+
+    async fn remove_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
+        if account.connection_id.0 == PENDING_ACCOUNT_CONNECTION {
+            self.clear_pending_secret_cleanup(account).await?;
+            return Ok(SignOutOutcome {
+                remote: RemoteSignOut::NotSupported,
+            });
+        }
+        self.forget_account(account).await
     }
 
     fn supports_persistent_access(&self) -> bool {
@@ -1084,9 +1180,11 @@ impl AuthProvider for FreshRssAuthProvider {
         &mut self,
         account: &AccountRef,
     ) -> Result<(), AuthError> {
-        self.secrets
-            .delete_persisted_all(account)
-            .map_err(AuthError::from)
+        let result = self.secrets.delete_persisted_all(account);
+        if result.is_ok() {
+            let _ = self.storage.delete_pending_secret_cleanup(account);
+        }
+        result.map_err(AuthError::from)
     }
 }
 
@@ -1163,23 +1261,10 @@ fn parse_callback(raw: &str) -> Result<CallbackParams, AuthError> {
             _ => {}
         }
     }
-    if let Some(error) = error {
-        return Err(AuthError::new(match error.as_str() {
-            "server_error" => AuthErrorCategory::Internal,
-            "temporarily_unavailable" => AuthErrorCategory::Unreachable,
-            _ => AuthErrorCategory::Denied,
-        }));
-    }
-    let Some(code) = code else {
-        return Err(AuthError::new(AuthErrorCategory::Denied));
-    };
-    let Some(state) = state else {
-        return Err(AuthError::new(AuthErrorCategory::Denied));
-    };
-    if code.is_empty() || state.is_empty() {
+    if state.as_deref() == Some("") {
         return Err(AuthError::new(AuthErrorCategory::Denied));
     }
-    Ok(CallbackParams { code, state })
+    Ok(CallbackParams { code, state, error })
 }
 
 fn set_once(slot: &mut Option<String>, value: String) -> Result<(), AuthError> {

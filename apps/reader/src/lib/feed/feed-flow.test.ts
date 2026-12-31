@@ -343,3 +343,48 @@ test('FeedFlow persists the top visible article as the restore anchor', async ()
     scrollTop: RESTORED_SCROLL,
   });
 });
+
+test('FeedFlow moves the restore target to the new top article after a top refresh', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const local = createLocal();
+  const flow = createFlow(stub.platform, local.platform);
+  await flow.open();
+  flow.handleScroll(0, 'old');
+
+  stub.setArticles([makeArticle('fresh'), makeArticle('old')]);
+  await flow.refresh();
+
+  expect(flow).toMatchObject({ initialAnchorArticleId: 'fresh', initialScrollTop: 0 });
+  flow.dispose();
+
+  const reopened = createFlow(stub.platform, local.platform);
+  await reopened.open();
+  expect(reopened).toMatchObject({ initialAnchorArticleId: 'fresh', initialScrollTop: 0 });
+  reopened.dispose();
+});
+
+test('FeedFlow clears the restore target when the list is empty and refills at the top', async () => {
+  const stub = createFeedStub([source], [makeArticle('read-item', 'read')]);
+
+  const local = createLocal({
+    'feed.view': {
+      anchorArticleId: 'read-item',
+      loadedCount: 3,
+      scrollTop: RESTORED_SCROLL,
+    },
+  });
+
+  const flow = createFlow(stub.platform, local.platform);
+  await flow.open();
+
+  expect(flow).toMatchObject({ initialAnchorArticleId: undefined, initialScrollTop: 0 });
+
+  flow.changeShowRead(true);
+
+  await vi.waitFor(() => {
+    expect(flow.articles).toHaveLength(1);
+  });
+
+  expect(flow).toMatchObject({ initialAnchorArticleId: undefined, initialScrollTop: 0 });
+  flow.dispose();
+});

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
   import { createVirtualizer } from '@tanstack/svelte-virtual';
   import type { SvelteVirtualizer } from '@tanstack/svelte-virtual';
@@ -109,48 +109,80 @@
     }),
   );
 
-  $effect(() => {
-    const totalSize = $virtualizer.getTotalSize();
-    const count = cards.length;
-    const anchorArticleId = initialAnchorArticleId;
-    const savedScrollTop = initialScrollTop;
+  const restoreAfterLayout = async (
+    request: Readonly<RestoreScrollRequest>,
+    isCancelled: () => boolean,
+    markRestored: () => void,
+  ): Promise<void> => {
+    await tick();
+    await tick();
 
+    if (isCancelled()) {
+      return;
+    }
+
+    restoreScrollPosition(request);
+    markRestored();
+  };
+
+  $effect(() => {
     if (
       restoredScroll ||
       scrollElement === undefined ||
-      count === 0 ||
-      (anchorArticleId === undefined && savedScrollTop <= 0) ||
-      totalSize <= 0
+      cards.length === 0 ||
+      $virtualizer.getTotalSize() <= 0
     ) {
+      return;
+    }
+
+    const anchorArticleId = initialAnchorArticleId;
+    const savedScrollTop = initialScrollTop;
+
+    if (anchorArticleId === undefined && savedScrollTop <= 0) {
+      restoredScroll = true;
       return;
     }
 
     let cancelled = false;
 
-    const restore = async () => {
-      await tick();
-      await tick();
-
-      if (cancelled || restoredScroll || scrollElement === undefined) {
-        return;
-      }
-
-      restoreScrollPosition({
+    void restoreAfterLayout(
+      {
         anchorArticleId,
         cardList: cards,
         savedScrollTop,
         scrollElement,
         virtualizer: get(virtualizer),
-      });
-
-      restoredScroll = true;
-    };
-
-    void restore();
+      },
+      () => cancelled || restoredScroll,
+      () => {
+        restoredScroll = true;
+      },
+    );
 
     return () => {
       cancelled = true;
     };
+  });
+
+  $effect(() => {
+    const items = $virtualizer.getVirtualItems();
+
+    if (
+      !restoredScroll ||
+      scrollElement === undefined ||
+      cards.length === 0 ||
+      items.length === 0
+    ) {
+      return;
+    }
+
+    const { scrollTop } = scrollElement;
+    const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop);
+    const anchorArticleId = topItem === undefined ? undefined : cards[topItem.index]?.id;
+
+    untrack(() => {
+      onviewscroll?.(scrollTop, anchorArticleId);
+    });
   });
 
   $effect(() => {

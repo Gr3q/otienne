@@ -1,3 +1,4 @@
+// oxlint-disable typescript/prefer-readonly-parameter-types -- DOM elements are mutable platform objects in layout tests.
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -9,7 +10,11 @@ const CARD_HEIGHT = 160;
 const CARD_COUNT = 100;
 const RENDERED_LIMIT = 50;
 const RESTORED_OFFSET = 4000;
-const RESTORED_ANCHOR = 'card-40';
+const RESTORED_ANCHOR_INDEX = 40;
+const RESTORED_ANCHOR = `card-${RESTORED_ANCHOR_INDEX}`;
+const TALL_CARD_EXTRA = 32;
+const MIXED_HEIGHT_VARIANTS = 3;
+const TOP_ALIGNMENT_TOLERANCE = 2;
 
 const SCROLL_HEIGHT = CARD_COUNT * CARD_HEIGHT;
 
@@ -20,8 +25,44 @@ const originalScrollTo = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 
 
 type StubProperty = 'clientHeight' | 'offsetHeight' | 'scrollHeight' | 'scrollTo';
 
+interface MeasuredCard {
+  readonly end: number;
+  readonly index: number;
+  readonly start: number;
+}
+
+const mixedCardHeight = function mixedCardHeight(this: HTMLElement): number {
+  const index = Number(this.dataset.index ?? '0');
+  return CARD_HEIGHT + (index % MIXED_HEIGHT_VARIANTS) * TALL_CARD_EXTRA;
+};
+
+const translateY = (element: Readonly<HTMLElement> | null): number | undefined => {
+  if (element === null) {
+    return undefined;
+  }
+
+  const match = /^translateY\((?<value>-?\d+(?:\.\d+)?)px\)$/u.exec(element.style.transform);
+  const value = match?.groups?.value;
+  return value === undefined ? undefined : Number(value);
+};
+
+const firstVisibleCardIndex = (scroll: Readonly<HTMLElement>): number | undefined => {
+  const visible: readonly MeasuredCard[] = [
+    ...scroll.querySelectorAll<Readonly<HTMLElement>>('[data-index]'),
+  ]
+    .map((node): MeasuredCard => {
+      const index = Number(node.dataset.index);
+      const start = translateY(node) ?? Number.POSITIVE_INFINITY;
+      return { end: start + node.offsetHeight, index, start };
+    })
+    .filter((item) => item.end > scroll.scrollTop + TOP_ALIGNMENT_TOLERANCE)
+    .toSorted((left, right) => left.start - right.start);
+
+  const [firstVisible] = visible;
+  return firstVisible?.index;
+};
+
 const scrollToStub = function scrollToStub(
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- The stub mirrors the mutable DOM scroll method.
   this: HTMLElement,
   options?: Readonly<ScrollToOptions> | number,
   verticalCoordinate?: number,
@@ -125,7 +166,12 @@ test('VirtualCardList pauses load-more on error and exposes the retry row', asyn
   expect(onretryloadmore).toHaveBeenCalledOnce();
 });
 
-test('VirtualCardList restores the saved article as the top card', async () => {
+test('VirtualCardList restores the saved article as the first visible card with mixed heights', async () => {
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get: mixedCardHeight,
+  });
+
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
 
   render(VirtualCardList, {
@@ -133,7 +179,39 @@ test('VirtualCardList restores the saved article as the top card', async () => {
   });
 
   await vi.waitFor(() => {
-    expect(screen.getByTestId('virtual-card-scroll').scrollTop).toBeGreaterThan(0);
-    expect(screen.getByRole('article', { name: 'Article 40' })).toBeInTheDocument();
+    const scroll = screen.getByTestId('virtual-card-scroll');
+
+    const anchorStart = translateY(
+      scroll.querySelector<Readonly<HTMLElement>>(`[data-index="${RESTORED_ANCHOR_INDEX}"]`),
+    );
+
+    expect(anchorStart).toBeDefined();
+    expect(scroll.scrollTop).toBeGreaterThan(0);
+    expect(Math.abs(scroll.scrollTop - (anchorStart ?? 0))).toBeLessThan(TOP_ALIGNMENT_TOLERANCE);
+  });
+
+  expect(firstVisibleCardIndex(screen.getByTestId('virtual-card-scroll'))).toBe(
+    RESTORED_ANCHOR_INDEX,
+  );
+});
+
+test('VirtualCardList reports the new top article when the list changes at the top', async () => {
+  const onviewscroll = vi.fn();
+  const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
+
+  const { rerender } = render(VirtualCardList, {
+    props: { cards, onviewscroll, readOnly: true },
+  });
+
+  await vi.waitFor(() => {
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+  });
+
+  const freshCard = { ...card(0), id: 'fresh', title: 'Fresh article' };
+
+  await rerender({ cards: [freshCard, ...cards], onviewscroll });
+
+  await vi.waitFor(() => {
+    expect(onviewscroll).toHaveBeenLastCalledWith(0, 'fresh');
   });
 });

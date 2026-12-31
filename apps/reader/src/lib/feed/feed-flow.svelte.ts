@@ -118,8 +118,7 @@ class FeedFlow {
   }
 
   handleScroll(nextTop: number, anchorArticleId?: string): void {
-    this.#scrollTop = nextTop;
-    this.#anchorArticleId = anchorArticleId;
+    this.#setViewState(nextTop, anchorArticleId);
 
     if (this.#persistTimer !== undefined) {
       clearTimeout(this.#persistTimer);
@@ -167,13 +166,14 @@ class FeedFlow {
   }
 
   showPendingRefresh(): void {
-    if (this.#pendingRefresh === undefined) {
+    const pendingRefresh = this.#pendingRefresh;
+
+    if (pendingRefresh === undefined) {
       return;
     }
 
-    this.#applySnapshot(this.#pendingRefresh);
-    this.#scrollTop = 0;
-    this.#anchorArticleId = undefined;
+    this.#applySnapshot(pendingRefresh);
+    this.#setViewState(0);
     this.scrollToTopToken += 1;
     this.snackbar = undefined;
     this.#persistView();
@@ -238,11 +238,9 @@ class FeedFlow {
     const saved = await this.#loadSavedView();
     this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
-    this.initialAnchorArticleId = saved.anchorArticleId;
-    this.initialScrollTop = saved.scrollTop;
-    this.#anchorArticleId = saved.anchorArticleId;
-    this.#scrollTop = saved.scrollTop;
+    this.#setViewState(saved.scrollTop, saved.anchorArticleId);
     this.#applySnapshot(snapshot);
+    this.#persistView();
   }
 
   async #loadSavedView(): Promise<SavedView> {
@@ -340,7 +338,10 @@ class FeedFlow {
     this.#resetTransientState();
     this.now = Date.now();
     this.#viewLoaded = true;
-    this.#persistView();
+
+    if (snapshot.articles.length === 0) {
+      this.#setViewState(0);
+    }
   }
 
   #replaceContent(snapshot: FeedSnapshotView): void {
@@ -357,11 +358,15 @@ class FeedFlow {
     this.nextCursor = nextPageCursor;
   }
 
+  #setViewState(scrollTop: number, anchorArticleId?: string): void {
+    this.#scrollTop = scrollTop;
+    this.#anchorArticleId = anchorArticleId;
+    this.initialScrollTop = scrollTop;
+    this.initialAnchorArticleId = anchorArticleId;
+  }
+
   #resetSavedView(): void {
-    this.#scrollTop = 0;
-    this.#anchorArticleId = undefined;
-    this.initialScrollTop = 0;
-    this.initialAnchorArticleId = undefined;
+    this.#setViewState(0);
   }
 
   #resetTransientState(): void {
@@ -386,6 +391,7 @@ class FeedFlow {
       const targetCount = Math.max(this.articles.length, PAGE_SIZE);
       const snapshot = await this.#loadSnapshot(targetCount);
       this.#applySnapshot(snapshot);
+      this.#persistView();
       this.status = 'ready';
     } catch {
       this.banner = { onretry: () => void this.#reloadVisibleFeed(), variant: 'refresh-error' };
@@ -424,11 +430,20 @@ class FeedFlow {
       return;
     }
 
-    this.#applySnapshot(snapshot);
+    this.#applyCurrentRefresh(snapshot, topChanged);
 
     if (!topChanged) {
       this.#showSnackbar(get(i18n).t('cardList.refresh.upToDate'));
     }
+  }
+
+  #applyCurrentRefresh(snapshot: FeedSnapshotView, topChanged: boolean): void {
+    if (topChanged) {
+      this.#setViewState(this.#scrollTop, snapshot.articles[0]?.articleId);
+    }
+
+    this.#applySnapshot(snapshot);
+    this.#persistView();
   }
 
   #shouldDeferRefresh(topChanged: boolean): boolean {

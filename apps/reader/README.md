@@ -1,6 +1,6 @@
 # Otium reader app
 
-The native reader app for Otium: a calm, mobile-first feed reader on desktop and mobile. It provides the tooling, typed translations, the design-system UI components and composed blocks with tests, an internal component preview, a saved-account auth flow for the GReader, FreshRSS ClientAuth bridge, and local username providers, and a read-only Feed page with virtualized article cards backed by cached/local snapshots. Reader content, article actions, Later, Favourites, and explicit export are not built yet.
+The native reader app for Otium: a calm, mobile-first feed reader on desktop and mobile. It provides the tooling, typed translations, the design-system UI components and composed blocks with tests, a saved-account auth flow for the GReader, FreshRSS ClientAuth bridge, and local username providers, and a read-only Feed page with virtualized article cards backed by cached/local snapshots. Reader content, article actions, Later, Favourites, and explicit export are not built yet.
 
 ## Rules
 

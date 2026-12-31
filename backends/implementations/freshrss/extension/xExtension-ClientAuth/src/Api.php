@@ -122,19 +122,8 @@ final class Api {
 
 	private static function userinfo(): array {
 		self::requireMethod('GET');
-		$token = self::bearerToken();
-		if ($token === null) {
-			throw new ApiError(401, 'session_expired');
-		}
-		$record = Store::findToken($token);
-		if ($record === null) {
-			throw new ApiError(401, 'session_expired');
-		}
-		$username = (string) $record['username'];
-		try {
-			User::requireEnabled($username);
-		} catch (ApiError) {
-			Store::deleteToken($token);
+		$username = Token::authenticate();
+		if ($username === null) {
 			throw new ApiError(401, 'session_expired');
 		}
 		return User::identity($username);
@@ -142,7 +131,7 @@ final class Api {
 
 	private static function revoke(): ?array {
 		self::requireMethod('POST');
-		$token = self::bearerToken();
+		$token = Token::bearer();
 		if ($token === null) {
 			$body = self::formBody();
 			$token = is_string($body['token'] ?? null) && $body['token'] !== '' ? $body['token'] : null;
@@ -210,31 +199,6 @@ final class Api {
 		if ($actual !== $method) {
 			throw new ApiError(405, 'unsupported');
 		}
-	}
-
-	private static function bearerToken(): ?string {
-		$header = null;
-		foreach ([$_SERVER['HTTP_AUTHORIZATION'] ?? null, $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null] as $candidate) {
-			if (is_string($candidate) && $candidate !== '') {
-				$header = $candidate;
-				break;
-			}
-		}
-		if ($header === null && function_exists('getallheaders')) {
-			$headers = getallheaders();
-			if (is_array($headers)) {
-				foreach ($headers as $name => $value) {
-					if (is_string($name) && strcasecmp($name, 'Authorization') === 0 && is_string($value)) {
-						$header = $value;
-						break;
-					}
-				}
-			}
-		}
-		if ($header === null || preg_match('/^Bearer[ \t]+([A-Za-z0-9_-]+)$/i', trim($header), $matches) !== 1) {
-			return null;
-		}
-		return $matches[1];
 	}
 
 	private static function respond(int $status, array $payload): void {

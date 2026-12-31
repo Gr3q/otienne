@@ -4,15 +4,19 @@ use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
 use std::time::Duration;
 
+use otium_freshrss_adapter::FreshRssBackendAdapter;
 use otium_freshrss_auth::FreshRssAuthProvider;
+use otium_greader_adapter::GreaderBackendAdapter;
 use otium_greader_auth::GreaderAuthProvider;
 use otium_greader_runtime::GReaderRuntime;
+use otium_local_adapter::LocalBackendAdapter;
 use otium_local_auth::LocalAuthProvider;
 use otium_reader_core::{
-    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError,
-    AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep, Connection, ConnectionDraft,
-    ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
-    SqliteAppStorage, UserPreferences,
+    AccountRef, AccountSelection, AppStorage, ArticlePage, AttemptId, AuthCoordinator, AuthError,
+    AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep, BackendCoordinator, BackendError,
+    BackendErrorCategory, BackendScope, Connection, ConnectionDraft, ConnectionId,
+    CredentialValues, FeedBackend, FeedQuery, OptionId, RedirectResult, Session, SignOutOutcome,
+    Source, SqliteAppStorage, UserPreferences,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, RunEvent, State, WindowEvent};
@@ -26,6 +30,7 @@ mod android;
 mod secret_store;
 
 type AuthState = Arc<Mutex<AuthCoordinator>>;
+type BackendState = Arc<BackendCoordinator>;
 
 #[derive(Clone)]
 struct RedirectCallbacks {
@@ -385,6 +390,109 @@ async fn auth_forget_account(
         .await
 }
 
+fn map_auth_error(error: &AuthError) -> BackendError {
+    let category = match error.category {
+        AuthErrorCategory::Unreachable => BackendErrorCategory::Unreachable,
+        AuthErrorCategory::NetworkFailure => BackendErrorCategory::NetworkFailure,
+        AuthErrorCategory::AccountUnavailable | AuthErrorCategory::MissingServiceExtension => {
+            BackendErrorCategory::Unavailable
+        }
+        AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials => {
+            BackendErrorCategory::SessionExpired
+        }
+        AuthErrorCategory::Unauthorized | AuthErrorCategory::MissingAuthExtension => {
+            BackendErrorCategory::Unauthorized
+        }
+        AuthErrorCategory::Unsupported | AuthErrorCategory::AuthOptionsChanged => {
+            BackendErrorCategory::Unsupported
+        }
+        AuthErrorCategory::Cancelled | AuthErrorCategory::Denied => BackendErrorCategory::Cancelled,
+        AuthErrorCategory::MfaTimeout | AuthErrorCategory::Internal => {
+            BackendErrorCategory::Internal
+        }
+    };
+    BackendError::new(category)
+}
+
+async fn active_backend_context(
+    state: &AuthState,
+) -> Result<otium_reader_core::ActiveBackendContext, BackendError> {
+    lock_auth(state)
+        .await
+        .active_backend_context()
+        .map_err(|error| map_auth_error(&error))
+}
+
+#[tauri::command]
+async fn feed_list_sources(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+) -> Result<Vec<Source>, BackendError> {
+    let context = active_backend_context(state.inner()).await?;
+    backends
+        .list_sources(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+        )
+        .await
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command]
+async fn feed_list(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+    show_read: bool,
+    cursor: Option<String>,
+    limit: Option<u32>,
+) -> Result<ArticlePage, BackendError> {
+    let context = active_backend_context(state.inner()).await?;
+    backends
+        .list_feed(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+            &FeedQuery {
+                show_read,
+                cursor,
+                limit,
+            },
+        )
+        .await
+}
+
+#[tauri::command]
+async fn feed_refresh(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+) -> Result<(), BackendError> {
+    let context = {
+        let mut coordinator = lock_auth(state.inner()).await;
+        let context = coordinator
+            .active_backend_context()
+            .map_err(|error| map_auth_error(&error))?;
+        let session = coordinator
+            .validate_session(&context.session)
+            .await
+            .map_err(|error| map_auth_error(&error))?;
+        otium_reader_core::ActiveBackendContext { session, ..context }
+    };
+    backends
+        .refresh(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+        )
+        .await
+}
+
 #[tauri::command]
 async fn preferences_get(state: State<'_, AuthState>) -> Result<UserPreferences, AuthError> {
     lock_auth(state.inner()).await.load_preferences()
@@ -398,6 +506,38 @@ async fn preferences_set_preference(
     value: serde_json::Value,
 ) -> Result<(), AuthError> {
     lock_auth(state.inner()).await.set_preference(&key, &value)
+}
+
+fn build_state(data_directory: PathBuf) -> Result<(AuthState, BackendState), std::io::Error> {
+    let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
+    let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
+    let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
+    let secrets = secret_store::open();
+    let provider = GreaderAuthProvider::new(runtime.clone(), Arc::clone(&secrets));
+    let fresh_rss =
+        FreshRssAuthProvider::new(secrets, Arc::clone(&storage)).map_err(std::io::Error::other)?;
+    let fresh_rss_sessions = fresh_rss.session_access();
+    let providers: Vec<Box<dyn AuthProvider>> = vec![
+        Box::new(provider),
+        Box::new(fresh_rss),
+        Box::new(local_auth),
+    ];
+    let local_adapter = Arc::new(
+        LocalBackendAdapter::new(Arc::clone(&storage), cfg!(debug_assertions))
+            .map_err(std::io::Error::other)?,
+    );
+    let greader_adapter = Arc::new(GreaderBackendAdapter::new(runtime, Arc::clone(&storage)));
+    let fresh_rss_adapter = Arc::new(
+        FreshRssBackendAdapter::new(fresh_rss_sessions, Arc::clone(&storage))
+            .map_err(std::io::Error::other)?,
+    );
+    let adapters: Vec<Arc<dyn FeedBackend>> =
+        vec![local_adapter, greader_adapter, fresh_rss_adapter];
+    let backends = Arc::new(BackendCoordinator::new(adapters).map_err(std::io::Error::other)?);
+    let mut coordinator =
+        AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
+    tauri::async_runtime::block_on(coordinator.restore_active_account());
+    Ok((Arc::new(Mutex::new(coordinator)), backends))
 }
 
 /// # Panics
@@ -449,22 +589,9 @@ pub fn run() {
                 eprintln!("Could not register deep link scheme: {error}");
             }
             let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
-            let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
-            let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
-            let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
-            let secrets = secret_store::open();
-            let provider = GreaderAuthProvider::new(runtime, Arc::clone(&secrets));
-            let fresh_rss = FreshRssAuthProvider::new(secrets, Arc::clone(&storage))
-                .map_err(std::io::Error::other)?;
-            let providers: Vec<Box<dyn AuthProvider>> = vec![
-                Box::new(provider),
-                Box::new(fresh_rss),
-                Box::new(local_auth),
-            ];
-            let mut coordinator =
-                AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
-            tauri::async_runtime::block_on(coordinator.restore_active_account());
-            app.manage(Arc::new(Mutex::new(coordinator)));
+            let (auth_state, backends) = build_state(data_directory)?;
+            app.manage(auth_state);
+            app.manage(backends);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -482,6 +609,9 @@ pub fn run() {
             auth_forget_account,
             preferences_get,
             preferences_set_preference,
+            feed_list_sources,
+            feed_list,
+            feed_refresh,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Otium");

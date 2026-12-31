@@ -191,6 +191,9 @@ importers:
       '@floating-ui/dom':
         specifier: 1.8.1
         version: 1.8.1
+      '@tanstack/svelte-virtual':
+        specifier: 3.14.7
+        version: 3.14.7(svelte@5.63.0)
       '@tauri-apps/api':
         specifier: 2.13.0
         version: 2.13.0
@@ -922,6 +925,14 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@tanstack/svelte-virtual@3.14.7':
+    resolution: {integrity: sha512-9ORw62nPTp6ZuOfjh/v18VbvP64csMxDfGBwS7dbB3H3J1I8QSem3j8B5c4noDleOMGQsHmVBstsjwspufUl5w==}
+    peerDependencies:
+      svelte: ^3.48.0 || ^4.0.0 || ^5.0.0
+
+  '@tanstack/virtual-core@3.22.5':
+    resolution: {integrity: sha512-S29PH98XNywoUuA0nTIu17KFoxWEfz6LqerMTIoSW8UPzWlgZcIixgUd1EgaOpVXOrL3epcOSX75TplSlMal+w==}
 
   '@tauri-apps/api@2.13.0':
     resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
@@ -2529,6 +2540,13 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+
+  '@tanstack/svelte-virtual@3.14.7(svelte@5.63.0)':
+    dependencies:
+      '@tanstack/virtual-core': 3.22.5
+      svelte: 5.63.0
+
+  '@tanstack/virtual-core@3.22.5': {}
 
   '@tauri-apps/api@2.13.0': {}
 

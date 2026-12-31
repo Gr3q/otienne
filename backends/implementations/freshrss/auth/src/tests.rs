@@ -173,6 +173,20 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
     if state.api_disabled.load(Ordering::SeqCst) {
         return ResponseTemplate::new(503).set_body_string("Service Unavailable!");
     }
+    if request.url.path() == "/api/misc.php/Otium/v1/service" {
+        if !state.otium_present.load(Ordering::SeqCst) {
+            return ResponseTemplate::new(404).set_body_string("Not Found!");
+        }
+        return json_response(
+            200,
+            &serde_json::json!({
+                "service": "freshrss-extension",
+                "contract": {"name": "otium-backend", "major": 1, "revision": 1},
+                "implementation": {"name": "xExtension-Otium", "version": "0.2.0"},
+                "limits": {"defaultPageSize": 50, "maxPageSize": 200},
+            }),
+        );
+    }
     if request.url.path() != "/api/misc.php" {
         return json_response(404, &serde_json::json!({"error": "unsupported"}));
     }
@@ -183,30 +197,11 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
         .collect();
     let extension = query.get("ext").map(String::as_str);
     let action = query.get("action").map_or("", String::as_str);
-    match extension {
-        Some("Otium") => {
-            if !state.otium_present.load(Ordering::SeqCst) {
-                return ResponseTemplate::new(404).set_body_string("Not Found!");
-            }
-            if action == "metadata" {
-                return json_response(
-                    200,
-                    &serde_json::json!({
-                        "protocol": 1,
-                        "extension_version": "0.1.0",
-                        "implemented": false,
-                        "capabilities": [],
-                    }),
-                );
-            }
-            return json_response(501, &serde_json::json!({"error": "not_implemented"}));
-        }
-        Some("ClientAuth") => {
-            if !state.client_auth_present.load(Ordering::SeqCst) {
-                return ResponseTemplate::new(404).set_body_string("Not Found!");
-            }
-        }
-        _ => return json_response(404, &serde_json::json!({"error": "unsupported"})),
+    if extension == Some("ClientAuth") && !state.client_auth_present.load(Ordering::SeqCst) {
+        return ResponseTemplate::new(404).set_body_string("Not Found!");
+    }
+    if extension != Some("ClientAuth") {
+        return json_response(404, &serde_json::json!({"error": "unsupported"}));
     }
     match action {
         "metadata" => metadata_response(state),
@@ -463,6 +458,21 @@ impl AppStorage for FakeAppStorage {
         _account: &AccountRef,
         _key: &str,
         _value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn load_feed_snapshot(
+        &self,
+        _account: &AccountRef,
+    ) -> Result<Option<otium_reader_core::FeedSnapshot>, StorageError> {
+        Ok(None)
+    }
+
+    fn save_feed_snapshot(
+        &self,
+        _account: &AccountRef,
+        _snapshot: &otium_reader_core::FeedSnapshot,
     ) -> Result<(), StorageError> {
         Ok(())
     }

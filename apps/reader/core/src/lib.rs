@@ -1,4 +1,5 @@
 mod auth_coordinator;
+pub mod backend;
 pub mod storage;
 
 use std::collections::BTreeMap;
@@ -7,7 +8,12 @@ use std::fmt;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
-pub use auth_coordinator::AuthCoordinator;
+pub use auth_coordinator::{ActiveBackendContext, AuthCoordinator};
+pub use backend::{
+    ArticlePage, ArticleState, ArticleSummary, BackendCoordinator, BackendError,
+    BackendErrorCategory, BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState, Source,
+    list_feed_page,
+};
 pub use storage::{
     AppStorage, KeyringSecretStore, PendingSecretCleanup, PlatformStoreAvailability, SecretStore,
     SessionSecretStore, SqliteAppStorage, StorageError, UserPreferences, secret_store_or_session,

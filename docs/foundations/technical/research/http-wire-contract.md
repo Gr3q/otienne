@@ -1,11 +1,12 @@
 > **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
+>
+> **Implementation update (2026-12-31):** the pre-release v1 read subset is authored in [contracts/backend/openapi/openapi.yaml](../../../../contracts/backend/openapi/openapi.yaml) and implemented by the FreshRSS extension at `/api/misc.php/Otium/v1/...` with the Rust adapter. Breaking changes inside `/v1` remain allowed until the first formal v1 release; after that, v1 evolves additively. See [README](README.md) for the decision record.
 
 # HTTP backend wire contract — research for Otium
 
 **Date:** 2026-12-29 · **Worktree:** `otium-auth` · **Deliverable type:** research only (no repository changes)
 
-**Scope.** Research to prepare Otium's **own HTTP backend wire contract** (the placeholder at
-`contracts/backend/openapi/`), OpenAPI 3.2-compatible, to be used by the future **fully self-hosted server**
+**Scope.** Research to prepare Otium's **own HTTP backend wire contract** (`contracts/backend/openapi/`), OpenAPI 3.2-compatible, to be used by the future **fully self-hosted server**
 and the optional **FreshRSS extension** backend. It must stay consistent with the approved
 Backend (`docs/foundations/technical/design/backend.md`) and
 Auth (`docs/foundations/technical/design/auth.md`) docs:

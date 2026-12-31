@@ -21,5 +21,7 @@ minimumReleaseAgeExclude:
   - '@oxlint/binding-win32-ia32-msvc@1.100.0'
   - '@oxlint/binding-win32-x64-msvc@1.100.0'
   - oxlint@1.100.0
+  - '@tanstack/svelte-virtual@3.14.7'
+  - '@tanstack/virtual-core@3.22.5'
 overrides:
   typescript: ^7.1.2

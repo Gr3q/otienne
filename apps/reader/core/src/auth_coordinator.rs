@@ -26,7 +26,33 @@ pub struct AuthCoordinator {
     active_session: Option<Session>,
 }
 
+#[derive(Debug, Clone)]
+pub struct ActiveBackendContext {
+    pub backend_kind: String,
+    pub account: AccountRef,
+    pub session: Session,
+}
+
 impl AuthCoordinator {
+    /// Returns the active account, backend kind, and session for reader data calls.
+    ///
+    /// # Errors
+    ///
+    /// Returns `unauthorized` when no account is signed in or its backend metadata is missing.
+    pub fn active_backend_context(&self) -> Result<ActiveBackendContext, AuthError> {
+        let session = self
+            .active_session
+            .clone()
+            .ok_or_else(|| AuthError::new(AuthErrorCategory::Unauthorized))?;
+        let account = account_ref(&session);
+        let backend_kind = self.account_backend_kind(&account)?;
+        Ok(ActiveBackendContext {
+            backend_kind,
+            account,
+            session,
+        })
+    }
+
     /// Creates a coordinator backed by provider instances and app-owned non-secret storage.
     ///
     /// # Errors

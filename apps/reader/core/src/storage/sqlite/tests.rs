@@ -110,3 +110,43 @@ fn sqlite_storage_persists_pending_secret_cleanups() {
         0
     );
 }
+
+#[test]
+fn sqlite_storage_persists_feed_snapshot_per_account() {
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
+    let maya = account("maya");
+    let sam = account("sam");
+    storage
+        .save_accounts(&[saved_account("maya"), saved_account("sam")])
+        .expect("save accounts");
+    let snapshot = crate::FeedSnapshot {
+        sources: vec![crate::Source {
+            source_id: "source-1".to_string(),
+            title: "Field Notes".to_string(),
+            site_url: None,
+            feed_url: None,
+            icon_url: None,
+        }],
+        articles: Vec::new(),
+    };
+    storage
+        .save_feed_snapshot(&maya, &snapshot)
+        .expect("save snapshot");
+
+    let reopened = SqliteAppStorage::new(root.path().to_path_buf());
+    assert_eq!(
+        reopened.load_feed_snapshot(&maya).expect("maya snapshot"),
+        Some(snapshot)
+    );
+    assert_eq!(
+        reopened.load_feed_snapshot(&sam).expect("sam snapshot"),
+        None
+    );
+
+    reopened.delete_user_data(&maya).expect("delete maya");
+    assert_eq!(
+        reopened.load_feed_snapshot(&maya).expect("maya removed"),
+        None
+    );
+}

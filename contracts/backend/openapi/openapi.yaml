@@ -1,0 +1,384 @@
+openapi: 3.1.0
+info:
+  title: Otium Backend HTTP Contract
+  version: 1.0.0-prerelease
+  summary: Versioned HTTP wire contract for Otium backends that expose the semantic Backend contract over HTTP.
+  description: |
+    Pre-release v1 contract. Breaking changes are allowed within `/v1` until the
+    first formal v1 release; after that release, evolution within `/v1` is additive-only.
+    Client-visible responses never expose unread, hidden, omitted, or total counts.
+servers:
+  - url: https://reader.example/api/misc.php/Otium/v1
+    description: FreshRSS extension mount example
+  - url: https://otium.example/v1
+    description: Standalone server mount example
+security:
+  - bearerAuth: []
+paths:
+  /service:
+    get:
+      operationId: getService
+      summary: Read service identity, contract version, and limits.
+      security: []
+      responses:
+        '200':
+          description: Service discovery metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceInfo'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /capabilities:
+    get:
+      operationId: getCapabilities
+      summary: Read additive capability flags.
+      security: []
+      responses:
+        '200':
+          description: Capability map. Unknown capability ids are ignored by clients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Capabilities'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: List source feeds for the authenticated user.
+      responses:
+        '200':
+          description: Source feeds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /articles:
+    get:
+      operationId: listArticles
+      summary: List article summaries for one view with opaque cursor pagination.
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [feed]
+            default: feed
+        - name: showRead
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Opaque cursor from a previous `links.next` response.
+      responses:
+        '200':
+          description: Newest-first page of article summaries. No totals or counts are returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticlePage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /refresh:
+    post:
+      operationId: startRefresh
+      summary: Explicitly fetch current feed content for the authenticated user.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '202':
+          description: Refresh job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshAccepted'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /refresh/{jobId}:
+    get:
+      operationId: getRefreshJob
+      summary: Read transient status for an explicit refresh job.
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Refresh job status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshJob'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details response.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    ServiceInfo:
+      type: object
+      additionalProperties: true
+      required: [service, contract, implementation, limits]
+      properties:
+        service:
+          type: string
+        contract:
+          type: object
+          required: [name, major, revision]
+          properties:
+            name:
+              type: string
+              const: otium-backend
+            major:
+              type: integer
+              const: 1
+            revision:
+              type: integer
+              minimum: 0
+        implementation:
+          type: object
+          required: [name, version]
+          properties:
+            name:
+              type: string
+            version:
+              type: string
+        limits:
+          type: object
+          required: [defaultPageSize, maxPageSize]
+          properties:
+            defaultPageSize:
+              type: integer
+              minimum: 1
+            maxPageSize:
+              type: integer
+              minimum: 1
+        deprecated:
+          type: boolean
+    Capabilities:
+      type: object
+      required: [capabilities]
+      properties:
+        capabilities:
+          type: object
+          additionalProperties:
+            type: object
+            required: [available]
+            properties:
+              available:
+                type: boolean
+    SubscriptionList:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+    Source:
+      type: object
+      additionalProperties: true
+      required: [sourceId, title]
+      properties:
+        sourceId:
+          type: string
+          description: Opaque, stable, user-scoped identifier.
+        title:
+          type: string
+        siteUrl:
+          type: string
+          format: uri
+        feedUrl:
+          type: string
+          format: uri
+        iconUrl:
+          type: string
+          format: uri
+    ArticlePage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleSummary'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    PageLinks:
+      type: object
+      additionalProperties: false
+      properties:
+        next:
+          type: string
+          description: Relative URI reference for the next page; resolve against the requested page URL.
+    ArticleSummary:
+      type: object
+      additionalProperties: true
+      required: [articleId, sourceId, title, publishedAt, state]
+      properties:
+        articleId:
+          type: string
+          description: Opaque, stable, user-scoped identifier.
+        sourceId:
+          type: string
+        title:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        excerpt:
+          type: string
+        originalUrl:
+          type: string
+          format: uri
+        state:
+          $ref: '#/components/schemas/ArticleState'
+    ArticleState:
+      type: object
+      additionalProperties: true
+      required: [readingState, readLater, starred, dismissed]
+      properties:
+        readingState:
+          type: string
+          enum: [unread, inProgress, read]
+        readLater:
+          type: boolean
+        starred:
+          type: boolean
+        dismissed:
+          type: boolean
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        sourceIds:
+          type: array
+          items:
+            type: string
+    RefreshAccepted:
+      type: object
+      additionalProperties: false
+      required: [jobId]
+      properties:
+        jobId:
+          type: string
+    RefreshJob:
+      type: object
+      additionalProperties: true
+      required: [jobId, status]
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+          enum: [running, completed, failed]
+        failures:
+          type: array
+          items:
+            type: object
+            required: [code]
+            properties:
+              sourceId:
+                type: string
+              code:
+                type: string
+    Problem:
+      type: object
+      additionalProperties: true
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Stable problem type URI.
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          enum:
+            - unreachable
+            - networkFailure
+            - unavailable
+            - rateLimited
+            - sessionExpired
+            - unauthorized
+            - unsupported
+            - notFound
+            - validationFailed
+            - storageUnavailable
+            - cancelled
+            - conflict
+            - internal
+        retryAfter:
+          type: integer
+          minimum: 0

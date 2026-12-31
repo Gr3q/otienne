@@ -2,7 +2,7 @@
 
 MIT-licensed; see [LICENSE](LICENSE).
 
-The `FreshRSS (extension)` service requires both this extension and the separate `xExtension-Otium` extension, currently an installable metadata stub for the full Otium HTTP backend (reader data and server-side state/preferences). Its reader API is not implemented yet; until it ships, preferences stay device-local while the Connect help keeps the all-server target copy.
+The `FreshRSS (extension)` service requires both this extension and the separate `xExtension-Otium` extension, which implements the pre-release v1 Otium HTTP backend read contract (subscriptions, Feed article summaries, and explicit refresh jobs) and validates its bearer tokens through this extension's shared token helper. Otium's state writes and server-side preferences remain deferred; until they ship, preferences stay device-local while the Connect help keeps the all-server target copy.
 
 Generic OAuth 2.0-style authorization bridge that exposes FreshRSS's configured authentication to trusted native or web clients.
 

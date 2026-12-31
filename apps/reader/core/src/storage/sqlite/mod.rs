@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use rusqlite::{Connection, ErrorCode};
 
+use crate::FeedSnapshot;
 use crate::storage::{AppStorage, PendingSecretCleanup, StorageError, UserPreferences};
 use crate::{AccountRef, SavedAccount};
 
@@ -136,6 +137,34 @@ impl AppStorage for SqliteAppStorage {
         let local_id = metadata::require_local_id(&metadata, account)?;
         let connection = account::open(&self.root, &local_id)?;
         account::save_preference(&connection, key, value)
+    }
+
+    fn load_feed_snapshot(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<FeedSnapshot>, StorageError> {
+        let _guard = self.lock()?;
+        let metadata = metadata::open(&self.root)?;
+        let Some(local_id) = metadata::find_local_id(&metadata, account)? else {
+            return Ok(None);
+        };
+        if !account::database_path(&self.root, &local_id).exists() {
+            return Ok(None);
+        }
+        let connection = account::open(&self.root, &local_id)?;
+        account::load_feed_snapshot(&connection)
+    }
+
+    fn save_feed_snapshot(
+        &self,
+        account: &AccountRef,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let metadata = metadata::open(&self.root)?;
+        let local_id = metadata::require_local_id(&metadata, account)?;
+        let connection = account::open(&self.root, &local_id)?;
+        account::save_feed_snapshot(&connection, snapshot)
     }
 
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {

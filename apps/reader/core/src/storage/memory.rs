@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use crate::storage::{AppStorage, PendingSecretCleanup, StorageError, UserPreferences};
-use crate::{AccountRef, SavedAccount};
+use crate::{AccountRef, FeedSnapshot, SavedAccount};
 
 #[derive(Default)]
 pub(crate) struct MemoryAppStorage {
@@ -15,6 +15,7 @@ struct MemoryStorageState {
     active_account: Option<AccountRef>,
     pending_secret_cleanups: Vec<PendingSecretCleanup>,
     preferences: HashMap<AccountRef, UserPreferences>,
+    feed_snapshots: HashMap<AccountRef, FeedSnapshot>,
 }
 
 impl MemoryAppStorage {
@@ -98,8 +99,28 @@ impl AppStorage for MemoryAppStorage {
         Ok(())
     }
 
+    fn load_feed_snapshot(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<FeedSnapshot>, StorageError> {
+        Ok(self.state()?.feed_snapshots.get(account).cloned())
+    }
+
+    fn save_feed_snapshot(
+        &self,
+        account: &AccountRef,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), StorageError> {
+        self.state()?
+            .feed_snapshots
+            .insert(account.clone(), snapshot.clone());
+        Ok(())
+    }
+
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {
-        self.state()?.preferences.remove(account);
+        let mut state = self.state()?;
+        state.preferences.remove(account);
+        state.feed_snapshots.remove(account);
         Ok(())
     }
 }

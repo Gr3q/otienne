@@ -3,7 +3,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccountRef, AuthError, AuthErrorCategory, SavedAccount};
+use crate::{AccountRef, AuthError, AuthErrorCategory, FeedSnapshot, SavedAccount};
 
 #[cfg(test)]
 mod memory;
@@ -107,6 +107,27 @@ pub trait AppStorage: Send + Sync {
         account: &AccountRef,
         key: &str,
         value: &serde_json::Value,
+    ) -> Result<(), StorageError>;
+
+    /// Loads the cached feed snapshot for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when stored data cannot be read or understood.
+    fn load_feed_snapshot(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<FeedSnapshot>, StorageError>;
+
+    /// Replaces the cached feed snapshot for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the snapshot cannot be written.
+    fn save_feed_snapshot(
+        &self,
+        account: &AccountRef,
+        snapshot: &FeedSnapshot,
     ) -> Result<(), StorageError>;
 
     /// Deletes all local user data for one account.

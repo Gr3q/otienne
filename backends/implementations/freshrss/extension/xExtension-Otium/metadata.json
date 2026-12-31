@@ -3,6 +3,6 @@
   "entrypoint": "Otium",
   "author": "Otium contributors",
   "description": "Otium FreshRSS backend extension.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "system"
 }

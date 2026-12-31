@@ -85,4 +85,6 @@ jobs:
       - name: Lint
         run: find backends/implementations/freshrss/extension -type f \( -name '*.php' -o -name '*.phtml' \) -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
       - name: Test
-        run: php backends/implementations/freshrss/extension/tests/ClientAuthTest.php
+        run: |
+          php backends/implementations/freshrss/extension/tests/ClientAuthTest.php
+          php backends/implementations/freshrss/extension/tests/OtiumTest.php

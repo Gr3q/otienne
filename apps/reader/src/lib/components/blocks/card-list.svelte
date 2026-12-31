@@ -2,6 +2,7 @@
   import type { HTMLAttributes } from 'svelte/elements';
   import BottomNav from './bottom-nav.svelte';
   import Card from './card.svelte';
+  import VirtualCardList from './virtual-card-list.svelte';
   import {
     CONTEXT_TITLE_KEYS,
     EMPTY_KIND_BY_CONTEXT,
@@ -32,7 +33,7 @@
     activeTab: NavDestination;
     cards?: readonly ArticleCardData[];
     status?: CardListStatus;
-    emptyKind?: CardListEmptyKind;
+    emptyKind?: CardListEmptyKind | undefined;
     title?: string;
     showRead?: boolean;
     onShowReadChange?: (showRead: boolean) => void;
@@ -41,10 +42,10 @@
     refreshing?: boolean;
     oncontrols?: () => void;
     controlsLabel?: string;
-    accountInitial?: string;
+    accountInitial?: string | undefined;
     onaccount?: () => void;
     onnavigate?: (destination: NavDestination) => void;
-    banner?: CardListBanner;
+    banner?: CardListBanner | undefined;
     showNewArticles?: boolean;
     onshownewarticles?: () => void;
     snackbar?: CardListSnackbar;
@@ -58,6 +59,12 @@
     onmarkUnread?: (card: ArticleCardData) => void;
     ondismiss?: (card: ArticleCardData) => void;
     onrestore?: (card: ArticleCardData) => void;
+    readOnly?: boolean;
+    allowFeedControls?: boolean;
+    virtualized?: boolean;
+    hasMore?: boolean;
+    loadingMore?: boolean;
+    onloadmore?: () => void;
     class?: string;
   }
 
@@ -103,6 +110,12 @@
     onmarkUnread,
     ondismiss,
     onrestore,
+    readOnly = false,
+    allowFeedControls = true,
+    virtualized = false,
+    hasMore = false,
+    loadingMore = false,
+    onloadmore,
     class: className,
     ...rest
   }: Props = $props();
@@ -126,10 +139,14 @@
     [emptyHeading, emptyCopy].filter((part) => part !== undefined).join(' '),
   );
 
-  const emptyActions = $derived(
+  const baseEmptyActions = $derived(
     resolvedEmptyKind === 'source-empty' && showRead
       ? emptyState.actions.filter((action) => action.action !== 'show-read')
       : emptyState.actions,
+  );
+
+  const emptyActions = $derived(
+    baseEmptyActions.filter((action) => action.action !== 'feed-controls' || allowFeedControls),
   );
 
   const readLaterCards = $derived(cards.filter((card) => card.readLater));
@@ -140,6 +157,10 @@
 
   const hasLaterSections = $derived(
     context === 'later' && (readLaterCards.length > 0 || inProgressCards.length > 0),
+  );
+
+  const useVirtualizer = $derived(
+    virtualized && typeof ResizeObserver !== 'undefined' && !hasLaterSections,
   );
 </script>
 
@@ -305,11 +326,28 @@
         />
       {/each}
     </div>
+  {:else if useVirtualizer}
+    <VirtualCardList
+      {cards}
+      {readOnly}
+      {hasMore}
+      {loadingMore}
+      {onloadmore}
+      {onopen}
+      {onsource}
+      {ontoggleStar}
+      {ontoggleReadLater}
+      {onmarkRead}
+      {onmarkUnread}
+      {ondismiss}
+      {onrestore}
+    />
   {:else}
     <div class="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 pt-1 pb-3">
       {#each cards as card (card.id)}
         <Card
           card={context === 'dismissed' ? { ...card, dismissed: true } : card}
+          {readOnly}
           onopen={() => onopen?.(card)}
           onsource={() => onsource?.(card)}
           ontoggleStar={() => ontoggleStar?.(card)}

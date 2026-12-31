@@ -53,8 +53,8 @@ No numeric unread count/badge. **Thumbnails:** none Version 0; future optional s
 - Dismissed page: opened from Account → **Dismissed articles**; Back returns to the previous list preserving scroll/state.
 - Actions: Refresh ("Refresh articles"; Feed/Source only); Show read toggle (eye; pressed when on; off hides read, keeps unread/in-progress); Read later bookmark in Reader/right swipe/menu; Feed controls (sliders, opens S-19); Account (avatar/initial → menu with Help/Sign out). Narrow screens keep Show read/Feed controls/Refresh accessible; Account may collapse to overflow if needed. Desktop shows labels/tooltips.
 - Snackbar above bottom nav, inset, message + optional Undo; ~6s; doesn't block scroll; live region.
-- Restore exact list/cards/order/filters/scroll/states; no automatic refresh.
-- Refresh explicit only (Feed/Source via top bar, pull optional, `r` desktop, contextual empty-state). No refresh Later/Favourites/Dismissed or launch/resume/reconnect/background.
+- Restore exact list/cards/order/filters/scroll/states from the device snapshot; no automatic refresh when a saved snapshot exists.
+- Refresh explicit only (Feed/Source via top bar, pull optional, `r` desktop, contextual empty-state). No refresh Later/Favourites/Dismissed or launch/resume/reconnect/background. An initial load with no local snapshot pulls once automatically to create it; failure shows error + Try again.
 - Refresh feedback: existing cards stay, busy control, announce "Refreshing…"; new cards insert calmly or while scrolled away keep position + text-only "New articles" pill (no number) scrolling top; zero new → transient "Up to date"; failure "Couldn't refresh. Showing saved articles." + Try again. Action-result status allowed; ambient freshness cues (timestamps/"new since last visit"/app-icon dots) forbidden.
 - Scroll anchored to card; pill only after explicit refresh while scrolled.
 
@@ -150,7 +150,7 @@ Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed control
 
 ### First launch & onboarding (summary)
 
-- Version 0 no first-run onboarding/Add feed. Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
+- Version 0 no first-run onboarding/Add feed. Direct Feed; initial load pulls once when no local snapshot exists; if no sources exist after that → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
 - Post-Version 0 deferred: Welcome S-17 → Add feed → S-18 first-feed success. Version 0 keeps one quiet dismissible inline hint on first populated list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Deferred details: [onboarding.md](onboarding.md).
 
 ---

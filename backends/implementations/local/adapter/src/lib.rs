@@ -35,7 +35,7 @@ impl LocalBackendAdapter {
         })
     }
 
-    fn ensure_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
+    fn load_or_seed_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
         if let Some(snapshot) = self
             .storage
             .load_feed_snapshot(&scope.account)
@@ -60,7 +60,7 @@ impl FeedBackend for LocalBackendAdapter {
     }
 
     async fn list_sources(&self, scope: &BackendScope) -> Result<Vec<Source>, BackendError> {
-        Ok(self.ensure_snapshot(scope)?.sources)
+        Ok(self.load_or_seed_snapshot(scope)?.sources)
     }
 
     async fn list_feed(
@@ -68,12 +68,17 @@ impl FeedBackend for LocalBackendAdapter {
         scope: &BackendScope,
         query: &FeedQuery,
     ) -> Result<ArticlePage, BackendError> {
-        let snapshot = self.ensure_snapshot(scope)?;
+        let snapshot = self.load_or_seed_snapshot(scope)?;
         list_feed_page(&snapshot, query)
     }
 
+    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
+        let _snapshot = self.load_or_seed_snapshot(scope)?;
+        Ok(())
+    }
+
     async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
-        let _snapshot = self.ensure_snapshot(scope)?;
+        let _snapshot = self.load_or_seed_snapshot(scope)?;
         Ok(())
     }
 }

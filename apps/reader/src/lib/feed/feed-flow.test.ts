@@ -14,16 +14,19 @@ const RESTORED_PAGES = 2;
 const RESTORED_SCROLL = 420;
 const SCROLLED_OFFSET = 100;
 const DEEP_RESTORED_COUNT = 1001;
+const RETRIED_ENSURE_CALLS = 2;
 
 interface FeedStub {
   readonly platform: FeedPlatform;
   readonly state: {
     articleCalls: number;
+    ensureCalls: number;
     refreshCalls: number;
     sourceCalls: number;
   };
   setArticles: (articles: readonly FeedArticleSummary[]) => void;
   setArticleErrorCursor: (cursor: string | undefined) => void;
+  setEnsureError: (failing: boolean) => void;
   setRefreshError: (failing: boolean) => void;
   setSourcesError: (failing: boolean) => void;
 }
@@ -73,13 +76,21 @@ const createFeedStub = (
 
   const controls = {
     articleErrorCursor: undefined as string | undefined,
+    ensureError: false,
     refreshError: false,
     sourcesError: false,
   };
 
-  const state = { articleCalls: 0, refreshCalls: 0, sourceCalls: 0 };
+  const state = { articleCalls: 0, ensureCalls: 0, refreshCalls: 0, sourceCalls: 0 };
 
   const platform: FeedPlatform = {
+    ensureInitialSnapshot: () => {
+      state.ensureCalls += 1;
+
+      return controls.ensureError
+        ? Promise.reject(new Error('initial snapshot failed'))
+        : Promise.resolve();
+    },
     getArticles: (query) => {
       state.articleCalls += 1;
       const offset = query.cursor === undefined ? 0 : Number(query.cursor);
@@ -116,6 +127,9 @@ const createFeedStub = (
     },
     setArticles: (nextArticles) => {
       articles = nextArticles;
+    },
+    setEnsureError: (failing) => {
+      controls.ensureError = failing;
     },
     setRefreshError: (failing) => {
       controls.refreshError = failing;
@@ -293,6 +307,9 @@ test('FeedFlow restores a saved view without entering the loading skeleton state
 
   const platform: FeedPlatform = {
     ...base.platform,
+    ensureInitialSnapshot: async () => {
+      await deferred.promise;
+    },
     getSources: async () => {
       await deferred.promise;
       return base.platform.getSources();
@@ -386,5 +403,46 @@ test('FeedFlow clears the restore target when the list is empty and refills at t
   });
 
   expect(flow).toMatchObject({ initialAnchorArticleId: undefined, initialScrollTop: 0 });
+  flow.dispose();
+});
+
+test('FeedFlow ensures the initial snapshot only when no saved view exists', async () => {
+  const freshStub = createFeedStub([source], [makeArticle('top')]);
+  const fresh = createFlow(freshStub.platform, createLocal().platform);
+  await fresh.open();
+  expect(freshStub.state.ensureCalls).toBe(1);
+  fresh.dispose();
+
+  const restoredStub = createFeedStub([source], [makeArticle('top')]);
+
+  const local = createLocal({
+    'feed.view': { loadedCount: 1, scrollTop: 0 },
+  });
+
+  const restored = createFlow(restoredStub.platform, local.platform);
+  await restored.open();
+  expect(restoredStub.state.ensureCalls).toBe(0);
+  restored.dispose();
+});
+
+test('FeedFlow retries the initial snapshot pull after failure', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  stub.setEnsureError(true);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  expect(flow.status).toBe('error');
+  expect(stub.state.ensureCalls).toBe(1);
+  expect(stub.state.sourceCalls).toBe(0);
+
+  stub.setEnsureError(false);
+  flow.retryFeed();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('ready');
+  });
+
+  expect(stub.state.ensureCalls).toBe(RETRIED_ENSURE_CALLS);
+  expect(flow.articles).toHaveLength(1);
   flow.dispose();
 });

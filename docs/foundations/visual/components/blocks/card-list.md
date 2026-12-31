@@ -18,7 +18,7 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 
 ## Loading skeleton
 
-Shown only when there is no saved view for the list: 3–5 skeleton cards matching real card dimensions (source mark, title lines, excerpt lines, action placeholder) with the same spacing and `radius.card`. Shapes use quiet neutral surfaces (`color.background.surface` card, `color.background.soft` / `color.border.default` bars); no images, text, or emphasis. Shapes may use one slow, low-contrast opacity pulse (no shimmer); reduced motion keeps them static. Content crossfades in calmly; saved views restore immediately with no skeleton; cached content renders immediately; reduced motion makes the crossfade instant; never a blocking spinner. Reader loading belongs to [reader-content.md](reader-content.md).
+Shown only when there is no saved view for the list, while the initial load (including a first pull when no local snapshot exists) runs: 3–5 skeleton cards matching real card dimensions (source mark, title lines, excerpt lines, action placeholder) with the same spacing and `radius.card`. Shapes use quiet neutral surfaces (`color.background.surface` card, `color.background.soft` / `color.border.default` bars); no images, text, or emphasis. Shapes may use one slow, low-contrast opacity pulse (no shimmer); reduced motion keeps them static. Content crossfades in calmly; saved views restore immediately with no skeleton; cached content renders immediately; reduced motion makes the crossfade instant; never a blocking spinner. Reader loading belongs to [reader-content.md](reader-content.md).
 
 ## Empty states
 
@@ -44,7 +44,7 @@ Deferred Add feed discovery empty copy stays with the Post-Version 0 Add feed fl
 - **Refresh error with cached cards:** inline refresh-error banner below the top bar ("Couldn't refresh. Showing saved articles." + Try again); existing cards stay; no freshness timestamps.
 - **Offline:** cached cards stay readable; offline banner explains that changes sync on reconnect; actions update immediately with no per-item pending marker; failed queued actions roll back with a plain message; reconnect never fetches new articles.
 - **Action feedback:** dismiss/restore/star/read-later failures revert the affected card with plain feedback; Undo snackbars handle removals; list content never silently changes.
-- No automatic refresh, skeleton on resume, or freshness cue; never counts.
+- No automatic refresh of a saved snapshot, skeleton on resume, or freshness cue; never counts.
 
 ## Tokens
 

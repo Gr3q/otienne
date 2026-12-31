@@ -14,7 +14,16 @@ const call = async <Parsed>(
   }
 };
 
+const callVoid = async (command: () => Promise<unknown>): Promise<void> => {
+  try {
+    await command();
+  } catch (error) {
+    throw parseFeedError(error);
+  }
+};
+
 const createTauriFeedPlatform = (): FeedPlatform => ({
+  ensureInitialSnapshot: () => callVoid(() => invoke<unknown>('feed_ensure_initial_snapshot')),
   getArticles: (query: Readonly<FeedListQuery>) =>
     call(
       () =>
@@ -26,13 +35,7 @@ const createTauriFeedPlatform = (): FeedPlatform => ({
       parsePage,
     ),
   getSources: () => call(() => invoke<unknown>('feed_list_sources'), parseSources),
-  refresh: async (): Promise<void> => {
-    try {
-      await invoke<unknown>('feed_refresh');
-    } catch (error) {
-      throw parseFeedError(error);
-    }
-  },
+  refresh: () => callVoid(() => invoke<unknown>('feed_refresh')),
 });
 
 export { createTauriFeedPlatform };

@@ -237,6 +237,11 @@ class FeedFlow {
   async #loadSavedContent(): Promise<void> {
     const saved = await this.#loadSavedView();
     this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
+
+    if (saved.loadedCount === 0) {
+      await this.#feed.ensureInitialSnapshot();
+    }
+
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
     this.#setViewState(saved.scrollTop, saved.anchorArticleId);
     this.#applySnapshot(snapshot);

@@ -83,11 +83,27 @@ impl FreshRssBackendAdapter {
         })
     }
 
-    fn load_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
+    fn load_stored_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<Option<FeedSnapshot>, BackendError> {
         self.storage
             .load_feed_snapshot(&scope.account)
             .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
-            .map(Option::unwrap_or_default)
+    }
+
+    fn load_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
+        Ok(self.load_stored_snapshot(scope)?.unwrap_or_default())
+    }
+
+    fn save_snapshot(
+        &self,
+        scope: &BackendScope,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), BackendError> {
+        self.storage
+            .save_feed_snapshot(&scope.account, snapshot)
+            .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
     }
 
     fn connection(&self, scope: &BackendScope) -> Result<FreshRssConnectionAccess, BackendError> {
@@ -206,6 +222,13 @@ impl FeedBackend for FreshRssBackendAdapter {
         list_feed_page(&self.load_snapshot(scope)?, query)
     }
 
+    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
+        if self.load_stored_snapshot(scope)?.is_some() {
+            return Ok(());
+        }
+        self.refresh(scope).await
+    }
+
     async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
         let connection = self.connection(scope)?;
         let refresh_url = service_url(&connection.base_url, "refresh")?;
@@ -219,9 +242,7 @@ impl FeedBackend for FreshRssBackendAdapter {
             .await?;
         self.wait_for_refresh(&connection, &accepted.job_id).await?;
         let snapshot = self.fetch_snapshot(scope).await?;
-        self.storage
-            .save_feed_snapshot(&scope.account, &snapshot)
-            .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
+        self.save_snapshot(scope, &snapshot)
     }
 }
 

@@ -467,6 +467,23 @@ async fn feed_list(
 }
 
 #[tauri::command]
+async fn feed_ensure_initial_snapshot(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+) -> Result<(), BackendError> {
+    let context = active_backend_context(state.inner()).await?;
+    backends
+        .ensure_initial_snapshot(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+        )
+        .await
+}
+
+#[tauri::command]
 async fn feed_refresh(
     state: State<'_, AuthState>,
     backends: State<'_, BackendState>,
@@ -611,6 +628,7 @@ pub fn run() {
             preferences_set_preference,
             feed_list_sources,
             feed_list,
+            feed_ensure_initial_snapshot,
             feed_refresh,
         ])
         .build(tauri::generate_context!())

@@ -90,3 +90,27 @@ async fn local_adapter_without_seed_stays_empty() {
         0
     );
 }
+
+#[tokio::test]
+async fn local_adapter_ensure_initial_snapshot_seeds_the_fixture_once() {
+    let (_directory, storage) = storage_for("maya");
+    let adapter_storage: Arc<dyn AppStorage> = storage.clone();
+    let adapter = LocalBackendAdapter::new(adapter_storage, true).expect("adapter");
+    let scope = scope("maya");
+
+    adapter
+        .ensure_initial_snapshot(&scope)
+        .await
+        .expect("initial snapshot");
+
+    let snapshot = storage
+        .load_feed_snapshot(&scope.account)
+        .expect("snapshot load")
+        .expect("saved snapshot");
+    assert_eq!(snapshot.sources.len(), 6);
+
+    adapter
+        .ensure_initial_snapshot(&scope)
+        .await
+        .expect("second initial snapshot");
+}

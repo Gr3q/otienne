@@ -52,6 +52,7 @@ interface FeedListQuery {
 }
 
 interface FeedPlatform {
+  ensureInitialSnapshot: () => Promise<void>;
   getSources: () => Promise<readonly FeedSource[]>;
   getArticles: (query: Readonly<FeedListQuery>) => Promise<FeedArticlePage>;
   refresh: () => Promise<void>;

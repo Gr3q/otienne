@@ -150,6 +150,13 @@ pub trait FeedBackend: Send + Sync {
         query: &FeedQuery,
     ) -> Result<ArticlePage, BackendError>;
 
+    /// Fetches and stores the initial backend snapshot once when no local snapshot exists.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured backend error when the backend fetch or local save fails.
+    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError>;
+
     /// Fetches current backend content into the local snapshot after an explicit refresh.
     ///
     /// # Errors
@@ -216,6 +223,21 @@ impl BackendCoordinator {
         query: &FeedQuery,
     ) -> Result<ArticlePage, BackendError> {
         self.backend(backend_kind)?.list_feed(scope, query).await
+    }
+
+    /// Ensures the active backend has an initial snapshot without refetching existing snapshots.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured backend error when the initial fetch or storage fails.
+    pub async fn ensure_initial_snapshot(
+        &self,
+        backend_kind: &str,
+        scope: &BackendScope,
+    ) -> Result<(), BackendError> {
+        self.backend(backend_kind)?
+            .ensure_initial_snapshot(scope)
+            .await
     }
 
     /// Runs an explicit content refresh for the active backend.

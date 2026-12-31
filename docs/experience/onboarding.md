@@ -2,7 +2,7 @@
 
 > **Status: deferred to Post-Version 0.** First-run onboarding (Welcome → first feed → First-feed success) and Add feed moved to **Post-Version 0**. Design kept below as Post-Version 0 proposal.
 >
-> **Version 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed. No sources → Feed **"No sources yet"** empty state: *"Feeds available to your account will appear here after you refresh."* · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Version 0.
+> **Version 0 behavior:** no Welcome/onboarding flow. Accounts open directly to Feed; an initial load with no local snapshot pulls once automatically. No sources after that → Feed **"No sources yet"** empty state: *"Feeds available to your account will appear here after you refresh."* · **Refresh** · **Feed controls**. One-time dismissible gesture hint on first populated list and **Help** in Account remain Version 0.
 
 > **Priority:** first-run/first-feed is a first-class calm, visual, effortless, respectful surface; reach value quickly; never force tutorial/personalisation gauntlet.
 

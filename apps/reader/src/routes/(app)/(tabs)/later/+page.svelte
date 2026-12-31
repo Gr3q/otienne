@@ -1,1 +1,5 @@
-<div class="h-full"></div>
+<script lang="ts">
+  import EmptyTabList from '../empty-tab-list.svelte';
+</script>
+
+<EmptyTabList tab="later" />

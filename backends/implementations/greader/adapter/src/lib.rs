@@ -29,11 +29,27 @@ impl GreaderBackendAdapter {
         Self { runtime, storage }
     }
 
-    fn load_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
+    fn load_stored_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<Option<FeedSnapshot>, BackendError> {
         self.storage
             .load_feed_snapshot(&scope.account)
             .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
-            .map(Option::unwrap_or_default)
+    }
+
+    fn load_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
+        Ok(self.load_stored_snapshot(scope)?.unwrap_or_default())
+    }
+
+    fn save_snapshot(
+        &self,
+        scope: &BackendScope,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), BackendError> {
+        self.storage
+            .save_feed_snapshot(&scope.account, snapshot)
+            .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
     }
 
     async fn fetch_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
@@ -63,11 +79,17 @@ impl FeedBackend for GreaderBackendAdapter {
         list_feed_page(&self.load_snapshot(scope)?, query)
     }
 
+    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
+        if self.load_stored_snapshot(scope)?.is_some() {
+            return Ok(());
+        }
+        let snapshot = self.fetch_snapshot(scope).await?;
+        self.save_snapshot(scope, &snapshot)
+    }
+
     async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
         let snapshot = self.fetch_snapshot(scope).await?;
-        self.storage
-            .save_feed_snapshot(&scope.account, &snapshot)
-            .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
+        self.save_snapshot(scope, &snapshot)
     }
 }
 

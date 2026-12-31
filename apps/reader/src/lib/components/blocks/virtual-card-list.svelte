@@ -13,7 +13,11 @@
   import Button from '../ui/button.svelte';
   import Icon from '../ui/icon.svelte';
   import Card from './card.svelte';
-  import { cardArrivalMode, ESTIMATED_CARD_HEIGHT_PX } from './card-list-state';
+  import {
+    arrivalViewportHeight,
+    cardArrivalMode,
+    ESTIMATED_CARD_HEIGHT_PX,
+  } from './card-list-state';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
   import type { ArticleCardData } from './types';
@@ -125,10 +129,7 @@
   };
 
   const arrivalMode = $derived(
-    cardArrivalMode(
-      newArticleIds,
-      scrollElement?.clientHeight ?? globalThis.innerHeight ?? ESTIMATED_CARD_HEIGHT_PX,
-    ),
+    cardArrivalMode(newArticleIds, arrivalViewportHeight(scrollElement?.clientHeight)),
   );
 
   const arrivalClass = (cardId: string): string => {

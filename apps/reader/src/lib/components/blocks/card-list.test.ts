@@ -1,11 +1,23 @@
 // oxlint-disable eslint/max-lines -- Card list tests cover contexts, states, actions, and animation classes.
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import CardListContent from './card-list-content.svelte';
 import type { ArticleCardData } from './types';
 
 const LAST_ITEM = -1;
+const FALLBACK_LIST_HEIGHT = 600;
+const FALLBACK_SCREENFUL_NEW_CARDS = 4;
+const originalClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+
+afterEach(() => {
+  if (originalClientHeight === undefined) {
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
+  } else {
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', originalClientHeight);
+  }
+});
+
 const CROSSFADE_CARD_COUNT = 6;
 const SCREENFUL_NEW_CARDS = 5;
 
@@ -315,5 +327,29 @@ test('CardListContent crossfades when new cards fill a screen', () => {
   });
 
   expect(container.querySelectorAll('.card-fade')).toHaveLength(cards.length);
+  expect(container.querySelector('.card-entry')).toBeNull();
+});
+
+test('CardListContent fallback arrival threshold uses the list height, not window height', () => {
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get: () => FALLBACK_LIST_HEIGHT,
+  });
+
+  const cards = Array.from({ length: FALLBACK_SCREENFUL_NEW_CARDS }, (_value, index) => ({
+    ...baseCard,
+    id: `fallback-${index}`,
+    title: `Fallback article ${index}`,
+  }));
+
+  const { container } = render(CardListContent, {
+    props: {
+      cards,
+      context: 'feed',
+      newArticleIds: cards.map((card: Readonly<ArticleCardData>) => card.id),
+    },
+  });
+
+  expect(container.querySelectorAll('.card-fade')).toHaveLength(FALLBACK_SCREENFUL_NEW_CARDS);
   expect(container.querySelector('.card-entry')).toBeNull();
 });

@@ -89,6 +89,14 @@ const EMPTY_STATES = {
 const ESTIMATED_CARD_HEIGHT_PX = 148;
 const SKELETON_CARD_COUNT = 3;
 
+const arrivalViewportHeight = (measuredHeight: number | undefined): number => {
+  if (measuredHeight !== undefined && measuredHeight > 0) {
+    return measuredHeight;
+  }
+
+  return globalThis.innerHeight;
+};
+
 const cardArrivalMode = (
   newArticleIds: readonly string[],
   viewportHeight: number,
@@ -104,6 +112,7 @@ const cardArrivalMode = (
 const SKELETON_CARDS = Array.from({ length: SKELETON_CARD_COUNT }, (_value, index) => index);
 
 export {
+  arrivalViewportHeight,
   CONTEXT_TITLE_KEYS,
   EMPTY_KIND_BY_CONTEXT,
   EMPTY_STATES,

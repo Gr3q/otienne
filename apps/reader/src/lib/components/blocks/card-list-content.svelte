@@ -3,11 +3,11 @@
   import Card from './card.svelte';
   import VirtualCardList from './virtual-card-list.svelte';
   import {
+    arrivalViewportHeight,
     cardArrivalMode,
     CONTEXT_TITLE_KEYS,
     EMPTY_KIND_BY_CONTEXT,
     EMPTY_STATES,
-    ESTIMATED_CARD_HEIGHT_PX,
     SKELETON_CARDS,
   } from './card-list-state';
   import type {
@@ -163,10 +163,7 @@
   let fallbackScrollElement = $state<HTMLDivElement>();
 
   const arrivalMode = $derived(
-    cardArrivalMode(
-      newArticleIds,
-      fallbackScrollElement?.clientHeight ?? globalThis.innerHeight ?? ESTIMATED_CARD_HEIGHT_PX,
-    ),
+    cardArrivalMode(newArticleIds, arrivalViewportHeight(fallbackScrollElement?.clientHeight)),
   );
 
   const handleViewScroll = (nextTop: number, anchorArticleId: string | undefined): void => {
@@ -383,6 +380,7 @@
         />
       {:else}
         <div
+          bind:this={fallbackScrollElement}
           class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3"
           onscroll={(event) => {
             scrollTop = event.currentTarget.scrollTop;

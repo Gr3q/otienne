@@ -1,5 +1,7 @@
 // oxlint-disable typescript/prefer-readonly-parameter-types -- DOM elements are mutable platform objects in layout tests.
 // oxlint-disable eslint/max-statements -- Layout tests configure measured scroll geometry and assert several scroll states.
+// oxlint-disable eslint/max-lines -- Virtual list tests cover restoration, load-more, animation, and long-list navigation.
+// oxlint-disable eslint/max-lines-per-function -- Scroll/navigation tests exercise several sequential scroll states.
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -17,6 +19,7 @@ const TALL_CARD_EXTRA = 32;
 const MIXED_HEIGHT_VARIANTS = 3;
 const TOP_ALIGNMENT_TOLERANCE = 2;
 const DEEP_SCROLL_TOP = 4000;
+const BELOW_THRESHOLD_SCROLL_TOP = 3100;
 
 const SCROLL_HEIGHT = CARD_COUNT * CARD_HEIGHT;
 
@@ -240,11 +243,10 @@ test('VirtualCardList marks arriving cards and shifted cards for animation', asy
   expect(screen.getByRole('article', { name: 'Fresh article' })).toBeInTheDocument();
 });
 
-test('VirtualCardList shows Back to top after scrolling deep and returns top on use', async () => {
+test('VirtualCardList crossfades when three or more new cards arrive', async () => {
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
-  const user = userEvent.setup();
 
-  render(VirtualCardList, {
+  const { container, rerender } = render(VirtualCardList, {
     props: { cards },
   });
 
@@ -252,13 +254,68 @@ test('VirtualCardList shows Back to top after scrolling deep and returns top on 
     expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
   });
 
-  const scroll = screen.getByTestId('virtual-card-scroll');
+  const fresh = Array.from({ length: 3 }, (_value, index) => ({
+    ...card(0),
+    id: `fresh-${index}`,
+    title: `Fresh article ${index}`,
+  }));
+
+  await rerender({
+    cards: [...fresh, ...cards],
+    newArticleIds: fresh.map((item) => item.id),
+  });
+
+  await vi.waitFor(() => {
+    expect(container.querySelectorAll('.card-fade').length).toBeGreaterThan(0);
+  });
+
+  expect(container.querySelector('.card-entry')).toBeNull();
+  expect(container.querySelector('.card-shift')).toBeNull();
+});
+
+test('VirtualCardList shows Back to top after scrolling deep and returns top on use', async () => {
+  const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
+  const user = userEvent.setup();
+
+  render(VirtualCardList, {
+    props: { cards, label: 'Feed' },
+  });
+
+  await vi.waitFor(() => {
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+  });
+
+  const scroll = screen.getByRole('region', { name: 'Feed' });
+  expect(screen.queryByRole('button', { name: 'Back to top' })).not.toBeInTheDocument();
+
+  scroll.scrollTo({ top: BELOW_THRESHOLD_SCROLL_TOP });
+
+  await vi.waitFor(() => {
+    expect(scroll.scrollTop).toBe(BELOW_THRESHOLD_SCROLL_TOP);
+  });
+
   expect(screen.queryByRole('button', { name: 'Back to top' })).not.toBeInTheDocument();
 
   scroll.scrollTo({ top: DEEP_SCROLL_TOP });
 
   await vi.waitFor(() => {
     expect(scroll.scrollTop).toBe(DEEP_SCROLL_TOP);
+    expect(screen.getByRole('button', { name: 'Back to top' })).toBeInTheDocument();
+  });
+
+  const button = screen.getByRole('button', { name: 'Back to top' });
+  button.focus();
+  scroll.scrollTo({ top: 0 });
+
+  await vi.waitFor(() => {
+    expect(screen.queryByRole('button', { name: 'Back to top' })).not.toBeInTheDocument();
+  });
+
+  expect(scroll).toHaveFocus();
+
+  scroll.scrollTo({ top: DEEP_SCROLL_TOP });
+
+  await vi.waitFor(() => {
     expect(screen.getByRole('button', { name: 'Back to top' })).toBeInTheDocument();
   });
 

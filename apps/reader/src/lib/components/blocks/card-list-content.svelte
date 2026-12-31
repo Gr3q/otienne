@@ -3,6 +3,7 @@
   import Card from './card.svelte';
   import VirtualCardList from './virtual-card-list.svelte';
   import {
+    CARD_ARRIVAL_SLIDE_LIMIT,
     CONTEXT_TITLE_KEYS,
     EMPTY_KIND_BY_CONTEXT,
     EMPTY_STATES,
@@ -162,6 +163,18 @@
   const handleViewScroll = (nextTop: number, anchorArticleId: string | undefined): void => {
     scrollTop = nextTop;
     onviewscroll?.(nextTop, anchorArticleId);
+  };
+
+  const arrivalClass = (cardId: string): string => {
+    if (newArticleIds.length === 0) {
+      return '';
+    }
+
+    if (newArticleIds.length > CARD_ARRIVAL_SLIDE_LIMIT) {
+      return 'card-fade';
+    }
+
+    return newArticleIds.includes(cardId) ? 'card-entry' : '';
   };
 </script>
 
@@ -343,6 +356,7 @@
           {loadMoreError}
           {initialAnchorArticleId}
           {initialScrollTop}
+          label={listTitle}
           {newArticleIds}
           {scrollToTopToken}
           {onloadmore}
@@ -366,7 +380,7 @@
           }}
         >
           {#each cards as card (card.id)}
-            <div class={newArticleIds.includes(card.id) ? 'card-entry' : ''}>
+            <div class={arrivalClass(card.id)}>
               <Card
                 card={context === 'dismissed' ? { ...card, dismissed: true } : card}
                 onopen={() => onopen?.(card)}

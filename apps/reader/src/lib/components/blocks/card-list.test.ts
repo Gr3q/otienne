@@ -1,3 +1,4 @@
+// oxlint-disable eslint/max-lines -- Card list tests cover contexts, states, actions, and animation classes.
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
@@ -290,4 +291,24 @@ test('CardListContent marks arriving cards for entry animation', () => {
   });
 
   expect(container.querySelector('.card-entry')).toBeInTheDocument();
+});
+
+test('CardListContent crossfades when three or more new cards arrive', () => {
+  const cards = [
+    baseCard,
+    { ...baseCard, id: 'article-2', title: 'Second article' },
+    { ...baseCard, id: 'article-3', title: 'Third article' },
+    { ...baseCard, id: 'article-4', title: 'Fourth article' },
+  ];
+
+  const { container } = render(CardListContent, {
+    props: {
+      cards,
+      context: 'feed',
+      newArticleIds: ['article-2', 'article-3', 'article-4'],
+    },
+  });
+
+  expect(container.querySelectorAll('.card-fade')).toHaveLength(cards.length);
+  expect(container.querySelector('.card-entry')).toBeNull();
 });

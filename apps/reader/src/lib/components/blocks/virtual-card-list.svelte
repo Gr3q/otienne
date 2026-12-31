@@ -2,7 +2,7 @@
   const GO_TO_TOP_HIDE_PX = 160;
   const GO_TO_TOP_HIDE_SCREENS = 0.5;
   const GO_TO_TOP_MIN_PX = 600;
-  const GO_TO_TOP_MIN_SCREENS = 2;
+  const GO_TO_TOP_MIN_SCREENS = 4;
 </script>
 
 <script lang="ts">
@@ -13,6 +13,7 @@
   import Button from '../ui/button.svelte';
   import Icon from '../ui/icon.svelte';
   import Card from './card.svelte';
+  import { CARD_ARRIVAL_SLIDE_LIMIT } from './card-list-state';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
   import type { ArticleCardData } from './types';
@@ -99,6 +100,7 @@
   const LOAD_MORE_THRESHOLD = 4;
 
   let scrollElement = $state<HTMLDivElement>();
+  let goToTopButton = $state<HTMLButtonElement>();
   let goToTopVisible = $state(false);
   let restoredScroll = false;
   let lastScrollToken = 0;
@@ -113,10 +115,26 @@
     const hideAt = Math.max(GO_TO_TOP_HIDE_PX, viewportHeight * GO_TO_TOP_HIDE_SCREENS);
 
     if (nextTop <= hideAt) {
+      if (document.activeElement === goToTopButton) {
+        scrollElement?.focus({ preventScroll: true });
+      }
+
       goToTopVisible = false;
     } else if (nextTop > showAt) {
       goToTopVisible = true;
     }
+  };
+
+  const arrivalClass = (cardId: string): string => {
+    if (newArticleIds.length === 0) {
+      return '';
+    }
+
+    if (newArticleIds.length > CARD_ARRIVAL_SLIDE_LIMIT) {
+      return 'card-fade';
+    }
+
+    return newArticleIds.includes(cardId) ? 'card-entry' : 'card-shift';
   };
 
   const scrollToTop = (moveFocus: boolean): void => {
@@ -247,7 +265,7 @@
 <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
   <div
     bind:this={scrollElement}
-    class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3 focus:outline-none"
+    class="card-scroll-region relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3 focus:outline-none"
     data-testid="virtual-card-scroll"
     role="region"
     aria-label={label}
@@ -257,14 +275,7 @@
     <div class="relative w-full" style:height={`${$virtualizer.getTotalSize()}px`}>
       {#each virtualItems as item (item.key)}
         <div
-          class={cn([
-            'absolute top-0 left-0 w-full pb-2.5',
-            newArticleIds.includes(item.card.id)
-              ? 'card-entry'
-              : newArticleIds.length > 0
-                ? 'card-shift'
-                : '',
-          ])}
+          class={cn(['absolute top-0 left-0 w-full pb-2.5', arrivalClass(item.card.id)])}
           data-index={item.index}
           style:transform={`translateY(${item.start}px)`}
           {@attach measure}
@@ -293,6 +304,7 @@
     {/if}
   </div>
   <button
+    bind:this={goToTopButton}
     type="button"
     class={cn([
       'back-to-top absolute right-3.5 z-20 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-pill border px-3',
@@ -318,6 +330,12 @@
 </div>
 
 <style>
+  .card-scroll-region:focus-visible {
+    box-shadow:
+      inset 0 0 0 var(--focus-ring-width) var(--color-focus-ring),
+      inset 0 0 0 calc(var(--focus-ring-width) * 2) var(--color-background-screen);
+  }
+
   .back-to-top:focus-visible {
     box-shadow:
       inset 0 0 0 var(--focus-ring-width) var(--color-focus-ring),

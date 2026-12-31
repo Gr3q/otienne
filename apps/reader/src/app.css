@@ -42,6 +42,16 @@
   }
 }
 
+@keyframes card-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes card-entry {
   from {
     opacity: 0;
@@ -61,6 +71,10 @@
 
   .card-entry {
     animation: card-entry var(--motion-duration-standard) ease-out both;
+  }
+
+  .card-fade {
+    animation: card-fade var(--motion-duration-standard) ease-out both;
   }
 
   .card-shift {

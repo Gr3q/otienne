@@ -215,3 +215,52 @@ test('PullToRefresh shows pull and release labels while dragging', async () => {
 
   expect(onrefresh).toHaveBeenCalledOnce();
 });
+
+test('PullToRefresh cancels an in-progress pull when another touch lands', async () => {
+  const onrefresh = vi.fn();
+
+  render(PullToRefresh, {
+    children: contentSnippet,
+    enabled: true,
+    onrefresh,
+  });
+
+  const content = screen.getByTestId('pull-content');
+  const start: TestTouch = { clientX: START_X, clientY: START_Y, identifier: 1 };
+  const moved: TestTouch = { clientX: START_X, clientY: RELEASE_Y, identifier: 1 };
+  const second: TestTouch = { clientX: START_X, clientY: START_Y, identifier: 2 };
+
+  dispatchTouch({ target: content, touches: [start], type: 'touchstart' });
+  dispatchTouch({ target: content, touches: [moved], type: 'touchmove' });
+
+  await vi.waitFor(() => {
+    expect(screen.getByText('Release to refresh')).toBeInTheDocument();
+  });
+
+  dispatchTouch({ target: content, touches: [moved, second], type: 'touchstart' });
+
+  await vi.waitFor(() => {
+    expect(screen.queryByText('Release to refresh')).not.toBeInTheDocument();
+  });
+
+  dispatchTouch({
+    changedTouches: [moved, second],
+    target: content,
+    touches: [],
+    type: 'touchend',
+  });
+
+  expect(onrefresh).not.toHaveBeenCalled();
+
+  const tap: TestTouch = { clientX: START_X, clientY: START_Y, identifier: 3 };
+  dispatchTouch({ target: content, touches: [tap], type: 'touchstart' });
+
+  dispatchTouch({
+    changedTouches: [tap],
+    target: content,
+    touches: [],
+    type: 'touchend',
+  });
+
+  expect(onrefresh).not.toHaveBeenCalled();
+});

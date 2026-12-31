@@ -11,6 +11,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from '../ui/icon.svelte';
+  import Spinner from '../ui/spinner.svelte';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
 
@@ -109,9 +110,18 @@
     return true;
   };
 
+  const cancelPull = (): void => {
+    resetTouch();
+
+    if (pullPhase === 'pulling') {
+      pullPhase = 'idle';
+      pullOffset = 0;
+    }
+  };
+
   const handleTouchStart = (event: TouchEvent): void => {
     if (!beginTouchTracking(event)) {
-      resetTouch();
+      cancelPull();
       pullIgnored = true;
       return;
     }
@@ -179,12 +189,7 @@
   };
 
   const handleTouchCancel = (): void => {
-    resetTouch();
-
-    if (pullPhase === 'pulling') {
-      pullPhase = 'idle';
-      pullOffset = 0;
-    }
+    cancelPull();
   };
 
   $effect(() => {
@@ -228,7 +233,7 @@
       aria-hidden="true"
     >
       {#if pullRefreshing}
-        <span class="pull-spinner animate-spin motion-reduce:animate-none"></span>
+        <Spinner />
         {$i18n.t('cardList.refresh.loading')}
       {:else}
         <Icon
@@ -250,16 +255,3 @@
     {@render children()}
   </div>
 </div>
-
-<style>
-  .pull-spinner {
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 999px;
-    opacity: 0.8;
-  }
-</style>

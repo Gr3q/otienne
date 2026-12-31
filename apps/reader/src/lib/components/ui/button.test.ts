@@ -72,12 +72,13 @@ test('Button pending announces busy state, shows inline activity, and prevents d
   expect(screen.getByRole('button', { name: 'Signing in…' })).toBeEnabled();
 
   expect(
-    screen.getByRole('button', { name: 'Signing in…' }).querySelector('.btn-spinner'),
+    screen.getByRole('button', { name: 'Signing in…' }).querySelector('.spinner'),
   ).toHaveAttribute('aria-hidden', 'true');
 
-  expect(
-    screen.getByRole('button', { name: 'Signing in…' }).querySelector('.btn-spinner'),
-  ).toHaveClass('animate-spin', 'motion-reduce:animate-none');
+  expect(screen.getByRole('button', { name: 'Signing in…' }).querySelector('.spinner')).toHaveClass(
+    'animate-spin',
+    'motion-reduce:animate-none',
+  );
 
   await userEvent.setup().click(screen.getByRole('button', { name: 'Signing in…' }));
   expect(onclick).not.toHaveBeenCalled();

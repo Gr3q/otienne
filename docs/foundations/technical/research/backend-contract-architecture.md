@@ -1,4 +1,4 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../foundations/technical/design/auth.md) / [Backend](../foundations/technical/design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
 
 # Domain & contract architecture research — Backend contract and storage ownership for Otium
 
@@ -103,7 +103,7 @@ From `docs/requirements.md`, `docs/experience/content-controls.md`, `docs/glossa
 - **Protocol Buffers evolution rules** ([proto2 language guide](https://protobuf.dev/programming-guides/proto2/), fetched): adding fields is safe ("old binaries simply ignore the new field"); removing is safe only if the number/name is **reserved** ("The same field number must not be used again"; reuse "makes decoding wire-format messages ambiguous… data corruption"); **"Proto2 messages preserve unknown fields"**, but serializing to JSON can *lose* unknown fields — a direct warning that any JSON wire/storage layer needs tolerate-unknown deserialization to keep evolution safe; removing enum values is breaking; enums should start at `UNSPECIFIED = 0` so unknown values are tolerated rather than fatal.
 - Together these give a verified, standard pattern set for **additive-only schema evolution**: reserve-and-never-reuse identifiers, ignore-unknown readers, typed extension points, versioned capability gates.
 
-### 2.4 Backend-specific API facts already verified by the repo (provenance: `docs/research.md`, verified there; not re-fetched this session)
+### 2.4 Backend-specific API facts already verified by the repo (provenance: `docs/foundations/technical/research/backend-and-auth.md`, verified there; not re-fetched this session)
 
 - FreshRSS GReader API: `ClientLogin` with username + per-user **API password** only; `Authorization: GoogleLogin auth=…`; web access-control mode never authorizes the API (FreshRSS 1.31.0 Docker prototype check). FreshRSS extensions can expose endpoints via the `ApiMisc` hook (`p/api/misc.php`), unauthenticated by default — the extension must enforce access itself. (Sources listed in repo research: FreshRSS developer/admin manuals, `p/api/greader.php`, `.htaccess`, Docker conf.)
 - `greader_api` 0.8.0 crate (GPL-3.0-or-later, MSRV 1.88, used by NewsFlash): login/auth helpers, subscriptions, stream/items, tags, preferences, OPML; embeds `AuthData::Google` and **auto-retries rejected requests via stored-credential relogin** — which Otium's runtime deliberately suppresses so expiry surfaces as `SessionExpired` (repo research + runtime README). It also exposes unread-count helpers/models that Otium must never call or surface.
@@ -255,7 +255,7 @@ Rationale from evidence: NetNewsWire's per-account folders show device-authorita
 - `contracts/README.md`, `contracts/auth/design/{README,model,conformance}.md`, `contracts/backend/design/README.md`, `contracts/backend/openapi/README.md`
 - `docs/requirements.md` (AUTH/FEED/GEST/DIS/FAV/READ/LATER/ADD/ONB/CUR/A11Y/PLAT + scope)
 - `docs/experience/content-controls.md` (precedence model, control catalog, Tier 2/3)
-- `docs/research.md` (incl. FreshRSS/GReader API findings; greader_api 0.8.0; Miniflux/TT-RSS/CommaFeed/Nextcloud/Yarr survey; source-link list)
+- `docs/foundations/technical/research/backend-and-auth.md` (incl. FreshRSS/GReader API findings; greader_api 0.8.0; Miniflux/TT-RSS/CommaFeed/Nextcloud/Yarr survey; source-link list)
 - `docs/decisions.md` (OQ-18/19/20/32/34/42/43), `docs/glossary.md`, `docs/foundations/technical/ethos.md`
 - Implementation shape: root `Cargo.toml` (workspace members/lints), `apps/reader/core/src/lib.rs` (`AuthProvider`, opaque id newtypes), `apps/reader/core/Cargo.toml`, `backends/README.md`, `backends/implementations/**/README.md` (greader auth/runtime/adapter; DataClient capability), `backends/http/README.md`, `.agents/conventions/maintenance.md`
 
@@ -274,4 +274,4 @@ Rationale from evidence: NetNewsWire's per-account folders show device-authorita
 
 - Ink & Switch, "Local-first software: You own your data, in spite of the cloud" — https://www.inkandswitch.com/local-first/ (fetch returned empty; see §7.7)
 - OPML 2.0 canonical spec — http://opml.org/spec2 (unreachable)
-- Repo-recorded facts (FreshRSS API mechanics, greader_api crate details, Miniflux/CommaFeed metadata) carry provenance from Otium's own verified `docs/research.md` rather than a fresh fetch.
+- Repo-recorded facts (FreshRSS API mechanics, greader_api crate details, Miniflux/CommaFeed metadata) carry provenance from Otium's own verified `docs/foundations/technical/research/backend-and-auth.md` rather than a fresh fetch.

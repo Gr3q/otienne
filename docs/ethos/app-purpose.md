@@ -1,5 +1,7 @@
 # App purpose
 
+Evidence: [product and UX research](research.md).
+
 **Otium is a quiet place to read the sites and writers you follow.** It turns your feeds into a quiet menu of things to look at — not a growing list of things you owe attention — and leaves you in control of what appears.
 
 - **A menu, not an inbox.** Browse what's here, take what interests you, and leave the rest without it becoming a debt.

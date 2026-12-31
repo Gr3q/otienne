@@ -16,7 +16,7 @@ Types are the earliest and strongest check we have: they run on every keystroke,
 
 ## Understand before you change
 
-- **Find out why something exists before removing or reshaping it** — a doc, a mock, a rule, a requirement, or a convention that looks pointless. Look at git history, `docs/decisions.md`, `docs/research.md`, and the relevant use case/journey. If you can't find the reason, ask instead of removing it.
+- **Find out why something exists before removing or reshaping it** — a doc, a mock, a rule, a requirement, or a convention that looks pointless. Look at git history, `docs/decisions.md`, the relevant domain research docs beside the design docs ([research and evidence](../../docs/README.md#research-and-evidence)), and the relevant use case/journey. If you can't find the reason, ask instead of removing it.
 - **Fix causes, not symptoms.** Never delete a requirement, mock frame, link, or decision just to make a check pass. When two things disagree, name the mismatch and ask which one is intended.
 - **Every suppression carries its reason.** `oxlint-disable` comments explain why with `-- <reason>`; `@ts-expect-error` needs a description. Avoid `@ts-ignore` and `@ts-nocheck` (enforced by `typescript/ban-ts-comment`).
 - Chesterton's fence: working design decisions and mocks deserve respect even when they look odd. They may encode accessibility, privacy, or state-model constraints.
@@ -49,7 +49,7 @@ When we move from an old way of doing something to a new one (a navigation model
 
 - **Don't build for needs nobody has yet.** No options, abstractions, configuration, or generality for needs that aren't in current requirements or an open OQ/approved direction. "We might need it later" is not a reason — the roadmap in [README.md](../../README.md#roadmap) and OQs in [decisions.md](../../docs/decisions.md) exist.
 - **Every new dependency or pattern needs a reason.** Before adding a convention, helper, tool, or pattern, say what it does that the existing repo can't. If you can't explain what it does, don't add it.
-- **Prefer documented, supported approaches over custom ones.** When the platform, tools, existing dependencies, or our docs/research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when those approaches don't fit, and record why in the convention or decision (see [Lean on existing tools](#lean-on-existing-tools)).
+- **Prefer documented, supported approaches over custom ones.** When the platform, tools, existing dependencies, or our existing docs and research already document a way to do it, use that rather than inventing a custom rule, helper, or check. Only add something custom when those approaches don't fit, and record why in the convention or decision (see [Lean on existing tools](#lean-on-existing-tools)).
 - **Only the approved Auth and Backend technical docs exist.** Do not add other architecture documents without explicit direction; see [technical/README.md](../../docs/foundations/technical/design/README.md).
 
 ## Lean on existing tools

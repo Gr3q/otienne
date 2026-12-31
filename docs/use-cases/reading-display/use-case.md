@@ -9,3 +9,4 @@
   4. Immersive tap non-link body toggles chrome; no scroll auto-hide; Escape/keyboard/assistive reveal.
 - **Extensions:** Reset reading settings; no counts/stats/streaks/countdowns; preview accessible; reduced motion; focus management.
 - **Postconditions:** Reader preferences persisted/synced; long article navigable; calm reading.
+- **Evidence:** [Reading surfaces and ebook-reader patterns](../../foundations/visual/research.md#reading-surfaces-and-ebook-reader-patterns); [reading state and external content](../../experience/research/reading-state-and-external-content.md).

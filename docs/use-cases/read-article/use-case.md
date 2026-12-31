@@ -9,3 +9,4 @@
   4. Back returns exact list/scroll/toggle; read card stays in place until next explicit refresh; in-progress stays with line.
 - **Extensions:** Offline cached available; uncached shows metadata + notice + Open original/Retry; load error message + Retry/Open original; immersive tap-to-toggle; dismiss from Reader closes to list + Undo without reopening.
 - **Postconditions:** State/progress updated quietly; no counts/percentages/timers/stats.
+- **Evidence:** [Reading state and external content](../../experience/research/reading-state-and-external-content.md); [product and UX research](../../ethos/research.md).

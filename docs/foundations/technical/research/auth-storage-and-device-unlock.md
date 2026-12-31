@@ -1,4 +1,4 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../foundations/technical/design/auth.md) / [Backend](../foundations/technical/design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
 
 # Credential storage, saved multi-account switching, and local device unlock
 
@@ -109,7 +109,7 @@ None of these is needed if the Rust core talks to the keyring crates directly �
 
 ### 3.4 Backend credential shapes (grounding from FreshRSS/GReader + Otium auth doc)
 
-- GReader Version 0 uses **API-password credentials** ([Otium Auth doc](../foundations/technical/design/auth.md): ClientLogin/API password; no redirect/none options; no remote sign-out endpoint — sign-out clears local credentials/session material).
+- GReader Version 0 uses **API-password credentials** ([Otium Auth doc](../design/auth.md): ClientLogin/API password; no redirect/none options; no remote sign-out endpoint — sign-out clears local credentials/session material).
 - FreshRSS official docs: the API password is a *separate, less-privileged password* set in Profile ([Mobile access docs](https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html)); `POST /accounts/ClientLogin` with Email+Passwd returns `Auth=<user>/<hash>` ([GReader API docs](https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html)). From [greader.php source](https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php): the auth value is derived from the API-password hash + salt → **effectively a long-lived bearer token, no expiry**, valid until the API password changes.
 - Consequence for storage design: per saved account there are up to two secret classes — (a) the **API password** (replayable credential, needed to re-authenticate if a token is rejected) and (b) the **Auth/write tokens** (bearer material, cacheable). Both belong in the vault; both must be cleared on sign-out/remove-account per the auth doc. Passkeys/WebAuthn are irrelevant here: the GReader API has no such flow, and even where a backend supports Redirect/SSO sign-in, the *result* stored locally is still session/token material — passkeys never replace stored backend credentials unless the backend itself issues them.
 

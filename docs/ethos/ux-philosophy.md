@@ -1,6 +1,6 @@
 # UX philosophy
 
-Decisions grounded in [Research](../research.md); contradictions with proposals are raised and discussed.
+Decisions grounded in [product and UX research](research.md); contradictions with proposals are raised and discussed.
 
 ## Principles
 
@@ -8,7 +8,7 @@ Decisions grounded in [Research](../research.md); contradictions with proposals 
 No tracking, profiling, ads, engagement optimisation, or behavioural profiling. Feeds/reading state/progress/preferences stay with the chosen backend. Core promise upheld through behaviour, without privacy marketing copy. External article sharing is later convenience; social feeds/comments/shared discovery are non-goals.
 
 ### No unread counts
-No numeric unread counts/badges anywhere (navigation, titles, browser/app icons, widgets, messages, labels). Read state shown quietly via contrast + Read marker; only count-like value allowed is utility (e.g. character count). Deliberate value choice, not empirical claim: RSS surveys value counts; badge research mixed; no direct unread-count harm study. See [Research](../research.md).
+No numeric unread counts/badges anywhere (navigation, titles, browser/app icons, widgets, messages, labels). Read state shown quietly via contrast + Read marker; only count-like value allowed is utility (e.g. character count). Deliberate value choice, not empirical claim: RSS surveys value counts; badge research mixed; no direct unread-count harm study. See [product and UX research](research.md#counts-notifications-refresh-and-attention).
 
 ### Menu, not homework
 Feed is a browsable newest-first list of recent non-dismissed cards; predictable, no score/ranking, no pressure to clear; list end is a natural stop.

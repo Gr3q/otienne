@@ -25,7 +25,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [technical direction](docs/foundations/technical/design/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
 - [Roadmap](#roadmap) — Version 0 and Post-Version 0
-- [Open questions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
+- [Open questions](docs/decisions.md), [research and evidence](docs/README.md#research-and-evidence), [mocks](mocks/README.md)
 
 ## Roadmap
 
@@ -91,7 +91,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. Connect offers `FreshRSS (GReader)` (standard GReader API with API-password credentials) and `On this device` (local backend with a single username, provisional no password; new usernames create local users, existing usernames return to their isolated data); saved-account switching/removal and sign-out work for both, kept with per-user show-read preferences on device, and the active account restores locally on launch. The app lands on an empty authenticated shell with top bar and bottom navigation. GReader credentials and session material use platform OS secure storage where available (macOS/iOS Keychain, Windows Credential Manager, Android Keystore, Linux Secret Service) with a session-only fallback; local sessions use a versioned on-device SQLite store. Feed content and the Backend adapter are not built yet. Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. Connect offers `FreshRSS (GReader)` (standard GReader API with API-password credentials) and `On this device` (provisional username-only local users with isolated data and no server address); saved-account switching/removal and sign-out follow the approved [Auth](docs/foundations/technical/design/auth.md) doc for both, with per-user Show read preferences stored on device and the active account restored locally on launch. The app lands on an empty authenticated shell with top bar and bottom navigation. Platform secret storage, session-only fallback, and local session storage follow the Auth doc and are detailed in [apps/reader/README.md](apps/reader/README.md); Feed content and the Backend adapter are not built yet. Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
 
 Useful frontend commands, also from `apps/reader/`:
 

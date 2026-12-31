@@ -10,14 +10,22 @@ ethos/app-purpose
         ├── foundations/visual/{ethos → design-system → themes / tokens / components}
         ├── foundations/technical/{ethos → auth, backend}
         └── use-cases/{use-case → journeys / flows / mocks}
-              └── experience/{interaction-spec, screen-specs, onboarding, content-controls}
+              └── experience/{interaction-spec, screen-specs, onboarding, content-controls, research/}
                     └── mocks/
-cross-cutting: requirements, research, open questions, glossary
+cross-cutting: requirements, open questions, glossary
+research: beside each domain (see below)
 ```
 
 ## Research and evidence
 
-Every UX, visual, and technical choice must be backed by real research/verified evidence. Record sources/implications in [Research](research.md), separating observed evidence from proposals. If research contradicts a proposal, raise and discuss it.
+Every UX, visual, and technical choice must be backed by real research/verified evidence. Design docs stay stack-agnostic; implementation-stack sources are recorded as evidence in technical research. Research lives beside the docs it supports, separating observed evidence from proposals and flagging unvalidated items:
+
+- [Product and UX research](ethos/research.md) — calm feed-reader principles, adoption and behaviour, counts/notifications/refresh/attention, product landscape, settled value choices, synthesis, sources, open research questions.
+- [Visual research](foundations/visual/research.md) — colour/themes/typography/motion, reading surfaces, tokens and design-system tooling, iconography, sources, open research questions.
+- [Experience research](experience/research/README.md) — triage/content controls/tags/gestures, onboarding/help/refresh accessibility, reading-state summary, open research questions; detailed [reading-state and external content report](experience/research/reading-state-and-external-content.md).
+- [Technical research](foundations/technical/research/README.md) — implementation reports (backend contract, GReader/FreshRSS, GReader-compatible services, API survey, feed standards and identity, local storage, HTTP wire contract, auth storage and device unlock, deadlock prevention), review decisions, and topic summaries (backend/auth/protocol, concurrency, engineering/platform).
+
+Detailed implementation research reports are **evidence and proposals, not approved design direction**. Canonical behavior lives in the approved [Auth](foundations/technical/design/auth.md) and [Backend](foundations/technical/design/backend.md) docs and the design corpus; where research conflicts with a proposal, raise and discuss it.
 
 ## Ethos and foundations
 
@@ -49,7 +57,7 @@ Every UX, visual, and technical choice must be backed by real research/verified 
 | Document | Covers |
 | --- | --- |
 | [Requirements](requirements.md) | IDs, acceptance, traceability, scope, assumptions |
-| [Research](research.md) | Sources, implications; detailed [implementation research notes](research/README.md) |
+| Research | Distributed beside domains: [product/UX](ethos/research.md), [visual](foundations/visual/research.md), [experience](experience/research/README.md), [technical](foundations/technical/research/README.md) |
 | [Open questions](decisions.md) | Unresolved questions |
 | [Glossary](glossary.md) | Vocabulary |
 

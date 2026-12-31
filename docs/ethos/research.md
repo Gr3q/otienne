@@ -1,0 +1,156 @@
+# Product and UX research
+
+Sources, implications, and separation of observed evidence from proposals for product and UX direction. Canonical behavior lives in the design docs and [UX philosophy](ux-philosophy.md); proposals and unvalidated choices are flagged. Visual research lives in [visual research](../foundations/visual/research.md), experience and reading research in [experience research](../experience/research/README.md), and implementation research in [technical research](../foundations/technical/research/README.md). All URLs used across sections are consolidated at [Source links](#source-links).
+
+## Evidence quality and limits
+
+Evidence levels used: **Normative/platform** (WCAG 2.2, COGA, Apple HIG, Material); **peer-reviewed empirical** (quality varies; some small/lab/abstract-only); **HCI/UX guidance** (NN/g, Baymard; recurring findings, not controlled); **vendor/self-selected RSS surveys** (Feeder; relevant but tech-skewed); **essays/community** (Dynomight, Lobsters, The Verge; framing not proof); **our proposals** (design choices, not findings).
+
+Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (email overload, news avoidance, notifications, social attention), not proof of effects in Otium. No user testing of Otium yet: no unread counts, no notifications, explicit Later + three-state reading, manual-only refresh, Dismiss as distinct state, deferred tags remain unvalidated with real readers.
+
+## Calm feed-reader principles
+
+**Sources:** Dynomight *Why people don't use RSS readers*; Lobsters *Feed readers have design issues*.
+
+**Observed:** (1) unread counts create phantom obligation/dread; replace with calm state (last publication time, subtle visited styling; NetNewsWire dots/“what was published today”); (2) flat firehose lets prolific source dominate; propose per-subscribed-blog last N posts sorted by last publication + calm menu; (3) curate without homework — optional easy curation/levels (show everything/latest N/triage/quiet/bookmark-only) avoid obligation; (4) multiple views/tradeoffs, no single magic design; (5) transparent lightweight rules: easy create/visible/preview/edit; behaviour suggestions better than mandatory rule authoring; (6) podcast analogy: no unread counts, triage/queues/per-show rules; blogs skimmable and should be as pleasant; (7) details matter: search, remembered position, working footnotes, share-to-subscribe, speed, tables/equations, typography (some deferred in Otium).
+
+**Implications:** no counts anywhere; subtle read styling + Read marker; calm newest-first Feed with First X + Include controls and future levels; Dismiss distinct durable state; explicit Later queue; three reading states + quiet progress/resume; defer tags/auto-tagging; minimal skippable onboarding with one hint; Source view/Dismissed recovery transparency.
+
+## Feed-reader adoption and user behaviour
+
+**Sources:** Reuters Digital News Report 2025 (~100k, 48 markets; strong news avoidance, not RSS); Pew Email Newsletters 2026 (US survey; adjacent); Costera Meijer & Groot Kormelink 2015 & Groot Kormelink 2018 (qualitative; checking/skimming); Feeder State of RSS 2020 (>800 self-selected, 82% male, tech-skewed; low-moderate) and Q4 2026 telemetry (descriptive); The Verge Google Reader history (journalistic); Tarhini & Scott 2015 (small student survey); Yahoo/Ipsos 2005 (very dated); email studies Mark/Voida/Cardello 2012, Whittaker & Sidner 1996, Dabbish et al. 2005/2006, Grevet 2014, Hanrahan 2016; Bergman 2021 bookmarks (50 participants); Guess et al. 2023 chronological-vs-algorithmic experiment (strong for Facebook/Instagram, not feeds); YouGov 2026 preference poll.
+
+**Observed:** Overload mainstream: Reuters 40% sometimes/often avoid news (29% 2017); avoiders cite negative mood 39%/worn out by volume 31%; 79% never get/disabled news alerts. Pew: 62% US newsletter readers don't read most issues; 71% read fewer than five → low-volume alert-free reading. Skimming normal: checking/snacking/scanning/monitoring; not clicking ≠ disinterest; 30 considerations behind click → cards/excerpts/Dismiss-without-open fit. Email triage beyond binary read/unread: inboxes as reminders/tasks, meanings for keep/archive/delete; high unread counts (not inbox size) accompany overwhelm; volume linked to overload; notifications more than counts drive attention. RSS niche/adoption scarce: 2005 ~12% aware/4% knowingly use; students 21% (Lebanon)/36% (UK) ever used; Google Reader peaked >30M still shut; "RSS renaissance" mostly vendor/blog/GitHub evidence, not representative. Existing RSS users value what Otium removes: Feeder 2020 67.5% positive keeping unread count/28.5% most important; notifications 44% positive/19% most important; real-time 54% positive; sample self-selected/old, best direct evidence; Otium may attract lapsed/casual while losing incumbents. Privacy leading RSS motivation: 69% positive; 36% most important (ahead unlimited sources 35%/folders 29%) → make visible. Discovery/feed health barriers: casual users put off finding sites; 61% value following sites without RSS; 9.5% followed feeds broken (Q4 2026); new follows include YouTube 5.1%/newsletters 4.6%; Reddit ended public RSS Nov 2026 → URL entry only first release, OPML Post-Version 0 if ever; curated feeds/health/quality later. Feed volume varies enormously: median news ~129 posts/week/89.7% daily; food ~2.2/week; comics ~1.0 → caps/Source view fit variance; First X untested. Two user types in history: completionists (Google Reader) vs scroll-until-catch-eye; Otium targets latter. Sharing was proven discovery loop (Google Reader sharing/Twitter as RSS reader); no sharing is defensible scope but removes loop. Power-user quality valuable for retention: search, full text, offline, remembered position, footnotes/tables, speed (some deferred). Hidden bookmark queues rarely retrieved (Bergman: 16% bookmarked targets retrieved via bookmarks, 4% menu) → visible Later queue. Algorithmic-vs-chronological unsettled: Guess found chronological reduced time/increased political/untrustworthy exposure; YouGov under-30s 43% vs 31% and heavy users 44% vs 38% favour algorithmic; mostly social, no-ranking is value choice.
+
+**Implications:** calm/alert-free/skimmable is motivated but RSS audience/business tradeoff unproven; keep no-count/no-notification choices accepting audience cost; make privacy explicit quietly; URL-only discovery Version 0, OPML/curated/health/quality Post-Version 0; social/shared discovery non-goals (external share later); test First X, Dismiss/Later/reading model.
+
+## Counts, notifications, refresh, and attention
+
+**Sources:** Bartoli & Benedetto 2022 (N=1009 experiment; badge salience); Wiradhany et al. 2024 (mixed badge interference); Kushlev & Dunn 2015; Kushlev/Proulx/Dunn 2016 (N=221 field); Stothart et al. 2015 (lab attention); Pielot et al. 2014 (15 users; low-moderate); Fitz et al. 2019 (n=237 randomised; batching); Dekker et al. 2024/25 (preregistered RCT N=205 notifications-off); Oulasvirta 2012; Mark 2008; Ghibellini & Meier 2025 meta-analysis (59 publications; Zeigarnik/Ovsiankina); Monge Roffarello 2023 attention-capture review & 2025 heuristics; Clark & Zack 2023 reward variability; Feeder 2020; Apple HIG notifications/tab bars; Material 3 badges; NN/g indicators/notifications; WCAG 2.2.2/4.1.3.
+
+**Observed:** badges attract attention (one badge on one of 15 icons sharply raised first-click share; platform treats badges as critical/unread attention claims). Badge harm mixed/no direct numeric unread-count feed-reader study; no evidence counts worse than dots. Notifications impair sustained attention even unchecked; alerts linked to inattention/hyperactivity; volume correlated stress; batching 3×/day improved attention/mood/stress. Removing notifications not automatically calming: notifications-off RCT changed neither checking nor screen time; reduced perceived habit strength but increased FOMO; no-alert group more anxious/unlocked no less (communication phones, not reader). Quick-access feeds reinforce checking habits; interruptions raise stress/time pressure. Unfinished-task resumption supported (meta-analysis: no memory advantage but reliable tendency to resume) → stable restore supports resumption without urgency. Attention-capture patterns include "casino pull-to-refresh"/infinite scroll; heuristics support agency/informed usage/customisation; manual refresh not calm if variable/slot-like feedback. No freshness cue creates trust question (stale? refresh worked?); informed usage argues honest feedback; transient result addresses without ambient cue. Platform norms lean badges/auto-refresh; Otium departs deliberately.
+
+**Implications:** no-count/no-notification value choices with audience cost acknowledged; manual-only refresh plus visible control/shortcut/status; calm predictable announced feedback, no playful/slot refresh; test transient "Up to date" enough trust without ambient cue; avoid wellbeing overclaims; measure felt pressure/awareness/trust/return.
+
+## Product landscape patterns
+
+User-facing observations, not technology choices.
+
+### FreshRSS (current server context)
+Labels/tags, filter actions (auto mark read/favourite/label), user queries, categories, feed visibility/priority, OPML import/export, extensive per-feed settings, "Phantom Obligation" hide unread badges (1.30). Implication: readers expect power/control; make common path calm/beautiful while advanced feed options reachable via progressive disclosure (Add feed → More options); FreshRSS tags/labels unexposed in the initial design.
+
+### Capy Reader
+Selectable unread badges (exact count/simple dot/hide), per-feed badge visibility, labels/editing. Implication: count-free display is proven desire; Otium goes further no counts anywhere while keeping quiet state/progress.
+
+### FeedFlow
+Cross-platform simple timeline; Appearance hide unread counts; swipes mark read/unread/bookmark/open browser; read-later via bookmarks; blocked words; minimal chronological feed. Implication: hiding counts/swipes understood; gestures need visible alternatives/onboarding; Dismiss/Read later/Favourites/progress must be distinguishable from generic bookmark pile.
+
+### Readwise Reader
+Separates Feed/Library with triage (Inbox/Later/Archive/Shortlist); new items triaged. Implication: triage valuable but counted inbox/mandatory queue adds obligation; Otium explicit Dismiss (only Dismissed), Read later (explicit Later Read later + In progress), Favourites shelf, three reading states quiet resume; no counted inbox.
+
+### Miniflux
+Minimalist mobile PWA; OPML import, categories/bookmarks, rule-based filtering block/keep by title/URL/content/author/tags/date globally/per feed, full-text extraction, keyboard shortcuts, optional gestures. Implication: power users value content rules/concise UI; roadmap faceted per-feed rules with preview/transparency (Tier 2); first release simple manual controls.
+
+### Feedly
+Mute/keyword filters remove unwanted topics; popular. Implication: demand exists but automatic filtering opaque; rules visible/previewable/editable/opt-in, nothing auto-dismissed without explicit setup.
+
+### Feed reader extensions and community patterns (observed product behaviors)
+In-context filtering from article (author/title/keyword/tag) into per-feed rules recurring desire; existing "hide" typically means mark as read not separate hidden state. Automatic tagging incoming (rules/LLM/embedding) emerging; often per-feed/tag-only/limited cross-feed management. Calm UI tweaks/compact themes/tag sidebars popular but incremental; none reimagines core reading/triage. Implication: distinct Dismiss/Later/reading model addresses gaps; tags/auto-tagging deferred pending research-backed presentation/editing.
+
+## Settled value choices
+
+Deliberate choices, not empirical claims; canonical rules live in the design docs and requirements.
+
+| Choice | What research says | What Otium does |
+| --- | --- | --- |
+| No unread counts | Many RSS users value counts (Feeder self-selected); no direct harm evidence; badge evidence mixed; dots vs numbers untested; audience cost | No counts anywhere; test awareness/pressure |
+| No notifications | Interruptions/unpredictable alerts cost attention; batching helps; notification-off trials mixed/FOMO | No notifications; no wellbeing-cure claim |
+| Manual-only refresh | User-initiated fits autonomy (COGA); platforms expect auto-refresh; pull-only risks WCAG; hiddenness | No auto-refresh; visible Refresh/`r`/status, optional pull |
+| Read later & reading progress | Deliberate save model useful; hidden queues rarely retrieved; progress/resume valued; exact model untested | Explicit Later + three states + quiet resume; OQ-42 validation |
+| Warm low-chroma visuals | Low chroma/complexity calm; warm backgrounds help reading; warm hues high-arousal; monochrome preference varies | Warm low-chroma; warmth=comfort/brand; verify contrast/dark |
+| Word count & read time | Utility metadata; estimates can pressure; no direct Otium test | Quiet card/Reader metadata; no countdown/time-left/stats; user-requested |
+| Reading settings | Research supports presets + accessible spacing/font + progress visibility | Account Reading settings live preview/presets/accessible options/progress/immersive |
+| Automatic tags | Tags confuse; algorithmic tags subjective/biased; cross-feed coherence unsupported | Removed from Version 0; Post-Version 0 research-first |
+
+## Synthesis: what we adopt, adapt, and reject
+
+| Pattern | Decision |
+| --- | --- |
+| No unread counts | Adopt fully as value choice — no counts anywhere, subtle read state; acknowledge audience cost; test pressure/awareness |
+| Flat river of all posts | Adapt — newest-first Feed, user-chosen First X + source inclusion, Source view |
+| Last N per source / hybrid | Adapt — First X control default All, per-source presets, Source view escape |
+| Subscription levels/batching | Later direction — Tier 3 after first-release controls validated |
+| Triage/archive | Adapt — explicit Dismiss durable distinct state, Dismissed recoverable, read later explicit Later queue, three-state reading quiet resume, no counted inbox |
+| Starred/Favourites | Adopt — explicit library independent of reading/progress/later/dismiss; Favourites page |
+| Filter rules | Adopt as transparent future tier — faceted builder, preview, suggestions, opt-in |
+| Automatic tagging | Defer — removed from Version 0; Post-Version 0 research-first |
+| Onboarding tours/feature promos | Reject — minimal/skippable value-first; no Welcome principle strip; one hint first populated list; Help recallable |
+| Unread badges/dots with counts | Reject counts; quiet read style per card only |
+| Visual customisation during onboarding | Reject — later settings if needed |
+| Counted inbox / mandatory read-later queue | Reject — no unread counts; Later optional explicit not mandatory |
+
+## Open research questions
+
+1. Does no-count/no-notification reduce felt pressure and support return after breaks for current RSS users and lapsed/casual readers? Measure awareness/trust/control/satisfaction/return, not engagement.
+2. Does explicit Later + three-state reading work? Test comprehension, accidental open, cap interaction, retrieval, whether In progress feels helpful not todo-ish (OQ-42).
+3. Can people tell stale content/refresh worked without ambient freshness cue? Compare no cue vs transient feedback; test visible mobile Refresh with keyboard/screen-reader/motor-impaired users.
+4. Clearest refresh status copy ("Up to date"/"No new articles"/other)? Any wording becoming freshness cue?
+5. Best First X default/presentation (Everything/First 5/per-feed)? Active status in Feed helpful/noisy? Caps × read-later/Restore feedback?
+6. Does Dismiss-removes-everywhere match mental model? Recovery enough or need later search/context?
+7. (Deferred) How readers understand auto-tags? Does provenance/correction increase trust? Cross-feed tag merging reliable enough for same-tag=same-concept?
+8. Swipe mapping fewest accidental actions, especially right-swipe Read later/contextual Restore now Star visible?
+9. Does simplified onboarding feel complete/premium? Hint noticed/understood/dismissed? Help findable later?
+10. Curated source-discovery without ranking/pressure?
+11. Privacy/no-tracking prominence onboarding/settings? Sharing explicit non-goal?
+
+## Source links
+
+- https://dynomight.net/feed-readers/
+- https://lobste.rs/s/0tev1o/feed_readers_have_design_issues
+- https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2025/dnr-executive-summary
+- https://www.pewresearch.org/journalism/2026/02/19/email-newsletters-as-a-source-of-news
+- https://doi.org/10.1080/21670811.2014.937149
+- https://doi.org/10.1177/1464884916688290
+- https://feeder.co/blog/484-state-of-rss-survey-the-results
+- https://feeder.co/state-of-rss
+- https://www.theverge.com/23778253/google-reader-death-2013-rss-social
+- https://arxiv.org/abs/1512.09022
+- https://doi.org/10.1145/2207676.2207754
+- https://doi.org/10.1145/238386.238530
+- https://doi.org/10.1145/1054972.1055068
+- https://dl.acm.org/doi/10.1145/1180875.1180941
+- https://dl.acm.org/doi/10.1145/2556288.2557013
+- https://doi.org/10.1093/iwc/iwu048
+- https://doi.org/10.1177/0961000620949652
+- https://www.science.org/doi/10.1126/science.abp9364
+- https://yougov.com/en-us/articles/55416-frequent-social-media-users-are-more-likely-to-prefer-the-algorithm-to-chronological-feeds
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC9246170/
+- https://doi.org/10.1027/1618-3169/a000625
+- https://doi.org/10.1016/j.chb.2014.11.005
+- https://doi.org/10.1145/2858036.2858359
+- https://doi.org/10.1037/xhp0000100
+- https://doi.org/10.1145/2628363.2628364
+- https://doi.org/10.1016/j.chb.2019.07.016
+- https://doi.org/10.1080/15213269.2024.2334025
+- https://doi.org/10.1007/s00779-011-0412-2
+- https://doi.org/10.1145/1357054.1357072
+- https://doi.org/10.1057/s41599-025-05000-w
+- https://doi.org/10.1145/3544548.3580729
+- https://doi.org/10.1145/3725215
+- https://pubmed.ncbi.nlm.nih.gov/36701907/
+- https://developer.apple.com/design/human-interface-guidelines/notifications
+- https://m3.material.io/components/badges/guidelines
+- https://www.nngroup.com/articles/indicators-validations-notifications/
+- https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
+- https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html
+- https://developer.apple.com/design/human-interface-guidelines/tab-bars
+- https://www.nngroup.com/articles/transactional-notifications/
+- https://www.w3.org/WAI/WCAG22/Techniques/general/G215
+- https://capyreader.com/
+- https://jocmp.com/2026/02/08/simple-unread-badges/
+- https://feedflow.dev/faq
+- https://docs.readwise.io/reader/docs/faqs/adding-new-content
+- https://readwise.io/read
+- https://miniflux.app/features.html
+- https://miniflux.app/opinionated.html
+- https://feedly.com/blog/new-features/posts/feedly-ai-and-mute-filters

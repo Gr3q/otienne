@@ -4,10 +4,10 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 
 ## Anatomy
 
-- **Shell:** top-bar title and actions (compact Back/source variants for Dismissed and Source view), optional banner/info note below the top bar, scrollable card list, optional section headings (Later: "Read later" and "In progress"), floating **Back to top** control when scrolled about four screens, snackbar above the bottom nav, and bottom nav with the origin tab selected.
+- **Shell:** top-bar title and actions (compact Back/source variants for Dismissed and Source view), optional banner/info note below the top bar, scrollable card list, optional section headings (Later: "Read later" and "In progress"), floating **Back to top** control when scrolled about three screens, snackbar above the bottom nav, and bottom nav with the origin tab selected.
 - **Populated list:** cards from the current context; no counts anywhere.
 - **Pull-to-refresh (Feed/Source):** touch/pen downward drag from list top reveals a monochrome indicator behind the content (arrow + "Pull to refresh" / "Release to refresh" / "Refreshing…"); resistance and release threshold prevent accidental refresh; scrolled lists, horizontal card swipes, and multi-touch leave it inactive/cancelled; top-bar Refresh remains the non-gesture alternative.
-- **Back to top:** labelled floating pill with arrow-up at lower right, appearing after scrolling about four screens; text label "Back to top"; stationary once shown; hides near top and lifts above an active snackbar; focuses the named list region with visible focus after returning to top (and moves focus there if the control hides while focused). The top-bar title is not an interactive control.
+- **Back to top:** labelled floating pill with arrow-up at lower right, appearing after scrolling about three screens; text label "Back to top"; stationary once shown; hides near top and lifts above an active snackbar; focuses the named list region with visible focus after returning to top (and moves focus there if the control hides while focused). The top-bar title is not an interactive control.
 - **Section headings:** Later shows real headings `Read later` and `In progress`; empty sections are hidden; no item appears in both sections.
 
 ## Contexts and variants
@@ -26,7 +26,7 @@ Shown only when there is no saved view for the list, while the initial load (inc
 
 - After an explicit refresh, fewer than a screenful of newly arrived top cards fade/settle in over `motion.duration.standard` while existing cards transition their translated position down in the same duration; a screenful or more arrivals crossfade the visible list instead of shifting it quickly. No card entry animation runs on restore or on scrolling; reduced motion shows arrival in place immediately.
 - Pull-to-refresh drag does not animate the list beyond direct finger tracking; release below threshold settles to rest, and an armed release holds a small indicator while the refresh runs before settling back. Reduced motion settles instantly and the spinner stops while labels/status remain.
-- Back to top fades/slides in once after scrolling about four screens and stays stationary; it uses the standard motion duration and becomes instant under reduced motion. It never moves scroll on its own; only the reader presses it or "New articles".
+- Back to top fades/slides in once after scrolling about three screens and stays stationary; it uses the standard motion duration and becomes instant under reduced motion. It never moves scroll on its own; only the reader presses it or "New articles".
 
 ## Empty states
 

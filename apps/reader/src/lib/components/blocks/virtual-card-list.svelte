@@ -2,7 +2,7 @@
   const GO_TO_TOP_HIDE_PX = 160;
   const GO_TO_TOP_HIDE_SCREENS = 0.5;
   const GO_TO_TOP_MIN_PX = 600;
-  const GO_TO_TOP_MIN_SCREENS = 4;
+  const GO_TO_TOP_MIN_SCREENS = 3;
 </script>
 
 <script lang="ts">

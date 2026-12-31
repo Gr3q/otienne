@@ -309,9 +309,14 @@ final class Api {
 	}
 
 	private static function excerpt(string $html): ?string {
-		$withoutHidden = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $html) ?? $html;
-		$spaced = preg_replace('/<[^>]+>/', ' ', $withoutHidden) ?? $withoutHidden;
-		$text = html_entity_decode($spaced, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$withoutHidden = preg_replace('/<(?:script|style)\b[^>]*>.*?<\/(?:script|style)>/is', ' ', $html) ?? $html;
+		$spacedBlocks = preg_replace(
+			'/<\/?(?:br|hr|address|article|aside|blockquote|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>/i',
+			' ',
+			$withoutHidden,
+		) ?? $withoutHidden;
+		$text = preg_replace('/<[^>]+>/', '', $spacedBlocks) ?? $spacedBlocks;
+		$text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 		$text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 		$text = trim($text);
 		if ($text === '') {

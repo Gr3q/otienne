@@ -241,7 +241,7 @@ writeJson($fixturePath . '/entries-alice.json', [
 		'feedId' => 1,
 		'title' => 'First post',
 		'date' => $t5,
-		'content' => '<p>Hello &amp; welcome <a href="https://alpha.example/ref"><strong>world</strong></a></p><p><img src="x.png" alt="ignored caption"></p><p>Next paragraph</p>',
+		'content' => '<p>Hello &amp; welcome <a href="https://alpha.example/ref"><strong>world</strong></a>!</p><p>Next <em>inline</em> line<img src="x.png" alt="ignored caption"></p><script>ignored()</script><style>.hidden{}</style><p>Final</p>',
 		'link' => 'https://alpha.example/post-1?x=1&amp;y=2',
 		'isRead' => false,
 		'isFavorite' => true,
@@ -426,7 +426,7 @@ try {
 		'sourceId' => $alphaSource,
 		'title' => 'First post',
 		'publishedAt' => gmdate('Y-m-d\TH:i:s\Z', $t5),
-		'excerpt' => 'Hello & welcome world Next paragraph',
+		'excerpt' => 'Hello & welcome world! Next inline line Final',
 		'originalUrl' => 'https://alpha.example/post-1?x=1&y=2',
 		'state' => [
 			'readingState' => 'unread',

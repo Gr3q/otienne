@@ -86,14 +86,28 @@ const EMPTY_STATES = {
   },
 } as const;
 
-const CARD_ARRIVAL_SLIDE_LIMIT = 2;
+const ESTIMATED_CARD_HEIGHT_PX = 148;
 const SKELETON_CARD_COUNT = 3;
+
+const cardArrivalMode = (
+  newArticleIds: readonly string[],
+  viewportHeight: number,
+): 'crossfade' | 'none' | 'slide' => {
+  if (newArticleIds.length === 0) {
+    return 'none';
+  }
+
+  const visibleCards = Math.max(1, Math.floor(viewportHeight / ESTIMATED_CARD_HEIGHT_PX));
+  return newArticleIds.length >= visibleCards ? 'crossfade' : 'slide';
+};
+
 const SKELETON_CARDS = Array.from({ length: SKELETON_CARD_COUNT }, (_value, index) => index);
 
 export {
-  CARD_ARRIVAL_SLIDE_LIMIT,
   CONTEXT_TITLE_KEYS,
   EMPTY_KIND_BY_CONTEXT,
   EMPTY_STATES,
+  ESTIMATED_CARD_HEIGHT_PX,
   SKELETON_CARDS,
+  cardArrivalMode,
 };

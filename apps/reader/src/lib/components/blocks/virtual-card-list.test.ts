@@ -243,7 +243,7 @@ test('VirtualCardList marks arriving cards and shifted cards for animation', asy
   expect(screen.getByRole('article', { name: 'Fresh article' })).toBeInTheDocument();
 });
 
-test('VirtualCardList crossfades when three or more new cards arrive', async () => {
+test('VirtualCardList crossfades when new cards fill a screen', async () => {
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
 
   const { container, rerender } = render(VirtualCardList, {
@@ -254,7 +254,7 @@ test('VirtualCardList crossfades when three or more new cards arrive', async () 
     expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
   });
 
-  const fresh = Array.from({ length: 3 }, (_value, index) => ({
+  const fresh = Array.from({ length: 5 }, (_value, index) => ({
     ...card(0),
     id: `fresh-${index}`,
     title: `Fresh article ${index}`,

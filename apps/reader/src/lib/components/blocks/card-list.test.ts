@@ -6,6 +6,8 @@ import CardListContent from './card-list-content.svelte';
 import type { ArticleCardData } from './types';
 
 const LAST_ITEM = -1;
+const CROSSFADE_CARD_COUNT = 6;
+const SCREENFUL_NEW_CARDS = 5;
 
 const baseCard: ArticleCardData = {
   id: 'article-1',
@@ -293,19 +295,22 @@ test('CardListContent marks arriving cards for entry animation', () => {
   expect(container.querySelector('.card-entry')).toBeInTheDocument();
 });
 
-test('CardListContent crossfades when three or more new cards arrive', () => {
-  const cards = [
-    baseCard,
-    { ...baseCard, id: 'article-2', title: 'Second article' },
-    { ...baseCard, id: 'article-3', title: 'Third article' },
-    { ...baseCard, id: 'article-4', title: 'Fourth article' },
-  ];
+test('CardListContent crossfades when new cards fill a screen', () => {
+  const cards = Array.from({ length: CROSSFADE_CARD_COUNT }, (_value, index) => ({
+    ...baseCard,
+    id: `article-${index}`,
+    title: `Article ${index}`,
+  }));
+
+  const newArticleIds = cards
+    .slice(0, SCREENFUL_NEW_CARDS)
+    .map((card: Readonly<ArticleCardData>) => card.id);
 
   const { container } = render(CardListContent, {
     props: {
       cards,
       context: 'feed',
-      newArticleIds: ['article-2', 'article-3', 'article-4'],
+      newArticleIds,
     },
   });
 

@@ -74,7 +74,7 @@ flowchart LR
 - **New articles pill** below top bar only after explicit refresh while scrolled; text only/no number.
 - **Pull-to-refresh** at Feed/Source list top on touch: indicator behind dragging content reads Pull to refresh → Release to refresh → Refreshing…; top-bar Refresh remains visible.
 - **Back to top** floating labelled button lower right after scrolling about four screens; stationary, hides near top, moves above an active snackbar, focuses the named list region visibly.
-- **Refresh arrival motion** one or two new cards fade/settle in while existing cards shift smoothly over the standard motion duration; three or more crossfade the list; reduced motion instant.
+- **Refresh arrival motion** fewer than a screenful of new cards fade/settle in while existing cards shift smoothly over the standard motion duration; a screenful or more crossfade the list; reduced motion instant.
 - **Offline/refresh banner** below top bar; offline automatic + sync promise; refresh-failure has Try again.
 - **Refresh status** transient ("Refreshing…", "Up to date") below top bar/live region; no counts/timestamps.
 - **Empty/error/loading states** replace list; top bar/nav stay.
@@ -124,7 +124,7 @@ States:
 - Initial load (no saved view): 4 skeleton cards + bars; pulls the initial snapshot once when none exists on device.
 - Reopen/resume: restored exact; no skeleton/refresh.
 - Populated Show read off/on.
-- New items after explicit refresh at top: with one or two arrivals cards fade/settle and existing cards shift smoothly down; three or more crossfade the list; reduced motion instant.
+- New items after explicit refresh at top: with fewer than a screenful of arrivals cards fade/settle and existing cards shift smoothly down; a screenful or more crossfade the list; reduced motion instant.
 - New items after explicit refresh while scrolled: "New articles" pill.
 - Scrolled about four screens deep: floating **Back to top** button lower right; pulls at list top show the refresh indicator and top-bar Refresh stays available.
 - Empty — no sources: **"No sources yet"**; "Feeds available to your account will appear here after you refresh."; **Refresh** · **Feed controls**.

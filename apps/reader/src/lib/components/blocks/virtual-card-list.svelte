@@ -13,7 +13,7 @@
   import Button from '../ui/button.svelte';
   import Icon from '../ui/icon.svelte';
   import Card from './card.svelte';
-  import { CARD_ARRIVAL_SLIDE_LIMIT } from './card-list-state';
+  import { cardArrivalMode, ESTIMATED_CARD_HEIGHT_PX } from './card-list-state';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
   import type { ArticleCardData } from './types';
@@ -95,7 +95,6 @@
     }
   };
 
-  const ESTIMATED_CARD_HEIGHT = 148;
   const LAST_ITEM_INDEX = -1;
   const LOAD_MORE_THRESHOLD = 4;
 
@@ -125,12 +124,19 @@
     }
   };
 
+  const arrivalMode = $derived(
+    cardArrivalMode(
+      newArticleIds,
+      scrollElement?.clientHeight ?? globalThis.innerHeight ?? ESTIMATED_CARD_HEIGHT_PX,
+    ),
+  );
+
   const arrivalClass = (cardId: string): string => {
-    if (newArticleIds.length === 0) {
+    if (arrivalMode === 'none') {
       return '';
     }
 
-    if (newArticleIds.length > CARD_ARRIVAL_SLIDE_LIMIT) {
+    if (arrivalMode === 'crossfade') {
       return 'card-fade';
     }
 
@@ -151,7 +157,7 @@
 
   const virtualizer = createVirtualizer<HTMLElement, HTMLDivElement>({
     count: 0,
-    estimateSize: () => ESTIMATED_CARD_HEIGHT,
+    estimateSize: () => ESTIMATED_CARD_HEIGHT_PX,
     getItemKey: (index) => cards[index]?.id ?? index,
     getScrollElement: () => scrollElement ?? document.documentElement,
     overscan: 5,

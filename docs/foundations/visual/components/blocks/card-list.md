@@ -24,7 +24,7 @@ Shown only when there is no saved view for the list, while the initial load (inc
 
 ## Refresh arrival and back to top
 
-- After an explicit refresh, one or two newly arrived top cards fade/settle in over `motion.duration.standard` while existing cards transition their translated position down in the same duration; three or more arrivals crossfade the visible list instead of shifting it quickly. No card entry animation runs on restore or on scrolling; reduced motion shows arrival in place immediately.
+- After an explicit refresh, fewer than a screenful of newly arrived top cards fade/settle in over `motion.duration.standard` while existing cards transition their translated position down in the same duration; a screenful or more arrivals crossfade the visible list instead of shifting it quickly. No card entry animation runs on restore or on scrolling; reduced motion shows arrival in place immediately.
 - Pull-to-refresh drag does not animate the list beyond direct finger tracking; release below threshold settles to rest, and an armed release holds a small indicator while the refresh runs before settling back. Reduced motion settles instantly and the spinner stops while labels/status remain.
 - Back to top fades/slides in once after scrolling about four screens and stays stationary; it uses the standard motion duration and becomes instant under reduced motion. It never moves scroll on its own; only the reader presses it or "New articles".
 

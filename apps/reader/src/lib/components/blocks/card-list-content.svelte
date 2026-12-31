@@ -3,10 +3,11 @@
   import Card from './card.svelte';
   import VirtualCardList from './virtual-card-list.svelte';
   import {
-    CARD_ARRIVAL_SLIDE_LIMIT,
+    cardArrivalMode,
     CONTEXT_TITLE_KEYS,
     EMPTY_KIND_BY_CONTEXT,
     EMPTY_STATES,
+    ESTIMATED_CARD_HEIGHT_PX,
     SKELETON_CARDS,
   } from './card-list-state';
   import type {
@@ -159,6 +160,14 @@
   );
 
   let scrollTop = $state(0);
+  let fallbackScrollElement = $state<HTMLDivElement>();
+
+  const arrivalMode = $derived(
+    cardArrivalMode(
+      newArticleIds,
+      fallbackScrollElement?.clientHeight ?? globalThis.innerHeight ?? ESTIMATED_CARD_HEIGHT_PX,
+    ),
+  );
 
   const handleViewScroll = (nextTop: number, anchorArticleId: string | undefined): void => {
     scrollTop = nextTop;
@@ -166,11 +175,11 @@
   };
 
   const arrivalClass = (cardId: string): string => {
-    if (newArticleIds.length === 0) {
+    if (arrivalMode === 'none') {
       return '';
     }
 
-    if (newArticleIds.length > CARD_ARRIVAL_SLIDE_LIMIT) {
+    if (arrivalMode === 'crossfade') {
       return 'card-fade';
     }
 

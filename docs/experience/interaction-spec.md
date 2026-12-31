@@ -133,7 +133,7 @@ No browser/system shortcut conflicts; mobile keyboard support optional.
 - **Later:** bottom-nav destination; two sections. **Read later** = explicitly deferred non-dismissed (unread/in-progress/read), newest saved first; stays until removed even after reading/finishing. **In progress** = started-unfinished non-dismissed not deferred; most recently read first; still in Feed/eligible lists. No item in both; empty sections hidden; both empty → Later empty. Show read on; no Refresh/counts.
 - **Removing from Later:** returns Feed next explicit refresh if eligible (included/Show read/within First X); else Source/Favourites; Undo snackbar; other states unchanged.
 - **Independence:** defer doesn't mark read/change progress/star/dismiss; dismiss preserves defer/reading/progress/star; dismissed excluded from Later; restore returns Later if deferred, Feed if eligible/not deferred, Favourites if starred.
-- **Persistence:** durable per user, sync where available, offline queue. Saved accounts with stored access restore/switch offline to cached content with the offline indicator; saved access missing or genuinely rejected opens sign-in.
+- **Persistence:** durable per user, sync where available, offline queue; saved-account restore/switch/offline validation follows [Auth](../foundations/technical/design/auth.md#saved-accounts-and-account-actions).
 
 ---
 

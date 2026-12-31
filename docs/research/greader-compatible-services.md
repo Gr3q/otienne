@@ -1,4 +1,4 @@
-> **Status:** Research report (2026-12-30) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions and the approved [Auth](../../foundations/technical/design/auth.md) / [Backend](../../foundations/technical/design/backend.md) docs for canonical behavior.
+> **Status:** Research report (2026-12-30) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions and the approved [Auth](../foundations/technical/design/auth.md) / [Backend](../foundations/technical/design/backend.md) docs for canonical behavior.
 
 # GReader-compatible RSS services and backend boundary
 

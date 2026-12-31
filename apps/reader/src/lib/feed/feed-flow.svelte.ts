@@ -131,7 +131,7 @@ class FeedFlow {
   }
 
   async refresh(): Promise<void> {
-    if (this.refreshing) {
+    if (this.refreshing || this.status === 'loading' || this.status === 'restoring') {
       return;
     }
 
@@ -180,6 +180,10 @@ class FeedFlow {
   }
 
   changeShowRead(next: boolean): void {
+    if (this.status === 'loading' || this.status === 'restoring') {
+      return;
+    }
+
     this.#showRead.set(next);
     void this.#reloadVisibleFeed();
   }

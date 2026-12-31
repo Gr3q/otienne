@@ -61,6 +61,7 @@
     onrestore?: (card: ArticleCardData) => void;
     readOnly?: boolean;
     allowFeedControls?: boolean;
+    chrome?: boolean;
     virtualized?: boolean;
     hasMore?: boolean;
     loadingMore?: boolean;
@@ -118,6 +119,7 @@
     onrestore,
     readOnly = false,
     allowFeedControls = true,
+    chrome = true,
     virtualized = false,
     hasMore = false,
     loadingMore = false,
@@ -183,18 +185,20 @@
     className,
   )}
 >
-  <TopBar
-    title={listTitle}
-    {onback}
-    {showRead}
-    {onShowReadChange}
-    {onrefresh}
-    {refreshing}
-    {oncontrols}
-    {controlsLabel}
-    {accountInitial}
-    {onaccount}
-  />
+  {#if chrome}
+    <TopBar
+      title={listTitle}
+      {onback}
+      {showRead}
+      {onShowReadChange}
+      {onrefresh}
+      {refreshing}
+      {oncontrols}
+      {controlsLabel}
+      {accountInitial}
+      {onaccount}
+    />
+  {/if}
 
   <p class="sr-only" aria-atomic="true" aria-live="polite">
     {#if status === 'error'}
@@ -393,11 +397,16 @@
     </div>
   {/if}
 
-  <BottomNav active={activeTab} {onnavigate} />
+  {#if chrome}
+    <BottomNav active={activeTab} {onnavigate} />
+  {/if}
 
   {#if snackbar && snackbar.message.length > 0}
     <Snackbar
-      class="absolute right-3.5 bottom-18 left-3.5 w-auto max-w-none translate-x-0"
+      class={cn(
+        'absolute right-3.5 left-3.5 w-auto max-w-none translate-x-0',
+        chrome ? 'bottom-18' : 'bottom-3.5',
+      )}
       message={snackbar.message}
       {...snackbar.actionLabel !== undefined ? { actionLabel: snackbar.actionLabel } : {}}
       {...snackbar.icon !== undefined ? { icon: snackbar.icon } : {}}

@@ -193,7 +193,7 @@ All operations are asynchronous in spirit; blocking/threading choices are implem
    - Every session/credential/account is scoped by `(connectionId, userId)`; reader data is likewise scoped.
    - Multiple users, accounts, or servers over time stay isolated; no cross-connection/session/account resolution without explicit authentication.
    - Credentials, tokens, cookies, redirect exchanges, and private content are never logged, tracked, sent to third-party analytics, or shown outside the auth flow.
-   - Auth accepts only explicit reader actions and session-validity checks; it never adds unread counts, notifications, automatic refresh, or feed changes.
+   - Auth accepts only explicit reader actions and session-validity checks; it never adds unread counts, notifications, automatic refresh of a saved feed, or feed changes. Feed's separate initial snapshot pull when no local snapshot exists is not an auth action.
    - No account creation, password reset, or password change operation exists in this contract; provider metadata may direct the reader to the backend/administrator.
 
 7. **Auth is not the Backend adapter.**

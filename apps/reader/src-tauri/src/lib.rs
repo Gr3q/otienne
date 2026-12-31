@@ -423,6 +423,20 @@ async fn active_backend_context(
         .map_err(|error| map_auth_error(&error))
 }
 
+async fn validated_backend_context(
+    state: &AuthState,
+) -> Result<otium_reader_core::ActiveBackendContext, BackendError> {
+    let mut coordinator = lock_auth(state).await;
+    let context = coordinator
+        .active_backend_context()
+        .map_err(|error| map_auth_error(&error))?;
+    let session = coordinator
+        .validate_session(&context.session)
+        .await
+        .map_err(|error| map_auth_error(&error))?;
+    Ok(otium_reader_core::ActiveBackendContext { session, ..context })
+}
+
 #[tauri::command]
 async fn feed_list_sources(
     state: State<'_, AuthState>,
@@ -471,7 +485,7 @@ async fn feed_ensure_initial_snapshot(
     state: State<'_, AuthState>,
     backends: State<'_, BackendState>,
 ) -> Result<(), BackendError> {
-    let context = active_backend_context(state.inner()).await?;
+    let context = validated_backend_context(state.inner()).await?;
     backends
         .ensure_initial_snapshot(
             &context.backend_kind,
@@ -488,17 +502,7 @@ async fn feed_refresh(
     state: State<'_, AuthState>,
     backends: State<'_, BackendState>,
 ) -> Result<(), BackendError> {
-    let context = {
-        let mut coordinator = lock_auth(state.inner()).await;
-        let context = coordinator
-            .active_backend_context()
-            .map_err(|error| map_auth_error(&error))?;
-        let session = coordinator
-            .validate_session(&context.session)
-            .await
-            .map_err(|error| map_auth_error(&error))?;
-        otium_reader_core::ActiveBackendContext { session, ..context }
-    };
+    let context = validated_backend_context(state.inner()).await?;
     backends
         .refresh(
             &context.backend_kind,

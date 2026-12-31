@@ -117,7 +117,7 @@ Controls reachable via top-bar sheet accessible label "Feed controls"; traps/ret
 
 ### Tier 2 — Feed-derived direct filtering and faceted rules
 - **Direct feed filtering (Post-Version 0, /CUR-12):** inspect each source's own items for concrete options (authors, feed categories/tags, recurring title phrases, link domains, length/read time, media types, cadence); present plain-language per-source rules, not raw FreshRSS query syntax (`author:`/`intitle:`/`intext:`). Preview matches on sample/current items; transparent rules shown on cards/Source view, easy edit/delete.
-- **Guardrails:** explicit reader creation only, never auto-created/learned silently; apply only on explicit refresh (no background fetch); reading progress never used to hide/rank/nudge; filtered-out items never silently marked read or populated into Dismissed; filtered semantics/actions designed Post-Version 0 (e.g. hide from Feed only while Source view access remains); transparent suggestions from repeated actions only on explicit acceptance.
+- **Guardrails:** explicit reader creation only, never auto-created/learned silently; apply on the initial snapshot load or explicit refresh only (no background fetch); reading progress never used to hide/rank/nudge; filtered-out items never silently marked read or populated into Dismissed; filtered semantics/actions designed Post-Version 0 (e.g. hide from Feed only while Source view access remains); transparent suggestions from repeated actions only on explicit acceptance.
 - Cross-feed rules/community packs can build on same model; tags deferred.
 
 ### Tier 3 — Subscription levels (from the reference article)

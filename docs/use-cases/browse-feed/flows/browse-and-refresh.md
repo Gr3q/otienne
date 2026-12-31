@@ -5,7 +5,7 @@ flowchart TD
     A[Open Feed] --> B{Saved Feed view exists?}
     B -- yes --> C[Restore exactly as left:<br/>same cards, order, filters, scroll, states<br/>No refresh]
     B -- no --> D[Show skeleton cards]
-    D --> E[Initial load]
+    D --> E[Initial load:<br/>pull snapshot once if none on device]
     E --> F{Result}
     F -- success, data --> G[Show cards newest first<br/>or empty state if none]
     F -- success, empty --> H[Empty state: No new articles / no sources yet]
@@ -24,7 +24,7 @@ flowchart TD
 
 **Card list behavior:**
 - Newest-first, no grouping by source/ranking; deferred excluded from Feed.
-- Opening/resuming restores saved Feed view exactly; no auto-refresh/freshness cue/card movement.
+- Opening/resuming a saved Feed view restores it exactly; no auto-refresh/freshness cue/card movement. A first load with no local snapshot pulls once automatically to create it; no sources after that shows the empty state.
 - Infinite scroll loads in pages; no load-more button unless failure (retry row); end ends quietly with optional subtle marker, no "caught up" count.
 - Explicit refresh: top-bar Refresh (Feed/Source), optional pull at top, desktop `r`, contextual empty-state actions. Later/Favourites/Dismissed no refresh.
 - Refreshing: existing cards stay, control busy, announce "Refreshing…". New cards at top insert calmly; if scrolled away, keep position + text-only "New articles" pill (no number) scrolls top.
@@ -34,7 +34,7 @@ flowchart TD
 
 | State | Copy / behavior |
 | --- | --- |
-| Initial load (no saved view) | Skeleton cards 3–5; no spinner |
+| Initial load (no saved view) | Skeleton cards 3–5; no spinner; pulls initial snapshot once when none exists on device |
 | Reopen/resume | Restored exactly as left; no refresh |
 | Empty (no unread/in-progress, Show read off) | "You're all caught up. Nothing new right now." Action: Show read |
 | Empty (no sources at all) | Heading "No sources yet"; copy "Feeds available to your account will appear here after you refresh." Actions: Refresh · Feed controls |

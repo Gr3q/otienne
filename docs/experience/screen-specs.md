@@ -285,7 +285,7 @@ Content: no headline or supporting copy; no form/theme/notification/account/sign
 
 Purpose confirm first feed, no tutorial/hint/settings question.
 Layout: check; **"Your first feed is in."**; feed title (fallback domain); **"New articles will appear in your Feed when you refresh."** (optional "It's already got something for you." if items exist); primary **Start reading** → Feed; secondary **Add another feed** → S-10 → S-18 new feed.
-No gesture hint/tour/content-limit question; hint once first populated list; First X in Feed controls. Accessibility heading focus/clear labels/no timed motion/200% scroll. Edge: no articles → Feed "Your feed is ready" (no auto-refresh); hint appears when cards visible; offline confirmation remains; failed feed never reaches S-18. Mock: M-20. (Full flow/copy: [onboarding.md](onboarding.md).)
+No gesture hint/tour/content-limit question; hint once first populated list; First X in Feed controls. Accessibility heading focus/clear labels/no timed motion/200% scroll. Edge: no articles → Feed "Your feed is ready" (no auto-refresh after the initial snapshot); hint appears when cards visible; offline confirmation remains; failed feed never reaches S-18. Mock: M-20. (Full flow/copy: [onboarding.md](onboarding.md).)
 
 ---
 

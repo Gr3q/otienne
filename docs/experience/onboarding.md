@@ -88,7 +88,7 @@ States: missing/slow title → fallback domain never block; articles ready → s
 - First populated list shows one quiet dismissible inline hint:
   > **"Swipe left to dismiss, right to read later — or use the buttons and card menu."** · **Dismiss**
 - Hint once per account, never modal, recallable in **Help** (Account; `?` desktop); dismiss state stored.
-- No auto-refresh during/after onboarding; new articles only explicit refresh.
+- No automatic refresh once the initial snapshot is loaded; new articles only explicit refresh.
 - No articles yet → **"Your feed is ready"** / "Nothing has arrived yet. New articles will show up here after you refresh." · **Refresh** · **View Feed controls**; top bar/nav functional; hint waits cards.
 
 ---

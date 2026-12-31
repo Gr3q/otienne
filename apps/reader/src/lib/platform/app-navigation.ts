@@ -25,12 +25,12 @@ const onPageChanged = (listener: () => void): (() => void) => {
 
 const currentDepth = (): number => pageStateDepth(page.state);
 
-const pushRoute = async (path: string): Promise<void> => {
-  await goto(path, { state: { depth: currentDepth() + 1 } });
+const pushRoute = async (path: string, reset = true): Promise<void> => {
+  await goto(path, { reset, state: { depth: currentDepth() + 1 } });
 };
 
-const replaceRoute = async (path: string): Promise<void> => {
-  await goto(path, { replace: true, state: { depth: currentDepth() } });
+const replaceRoute = async (path: string, reset = true): Promise<void> => {
+  await goto(path, { replace: true, reset, state: { depth: currentDepth() } });
 };
 
 const resetHistoryTo = async (path: string): Promise<void> => {
@@ -83,13 +83,13 @@ const applyInitialAuthEvent = async (event: AuthEvent): Promise<void> => {
   await runNavigationAction(planInitialAuthNavigation(event, page.url.pathname));
 };
 
-const goBackOrReplace = async (path: string): Promise<void> => {
+const goBackOrReplace = async (path: string, reset = true): Promise<void> => {
   if (currentDepth() > 0) {
     globalThis.history.back();
     return;
   }
 
-  await replaceRoute(path);
+  await replaceRoute(path, reset);
 };
 
 const applyTabNavigation = async (
@@ -101,15 +101,15 @@ const applyTabNavigation = async (
       return;
     }
     case 'push': {
-      await pushRoute(READER_TAB_PATHS[destination]);
+      await pushRoute(READER_TAB_PATHS[destination], false);
       return;
     }
     case 'replace': {
-      await replaceRoute(READER_TAB_PATHS[destination]);
+      await replaceRoute(READER_TAB_PATHS[destination], false);
       return;
     }
     case 'back': {
-      await goBackOrReplace(READER_TAB_PATHS[destination]);
+      await goBackOrReplace(READER_TAB_PATHS[destination], false);
     }
   }
 };

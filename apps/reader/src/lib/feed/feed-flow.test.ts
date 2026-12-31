@@ -446,3 +446,36 @@ test('FeedFlow retries the initial snapshot pull after failure', async () => {
   expect(flow.articles).toHaveLength(1);
   flow.dispose();
 });
+
+test('FeedFlow ignores top-bar actions during the initial snapshot pull', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const deferred = Promise.withResolvers<void>();
+
+  const platform: FeedPlatform = {
+    ...stub.platform,
+    ensureInitialSnapshot: async () => {
+      await deferred.promise;
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  const opening = flow.open();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('loading');
+  });
+
+  flow.changeShowRead(true);
+  await flow.refresh();
+
+  expect(flow.status).toBe('loading');
+  expect(stub.state.refreshCalls).toBe(0);
+  expect(flow.articles).toHaveLength(0);
+
+  deferred.resolve();
+  await opening;
+
+  expect(flow.status).toBe('ready');
+  expect(flow.articles).toHaveLength(1);
+  flow.dispose();
+});

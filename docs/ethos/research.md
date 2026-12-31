@@ -65,7 +65,7 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 | --- | --- | --- |
 | No unread counts | Many RSS users value counts (Feeder self-selected); no direct harm evidence; badge evidence mixed; dots vs numbers untested; audience cost | No counts anywhere; test awareness/pressure |
 | No notifications | Interruptions/unpredictable alerts cost attention; batching helps; notification-off trials mixed/FOMO | No notifications; no wellbeing-cure claim |
-| Manual-only refresh | User-initiated fits autonomy (COGA); platforms expect auto-refresh; pull-only risks WCAG; hiddenness | No auto-refresh; visible Refresh/`r`/status, optional pull |
+| Manual-only refresh | User-initiated fits autonomy (COGA); platforms expect auto-refresh; pull-only risks WCAG; hiddenness | No auto-refresh of saved content; one initial snapshot pull when none exists; visible Refresh/`r`/status, optional pull |
 | Read later & reading progress | Deliberate save model useful; hidden queues rarely retrieved; progress/resume valued; exact model untested | Explicit Later + three states + quiet resume; OQ-42 validation |
 | Warm low-chroma visuals | Low chroma/complexity calm; warm backgrounds help reading; warm hues high-arousal; monochrome preference varies | Warm low-chroma; warmth=comfort/brand; verify contrast/dark |
 | Word count & read time | Utility metadata; estimates can pressure; no direct Otium test | Quiet card/Reader metadata; no countdown/time-left/stats; user-requested |

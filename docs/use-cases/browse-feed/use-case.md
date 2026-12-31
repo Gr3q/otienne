@@ -8,6 +8,7 @@
   3. Scroll loads progressively; list ends quietly.
 - **Extensions:**
   - *1a. Saved view:* restored exactly as left; no automatic refresh.
+  - *1b. No saved view or local snapshot on first load:* skeleton plus one automatic initial snapshot pull; failure shows error + Try again.
   - *2a. No matching cards:* calm empty state with relevant action (Show read/Refresh/Feed controls); unread/in-progress stay when Show read off.
   - *3a. Load fails:* error + Try again + cached content if any.
   - *3b. Offline:* cached cards + banner; actions queue; reconnect syncs queued actions only.

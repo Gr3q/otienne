@@ -1,17 +1,16 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
-  import { identityInitial } from '../../../lib/auth/display';
   import CardList from '../../../lib/components/blocks/card-list.svelte';
   import type { ArticleCardData } from '../../../lib/components/blocks/types';
   import { toArticleCardData } from '../../../lib/feed/feed-cards';
   import { FeedFlow } from '../../../lib/feed/feed-flow.svelte';
-  import { i18n } from '../../../lib/i18n';
-  import { openOverlay } from '../../../lib/platform/app-navigation';
+  import { useTabToolbar } from '../../../lib/navigation/tab-toolbar.svelte';
   import { createTauriLocalState } from '../../../lib/platform/tauri-local-state';
   import { createTauriFeedPlatform } from '../../../lib/platform/tauri-feed';
 
   const flow = useAuthFlow();
+  const toolbar = useTabToolbar();
 
   const feed = new FeedFlow(createTauriFeedPlatform(), createTauriLocalState(), {
     get: () => flow.showReadByTab.feed,
@@ -36,11 +35,25 @@
     feed.articles.map((article) => toArticleCardData(article, feed.sources, feed.now)),
   );
 
-  const accountInitial = $derived(
-    activeSession === undefined
-      ? undefined
-      : identityInitial(activeSession.identity, $i18n.t('topBar.accountInitialFallback')),
-  );
+  $effect(() => {
+    const busy = feed.status === 'loading' || feed.status === 'restoring';
+
+    toolbar.setControls({
+      onShowReadChange: (next) => {
+        feed.changeShowRead(next);
+      },
+      onrefresh: () => {
+        void feed.refresh();
+      },
+      refreshDisabled: busy,
+      refreshing: feed.refreshing,
+      showReadDisabled: busy,
+    });
+
+    return () => {
+      toolbar.setControls(undefined);
+    };
+  });
 
   $effect(() => {
     const key = accountKey;
@@ -66,11 +79,11 @@
 {#if activeSession !== undefined}
   {#key accountKey}
     <CardList
-      {accountInitial}
       activeTab="feed"
       allowFeedControls={false}
       banner={feed.banner}
       {cards}
+      chrome={false}
       context="feed"
       emptyKind={feed.emptyKind}
       hasMore={feed.nextCursor !== undefined && !feed.loadMoreError}
@@ -78,22 +91,15 @@
       initialScrollTop={feed.initialScrollTop}
       loadMoreError={feed.loadMoreError}
       loadingMore={feed.loadingMore}
-      onaccount={() => {
-        void openOverlay('account-menu');
-      }}
       onemptyaction={(action) => {
         feed.handleEmptyAction(action);
       }}
       onloadmore={() => void feed.loadMore()}
-      onrefresh={() => void feed.refresh()}
       onretry={() => {
         feed.retryFeed();
       }}
       onretryloadmore={() => {
         feed.retryLoadMore();
-      }}
-      onShowReadChange={(next) => {
-        feed.changeShowRead(next);
       }}
       onshownewarticles={() => {
         feed.showPendingRefresh();

@@ -12,7 +12,7 @@ Technology/implementation out of scope. Onboarding state and gesture-hint state 
 
 ## Principles for our onboarding
 
-Grounded in [Research](../research.md):
+Grounded in [experience research](research/README.md#onboarding-help-and-refresh-accessibility):
 
 1. **Value first.** Fastest path: sign in → add feed → see Feed. Everything else optional.
 2. **Minimal and skippable.** No mandatory carousel/feature deck/forced tour; obvious exit ("Skip for now"/Back/Close).

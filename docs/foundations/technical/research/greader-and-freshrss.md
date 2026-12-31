@@ -1,4 +1,4 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../foundations/technical/design/auth.md) / [Backend](../foundations/technical/design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
 
 # FreshRSS Google Reader API & the GReader ecosystem — research for the Otium Backend contract
 

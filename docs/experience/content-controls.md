@@ -2,6 +2,8 @@
 
 > **Direction:** reader choice over shown content; nothing hidden silently; nothing deleted except deliberate dismissal; every state change recoverable/reversible.
 
+Evidence: [experience research](research/README.md#triage-content-controls-tags-and-gestures).
+
 State/preferences per-user durable; sync where server-side prefs available, else local per user Version 0 ([Backend](../foundations/technical/design/backend.md)).
 
 ---

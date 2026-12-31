@@ -2,6 +2,8 @@
 
 > **Status:** Approved: ownership, capabilities, and backend variants. Backend connection, authentication, and session lifecycle are handled by the [Auth](auth.md) doc. No APIs, protocols, data formats, or stack choices; those remain implementation and architecture decisions as Version 0 proceeds.
 
+Evidence and review decisions: [technical research](../research/README.md), [backend contract architecture](../research/backend-contract-architecture.md), [GReader and FreshRSS](../research/greader-and-freshrss.md), [GReader-compatible services](../research/greader-compatible-services.md), [Reader API survey](../research/reader-api-survey.md), [feed standards and identity](../research/feed-standards-and-identity.md), [local storage architecture](../research/local-storage-architecture.md), [HTTP wire contract](../research/http-wire-contract.md), and [backend, auth, and protocol research](../research/backend-and-auth.md). These are evidence and proposals, not approved design direction.
+
 ## Purpose
 
 Every screen/flow/feature that reads or changes reader data uses the app's approved backend behavior, never a specific backend implementation, using the signed-in per-user session established through the [Auth](auth.md) doc. That behavior answers: *What can the app ask the backend to do or know, per user, without knowing the backend?* UX defines required capabilities; backend features never drive UX.

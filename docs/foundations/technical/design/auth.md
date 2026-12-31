@@ -2,6 +2,8 @@
 
 > **Status:** Approved: backend connection, authentication, session lifecycle, and ownership. Authentication is independent of any API transport or data wire format; the [Backend](backend.md) doc consumes the signed-in session it establishes. No APIs, protocols, data formats, or stack choices; those remain implementation and architecture decisions as Version 0 proceeds.
 
+Evidence and review decisions: [technical research](../research/README.md), [auth storage and device unlock](../research/auth-storage-and-device-unlock.md), and [backend, auth, and protocol research](../research/backend-and-auth.md). These are evidence and proposals, not approved design direction.
+
 ## Purpose
 
 Every screen/flow/feature that connects, signs in, restores a session, re-authenticates, or signs out uses the app's approved authentication behavior, never a backend's specific sign-in mechanism. That behavior answers: *How does the app connect to this backend and obtain, keep, or end a per-user session without knowing the backend, and without tying authentication to any one API?* UX defines required auth behavior; backend access-control modes never drive UX.

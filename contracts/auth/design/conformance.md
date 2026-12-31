@@ -58,7 +58,7 @@ Every variant must pass the common cases applicable to its capabilities. Variant
 
 ## Research pattern checks
 
-These checks ensure the contract remains flexible enough for future providers without adding adapters now (observed patterns are recorded in [research](../../../docs/research.md#other-self-hosted-rss-backends-and-auth-patterns)):
+These checks ensure the contract remains flexible enough for future providers without adding adapters now (observed patterns are recorded in [research](../../../docs/foundations/technical/research/backend-and-auth.md#other-self-hosted-rss-backends-and-auth-patterns)):
 
 - **Token-only/API-key credentials** are accepted as a `credentials` option with one secret field. Covered by AC-07; no fixed username field is required.
 - **Cookie/session-state providers** keep cookies and session IDs inside the provider; the app and Backend adapter only see `sessionRef`. Covered by AC-12, AC-15–AC-19, AC-22.

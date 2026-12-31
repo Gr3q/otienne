@@ -1,6 +1,6 @@
 # Visual ethos
 
-Visual decisions are grounded in real research or verified evidence, recorded in [Research](../../research.md). If evidence contradicts a principle or proposal, raise it and discuss it.
+Visual decisions are grounded in real research or verified evidence, recorded in [visual research](research.md). If evidence contradicts a principle or proposal, raise it and discuss it.
 
 The visual system should feel **quiet, warm, editorial, and steady**:
 

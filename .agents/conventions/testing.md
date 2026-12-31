@@ -26,7 +26,7 @@ Types first applies from the start of implementation: prefer making invalid stat
 
 - **Single source of truth:** IDs, labels, and state rules should live in one canonical place; other docs/mocks link or derive from them instead of copying prose that can drift.
 - **Keep decisions pure:** put the rule in the canonical design doc/spec where possible; pages and mocks refer to it, so a check only has to prove the link/wiring.
-- **Validate external claims with sources:** every external product/backend capability is checked against its docs/source and recorded in `docs/research.md`; don't code or mock an unverified assumption.
+- **Validate external claims with sources:** every external product/backend capability is checked against its docs/source and recorded in the relevant domain research doc beside the design docs (`docs/ethos/research.md`, `docs/foundations/visual/research.md`, `docs/experience/research/`, `docs/foundations/technical/research/`); don't code or mock an unverified assumption.
 - **One behaviour, one owner:** if a rule is enforced by a check or a canonical doc, don't duplicate the same check elsewhere.
 - **No coverage targets:** don't add a check just to increase a number. Every check guards a behaviour or invariant that could silently break.
 

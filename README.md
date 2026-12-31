@@ -25,7 +25,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - [Visual foundations](docs/foundations/visual/ethos.md), [technical ethos](docs/foundations/technical/ethos.md), and [technical direction](docs/foundations/technical/design/README.md)
 - [Use cases, journeys, flows](docs/use-cases/README.md)
 - [Roadmap](#roadmap) — Version 0 and Post-Version 0
-- [Open questions](docs/decisions.md), [research](docs/research.md), [mocks](mocks/README.md)
+- [Open questions](docs/decisions.md), [research and evidence](docs/README.md#research-and-evidence), [mocks](mocks/README.md)
 
 ## Roadmap
 

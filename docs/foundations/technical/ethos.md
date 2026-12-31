@@ -1,6 +1,6 @@
 # Technical ethos
 
-Technical decisions and direction docs are grounded in real research or verified evidence, recorded in [research.md](../../research.md); contradictions with proposals are raised and discussed. Technical direction lives in [design/README.md](design/README.md).
+Technical decisions and direction docs are grounded in real research or verified evidence, recorded in [technical research](research/README.md); contradictions with proposals are raised and discussed. Technical direction lives in [design/README.md](design/README.md).
 
 - **Maintainable above all else.** Optimise for code that is easy to read, change, and delete later: clear names, small cohesive pieces, explicit behaviour, clarity over cleverness, and DRY in moderation.
 - **KISS.** Complexity is the enemy: say no to speculative abstractions, dependencies, and configuration, prefer boring proven defaults, and wait for natural cut points before abstracting.

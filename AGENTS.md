@@ -84,7 +84,7 @@ The design rules and validation checklist in this file still apply alongside the
 - **No notifications of any kind.** No push, local, OS, badge, email, or in-app alerts, and no notification settings. Nothing pulls the reader back to the app.
 - **No automation over the reader's feed or attention.** The app never decides on its own to refresh, notify, rank, hide, remove, reorder, mark, or alter content or attention. Every change comes from an explicit reader action or a deterministic consequence of one. Invisible infrastructure — state and preference sync, reading-position persistence, offline queued-action replay, following the OS theme in System mode, and scroll-based loading — is not feed/attention automation and must never make autonomous content decisions.
 - **No automatic content refresh; restore the feed as you left it.** Opening or resuming restores the same cards, order, filters, scroll position, and states. No fetching, inserting, removing, or reordering on launch, resume, reconnect, or in the background, and no freshness cue. Only explicit reader refresh (Refresh control, pull-to-refresh, or keyboard shortcut) fetches new content. State changes from another device may reconcile quietly but never fetch new content.
-- **Research-backed.** Every UX, visual-design, and technical-architecture choice must be backed by real research or verified evidence. Record sources and implications in `docs/research.md`; never rely on memory or unverified claims. If research contradicts a proposal or its assumptions, raise it and discuss it — it may point to a better approach.
+- **Research-backed.** Every UX, visual-design, and technical-architecture choice must be backed by real research or verified evidence. Record sources and implications in the domain research docs beside the docs they support — `docs/ethos/research.md`, `docs/foundations/visual/research.md`, `docs/experience/research/`, and `docs/foundations/technical/research/` (see [research and evidence](docs/README.md#research-and-evidence)); never rely on memory or unverified claims. If research contradicts a proposal or its assumptions, raise it and discuss it — it may point to a better approach.
 
 ## Repository conventions
 
@@ -120,7 +120,7 @@ When changing behavior, update every affected document and mock together. Docume
 - `docs/experience/onboarding.md` — onboarding behavior if first-run/first-feed changes
 - `docs/experience/content-controls.md` — controls/precedence if shown-content rules change
 - `docs/requirements.md` — requirements, acceptance criteria, traceability, scope, assumptions
-- `docs/research.md` — research sources and design implications; detailed implementation research reports live in `docs/research/` (evidence and proposals, not approved design direction); every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
+- Research and evidence lives beside its domain: `docs/ethos/research.md` (product/UX sources and implications), `docs/foundations/visual/research.md` (visual/reading-surface research), `docs/experience/research/` (triage/onboarding/reading-state evidence and reading-state report), and `docs/foundations/technical/research/` (backend/auth/storage/API/deadlock and engineering research; implementation reports are evidence and proposals, not approved design direction); every UX, visual, and technical choice must be traceable to evidence or explicitly flagged as unvalidated
 - `docs/decisions.md` — unresolved open questions only; resolved decisions live in the canonical docs
 - `docs/glossary.md` — vocabulary
 - `mocks/index.html` + `mocks/README.md` + `mocks/mock.css` — mock directory, index/checklist, shared local styles
@@ -149,7 +149,7 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ### Research
 
-- Cite sources for every external claim and design choice across UX, visual design, and technical architecture; put references and implications in `docs/research.md`. Detailed implementation research reports live in `docs/research/` as evidence and proposals, not approved design direction.
+- Cite sources for every external claim and design choice across UX, visual design, and technical architecture; put references and implications in the domain research doc beside the docs they support (`docs/ethos/research.md`, `docs/foundations/visual/research.md`, `docs/experience/research/`, `docs/foundations/technical/research/`). Detailed implementation research reports live in `docs/foundations/technical/research/` and `docs/experience/research/` as evidence and proposals, not approved design direction.
 - Clearly separate observed research from our proposal.
 - Do not claim an external product/backend capability without checking its docs/source.
 - If evidence contradicts a proposal or its assumptions, stop and raise it for discussion instead of quietly working around it.

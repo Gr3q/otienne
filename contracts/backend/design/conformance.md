@@ -52,7 +52,7 @@ Every variant must pass the common cases applicable to its capabilities, plus va
 
 ## Research pattern checks
 
-These checks keep the contract flexible enough for future adapters without adding adapters now; evidence is in the [implementation research notes](../../../docs/research/README.md):
+These checks keep the contract flexible enough for future adapters without adding adapters now; evidence is in the [technical research notes](../../../docs/foundations/technical/research/README.md):
 
 - **Counts availability varies:** some APIs expose no unread counts and some cap/auto-change them; internal count use is optional, never required, never user-visible. Covered by BC-05/BC-21 and the GReader variant.
 - **Bulk state with cutoffs:** surveyed APIs guard mark-many-as-read with cutoffs (`before`, `ts`, `newestItemId`, etc.); adapters may implement batch operations via their native cutoff/ID-set mechanisms while preserving absolute-target idempotency. Covered by BC-17/BC-18.

@@ -34,10 +34,12 @@
           {identityDisplayName(identity)}
         </div>
         <div class="mt-0.5 font-ui text-meta text-text-muted">
-          {#if displayAddress !== undefined && displayAddress.length > 0}
+          {#if serviceId !== undefined}
             {$i18n.t(
-              serviceId === undefined ? 'auth.connect.serviceValue' : serviceLabelKey(serviceId),
-            )} · {displayAddress}
+              serviceLabelKey(serviceId),
+            )}{#if displayAddress !== undefined && displayAddress.length > 0}{' · '}{displayAddress}{/if}
+          {:else if displayAddress !== undefined && displayAddress.length > 0}
+            {$i18n.t('auth.connect.serviceValue')} · {displayAddress}
           {:else}
             {identityUsername(identity)}
           {/if}

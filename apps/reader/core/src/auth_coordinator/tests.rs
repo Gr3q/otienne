@@ -24,7 +24,9 @@ struct FakeState {
     restore_error: Option<AuthErrorCategory>,
     validate_error: Option<AuthErrorCategory>,
     persistent_secret_storage: bool,
-    supports_persistent_secret_storage: bool,
+    supports_persistent_access: bool,
+    remove_account_calls: u32,
+    clear_pending_cleanup_calls: u32,
 }
 
 impl Default for FakeState {
@@ -38,7 +40,9 @@ impl Default for FakeState {
             restore_error: None,
             validate_error: None,
             persistent_secret_storage: true,
-            supports_persistent_secret_storage: true,
+            supports_persistent_access: true,
+            remove_account_calls: 0,
+            clear_pending_cleanup_calls: 0,
         }
     }
 }
@@ -223,14 +227,22 @@ impl AuthProvider for FakeProvider {
         })
     }
 
-    fn supports_persistent_secret_storage(&self) -> bool {
+    async fn remove_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
+        {
+            let mut state = self.state.lock().expect("fake state");
+            state.remove_account_calls = state.remove_account_calls.saturating_add(1);
+        }
+        self.forget_account(account).await
+    }
+
+    fn supports_persistent_access(&self) -> bool {
         self.state
             .lock()
             .expect("fake state")
-            .supports_persistent_secret_storage
+            .supports_persistent_access
     }
 
-    fn has_persistent_secret_storage(&self) -> bool {
+    fn has_persistent_access(&self) -> bool {
         self.state
             .lock()
             .expect("fake state")
@@ -242,6 +254,7 @@ impl AuthProvider for FakeProvider {
         account: &AccountRef,
     ) -> Result<(), AuthError> {
         let mut state = self.state.lock().expect("fake state");
+        state.clear_pending_cleanup_calls = state.clear_pending_cleanup_calls.saturating_add(1);
         if state.failures.forget_account {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
@@ -599,6 +612,9 @@ async fn forgetting_account_removes_local_state_and_queues_cleanup_when_provider
             .len(),
         0
     );
+    let fake = state.lock().expect("fake state");
+    assert_eq!(fake.remove_account_calls, 2);
+    assert_eq!(fake.clear_pending_cleanup_calls, 0);
 }
 
 #[tokio::test]
@@ -1333,6 +1349,24 @@ async fn retry_pending_secret_cleanups_resolves_recovered_store_without_losing_e
         connection_id: ConnectionId(CONNECTION_ID.to_string()),
         user_id: "sam".to_string(),
     };
+    storage
+        .save_accounts(&[
+            test_saved_account(
+                CONNECTION_ID,
+                "maya",
+                "freshrss-greader",
+                "greader",
+                "https://reader.example",
+            ),
+            test_saved_account(
+                CONNECTION_ID,
+                "sam",
+                "freshrss-greader",
+                "greader",
+                "https://reader.example",
+            ),
+        ])
+        .expect("saved accounts");
     for account in [&maya, &sam] {
         storage
             .save_pending_secret_cleanup(&PendingSecretCleanup {

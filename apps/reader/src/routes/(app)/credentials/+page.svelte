@@ -11,6 +11,10 @@
   const flow = useAuthFlow();
   const credentials = $derived(flow.credentials);
 
+  const backLabel = $derived(
+    flow.authContext?.serviceId === 'local' ? $i18n.t('common.back') : undefined,
+  );
+
   const submit = (values: CredentialValues): void => {
     void (async () => {
       const event = await flow.submitCredentials(values);
@@ -37,6 +41,7 @@
   >
     {#key credentials.attemptId}
       <CredentialsForm
+        {backLabel}
         busy={credentials.busy}
         error={credentials.error}
         fields={credentials.fields}

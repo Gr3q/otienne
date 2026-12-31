@@ -18,9 +18,9 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 
 **Directions proposed ([Content controls](experience/content-controls.md)):** Tier 2 feed-derived direct filtering/faceted per-feed rules from feed data (authors, feed categories/tags, recurring title phrases, link domains, length, cadence) with plain-language rules/previews/suggestions — no raw query syntax; Tier 3 subscription levels (batching/digest, quiet, important-only, bookmark-only), mute updates. Direct feed filtering is part of the Post-Version 0 feed-add/content-control work. Choose the next step after first-release review.
 
-## OQ-34 — Sign-in and user switching for future local/self-hosted backends
+## OQ-34 — Local user sign-in and future self-hosted user switching
 
-**Direction:** Every backend has users from the start, including the fully local backend, which must support multiple local users with isolated data, preferences, queues, and sessions. Local user provisioning/first-user setup and local user-selection sign-in UX for future fully local and fully self-hosted backends are designed when those backends are in scope; saved-account switching for authenticated accounts follows the approved [Auth](foundations/technical/design/auth.md) doc. No FreshRSS auth assumptions exist in the app.
+**Direction:** Every backend has users from the start, including the fully local backend, which supports multiple local users with isolated data, preferences, queues, and sessions. In Version 0 the local backend is exposed as `On this device` with a single username field (provisional: no password): an existing username signs in to that local user, a new username creates one on the device, and saved local accounts switch offline by username. Local user provisioning/password protection/encryption at rest and future fully self-hosted local-user selection UX remain open. Saved-account switching for authenticated accounts follows the approved [Auth](foundations/technical/design/auth.md) doc. No FreshRSS auth assumptions exist in the app.
 
 ## OQ-42 — Reading-start and finish detection calibration (important validation)
 

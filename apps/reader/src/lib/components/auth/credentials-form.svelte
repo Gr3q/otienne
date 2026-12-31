@@ -9,11 +9,12 @@
     initialValues?: Readonly<Record<string, string>> | undefined;
     error?: string | undefined;
     busy?: boolean;
+    backLabel?: string | undefined;
     onback?: (() => void) | undefined;
     onsubmit: (values: CredentialValues) => void;
   }
 
-  let { fields, initialValues, error, busy = false, onback, onsubmit }: Props = $props();
+  let { fields, initialValues, error, busy = false, backLabel, onback, onsubmit }: Props = $props();
 
   const initialFieldValues = (): Record<string, string> => {
     const next: Record<string, string> = {};
@@ -71,7 +72,7 @@
 
   {#if onback}
     <Button fullWidth variant="ghost" onclick={onback}>
-      {$i18n.t('auth.credentials.backToServer')}
+      {backLabel ?? $i18n.t('auth.credentials.backToServer')}
     </Button>
   {/if}
 </form>

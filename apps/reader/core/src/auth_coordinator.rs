@@ -64,7 +64,14 @@ impl AuthCoordinator {
             return;
         };
         for cleanup in cleanups {
+            let account_removed = !self
+                .accounts
+                .iter()
+                .any(|saved| saved.account == cleanup.account);
             let cleared = match self.providers.get_mut(&cleanup.backend_kind) {
+                Some(provider) if account_removed => {
+                    provider.remove_account(&cleanup.account).await.is_ok()
+                }
                 Some(provider) => provider
                     .clear_pending_secret_cleanup(&cleanup.account)
                     .await
@@ -145,7 +152,7 @@ impl AuthCoordinator {
             let unsupported = self
                 .providers
                 .get(&saved.backend_kind)
-                .is_some_and(|provider| !provider.supports_persistent_secret_storage());
+                .is_some_and(|provider| !provider.supports_persistent_access());
             if unsupported && saved.has_stored_access {
                 saved.has_stored_access = false;
                 changed = true;
@@ -477,7 +484,7 @@ impl AuthCoordinator {
         Ok(outcome)
     }
 
-    /// Removes a saved account and its provider-held credentials and sessions.
+    /// Removes a saved account and its provider-held account state, credentials, and sessions.
     ///
     /// # Errors
     ///
@@ -490,7 +497,7 @@ impl AuthCoordinator {
         self.record_pending_cleanup(&backend_kind, account)?;
         let result = self
             .provider_mut(&backend_kind)?
-            .forget_account(account)
+            .remove_account(account)
             .await;
         let (outcome, cleared) = match result {
             Ok(outcome) => (outcome, true),
@@ -598,7 +605,7 @@ impl AuthCoordinator {
         let persists_secrets = self
             .providers
             .get(&backend_kind)
-            .is_some_and(|provider| provider.has_persistent_secret_storage());
+            .is_some_and(|provider| provider.has_persistent_access());
         if persists_secrets {
             self.storage.delete_pending_secret_cleanup(&account)?;
         }

@@ -29,6 +29,21 @@ test('AccountMenuSheet shows the signed-in identity, service/server, preference 
   expect(onclose).toHaveBeenCalledOnce();
 });
 
+test('AccountMenuSheet shows the local service without a server address', () => {
+  render(AccountMenuSheet, {
+    displayAddress: '',
+    identity,
+    onclose: vi.fn(),
+    onsignout: vi.fn(),
+    onswitchaccount: vi.fn(),
+    open: true,
+    serviceId: 'local',
+  });
+
+  expect(screen.getByText('On this device')).toBeInTheDocument();
+  expect(screen.queryByText('maya@example.org')).not.toBeInTheDocument();
+});
+
 test('AccountMenuSheet reports switch and sign-out actions', async () => {
   const onsignout = vi.fn();
   const onswitchaccount = vi.fn();

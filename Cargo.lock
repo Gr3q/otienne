@@ -2552,6 +2552,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "otium-local-auth"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "otium-reader-core",
+ "refinery",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "otium-reader"
 version = "0.0.0"
 dependencies = [
@@ -2562,6 +2576,7 @@ dependencies = [
  "keyring-core",
  "otium-greader-auth",
  "otium-greader-runtime",
+ "otium-local-auth",
  "otium-reader-core",
  "rustls-platform-verifier",
  "serde_json",

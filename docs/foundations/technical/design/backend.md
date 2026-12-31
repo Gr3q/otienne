@@ -12,7 +12,7 @@ Every screen/flow/feature that reads or changes reader data uses the app's appro
 | --- | --- | --- | --- | --- |
 | **GReader** | First/current | Generic GReader API backend; Version 0 exposes the FreshRSS over GReader representation (`FreshRSS (GReader)`) through FreshRSS's standard GReader API; other GReader-compatible representations added after testing. Provides feeds/articles/read/starred state; app-only states (progress, read later, dismissed) mapped behind adapter. Labels/tags unexposed. Connects via GReader adapter. | Reader accounts from start; Version 0 FreshRSS (GReader) API-password credentials through the [Auth](auth.md) doc; no web SSO | **Version 0:** local per user on device |
 | **FreshRSS extension** | Post-Version 0 (unimplemented) | FreshRSS-specific extension-only backend; server-side preferences, FreshRSS SSO/redirect; migration from GReader/plain FreshRSS deferred. | FreshRSS users; auth through the [Auth](auth.md) doc, including SSO/redirect when implemented | Server-side per user when implemented |
-| **Fully local** | Future | On-device; no server required; feeds/articles/user state local. | Users from start; isolated per user on device | Local per user (no cross-device sync) |
+| **Fully local** | Version 0 | On-device backend exposed as `On this device`; no server required; feeds/articles/user state local; Version 0 has no Add source flow; reads sources already present on the backend. | Local users from start; username sign-in (provisional, no password); isolated per user on device | Local per user (no cross-device sync) |
 | **Fully self-hosted** | Future | Standalone self-hosted service behind the same backend behavior. | Per-user accounts/state from start | Server-side per user |
 
 **Every backend has users from the start**, exactly like GReader/FreshRSS servers; never assume single user/device/shared state.
@@ -87,7 +87,7 @@ Backend exposes server-side prefs availability, Post-Version 0 full feed options
 ### Refresh & change propagation
 Refresh only when reader explicitly triggers (Refresh control/pull/`r`/contextual Refresh on Feed/Source view); no auto fetch on launch/resume/reconnect/background; no notifications/freshness cue; transient refresh status allowed. After refresh backend returns updated data without reload; UI preserves scroll/calm updates ("New articles" pill, no counts). User state changes may reconcile quietly; sync never fetches/inserts articles; progress sync never creates notifications/rankings/recommendations. Backend operations return partial success where meaningful (Post-Version 0 import/feed add/filter preview), structured errors for plain-language UI.
 
-## GReader specifics (first backend)
+## GReader specifics (first Version 0 backend)
 - **Connection & auth:** handled through the [Auth](auth.md) doc. Version 0 exposes the FreshRSS over GReader service representation (`freshrss-greader`, displayed `FreshRSS (GReader)`) mapped by app/core to the GReader backend and FreshRSS behavior profile; the provider receives the resolved profile/target, not the reader-facing service id. Reader access uses GReader API-password credentials with profile-supplied GReader fields and representation-tailored FreshRSS help through FreshRSS's standard GReader API. Other GReader-compatible representations are added only after testing their profile behavior (GReader-compatible servers differ in base path, auth/token rules, endpoint subsets, IDs, timestamp units, and stream quirks). The selected representation is non-secret saved-account metadata and appears with the server on saved-account cards and Account. No redirect, SSO, or `none` option is exposed in Version 0; FreshRSS-specific SSO/redirect is deferred to the extension backend (see [Auth — GReader](auth.md#greader-version-0)).
 - **Data location:** sources, articles, read/starred state, and content stay on the reader server; reading progress, read later, dismissed state, reading signals, preferences, cache, and offline queue stay locally per user and remain exportable (explicit export is required even while its UI is not yet built). Connection selection states where the selected service keeps data.
 - **Core data:** feeds/articles/reading state (mapped where supported), progress, read later, starred, source settings (labels/tags deferred) behind adapter. Word count/read-time derived from content only; never invent when unavailable. App-only state mapping is implementation detail behind the Backend adapter; the approved behavior is guaranteed.
@@ -95,10 +95,10 @@ Refresh only when reader explicitly triggers (Refresh control/pull/`r`/contextua
 - **App-only state mapping:** dismissed, read later, progress, three-state reading representation in GReader is implementation detail behind the Backend adapter; the approved behavior is guaranteed.
 - **No GReader/FreshRSS leakage:** no screen assumes GReader/FreshRSS-specific labels/categories/unread counters/IDs; semantics stay in adapter.
 
-## Future backend notes
+## Fully local backend (Version 0)
+All data/users/prefs/state stay on device; network not required. Version 0 exposes it as service representation `local` (`On this device`) with multiple local users from the start, isolated per user, selected by username through the [Auth](auth.md) doc (provisional: no password). The local adapter is backend-authoritative for sources, articles, reader state, and preferences; data is per-user and isolated, with no cross-device preference sync, and works offline by default. Version 0 reads sources already present on the backend; Add source remains Post-Version 0.
 
-### Fully local backend
-All data/users/prefs/state on device; network not required. Users from day one with isolation; local user switching/sign-in UX designed with that backend (not server-specific UI beyond Auth readiness), using the [Auth](auth.md) doc. No cross-device pref sync; works offline by default.
+## Future backend notes
 
 ### Fully self-hosted backend
 Own server; per-user accounts from start; prefs/state server-side per user. Same approved behavior and [Auth](auth.md) doc; UX identical to GReader with server prefs. Server selection like GReader; no GReader/FreshRSS API assumptions in app.

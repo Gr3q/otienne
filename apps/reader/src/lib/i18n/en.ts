@@ -46,7 +46,7 @@ export const en = {
     connect: {
       connect: 'Continue',
       connecting: 'Connecting…',
-      copy: 'Choose your reader service and enter its address.',
+      copy: 'Choose your reader service.',
       dataLocation: {
         local: 'Everything is stored locally on this device.',
         mixed:
@@ -82,6 +82,7 @@ export const en = {
       },
       invalidCredentials:
         "That username or password didn't work. Check your details and try again.",
+      invalidLocalUsername: 'Enter a username to continue.',
       mfaTimeout: {
         copy: "Try again whenever you're ready.",
         title: 'Sign-in timed out',
@@ -134,6 +135,9 @@ export const en = {
       freshrssGreader: {
         apiPasswordHelp: 'Enable API access in your FreshRSS profile and use its API password.',
         label: 'FreshRSS (GReader)',
+      },
+      local: {
+        label: 'On this device',
       },
     },
   },

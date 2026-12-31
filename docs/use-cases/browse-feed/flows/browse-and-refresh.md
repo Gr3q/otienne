@@ -26,8 +26,8 @@ flowchart TD
 - Newest-first, no grouping by source/ranking; deferred excluded from Feed.
 - Opening/resuming a saved Feed view restores it exactly; no auto-refresh/freshness cue/card movement. A first load with no local snapshot pulls once automatically to create it; no sources after that shows the empty state.
 - Infinite scroll loads in pages; no load-more button unless failure (retry row); end ends quietly with optional subtle marker, no "caught up" count.
-- Explicit refresh: top-bar Refresh (Feed/Source), optional pull at top, desktop `r`, contextual empty-state actions. Later/Favourites/Dismissed no refresh.
-- Refreshing: existing cards stay, control busy, announce "Refreshing…". New cards at top insert calmly; if scrolled away, keep position + text-only "New articles" pill (no number) scrolls top.
+- Explicit refresh: top-bar Refresh (Feed/Source), pull-to-refresh at list top on touch, desktop `r`, contextual empty-state actions. Later/Favourites/Dismissed no refresh.
+- Refreshing: existing cards stay, control busy, announce "Refreshing…". Pull at list top shows Pull to refresh → Release to refresh → Refreshing… and top-bar Refresh stays available. New cards at top fade/settle in over the standard motion duration while existing cards shift smoothly; restored content does not animate; reduced motion instant. If scrolled away, keep position + text-only "New articles" pill (no number) scrolls top. Scrolling deep reveals a labelled Back to top floating control.
 - Zero new: transient "Up to date" (action-result feedback, not freshness cue/timestamp). Error with cache: inline banner "Couldn't refresh. Showing saved articles." + Try again. Read later/in-progress states stay attached across refresh.
 
 **States/messages:**

@@ -12,5 +12,5 @@
   - *2a. No matching cards:* calm empty state with relevant action (Show read/Refresh/Feed controls); unread/in-progress stay when Show read off.
   - *3a. Load fails:* error + Try again + cached content if any.
   - *3b. Offline:* cached cards + banner; actions queue; reconnect syncs queued actions only.
-  - *4a. Explicit refresh:* Refresh control/pull/`r` fetches/applies controls; no freshness cue; Later/Favourites/Dismissed no refresh.
+  - *4a. Explicit refresh:* Refresh control / pull-to-refresh at top / `r` fetches/applies controls; new cards animate in calmly; scrolling deep offers Back to top; no freshness cue; Later/Favourites/Dismissed no refresh.
 - **Postconditions:** Reader can scan; no unread counts.

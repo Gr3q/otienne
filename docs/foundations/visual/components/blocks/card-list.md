@@ -4,13 +4,15 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 
 ## Anatomy
 
-- **Shell:** top-bar title and actions (compact Back/source variants for Dismissed and Source view), optional banner/info note below the top bar, scrollable card list, optional section headings (Later: "Read later" and "In progress"), snackbar above the bottom nav, and bottom nav with the origin tab selected.
+- **Shell:** top-bar title and actions (compact Back/source variants for Dismissed and Source view), optional banner/info note below the top bar, scrollable card list, optional section headings (Later: "Read later" and "In progress"), floating **Back to top** control when scrolled deep, snackbar above the bottom nav, and bottom nav with the origin tab selected.
 - **Populated list:** cards from the current context; no counts anywhere.
+- **Pull-to-refresh (Feed/Source):** touch/pen downward drag from list top reveals a monochrome indicator behind the content (arrow + "Pull to refresh" / "Release to refresh" / "Refreshing…"); resistance and release threshold prevent accidental refresh; scrolled lists and horizontal card swipes are unaffected; top-bar Refresh remains the non-gesture alternative.
+- **Back to top:** labelled floating pill with arrow-up at lower right, appearing after scrolling multiple screens; text label "Back to top"; stationary once shown; hides at top and lifts above an active snackbar; focuses the list region after returning to top. The top-bar title is not an interactive control.
 - **Section headings:** Later shows real headings `Read later` and `In progress`; empty sections are hidden; no item appears in both sections.
 
 ## Contexts and variants
 
-- **Feed** — newest-first non-dismissed, non-deferred eligible cards; Show read defaults off; Refresh is the only refresh entry point; Feed nav selected; source-name opens Source view; capped items never mutate state.
+- **Feed** — newest-first non-dismissed, non-deferred eligible cards; Show read defaults off; top-bar Refresh and top-of-list pull are the refresh entry points; Show read defaults off; Feed nav selected; source-name opens Source view; capped items never mutate state.
 - **Favourites** — starred non-dismissed cards; Show read defaults on; unstar removes with Undo; no Refresh.
 - **Later** — explicitly deferred (`Read later`) plus started-unfinished non-deferred (`In progress`), most recently saved/read first; no counts or percentages; no Refresh.
 - **Dismissed** — pushed secondary page from Account; compact Back + Dismissed title; Show read defaults on; no per-card Dismissed label; Restore button and left-swipe Restore; origin tab remains selected; no Refresh or Feed controls.
@@ -19,6 +21,12 @@ Shared article-list block used by Feed (S-03), Later (S-23), Favourites (S-04), 
 ## Loading skeleton
 
 Shown only when there is no saved view for the list, while the initial load (including a first pull when no local snapshot exists) runs: 3–5 skeleton cards matching real card dimensions (source mark, title lines, excerpt lines, action placeholder) with the same spacing and `radius.card`. Shapes use quiet neutral surfaces (`color.background.surface` card, `color.background.soft` / `color.border.default` bars); no images, text, or emphasis. Shapes may use one slow, low-contrast opacity pulse (no shimmer); reduced motion keeps them static. Content crossfades in calmly; saved views restore immediately with no skeleton; cached content renders immediately; reduced motion makes the crossfade instant; never a blocking spinner. Reader loading belongs to [reader-content.md](reader-content.md).
+
+## Refresh arrival and back to top
+
+- After an explicit refresh, newly arrived top cards fade/settle in over `motion.duration.standard` while existing cards transition their translated position down in the same duration; no card entry animation runs on restore or on scrolling; reduced motion shows arrival in place immediately.
+- Pull-to-refresh drag does not animate the list beyond direct finger tracking; release below threshold settles to rest, and an armed release holds a small indicator while the refresh runs before settling back. Reduced motion settles instantly and the spinner stops while labels/status remain.
+- Back to top fades/slides in once after scrolling deep and stays stationary; it uses the standard motion duration and becomes instant under reduced motion. It never moves scroll on its own; only the reader presses it or "New articles".
 
 ## Empty states
 
@@ -60,4 +68,4 @@ Deferred Add feed discovery empty copy stays with the Post-Version 0 Add feed fl
 
 ## Related
 
-State designs: [M-103 — Card list and empty states](../mocks.html#M-103). Mocks: M-02, M-07, M-08, M-16, M-17, M-21, M-24 (dark), M-27, M-28, M-30, M-31, M-34, journeys M-35–M-90. Screens: S-03, S-04, S-05, S-21, S-23. Requirements: FEED-01–FEED-11, GEST-01–GEST-05, DIS-01–DIS-10, FAV-01–FAV-05, LATER-01–LATER-08, A11Y, PLAT-02, PLAT-04. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) empty/loading/error/offline states and [screen-specs](../../../../experience/screen-specs.md). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).
+State designs: [M-103 — Card list and empty states](../mocks.html#M-103). Mocks: M-02, M-07, M-08, M-16, M-17, M-21, M-24 (dark), M-27, M-28, M-30, M-31, M-34, journeys M-35–M-90. Screens: S-03, S-04, S-05, S-21, S-23. Requirements: FEED-01–FEED-11, GEST-01–GEST-07, DIS-01–DIS-10, FAV-01–FAV-05, LATER-01–LATER-08, A11Y, PLAT-02, PLAT-04. Behaviour: [interaction-spec](../../../../experience/interaction-spec.md) empty/loading/error/offline states and [screen-specs](../../../../experience/screen-specs.md). Tokens: [tokens](../../tokens/README.md), [themes](../../themes/README.md).

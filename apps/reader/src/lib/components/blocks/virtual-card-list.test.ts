@@ -1,4 +1,5 @@
 // oxlint-disable typescript/prefer-readonly-parameter-types -- DOM elements are mutable platform objects in layout tests.
+// oxlint-disable eslint/max-statements -- Layout tests configure measured scroll geometry and assert several scroll states.
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -15,6 +16,7 @@ const RESTORED_ANCHOR = `card-${RESTORED_ANCHOR_INDEX}`;
 const TALL_CARD_EXTRA = 32;
 const MIXED_HEIGHT_VARIANTS = 3;
 const TOP_ALIGNMENT_TOLERANCE = 2;
+const DEEP_SCROLL_TOP = 4000;
 
 const SCROLL_HEIGHT = CARD_COUNT * CARD_HEIGHT;
 
@@ -212,5 +214,63 @@ test('VirtualCardList reports the new top article when the list changes at the t
 
   await vi.waitFor(() => {
     expect(onviewscroll).toHaveBeenLastCalledWith(0, 'fresh');
+  });
+});
+
+test('VirtualCardList marks arriving cards and shifted cards for animation', async () => {
+  const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
+
+  const { container, rerender } = render(VirtualCardList, {
+    props: { cards },
+  });
+
+  await vi.waitFor(() => {
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+  });
+
+  const freshCard: ArticleCardData = { ...card(0), id: 'fresh', title: 'Fresh article' };
+
+  await rerender({ cards: [freshCard, ...cards], newArticleIds: ['fresh'] });
+
+  await vi.waitFor(() => {
+    expect(container.querySelector('.card-entry')).toBeInTheDocument();
+    expect(container.querySelector('.card-shift')).toBeInTheDocument();
+  });
+
+  expect(screen.getByRole('article', { name: 'Fresh article' })).toBeInTheDocument();
+});
+
+test('VirtualCardList shows Back to top after scrolling deep and returns top on use', async () => {
+  const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
+  const user = userEvent.setup();
+
+  render(VirtualCardList, {
+    props: { cards },
+  });
+
+  await vi.waitFor(() => {
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+  });
+
+  const scroll = screen.getByTestId('virtual-card-scroll');
+  expect(screen.queryByRole('button', { name: 'Back to top' })).not.toBeInTheDocument();
+
+  scroll.scrollTo({ top: DEEP_SCROLL_TOP });
+
+  await vi.waitFor(() => {
+    expect(scroll.scrollTop).toBe(DEEP_SCROLL_TOP);
+    expect(screen.getByRole('button', { name: 'Back to top' })).toBeInTheDocument();
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Back to top' }));
+
+  await vi.waitFor(() => {
+    expect(scroll.scrollTop).toBe(0);
+  });
+
+  expect(scroll).toHaveFocus();
+
+  await vi.waitFor(() => {
+    expect(screen.queryByRole('button', { name: 'Back to top' })).not.toBeInTheDocument();
   });
 });

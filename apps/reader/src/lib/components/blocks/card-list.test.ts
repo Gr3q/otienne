@@ -267,3 +267,27 @@ test('CardListContent announces load-more errors in the polite live region', () 
 
   expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent("Couldn't load more.");
 });
+
+test('CardListContent announces refreshing in the polite live region', () => {
+  const { container } = render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+      refreshing: true,
+    },
+  });
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('Refreshing…');
+});
+
+test('CardListContent marks arriving cards for entry animation', () => {
+  const { container } = render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+      newArticleIds: [baseCard.id],
+    },
+  });
+
+  expect(container.querySelector('.card-entry')).toBeInTheDocument();
+});

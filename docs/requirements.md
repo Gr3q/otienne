@@ -47,7 +47,7 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 | FEED-05 | P0 | Unread/in-progress/read distinguishable without colour alone: unread full contrast normal weight; in-progress full contrast + quiet progress line and accessible "In progress" in the reading footer; read muted, legible, + subtle Read indicator/check. No percentages/timers/numeric progress. |
 | FEED-06 | P0 | No saved Feed view: skeleton cards, not blocking spinner; an initial load with no local snapshot pulls once automatically to create it. Saved snapshot/view: restored immediately from the device, no fetch. |
 | FEED-07 | P0 | Lists load progressively while scrolling; visible retry/error replaces silently failed list; empty states explain + offer relevant next action. |
-| FEED-08 | P0 | Refresh explicit/manual only on Feed and Source view: visible top-bar Refresh ("Refresh articles"), optional pull, `r` desktop, contextual empty-state Refresh. Later/Favourites/Dismissed no refresh. No auto-refresh of an existing saved feed on launch/resume/reconnect/background; an initial load with no local snapshot fetches once automatically (failure → error + Try again). Refreshing: existing cards stay, control busy, polite live "Refreshing…". Fetches/applies current controls; new cards scrolled down: keep position + text-only "New articles" (no number) scrolls top; at top settle calmly. Zero new: transient "Up to date"; errors "Couldn't refresh. Showing saved articles." + Try again. Transient action-result status allowed; ambient freshness cues/timestamps forbidden. |
+| FEED-08 | P0 | Refresh explicit/manual only on Feed and Source view: visible top-bar Refresh ("Refresh articles"), pull-to-refresh at list top on touch, `r` desktop, contextual empty-state Refresh. Later/Favourites/Dismissed no refresh. No auto-refresh of an existing saved feed on launch/resume/reconnect/background; an initial load with no local snapshot fetches once automatically (failure → error + Try again). Refreshing: existing cards stay, control busy, pull indicator where used, polite live "Refreshing…". Fetches/applies current controls; new cards at top fade/settle in over standard motion duration while existing cards shift down smoothly; restored content does not animate; reduced motion instant. Scrolled down: keep position + text-only "New articles" (no number) scrolls top. Zero new: transient "Up to date"; errors "Couldn't refresh. Showing saved articles." + Try again. Transient action-result status allowed; ambient freshness cues/timestamps forbidden. |
 | FEED-09 | P0 | Preserve scroll opening/returning article, switching tabs, toggling Show read where possible (read card anchored). |
 | FEED-10 | P0 | Open/resume with a saved snapshot restores last Feed view exactly: same cards, order, filters, scroll, card states; no auto-refresh/insertion/removal/reordering or fetch; other-device state changes may reconcile quietly but never fetch/insert; no freshness cue. |
 | FEED-11 | P0 | No automation over feed/attention: never refresh, notify, rank, hide, remove, reorder, mark, or alter content/attention on its own; changes only explicit reader action or deterministic consequence. The one-time initial snapshot pull when no saved snapshot exists is a deterministic initial-load consequence, not refresh automation; it never runs for an existing saved snapshot. Sync/pref sync, offline replay, OS System theme, scroll loading are infrastructure, never autonomous feed/attention decisions. |
@@ -78,12 +78,14 @@ IDs referenced by flows/screen specs. Priorities: **P0** = Version 0; **P1** = d
 | GEST-04 | P0 | Every swipe action has non-gesture equivalent: overflow menu (Read later/Remove, Dismiss/Restore, Star/Unstar, reading actions by state: unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only), visible star button, desktop hover/focus action buttons + keyboard shortcuts. |
 | GEST-05 | P0 | Reduced-motion preferences shorten/replace swipe movement with fade/instant while action stays clear. |
 | GEST-06 | P1 | Swipe actions built on two configurable slots (leading/trailing or left/right) for future settings without changing card behavior. |
+| GEST-07 | P0 | Feed/Source pull-to-refresh only: touch/pen downward drag from list top with progressive resistance and release threshold (~64px); scrolled lists and horizontal card swipes never trigger it; indicator reads Pull to refresh → Release to refresh → Refreshing…; top-bar Refresh remains the non-gesture alternative; reduced motion tracks the finger but settles instantly and stops spinner motion. |
 
-**Acceptance criteria (GEST-02, GEST-03):**
+**Acceptance criteria (GEST-02, GEST-03, GEST-07):**
 
 - Vertical scroll starting on card → no swipe, normal scroll.
 - Drag left past threshold/release → Dismiss commits, card collapses, Undo available.
 - Drag left below threshold/release → springs back, nothing changes.
+- Pull down at Feed top past threshold → refreshes; pull below threshold, horizontally, or while scrolled → no refresh.
 
 ---
 
@@ -241,12 +243,12 @@ Tags/auto-tagging removed from Version 0. Earlier `TAG-01–07` withheld/not fir
 | A11Y-03 | P0 | Keyboard navigation logical order, visible focus; dialogs/sheets trap/return focus; Escape closes sheets/menus. |
 | A11Y-04 | P0 | WCAG AA contrast; states/read-later/progress/actions not colour-only; text respects system scaling. |
 | A11Y-05 | P0 | Reduced motion shortens/removes non-essential animation. |
-| A11Y-06 | P0 | Refresh operable without gesture on Feed/Source via visible control + desktop `r`; status, zero-result, "New articles", errors in polite live region; pull optional. |
+| A11Y-06 | P0 | Refresh operable without gesture on Feed/Source via visible control + desktop `r`; status, zero-result, "New articles", errors in polite live region; pull-to-refresh at top is available on touch and never the only path; long lists expose labelled Back to top control after scrolling deep. |
 | A11Y-07 | P0 | Reading settings/live preview keyboard/screen-reader operable, labelled values/announced changes; presets/custom spacing support WCAG text-spacing/resize; outline/footnotes manage focus/return; immersive never traps/loses controls. |
 | PLAT-01 | P0 | Installable desktop/mobile app with standalone window/offline shell; never unread counts in document title, app window title, app icon, badges, or anywhere. |
 | PLAT-02 | P0 | Cached cards readable offline; cached offline reading follows the same reading-state rules as online; offline state/progress updates apply locally with no per-item pending marker; banner copy explains sync on reconnect; queued actions reconcile silently; failed action rolls back with plain explanation + Try again; repeated taps never duplicate; offline/rollback announced politely. |
 | PLAT-03 | P0 | Mobile-first responsive + safe areas; desktop/tablet centred reading-width column with hover/focus actions + shortcuts; RTL mirrors direction preserving logical action slots. |
-| PLAT-04 | P0 | Immediate optimistic feedback; failures roll back with explanation; loading skeletons/cached content; new-card indicators avoid layout jumps. |
+| PLAT-04 | P0 | Immediate optimistic feedback; failures roll back with explanation; loading skeletons/cached content; new-card arrival and existing-card shifts animate calmly over standard duration, restored content does not animate, reduced motion instant, and new-card indicators avoid layout jumps. |
 | PLAT-05 | P0 | No notifications of any kind (push/local/OS/badge/email/in-app/alerts/settings); never unread-count/progress/reading-reminder notifications. |
 | PLAT-06 | P0 | Privacy by design: no tracking/ads/engagement optimisation/behavioural profiling/progress recommendations; feeds/state/progress/prefs stay chosen backend. |
 
@@ -326,7 +328,7 @@ Version 0 implementation succeeds when the flows are unambiguous enough to imple
 | --- | --- | --- | --- |
 | AUTH-01–13 | F-01, F-02, F-13 | S-01, S-02, S-09 | M-01, M-18, M-91, M-92, M-93, M-94, M-109, M-164, M-165, M-166; Remove account dialog in M-107 |
 | FEED-01–11 | F-03, F-04, F-18 | S-03, S-04, S-05, S-21 | M-02, M-05, M-06, M-07, M-16, M-27 |
-| GEST-01–06 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
+| GEST-01–07 | F-07, F-08 | S-03, cross-cutting | M-03, M-04 |
 | DIS-01–10 | F-07, F-09 | S-05, S-06 | M-05, M-08 |
 | FAV-01–05 | F-08, F-09 | S-04 | M-07 |
 | READ-01–12 | F-05, F-06, F-22 | S-06, S-24 | M-09, M-25, M-29, M-31, M-32, M-33 |

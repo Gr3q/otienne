@@ -89,10 +89,14 @@
       initialScrollTop={feed.initialScrollTop}
       loadMoreError={feed.loadMoreError}
       loadingMore={feed.loadingMore}
+      newArticleIds={feed.newArticleIds}
       onemptyaction={(action) => {
         feed.handleEmptyAction(action);
       }}
       onloadmore={() => void feed.loadMore()}
+      onrefresh={() => {
+        void feed.refresh();
+      }}
       onretry={() => {
         feed.retryFeed();
       }}
@@ -105,6 +109,7 @@
       onviewscroll={(nextTop, anchorArticleId) => {
         feed.handleScroll(nextTop, anchorArticleId);
       }}
+      refreshing={feed.refreshing}
       scrollToTopToken={feed.scrollToTopToken}
       showNewArticles={feed.showNewArticles}
       {showRead}

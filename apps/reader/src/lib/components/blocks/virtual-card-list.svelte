@@ -1,18 +1,30 @@
+<script module lang="ts">
+  const GO_TO_TOP_HIDE_PX = 160;
+  const GO_TO_TOP_HIDE_SCREENS = 0.5;
+  const GO_TO_TOP_MIN_PX = 600;
+  const GO_TO_TOP_MIN_SCREENS = 2;
+</script>
+
 <script lang="ts">
   import { untrack } from 'svelte';
   import { get } from 'svelte/store';
   import { createVirtualizer } from '@tanstack/svelte-virtual';
   import type { SvelteVirtualizer } from '@tanstack/svelte-virtual';
   import Button from '../ui/button.svelte';
+  import Icon from '../ui/icon.svelte';
   import Card from './card.svelte';
   import { i18n } from '../../i18n';
+  import { cn } from '../../utils/cn';
   import type { ArticleCardData } from './types';
 
   interface Props {
     cards: readonly ArticleCardData[];
     hasMore?: boolean;
     loadingMore?: boolean;
+    label?: string | undefined;
     loadMoreError?: boolean;
+    newArticleIds?: readonly string[];
+    snackbarVisible?: boolean;
     initialAnchorArticleId?: string | undefined;
     initialScrollTop?: number;
     scrollToTopToken?: number;
@@ -33,7 +45,10 @@
     cards,
     hasMore = false,
     loadingMore = false,
+    label,
     loadMoreError = false,
+    newArticleIds = [],
+    snackbarVisible = false,
     initialAnchorArticleId,
     initialScrollTop = 0,
     scrollToTopToken = 0,
@@ -84,8 +99,37 @@
   const LOAD_MORE_THRESHOLD = 4;
 
   let scrollElement = $state<HTMLDivElement>();
+  let goToTopVisible = $state(false);
   let restoredScroll = false;
   let lastScrollToken = 0;
+
+  const reducedMotion = (): boolean =>
+    typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const updateGoToTopVisibility = (nextTop: number): void => {
+    const viewportHeight = scrollElement?.clientHeight ?? 0;
+    const showAt = Math.max(GO_TO_TOP_MIN_PX, viewportHeight * GO_TO_TOP_MIN_SCREENS);
+    const hideAt = Math.max(GO_TO_TOP_HIDE_PX, viewportHeight * GO_TO_TOP_HIDE_SCREENS);
+
+    if (nextTop <= hideAt) {
+      goToTopVisible = false;
+    } else if (nextTop > showAt) {
+      goToTopVisible = true;
+    }
+  };
+
+  const scrollToTop = (moveFocus: boolean): void => {
+    if (scrollElement === undefined) {
+      return;
+    }
+
+    if (moveFocus) {
+      scrollElement.focus({ preventScroll: true });
+    }
+
+    get(virtualizer).scrollToOffset(0, { behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
 
   const virtualizer = createVirtualizer<HTMLElement, HTMLDivElement>({
     count: 0,
@@ -158,6 +202,7 @@
     const anchorArticleId = topItem === undefined ? undefined : cards[topItem.index]?.id;
 
     untrack(() => {
+      updateGoToTopVisibility(scrollTop);
       onviewscroll?.(scrollTop, anchorArticleId);
     });
   });
@@ -165,12 +210,7 @@
   $effect(() => {
     if (scrollToTopToken !== lastScrollToken) {
       lastScrollToken = scrollToTopToken;
-
-      const reducedMotion =
-        typeof globalThis.matchMedia === 'function' &&
-        globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      scrollElement?.scrollTo({ behavior: reducedMotion ? 'auto' : 'smooth', top: 0 });
+      scrollToTop(false);
     }
   });
 
@@ -199,44 +239,88 @@
     const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop);
 
     const anchorArticleId = topItem === undefined ? undefined : cards[topItem.index]?.id;
+    updateGoToTopVisibility(scrollTop);
     onviewscroll?.(scrollTop, anchorArticleId);
   };
 </script>
 
-<div
-  bind:this={scrollElement}
-  class="relative min-h-0 flex-1 overflow-y-auto px-3.5 pt-1 pb-3"
-  data-testid="virtual-card-scroll"
-  onscroll={handleScroll}
->
-  <div class="relative w-full" style:height={`${$virtualizer.getTotalSize()}px`}>
-    {#each virtualItems as item (item.key)}
-      <div
-        class="absolute top-0 left-0 w-full pb-2.5"
-        data-index={item.index}
-        style:transform={`translateY(${item.start}px)`}
-        {@attach measure}
-      >
-        <Card
-          card={item.card}
-          onopen={() => onopen?.(item.card)}
-          onsource={() => onsource?.(item.card)}
-          ontoggleStar={() => ontoggleStar?.(item.card)}
-          ontoggleReadLater={() => ontoggleReadLater?.(item.card)}
-          onmarkRead={() => onmarkRead?.(item.card)}
-          onmarkUnread={() => onmarkUnread?.(item.card)}
-          ondismiss={() => ondismiss?.(item.card)}
-          onrestore={() => onrestore?.(item.card)}
-        />
-      </div>
-    {/each}
-  </div>
-  {#if loadMoreError}
-    <div class="flex flex-col items-center gap-2 px-3 py-4 text-center">
-      <p class="font-ui text-body-ui text-text-muted">{$i18n.t('cardList.loadMore.error')}</p>
-      <Button variant="secondary" onclick={() => onretryloadmore?.()}>
-        {$i18n.t('common.tryAgain')}
-      </Button>
+<div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+  <div
+    bind:this={scrollElement}
+    class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3 focus:outline-none"
+    data-testid="virtual-card-scroll"
+    role="region"
+    aria-label={label}
+    tabindex="-1"
+    onscroll={handleScroll}
+  >
+    <div class="relative w-full" style:height={`${$virtualizer.getTotalSize()}px`}>
+      {#each virtualItems as item (item.key)}
+        <div
+          class={cn([
+            'absolute top-0 left-0 w-full pb-2.5',
+            newArticleIds.includes(item.card.id)
+              ? 'card-entry'
+              : newArticleIds.length > 0
+                ? 'card-shift'
+                : '',
+          ])}
+          data-index={item.index}
+          style:transform={`translateY(${item.start}px)`}
+          {@attach measure}
+        >
+          <Card
+            card={item.card}
+            onopen={() => onopen?.(item.card)}
+            onsource={() => onsource?.(item.card)}
+            ontoggleStar={() => ontoggleStar?.(item.card)}
+            ontoggleReadLater={() => ontoggleReadLater?.(item.card)}
+            onmarkRead={() => onmarkRead?.(item.card)}
+            onmarkUnread={() => onmarkUnread?.(item.card)}
+            ondismiss={() => ondismiss?.(item.card)}
+            onrestore={() => onrestore?.(item.card)}
+          />
+        </div>
+      {/each}
     </div>
-  {/if}
+    {#if loadMoreError}
+      <div class="flex flex-col items-center gap-2 px-3 py-4 text-center">
+        <p class="font-ui text-body-ui text-text-muted">{$i18n.t('cardList.loadMore.error')}</p>
+        <Button variant="secondary" onclick={() => onretryloadmore?.()}>
+          {$i18n.t('common.tryAgain')}
+        </Button>
+      </div>
+    {/if}
+  </div>
+  <button
+    type="button"
+    class={cn([
+      'back-to-top absolute right-3.5 z-20 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-pill border px-3',
+      'border-border-strong bg-background-surface font-ui text-meta font-bold text-text-primary shadow-card select-none',
+      'transition-[bottom,border-color,background-color,opacity,translate] duration-(--motion-duration-standard) ease-out',
+      'focus-visible:outline-none',
+      'enabled:hover:border-text-control enabled:active:bg-background-soft',
+      'motion-reduce:transition-none',
+      snackbarVisible ? 'bottom-16' : 'bottom-3.5',
+      goToTopVisible
+        ? 'pointer-events-auto translate-y-0 opacity-100'
+        : 'pointer-events-none translate-y-2 opacity-0',
+    ])}
+    aria-hidden={goToTopVisible ? undefined : 'true'}
+    tabindex={goToTopVisible ? undefined : -1}
+    onclick={() => {
+      scrollToTop(true);
+    }}
+  >
+    <Icon name="arrow-up" size="small" />
+    {$i18n.t('cardList.backToTop')}
+  </button>
 </div>
+
+<style>
+  .back-to-top:focus-visible {
+    box-shadow:
+      inset 0 0 0 var(--focus-ring-width) var(--color-focus-ring),
+      inset 0 0 0 calc(var(--focus-ring-width) * 2) var(--color-background-screen);
+  }
+</style>

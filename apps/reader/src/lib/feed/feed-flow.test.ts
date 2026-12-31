@@ -235,10 +235,59 @@ test('FeedFlow refresh while scrolled keeps the view and offers new articles ent
 
   expect(flow).toMatchObject({ banner: undefined, showNewArticles: true });
   expect(flow.articles[0]?.articleId).toBe('top');
+  expect(flow.newArticleIds).not.toContain('fresh');
 
   flow.showPendingRefresh();
   expect(flow).toMatchObject({ scrollToTopToken: 1, showNewArticles: false });
   expect(flow.articles[0]?.articleId).toBe('fresh');
+  expect(flow.newArticleIds).not.toContain('fresh');
+
+  flow.handleScroll(0);
+  expect(flow.newArticleIds).toContain('fresh');
+  expect(flow.newArticleIds).not.toContain('top');
+  flow.dispose();
+});
+
+test('FeedFlow marks initial and newly refreshed articles for entry animation', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  expect(flow.newArticleIds).toEqual(['old']);
+
+  stub.setArticles([makeArticle('fresh'), makeArticle('old')]);
+  await flow.refresh();
+
+  expect(flow.newArticleIds).toEqual(['fresh']);
+  flow.dispose();
+});
+
+test('FeedFlow clears entry animation state shortly after arrival', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  await vi.waitFor(
+    () => {
+      expect(flow.newArticleIds).toEqual([]);
+    },
+    { timeout: 1000 },
+  );
+
+  flow.dispose();
+});
+
+test('FeedFlow restores a saved view without marking restored articles for entry animation', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+
+  const local = createLocal({
+    'feed.view': { loadedCount: 1, scrollTop: 0 },
+  });
+
+  const flow = createFlow(stub.platform, local.platform);
+  await flow.open();
+
+  expect(flow.newArticleIds).toEqual([]);
   flow.dispose();
 });
 

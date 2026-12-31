@@ -48,6 +48,7 @@ const SCROLL_TOP_THRESHOLD = 24;
 const SNACKBAR_DURATION_MS = 2500;
 const VIEW_PERSIST_DELAY_MS = 200;
 const VIEW_STATE_KEY = 'feed.view';
+const NEW_ARTICLE_ENTRY_MS = 320;
 
 class FeedFlow {
   sources = $state<readonly FeedSource[]>([]);
@@ -62,6 +63,7 @@ class FeedFlow {
   snackbar = $state<CardListSnackbar>();
   showNewArticles = $state(false);
   scrollToTopToken = $state(0);
+  newArticleIds = $state<readonly string[]>([]);
   initialScrollTop = $state(0);
   initialAnchorArticleId = $state<string>();
   now = $state(Date.now());
@@ -74,6 +76,8 @@ class FeedFlow {
   #pendingRefresh = $state<FeedSnapshotView>();
   #persistTimer: ReturnType<typeof setTimeout> | undefined;
   #snackbarTimer: ReturnType<typeof setTimeout> | undefined;
+  #newArticleTimer: ReturnType<typeof setTimeout> | undefined;
+  #pendingEntryArticleIds: readonly string[] = [];
   #errorRetry: 'load' | 'refresh' = 'load';
   #viewLoaded = false;
 
@@ -98,6 +102,7 @@ class FeedFlow {
     this.nextCursor = undefined;
     this.#resetTransientState();
     this.#resetSavedView();
+    this.#clearNewArticles();
     this.snackbar = undefined;
     this.status = 'restoring';
     this.#viewLoaded = false;
@@ -112,6 +117,10 @@ class FeedFlow {
       clearTimeout(this.#snackbarTimer);
     }
 
+    if (this.#newArticleTimer !== undefined) {
+      clearTimeout(this.#newArticleTimer);
+    }
+
     if (this.#viewLoaded) {
       this.#persistView();
     }
@@ -119,6 +128,11 @@ class FeedFlow {
 
   handleScroll(nextTop: number, anchorArticleId?: string): void {
     this.#setViewState(nextTop, anchorArticleId);
+
+    if (this.#pendingEntryArticleIds.length > 0 && nextTop <= SCROLL_TOP_THRESHOLD) {
+      this.#setNewArticles(this.#pendingEntryArticleIds);
+      this.#pendingEntryArticleIds = [];
+    }
 
     if (this.#persistTimer !== undefined) {
       clearTimeout(this.#persistTimer);
@@ -172,7 +186,9 @@ class FeedFlow {
       return;
     }
 
+    const addedArticleIds = this.#addedArticleIds(pendingRefresh);
     this.#applySnapshot(pendingRefresh);
+    this.#pendingEntryArticleIds = addedArticleIds;
     this.#setViewState(0);
     this.scrollToTopToken += 1;
     this.snackbar = undefined;
@@ -247,8 +263,12 @@ class FeedFlow {
     }
 
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
+
+    const entryArticleIds =
+      saved.loadedCount === 0 ? snapshot.articles.map((article) => article.articleId) : [];
+
     this.#setViewState(saved.scrollTop, saved.anchorArticleId);
-    this.#applySnapshot(snapshot);
+    this.#applySnapshot(snapshot, entryArticleIds);
     this.#persistView();
   }
 
@@ -342,9 +362,10 @@ class FeedFlow {
     };
   }
 
-  #applySnapshot(snapshot: FeedSnapshotView): void {
+  #applySnapshot(snapshot: FeedSnapshotView, entryArticleIds: readonly string[] = []): void {
     this.#replaceContent(snapshot);
     this.#resetTransientState();
+    this.#setNewArticles(entryArticleIds);
     this.now = Date.now();
     this.#viewLoaded = true;
 
@@ -382,6 +403,7 @@ class FeedFlow {
     this.loadMoreError = false;
     this.showNewArticles = false;
     this.#pendingRefresh = undefined;
+    this.#pendingEntryArticleIds = [];
     this.banner = undefined;
   }
 
@@ -447,12 +469,45 @@ class FeedFlow {
   }
 
   #applyCurrentRefresh(snapshot: FeedSnapshotView, topChanged: boolean): void {
+    const addedArticleIds = this.#addedArticleIds(snapshot);
+
     if (topChanged) {
       this.#setViewState(this.#scrollTop, snapshot.articles[0]?.articleId);
     }
 
-    this.#applySnapshot(snapshot);
+    this.#applySnapshot(snapshot, addedArticleIds);
     this.#persistView();
+  }
+
+  #addedArticleIds(snapshot: FeedSnapshotView): readonly string[] {
+    const existingIds = new Set(this.articles.map((article) => article.articleId));
+
+    return snapshot.articles
+      .map((article) => article.articleId)
+      .filter((articleId) => !existingIds.has(articleId));
+  }
+
+  #setNewArticles(articleIds: readonly string[]): void {
+    this.#clearNewArticles();
+    this.newArticleIds = articleIds;
+
+    if (articleIds.length === 0) {
+      return;
+    }
+
+    this.#newArticleTimer = setTimeout(() => {
+      this.#newArticleTimer = undefined;
+      this.newArticleIds = [];
+    }, NEW_ARTICLE_ENTRY_MS);
+  }
+
+  #clearNewArticles(): void {
+    if (this.#newArticleTimer !== undefined) {
+      clearTimeout(this.#newArticleTimer);
+      this.#newArticleTimer = undefined;
+    }
+
+    this.newArticleIds = [];
   }
 
   #shouldDeferRefresh(topChanged: boolean): boolean {

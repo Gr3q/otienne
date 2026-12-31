@@ -21,6 +21,7 @@
   import Button from '../ui/button.svelte';
   import Icon from '../ui/icon.svelte';
   import NewArticlesPill from '../ui/new-articles-pill.svelte';
+  import PullToRefresh from './pull-to-refresh.svelte';
   import Snackbar from '../ui/snackbar.svelte';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
@@ -37,7 +38,10 @@
     onshownewarticles?: () => void;
     snackbar?: CardListSnackbar | undefined;
     onemptyaction?: (action: CardListEmptyAction) => void;
+    onrefresh?: (() => void) | undefined;
     onretry?: () => void;
+    refreshing?: boolean;
+    newArticleIds?: readonly string[];
     onopen?: (card: ArticleCardData) => void;
     onsource?: (card: ArticleCardData) => void;
     ontoggleStar?: (card: ArticleCardData) => void;
@@ -82,8 +86,11 @@
     showNewArticles = false,
     onshownewarticles,
     snackbar,
+    newArticleIds = [],
     onemptyaction,
+    onrefresh,
     onretry,
+    refreshing = false,
     onopen,
     onsource,
     ontoggleStar,
@@ -149,6 +156,13 @@
   const useVirtualizer = $derived(
     virtualized && typeof ResizeObserver !== 'undefined' && !hasLaterSections,
   );
+
+  let scrollTop = $state(0);
+
+  const handleViewScroll = (nextTop: number, anchorArticleId: string | undefined): void => {
+    scrollTop = nextTop;
+    onviewscroll?.(nextTop, anchorArticleId);
+  };
 </script>
 
 <div
@@ -159,7 +173,9 @@
   )}
 >
   <p class="sr-only" aria-atomic="true" aria-live="polite">
-    {#if status === 'error'}
+    {#if refreshing}
+      {$i18n.t('cardList.refresh.loading')}
+    {:else if status === 'error'}
       {$i18n.t('cardList.error.heading')} {$i18n.t('cardList.error.copy')}
     {:else if loadMoreError}
       {$i18n.t('cardList.loadMore.error')}
@@ -198,160 +214,186 @@
     </div>
   {/if}
 
-  {#if status === 'loading'}
-    <div class="flex flex-1 flex-col gap-2.5 overflow-hidden px-3.5 pt-1 pb-3" aria-busy="true">
-      {#each SKELETON_CARDS as card (card)}
-        <div
-          class="skeleton-card flex flex-col gap-2 rounded-card border border-border-default bg-background-surface px-3.5 pt-3 pb-3.25 shadow-card"
-          aria-hidden="true"
-        >
-          <div class="flex items-center gap-1.5">
-            <span class="skeleton-pulse size-4 rounded-[5px] bg-border-default"></span>
-            <span class="skeleton-pulse h-2.5 w-20 rounded-pill bg-border-default"></span>
-            <span
-              class="skeleton-pulse ml-auto size-7 rounded-small border border-border-default bg-background-soft"
-            ></span>
+  <PullToRefresh
+    enabled={onrefresh !== undefined && status === 'ready'}
+    {onrefresh}
+    {refreshing}
+    scrollTop={cards.length === 0 ? 0 : scrollTop}
+  >
+    {#snippet children()}
+      {#if status === 'loading'}
+        <div class="flex flex-1 flex-col gap-2.5 overflow-hidden px-3.5 pt-1 pb-3" aria-busy="true">
+          {#each SKELETON_CARDS as card (card)}
+            <div
+              class="skeleton-card flex flex-col gap-2 rounded-card border border-border-default bg-background-surface px-3.5 pt-3 pb-3.25 shadow-card"
+              aria-hidden="true"
+            >
+              <div class="flex items-center gap-1.5">
+                <span class="skeleton-pulse size-4 rounded-[5px] bg-border-default"></span>
+                <span class="skeleton-pulse h-2.5 w-20 rounded-pill bg-border-default"></span>
+                <span
+                  class="skeleton-pulse ml-auto size-7 rounded-small border border-border-default bg-background-soft"
+                ></span>
+              </div>
+              <span class="skeleton-pulse h-3.25 w-[88%] rounded-pill bg-border-default"></span>
+              <span class="skeleton-pulse h-3.25 w-[62%] rounded-pill bg-border-default"></span>
+              <span class="skeleton-pulse h-2.5 w-[96%] rounded-pill bg-border-default"></span>
+              <span class="skeleton-pulse h-2.5 w-[70%] rounded-pill bg-border-default"></span>
+            </div>
+          {/each}
+        </div>
+      {:else if status === 'restoring'}
+        <div class="flex flex-1" aria-busy="true"></div>
+      {:else if status === 'error'}
+        <div class="flex flex-1 flex-col items-center justify-center gap-3 px-7 py-5 text-center">
+          <span
+            class="inline-grid size-18.5 place-items-center rounded-full bg-background-soft text-text-primary"
+            aria-hidden="true"
+          >
+            <Icon name="offline" class="text-8" />
+          </span>
+          <h2 class="font-reading text-title-screen text-text-primary">
+            {$i18n.t('cardList.error.heading')}
+          </h2>
+          <p class="max-w-67.5 font-ui text-body-ui text-text-muted">
+            {$i18n.t('cardList.error.copy')}
+          </p>
+          <div class="mt-2 flex w-55 flex-col gap-2">
+            <Button fullWidth onclick={() => onretry?.()}>{$i18n.t('common.tryAgain')}</Button>
           </div>
-          <span class="skeleton-pulse h-3.25 w-[88%] rounded-pill bg-border-default"></span>
-          <span class="skeleton-pulse h-3.25 w-[62%] rounded-pill bg-border-default"></span>
-          <span class="skeleton-pulse h-2.5 w-[96%] rounded-pill bg-border-default"></span>
-          <span class="skeleton-pulse h-2.5 w-[70%] rounded-pill bg-border-default"></span>
         </div>
-      {/each}
-    </div>
-  {:else if status === 'restoring'}
-    <div class="flex flex-1" aria-busy="true"></div>
-  {:else if status === 'error'}
-    <div class="flex flex-1 flex-col items-center justify-center gap-3 px-7 py-5 text-center">
-      <span
-        class="inline-grid size-18.5 place-items-center rounded-full bg-background-soft text-text-primary"
-        aria-hidden="true"
-      >
-        <Icon name="offline" class="text-8" />
-      </span>
-      <h2 class="font-reading text-title-screen text-text-primary">
-        {$i18n.t('cardList.error.heading')}
-      </h2>
-      <p class="max-w-67.5 font-ui text-body-ui text-text-muted">
-        {$i18n.t('cardList.error.copy')}
-      </p>
-      <div class="mt-2 flex w-55 flex-col gap-2">
-        <Button fullWidth onclick={() => onretry?.()}>{$i18n.t('common.tryAgain')}</Button>
-      </div>
-    </div>
-  {:else if cards.length === 0}
-    <div class="flex flex-1 flex-col items-center justify-center gap-3 px-7 py-5 text-center">
-      <span
-        class="inline-grid size-18.5 place-items-center rounded-full bg-background-soft text-text-primary"
-        aria-hidden="true"
-      >
-        <Icon name={emptyState.icon} class="text-8" />
-      </span>
-      {#if emptyHeading !== undefined}
-        <h2 class="font-reading text-title-screen text-text-primary">{emptyHeading}</h2>
-      {/if}
-      {#if emptyCopy !== undefined}
-        <p class="max-w-67.5 font-ui text-body-ui text-text-muted">
-          {emptyCopy}
-        </p>
-      {/if}
-      <div class="mt-2 flex w-55 flex-col gap-2">
-        {#each emptyActions as action (action.action)}
-          <Button fullWidth variant={action.variant} onclick={() => onemptyaction?.(action.action)}>
-            {$i18n.t(action.labelKey)}
-          </Button>
-        {/each}
-      </div>
-    </div>
-  {:else if hasLaterSections}
-    <div class="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 pt-1 pb-3">
-      {#if readLaterCards.length > 0}
-        <h2
-          class="mx-0.5 mt-2 text-[10.5px] font-extrabold tracking-[0.1em] text-text-muted uppercase"
+      {:else if cards.length === 0}
+        <div class="flex flex-1 flex-col items-center justify-center gap-3 px-7 py-5 text-center">
+          <span
+            class="inline-grid size-18.5 place-items-center rounded-full bg-background-soft text-text-primary"
+            aria-hidden="true"
+          >
+            <Icon name={emptyState.icon} class="text-8" />
+          </span>
+          {#if emptyHeading !== undefined}
+            <h2 class="font-reading text-title-screen text-text-primary">{emptyHeading}</h2>
+          {/if}
+          {#if emptyCopy !== undefined}
+            <p class="max-w-67.5 font-ui text-body-ui text-text-muted">
+              {emptyCopy}
+            </p>
+          {/if}
+          <div class="mt-2 flex w-55 flex-col gap-2">
+            {#each emptyActions as action (action.action)}
+              <Button
+                fullWidth
+                variant={action.variant}
+                onclick={() => onemptyaction?.(action.action)}
+              >
+                {$i18n.t(action.labelKey)}
+              </Button>
+            {/each}
+          </div>
+        </div>
+      {:else if hasLaterSections}
+        <div
+          class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3"
         >
-          {$i18n.t('cardList.sections.readLater')}
-        </h2>
-      {/if}
-      {#each readLaterCards as card (card.id)}
-        <Card
-          {card}
-          onopen={() => onopen?.(card)}
-          onsource={() => onsource?.(card)}
-          ontoggleStar={() => ontoggleStar?.(card)}
-          ontoggleReadLater={() => ontoggleReadLater?.(card)}
-          onmarkRead={() => onmarkRead?.(card)}
-          onmarkUnread={() => onmarkUnread?.(card)}
-          ondismiss={() => ondismiss?.(card)}
-          onrestore={() => onrestore?.(card)}
+          {#if readLaterCards.length > 0}
+            <h2
+              class="mx-0.5 mt-2 text-[10.5px] font-extrabold tracking-[0.1em] text-text-muted uppercase"
+            >
+              {$i18n.t('cardList.sections.readLater')}
+            </h2>
+          {/if}
+          {#each readLaterCards as card (card.id)}
+            <Card
+              {card}
+              onopen={() => onopen?.(card)}
+              onsource={() => onsource?.(card)}
+              ontoggleStar={() => ontoggleStar?.(card)}
+              ontoggleReadLater={() => ontoggleReadLater?.(card)}
+              onmarkRead={() => onmarkRead?.(card)}
+              onmarkUnread={() => onmarkUnread?.(card)}
+              ondismiss={() => ondismiss?.(card)}
+              onrestore={() => onrestore?.(card)}
+            />
+          {/each}
+          {#if inProgressCards.length > 0}
+            <h2
+              class="mx-0.5 mt-2 text-[10.5px] font-extrabold tracking-[0.1em] text-text-muted uppercase"
+            >
+              {$i18n.t('card.inProgress')}
+            </h2>
+          {/if}
+          {#each inProgressCards as card (card.id)}
+            <Card
+              {card}
+              onopen={() => onopen?.(card)}
+              onsource={() => onsource?.(card)}
+              ontoggleStar={() => ontoggleStar?.(card)}
+              ontoggleReadLater={() => ontoggleReadLater?.(card)}
+              onmarkRead={() => onmarkRead?.(card)}
+              onmarkUnread={() => onmarkUnread?.(card)}
+              ondismiss={() => ondismiss?.(card)}
+              onrestore={() => onrestore?.(card)}
+            />
+          {/each}
+        </div>
+      {:else if useVirtualizer}
+        <VirtualCardList
+          {cards}
+          {hasMore}
+          {loadingMore}
+          {loadMoreError}
+          {initialAnchorArticleId}
+          {initialScrollTop}
+          {newArticleIds}
+          {scrollToTopToken}
+          {onloadmore}
+          {onretryloadmore}
+          onviewscroll={handleViewScroll}
+          snackbarVisible={snackbar !== undefined && snackbar.message.length > 0}
+          {onopen}
+          {onsource}
+          {ontoggleStar}
+          {ontoggleReadLater}
+          {onmarkRead}
+          {onmarkUnread}
+          {ondismiss}
+          {onrestore}
         />
-      {/each}
-      {#if inProgressCards.length > 0}
-        <h2
-          class="mx-0.5 mt-2 text-[10.5px] font-extrabold tracking-[0.1em] text-text-muted uppercase"
+      {:else}
+        <div
+          class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3"
+          onscroll={(event) => {
+            scrollTop = event.currentTarget.scrollTop;
+          }}
         >
-          {$i18n.t('card.inProgress')}
-        </h2>
-      {/if}
-      {#each inProgressCards as card (card.id)}
-        <Card
-          {card}
-          onopen={() => onopen?.(card)}
-          onsource={() => onsource?.(card)}
-          ontoggleStar={() => ontoggleStar?.(card)}
-          ontoggleReadLater={() => ontoggleReadLater?.(card)}
-          onmarkRead={() => onmarkRead?.(card)}
-          onmarkUnread={() => onmarkUnread?.(card)}
-          ondismiss={() => ondismiss?.(card)}
-          onrestore={() => onrestore?.(card)}
-        />
-      {/each}
-    </div>
-  {:else if useVirtualizer}
-    <VirtualCardList
-      {cards}
-      {hasMore}
-      {loadingMore}
-      {loadMoreError}
-      {initialAnchorArticleId}
-      {initialScrollTop}
-      {scrollToTopToken}
-      {onloadmore}
-      {onretryloadmore}
-      {onviewscroll}
-      {onopen}
-      {onsource}
-      {ontoggleStar}
-      {ontoggleReadLater}
-      {onmarkRead}
-      {onmarkUnread}
-      {ondismiss}
-      {onrestore}
-    />
-  {:else}
-    <div class="flex flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 pt-1 pb-3">
-      {#each cards as card (card.id)}
-        <Card
-          card={context === 'dismissed' ? { ...card, dismissed: true } : card}
-          onopen={() => onopen?.(card)}
-          onsource={() => onsource?.(card)}
-          ontoggleStar={() => ontoggleStar?.(card)}
-          ontoggleReadLater={() => ontoggleReadLater?.(card)}
-          onmarkRead={() => onmarkRead?.(card)}
-          onmarkUnread={() => onmarkUnread?.(card)}
-          ondismiss={() => ondismiss?.(card)}
-          onrestore={() => onrestore?.(card)}
-        />
-      {/each}
-      {#if loadMoreError}
-        <div class="flex flex-col items-center gap-2 px-3 py-4 text-center">
-          <p class="font-ui text-body-ui text-text-muted">{$i18n.t('cardList.loadMore.error')}</p>
-          <Button variant="secondary" onclick={() => onretryloadmore?.()}>
-            {$i18n.t('common.tryAgain')}
-          </Button>
+          {#each cards as card (card.id)}
+            <div class={newArticleIds.includes(card.id) ? 'card-entry' : ''}>
+              <Card
+                card={context === 'dismissed' ? { ...card, dismissed: true } : card}
+                onopen={() => onopen?.(card)}
+                onsource={() => onsource?.(card)}
+                ontoggleStar={() => ontoggleStar?.(card)}
+                ontoggleReadLater={() => ontoggleReadLater?.(card)}
+                onmarkRead={() => onmarkRead?.(card)}
+                onmarkUnread={() => onmarkUnread?.(card)}
+                ondismiss={() => ondismiss?.(card)}
+                onrestore={() => onrestore?.(card)}
+              />
+            </div>
+          {/each}
+          {#if loadMoreError}
+            <div class="flex flex-col items-center gap-2 px-3 py-4 text-center">
+              <p class="font-ui text-body-ui text-text-muted">
+                {$i18n.t('cardList.loadMore.error')}
+              </p>
+              <Button variant="secondary" onclick={() => onretryloadmore?.()}>
+                {$i18n.t('common.tryAgain')}
+              </Button>
+            </div>
+          {/if}
         </div>
       {/if}
-    </div>
-  {/if}
+    {/snippet}
+  </PullToRefresh>
 
   {#if snackbar && snackbar.message.length > 0}
     <Snackbar

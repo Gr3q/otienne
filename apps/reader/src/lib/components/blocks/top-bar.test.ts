@@ -53,7 +53,7 @@ test('TopBar supports compact source variants and pending refresh', async () => 
   });
 
   expect(screen.getByRole('heading', { name: 'Field Notes' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Refreshing' })).toHaveAttribute('aria-busy', 'true');
+  expect(screen.getByRole('button', { name: 'Refreshing…' })).toHaveAttribute('aria-busy', 'true');
   expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Show read' })).not.toBeInTheDocument();
 

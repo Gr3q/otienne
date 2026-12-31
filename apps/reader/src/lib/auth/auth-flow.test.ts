@@ -588,8 +588,8 @@ test('redirect handoff failure maps to the plain-language error screen', async (
   expect(flow.message?.title).toBe("Couldn't reach your reader");
 });
 
-const createPendingRedirectFlow = async () => {
-  const fake = createFakeAuth({ accounts: [] });
+const createPendingRedirectFlow = async (accounts: readonly SavedAccount[] = []) => {
+  const fake = createFakeAuth({ accounts: [...accounts] });
 
   const pendingConnection: Connection = {
     authOptions: [
@@ -650,4 +650,14 @@ test('pending redirect sign-in resumes after app restart without reopening the b
   });
 
   expect(completed).toEqual({ kind: 'signed-in' });
+});
+
+test('pending redirect failure keeps saved accounts loaded', async () => {
+  const { fake, flow } = await createPendingRedirectFlow([savedAccount]);
+
+  fake.platform.submitRedirectResult = vi.fn(() => Promise.reject(new AuthCallError('denied')));
+  const event = await flow.performRedirect();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.snapshot.accounts).toEqual([savedAccount]);
 });

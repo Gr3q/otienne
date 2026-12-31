@@ -35,7 +35,7 @@ const planMessageNavigation = (currentPath: string): NavigationAction => {
     return { path: AUTH_PATHS.message, type: 'reset' };
   }
 
-  if (currentPath === AUTH_PATHS.connect || currentPath === AUTH_PATHS.redirect) {
+  if (currentPath === AUTH_PATHS.connect) {
     return { path: AUTH_PATHS.message, type: 'push' };
   }
 

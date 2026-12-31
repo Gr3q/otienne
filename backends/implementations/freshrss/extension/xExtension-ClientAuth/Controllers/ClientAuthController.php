@@ -45,12 +45,53 @@ final class FreshExtension_ClientAuth_Controller extends Minz_ActionController {
 			return;
 		}
 		try {
-			$code = \FreshRssClientAuth\Store::createCode($username, $clientId, $challenge, $redirectUri);
+			$client = \FreshRssClientAuth\Config::requireClient($clientId);
 		} catch (\Throwable) {
-			$this->plainError(500, 'Internal Server Error!');
+			$this->plainError(400, 'Bad Request!');
 			return;
 		}
-		$this->redirect($redirectUri, http_build_query(['code' => $code, 'state' => $state], '', '&', PHP_QUERY_RFC3986));
+
+		$requestMethod = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
+		if ($requestMethod === 'POST') {
+			if (!FreshRSS_Auth::isCsrfOk()) {
+				$this->plainError(403, 'Bad Request!');
+				return;
+			}
+			$decision = Minz_Request::paramString('decision', plaintext: true);
+			if ($decision === 'deny') {
+				$this->redirectError($redirectUri, $state, 'access_denied');
+				return;
+			}
+			if ($decision !== 'approve') {
+				$this->plainError(400, 'Bad Request!');
+				return;
+			}
+			try {
+				$code = \FreshRssClientAuth\Store::createCode($username, $clientId, $challenge, $redirectUri);
+			} catch (\Throwable) {
+				$this->plainError(500, 'Internal Server Error!');
+				return;
+			}
+			$this->redirect($redirectUri, http_build_query(['code' => $code, 'state' => $state], '', '&', PHP_QUERY_RFC3986));
+			return;
+		}
+		if ($requestMethod !== 'GET') {
+			$this->plainError(405, 'Method Not Allowed!');
+			return;
+		}
+
+		Minz_View::addBasePathname(dirname(__DIR__));
+		$this->view->client_name = $client['name'];
+		$this->view->username = $username;
+		$this->view->authorize_params = [
+			'_csrf' => FreshRSS_Auth::csrfToken(),
+			'response_type' => $responseType,
+			'client_id' => $clientId,
+			'redirect_uri' => $redirectUri,
+			'state' => $state,
+			'code_challenge' => $challenge,
+			'code_challenge_method' => $method,
+		];
 	}
 
 	private function redirectError(string $redirectUri, string $state, string $error): void {

@@ -33,6 +33,11 @@ test('auth screens push forward and replace the current failure screen', () => {
     type: 'replace',
   });
 
+  expect(planAuthNavigation({ kind: 'message' }, AUTH_PATHS.redirect)).toEqual({
+    path: AUTH_PATHS.message,
+    type: 'replace',
+  });
+
   expect(planAuthNavigation({ kind: 'credentials' }, AUTH_PATHS.message)).toEqual({
     path: AUTH_PATHS.credentials,
     type: 'replace',

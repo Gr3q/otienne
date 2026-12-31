@@ -239,7 +239,6 @@ Key microcopy table:
 | Invalid local username | "Enter a username to continue." |
 | Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." |
 | Sign-in credentials | "Sign in to your reader" · "Sign in" |
-| FreshRSS (extension) password | "Sign in to your reader" / "Use your FreshRSS username and password." · "Sign in" |
 | Invalid credentials | "That username or password didn't work. Check your details and try again." |
 | Reader unreachable | "Couldn't reach your reader. Check the server address and your connection, then try again." |
 | Sign-in cancelled | "Sign-in wasn't completed. Try again when you're ready." |

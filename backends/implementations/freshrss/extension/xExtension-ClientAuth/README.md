@@ -15,6 +15,7 @@ Generic OAuth 2.0-style authorization bridge that exposes FreshRSS's configured 
 ```json
 {
   "example-app": {
+    "name": "Example App",
     "redirectUris": ["example://auth/callback"]
   }
 }
@@ -25,7 +26,7 @@ The extension requires FreshRSS API access because its token, userinfo, and revo
 ## Endpoints
 
 - `GET /api/misc.php?ext=ClientAuth&action=metadata` returns the extension protocol version, FreshRSS auth mode, supported grants, and public OIDC authorization settings when OIDC is configured.
-- `GET /i/?c=ClientAuth&a=authorize` is the browser authorization endpoint for FreshRSS web authentication. It requires `response_type=code`, a registered `client_id`, an allowed `redirect_uri`, `state`, and PKCE `code_challenge` with `code_challenge_method=S256`.
+- `GET /i/?c=ClientAuth&a=authorize` is the browser authorization endpoint for FreshRSS web authentication. It requires `response_type=code`, a registered `client_id`, an allowed `redirect_uri`, `state`, and PKCE `code_challenge` with `code_challenge_method=S256`. It shows an approval page naming the client and FreshRSS account before issuing a code; approval is submitted with FreshRSS's CSRF token, and denial redirects with `error=access_denied`.
 - `POST /api/misc.php?ext=ClientAuth&action=token` accepts form-encoded OAuth-style token requests. Supported grants:
   - `authorization_code` with `client_id`, `code`, `redirect_uri`, `code_verifier`.
   - `refresh_token` with `client_id`, `refresh_token`; rotates the refresh token and revokes the previous access token.

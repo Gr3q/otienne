@@ -130,7 +130,14 @@ final class Config {
 			if ($validated === []) {
 				continue;
 			}
-			$clients[$clientId] = ['redirectUris' => $validated];
+			$name = $client['name'] ?? $clientId;
+			if (!is_string($name)
+				|| trim($name) === ''
+				|| strlen($name) > 120
+				|| preg_match('/[\x00-\x1F\x7F]/', $name) === 1) {
+				throw new ApiError(500, 'internal');
+			}
+			$clients[$clientId] = ['name' => trim($name), 'redirectUris' => $validated];
 		}
 		return $clients;
 	}

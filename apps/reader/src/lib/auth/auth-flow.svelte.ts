@@ -113,6 +113,7 @@ class AuthFlow {
   }
 
   private async loadInitialState(): Promise<AuthEvent> {
+    const next = await this.refreshSnapshot();
     const pending = await this.#auth.getPendingRedirect?.();
 
     if (pending !== undefined) {
@@ -133,8 +134,6 @@ class AuthFlow {
 
       return { kind: 'redirect' };
     }
-
-    const next = await this.refreshSnapshot();
 
     if (next.activeSession !== undefined) {
       await this.loadPreferencesForActiveAccount();

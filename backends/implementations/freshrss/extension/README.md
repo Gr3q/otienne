@@ -27,9 +27,12 @@ The `FreshRSS (extension)` service requires **both** FreshRSS extensions:
 ```json
 {
   "otium": {
+    "name": "Otium",
     "redirectUris": ["dev.otium.reader://auth/callback"]
   }
 }
 ```
 
 When FreshRSS uses OIDC through `mod_auth_openidc`, also add the client redirect URI (`dev.otium.reader://auth/callback` for Otium) as an allowed redirect URI on the existing FreshRSS OIDC client in the identity provider. The extension reuses FreshRSS's `OIDC_*` settings and exchanges codes server-side; the client secret never reaches the client.
+
+Checks: PHP lint and `tests/ClientAuthTest.php` run in the PHP CI job.

@@ -159,7 +159,11 @@ test('FeedFlow restores saved loaded pages and scroll position', async () => {
   const stub = createFeedStub([source], makeArticles(RESTORED_COUNT));
 
   const local = createLocal({
-    'feed.view': { loadedCount: RESTORED_COUNT, scrollTop: RESTORED_SCROLL },
+    'feed.view': {
+      anchorArticleId: 'article-42',
+      loadedCount: RESTORED_COUNT,
+      scrollTop: RESTORED_SCROLL,
+    },
   });
 
   const flow = createFlow(stub.platform, local.platform);
@@ -167,6 +171,7 @@ test('FeedFlow restores saved loaded pages and scroll position', async () => {
   await flow.open();
 
   expect(flow).toMatchObject({
+    initialAnchorArticleId: 'article-42',
     initialScrollTop: RESTORED_SCROLL,
     status: 'ready',
   });
@@ -321,4 +326,20 @@ test('FeedFlow shows up to date feedback when refreshing an empty feed', async (
 
   expect(flow.snackbar?.message).toBe(get(i18n).t('cardList.refresh.upToDate'));
   flow.dispose();
+});
+
+test('FeedFlow persists the top visible article as the restore anchor', async () => {
+  const stub = createFeedStub([source], makeArticles(RESTORED_COUNT));
+  const local = createLocal();
+  const flow = createFlow(stub.platform, local.platform);
+  await flow.open();
+
+  flow.handleScroll(RESTORED_SCROLL, 'article-42');
+  flow.dispose();
+
+  expect(local.values()['feed.view']).toEqual({
+    anchorArticleId: 'article-42',
+    loadedCount: PAGE_SIZE,
+    scrollTop: RESTORED_SCROLL,
+  });
 });

@@ -65,11 +65,12 @@
     hasMore?: boolean;
     loadingMore?: boolean;
     loadMoreError?: boolean;
+    initialAnchorArticleId?: string | undefined;
     initialScrollTop?: number;
     scrollToTopToken?: number;
     onloadmore?: () => void;
     onretryloadmore?: () => void;
-    onviewscroll?: (scrollTop: number) => void;
+    onviewscroll?: (scrollTop: number, anchorArticleId: string | undefined) => void;
     class?: string;
   }
 
@@ -121,6 +122,7 @@
     hasMore = false,
     loadingMore = false,
     loadMoreError = false,
+    initialAnchorArticleId,
     initialScrollTop = 0,
     scrollToTopToken = 0,
     onloadmore,
@@ -349,6 +351,7 @@
       {hasMore}
       {loadingMore}
       {loadMoreError}
+      {initialAnchorArticleId}
       {initialScrollTop}
       {scrollToTopToken}
       {onloadmore}

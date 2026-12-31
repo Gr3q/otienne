@@ -74,6 +74,7 @@
       context="feed"
       emptyKind={feed.emptyKind}
       hasMore={feed.nextCursor !== undefined && !feed.loadMoreError}
+      initialAnchorArticleId={feed.initialAnchorArticleId}
       initialScrollTop={feed.initialScrollTop}
       loadMoreError={feed.loadMoreError}
       loadingMore={feed.loadingMore}
@@ -97,8 +98,8 @@
       onshownewarticles={() => {
         feed.showPendingRefresh();
       }}
-      onviewscroll={(nextTop) => {
-        feed.handleScroll(nextTop);
+      onviewscroll={(nextTop, anchorArticleId) => {
+        feed.handleScroll(nextTop, anchorArticleId);
       }}
       readOnly={true}
       refreshing={feed.refreshing}

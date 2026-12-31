@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { get } from 'svelte/store';
   import { createVirtualizer } from '@tanstack/svelte-virtual';
+  import type { SvelteVirtualizer } from '@tanstack/svelte-virtual';
   import Button from '../ui/button.svelte';
   import Card from './card.svelte';
   import { i18n } from '../../i18n';
@@ -13,11 +14,12 @@
     hasMore?: boolean;
     loadingMore?: boolean;
     loadMoreError?: boolean;
+    initialAnchorArticleId?: string | undefined;
     initialScrollTop?: number;
     scrollToTopToken?: number;
     onloadmore?: (() => void) | undefined;
     onretryloadmore?: (() => void) | undefined;
-    onviewscroll?: ((scrollTop: number) => void) | undefined;
+    onviewscroll?: ((scrollTop: number, anchorArticleId: string | undefined) => void) | undefined;
     onopen?: ((card: ArticleCardData) => void) | undefined;
     onsource?: ((card: ArticleCardData) => void) | undefined;
     ontoggleStar?: ((card: ArticleCardData) => void) | undefined;
@@ -34,6 +36,7 @@
     hasMore = false,
     loadingMore = false,
     loadMoreError = false,
+    initialAnchorArticleId,
     initialScrollTop = 0,
     scrollToTopToken = 0,
     onloadmore,
@@ -48,6 +51,29 @@
     ondismiss,
     onrestore,
   }: Props = $props();
+
+  interface RestoreScrollRequest {
+    readonly anchorArticleId: string | undefined;
+    readonly cardList: readonly ArticleCardData[];
+    readonly savedScrollTop: number;
+    readonly scrollElement: HTMLDivElement;
+    readonly virtualizer: SvelteVirtualizer<HTMLElement, HTMLDivElement>;
+  }
+
+  const restoreScrollPosition = (request: Readonly<RestoreScrollRequest>): void => {
+    const { anchorArticleId, cardList, savedScrollTop, scrollElement, virtualizer } = request;
+
+    const anchorIndex =
+      anchorArticleId === undefined
+        ? undefined
+        : cardList.findIndex((card) => card.id === anchorArticleId);
+
+    if (anchorIndex !== undefined && anchorIndex >= 0) {
+      virtualizer.scrollToIndex(anchorIndex, { align: 'start' });
+    } else if (savedScrollTop > 0) {
+      scrollElement.scrollTop = savedScrollTop;
+    }
+  };
 
   const ESTIMATED_CARD_HEIGHT = 148;
   const LAST_ITEM_INDEX = -1;
@@ -86,12 +112,14 @@
   $effect(() => {
     const totalSize = $virtualizer.getTotalSize();
     const count = cards.length;
+    const anchorArticleId = initialAnchorArticleId;
+    const savedScrollTop = initialScrollTop;
 
     if (
       restoredScroll ||
       scrollElement === undefined ||
       count === 0 ||
-      initialScrollTop <= 0 ||
+      (anchorArticleId === undefined && savedScrollTop <= 0) ||
       totalSize <= 0
     ) {
       return;
@@ -107,7 +135,14 @@
         return;
       }
 
-      scrollElement.scrollTop = initialScrollTop;
+      restoreScrollPosition({
+        anchorArticleId,
+        cardList: cards,
+        savedScrollTop,
+        scrollElement,
+        virtualizer: get(virtualizer),
+      });
+
       restoredScroll = true;
     };
 
@@ -147,9 +182,15 @@
   });
 
   const handleScroll = (): void => {
-    if (scrollElement !== undefined) {
-      onviewscroll?.(scrollElement.scrollTop);
+    if (scrollElement === undefined) {
+      return;
     }
+
+    const { scrollTop } = scrollElement;
+    const topItem = get(virtualizer).getVirtualItemForOffset(scrollTop);
+
+    const anchorArticleId = topItem === undefined ? undefined : cards[topItem.index]?.id;
+    onviewscroll?.(scrollTop, anchorArticleId);
   };
 </script>
 

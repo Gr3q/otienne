@@ -1,11 +1,13 @@
-import { number, object } from 'zod';
+import { number, object, string } from 'zod';
 
 interface FeedViewState {
+  readonly anchorArticleId?: string | undefined;
   readonly loadedCount: number;
   readonly scrollTop: number;
 }
 
 const feedViewStateSchema = object({
+  anchorArticleId: string().min(1).optional(),
   loadedCount: number().int().min(0),
   scrollTop: number().min(0),
 }).readonly();

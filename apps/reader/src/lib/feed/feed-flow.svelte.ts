@@ -38,6 +38,7 @@ interface ShowReadAccess {
 }
 
 interface SavedView {
+  readonly anchorArticleId?: string | undefined;
   readonly loadedCount: number;
   readonly scrollTop: number;
 }
@@ -62,12 +63,14 @@ class FeedFlow {
   showNewArticles = $state(false);
   scrollToTopToken = $state(0);
   initialScrollTop = $state(0);
+  initialAnchorArticleId = $state<string>();
   now = $state(Date.now());
 
   readonly #feed: FeedPlatform;
   readonly #local: LocalStatePlatform;
   readonly #showRead: ShowReadAccess;
   #scrollTop = 0;
+  #anchorArticleId: string | undefined = undefined;
   #pendingRefresh = $state<FeedSnapshotView>();
   #persistTimer: ReturnType<typeof setTimeout> | undefined;
   #snackbarTimer: ReturnType<typeof setTimeout> | undefined;
@@ -94,9 +97,8 @@ class FeedFlow {
     this.emptyKind = undefined;
     this.nextCursor = undefined;
     this.#resetTransientState();
+    this.#resetSavedView();
     this.snackbar = undefined;
-    this.#scrollTop = 0;
-    this.initialScrollTop = 0;
     this.status = 'restoring';
     this.#viewLoaded = false;
   }
@@ -115,8 +117,9 @@ class FeedFlow {
     }
   }
 
-  handleScroll(nextTop: number): void {
+  handleScroll(nextTop: number, anchorArticleId?: string): void {
     this.#scrollTop = nextTop;
+    this.#anchorArticleId = anchorArticleId;
 
     if (this.#persistTimer !== undefined) {
       clearTimeout(this.#persistTimer);
@@ -170,6 +173,7 @@ class FeedFlow {
 
     this.#applySnapshot(this.#pendingRefresh);
     this.#scrollTop = 0;
+    this.#anchorArticleId = undefined;
     this.scrollToTopToken += 1;
     this.snackbar = undefined;
     this.#persistView();
@@ -234,7 +238,9 @@ class FeedFlow {
     const saved = await this.#loadSavedView();
     this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
+    this.initialAnchorArticleId = saved.anchorArticleId;
     this.initialScrollTop = saved.scrollTop;
+    this.#anchorArticleId = saved.anchorArticleId;
     this.#scrollTop = saved.scrollTop;
     this.#applySnapshot(snapshot);
   }
@@ -243,7 +249,12 @@ class FeedFlow {
     try {
       const preferences = await this.#local.getPreferences();
       const saved = parseFeedViewState(preferences.values[VIEW_STATE_KEY]);
-      return { loadedCount: saved.loadedCount, scrollTop: saved.scrollTop };
+
+      return {
+        ...(saved.anchorArticleId === undefined ? {} : { anchorArticleId: saved.anchorArticleId }),
+        loadedCount: saved.loadedCount,
+        scrollTop: saved.scrollTop,
+      };
     } catch {
       return {
         loadedCount: DEFAULT_FEED_VIEW_STATE.loadedCount,
@@ -346,6 +357,13 @@ class FeedFlow {
     this.nextCursor = nextPageCursor;
   }
 
+  #resetSavedView(): void {
+    this.#scrollTop = 0;
+    this.#anchorArticleId = undefined;
+    this.initialScrollTop = 0;
+    this.initialAnchorArticleId = undefined;
+  }
+
   #resetTransientState(): void {
     this.loadMoreError = false;
     this.showNewArticles = false;
@@ -356,6 +374,7 @@ class FeedFlow {
   #persistView(): void {
     void this.#local
       .setPreference(VIEW_STATE_KEY, {
+        ...(this.#anchorArticleId === undefined ? {} : { anchorArticleId: this.#anchorArticleId }),
         loadedCount: this.articles.length,
         scrollTop: this.#scrollTop,
       })

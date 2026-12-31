@@ -259,3 +259,29 @@ test('CardList new-articles pill and snackbar wire actions', async () => {
   expect(onshownewarticles).toHaveBeenCalledOnce();
   expect(onaction).toHaveBeenCalledOnce();
 });
+
+test('CardList announces new articles in the polite live region', () => {
+  const { container } = render(CardList, {
+    props: {
+      activeTab: 'feed',
+      cards: [baseCard],
+      context: 'feed',
+      showNewArticles: true,
+    },
+  });
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('New articles');
+});
+
+test('CardList announces load-more errors in the polite live region', () => {
+  const { container } = render(CardList, {
+    props: {
+      activeTab: 'feed',
+      cards: [baseCard],
+      context: 'feed',
+      loadMoreError: true,
+    },
+  });
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent("Couldn't load more.");
+});

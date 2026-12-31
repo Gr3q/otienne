@@ -43,7 +43,6 @@ interface SavedView {
 }
 
 const PAGE_SIZE = 50;
-const MAX_LOAD_COUNT = 1000;
 const SCROLL_TOP_THRESHOLD = 24;
 const SNACKBAR_DURATION_MS = 2500;
 const VIEW_PERSIST_DELAY_MS = 200;
@@ -52,7 +51,7 @@ const VIEW_STATE_KEY = 'feed.view';
 class FeedFlow {
   sources = $state<readonly FeedSource[]>([]);
   articles = $state<readonly FeedArticleSummary[]>([]);
-  status = $state<CardListStatus>('loading');
+  status = $state<CardListStatus>('restoring');
   emptyKind = $state<CardListEmptyKind>();
   refreshing = $state(false);
   loadingMore = $state(false);
@@ -98,6 +97,7 @@ class FeedFlow {
     this.snackbar = undefined;
     this.#scrollTop = 0;
     this.initialScrollTop = 0;
+    this.status = 'restoring';
     this.#viewLoaded = false;
   }
 
@@ -219,11 +219,10 @@ class FeedFlow {
   }
 
   async #loadFeed(): Promise<void> {
-    this.status = 'loading';
     this.banner = undefined;
 
     try {
-      await this.#loadFeedContent();
+      await this.#loadSavedContent();
       this.status = 'ready';
     } catch {
       this.#errorRetry = 'load';
@@ -231,8 +230,9 @@ class FeedFlow {
     }
   }
 
-  async #loadFeedContent(): Promise<void> {
+  async #loadSavedContent(): Promise<void> {
     const saved = await this.#loadSavedView();
+    this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
     this.initialScrollTop = saved.scrollTop;
     this.#scrollTop = saved.scrollTop;
@@ -254,13 +254,12 @@ class FeedFlow {
 
   async #fetchPages(request: Readonly<FetchPagesRequest>): Promise<LoadedPages> {
     const { cursor, items = [], showReadNow, targetCount } = request;
-    const target = Math.min(targetCount, MAX_LOAD_COUNT);
 
-    if (items.length >= target) {
+    if (items.length >= targetCount) {
       return cursor === undefined ? { items } : { items, nextCursor: cursor };
     }
 
-    const remaining = target - items.length;
+    const remaining = targetCount - items.length;
 
     const page = await this.#feed.getArticles({
       ...(cursor === undefined ? {} : { cursor }),
@@ -278,7 +277,7 @@ class FeedFlow {
       cursor: page.nextCursor,
       items: nextItems,
       showReadNow,
-      targetCount: target,
+      targetCount,
     });
   }
 
@@ -408,7 +407,7 @@ class FeedFlow {
 
     this.#applySnapshot(snapshot);
 
-    if (previousTop !== undefined && !topChanged) {
+    if (!topChanged) {
       this.#showSnackbar(get(i18n).t('cardList.refresh.upToDate'));
     }
   }

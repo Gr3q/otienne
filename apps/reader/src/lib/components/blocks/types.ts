@@ -6,7 +6,7 @@ type NavDestination = 'feed' | 'later' | 'favourites';
 
 type CardListContext = 'feed' | 'favourites' | 'later' | 'dismissed' | 'source';
 
-type CardListStatus = 'ready' | 'loading' | 'error';
+type CardListStatus = 'ready' | 'loading' | 'restoring' | 'error';
 
 type CardListEmptyKind =
   | 'feed-caught-up'

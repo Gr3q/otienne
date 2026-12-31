@@ -8,6 +8,7 @@ const VIEWPORT_HEIGHT = 800;
 const CARD_HEIGHT = 160;
 const CARD_COUNT = 100;
 const RENDERED_LIMIT = 50;
+const RESTORED_OFFSET = 4000;
 
 const originalClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
 const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
@@ -61,14 +62,19 @@ afterEach(() => {
 test('VirtualCardList windows a long list and renders fewer cards than the input', async () => {
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
 
-  render(VirtualCardList, { props: { cards, readOnly: true } });
+  render(VirtualCardList, {
+    props: { cards, initialScrollTop: RESTORED_OFFSET, readOnly: true },
+  });
 
   await vi.waitFor(() => {
     expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
   });
 
   expect(screen.getAllByRole('article').length).toBeLessThan(RENDERED_LIMIT);
-  expect(screen.getByRole('article', { name: 'Article 0' })).toBeInTheDocument();
+
+  await vi.waitFor(() => {
+    expect(screen.getByTestId('virtual-card-scroll').scrollTop).toBe(RESTORED_OFFSET);
+  });
 });
 
 test('VirtualCardList pauses load-more on error and exposes the retry row', async () => {

@@ -1,3 +1,4 @@
+// oxlint-disable eslint/max-lines -- Feed flow tests cover restore, refresh, load-more, and error transitions.
 // oxlint-disable eslint/max-statements -- Feed flow tests assert several state transitions per scenario.
 // oxlint-disable eslint/max-lines-per-function -- The in-memory feed stub keeps request routing and controls together.
 import { get } from 'svelte/store';
@@ -12,7 +13,7 @@ const RESTORED_COUNT = 75;
 const RESTORED_PAGES = 2;
 const RESTORED_SCROLL = 420;
 const SCROLLED_OFFSET = 100;
-const TWO_ARTICLES = 2;
+const DEEP_RESTORED_COUNT = 1001;
 
 interface FeedStub {
   readonly platform: FeedPlatform;
@@ -265,19 +266,59 @@ test('FeedFlow refresh failure with cached articles keeps cards and shows refres
   flow.dispose();
 });
 
-test('FeedFlow restores multiple saved pages and keeps the next cursor', async () => {
-  const savedCount = PAGE_SIZE * TWO_ARTICLES + 1;
-  const stub = createFeedStub([source], makeArticles(savedCount + 1));
+test('FeedFlow restores saved pages beyond one thousand cards and keeps the next cursor', async () => {
+  const stub = createFeedStub([source], makeArticles(DEEP_RESTORED_COUNT + 1));
 
   const local = createLocal({
-    'feed.view': { loadedCount: savedCount, scrollTop: 0 },
+    'feed.view': { loadedCount: DEEP_RESTORED_COUNT, scrollTop: 0 },
   });
 
   const flow = createFlow(stub.platform, local.platform);
 
   await flow.open();
 
-  expect(flow.articles).toHaveLength(savedCount);
-  expect(flow.nextCursor).toBe(String(savedCount));
+  expect(flow.articles).toHaveLength(DEEP_RESTORED_COUNT);
+  expect(flow.nextCursor).toBe(String(DEEP_RESTORED_COUNT));
+  flow.dispose();
+});
+
+test('FeedFlow restores a saved view without entering the loading skeleton state', async () => {
+  const base = createFeedStub([source], [makeArticle('top')]);
+  const deferred = Promise.withResolvers<void>();
+
+  const platform: FeedPlatform = {
+    ...base.platform,
+    getSources: async () => {
+      await deferred.promise;
+      return base.platform.getSources();
+    },
+  };
+
+  const local = createLocal({
+    'feed.view': { loadedCount: 1, scrollTop: 0 },
+  });
+
+  const flow = createFlow(platform, local.platform);
+
+  const opening = flow.open();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('restoring');
+  });
+
+  deferred.resolve();
+  await opening;
+  expect(flow.status).toBe('ready');
+  flow.dispose();
+});
+
+test('FeedFlow shows up to date feedback when refreshing an empty feed', async () => {
+  const stub = createFeedStub([], []);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  await flow.refresh();
+
+  expect(flow.snackbar?.message).toBe(get(i18n).t('cardList.refresh.upToDate'));
   flow.dispose();
 });

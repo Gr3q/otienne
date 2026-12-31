@@ -197,6 +197,10 @@
   <p class="sr-only" aria-atomic="true" aria-live="polite">
     {#if status === 'error'}
       {$i18n.t('cardList.error.heading')} {$i18n.t('cardList.error.copy')}
+    {:else if loadMoreError}
+      {$i18n.t('cardList.loadMore.error')}
+    {:else if showNewArticles}
+      {$i18n.t('newArticlesPill.label')}
     {:else if status === 'ready' && cards.length === 0 && emptyMessage.length > 0}
       {emptyMessage}
     {/if}
@@ -251,6 +255,8 @@
         </div>
       {/each}
     </div>
+  {:else if status === 'restoring'}
+    <div class="flex flex-1" aria-busy="true"></div>
   {:else if status === 'error'}
     <div class="flex flex-1 flex-col items-center justify-center gap-3 px-7 py-5 text-center">
       <span

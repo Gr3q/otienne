@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { get } from 'svelte/store';
   import { createVirtualizer } from '@tanstack/svelte-virtual';
   import Button from '../ui/button.svelte';
@@ -83,21 +84,49 @@
   );
 
   $effect(() => {
+    const totalSize = $virtualizer.getTotalSize();
+    const count = cards.length;
+
     if (
-      !restoredScroll &&
-      scrollElement !== undefined &&
-      cards.length > 0 &&
-      initialScrollTop > 0
+      restoredScroll ||
+      scrollElement === undefined ||
+      count === 0 ||
+      initialScrollTop <= 0 ||
+      totalSize <= 0
     ) {
-      restoredScroll = true;
-      scrollElement.scrollTop = initialScrollTop;
+      return;
     }
+
+    let cancelled = false;
+
+    const restore = async () => {
+      await tick();
+      await tick();
+
+      if (cancelled || restoredScroll || scrollElement === undefined) {
+        return;
+      }
+
+      scrollElement.scrollTop = initialScrollTop;
+      restoredScroll = true;
+    };
+
+    void restore();
+
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {
     if (scrollToTopToken !== lastScrollToken) {
       lastScrollToken = scrollToTopToken;
-      scrollElement?.scrollTo({ behavior: 'smooth', top: 0 });
+
+      const reducedMotion =
+        typeof globalThis.matchMedia === 'function' &&
+        globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      scrollElement?.scrollTo({ behavior: reducedMotion ? 'auto' : 'smooth', top: 0 });
     }
   });
 

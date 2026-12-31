@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use otium_reader_core::storage::{migrate_database, open_sqlite_connection};
@@ -100,6 +101,28 @@ impl SessionStore {
         Ok(())
     }
 
+    pub fn remove_user(&self, user_id: &str) -> Result<(), AuthError> {
+        let mut connection = self.open()?;
+        connection
+            .execute_batch("PRAGMA secure_delete = ON;")
+            .map_err(|_| invalid_store())?;
+        let transaction = connection.transaction().map_err(|_| invalid_store())?;
+        transaction
+            .execute(
+                "DELETE FROM local_sessions WHERE user_id = ?1",
+                params![user_id],
+            )
+            .map_err(|_| invalid_store())?;
+        transaction
+            .execute(
+                "DELETE FROM local_users WHERE user_id = ?1",
+                params![user_id],
+            )
+            .map_err(|_| invalid_store())?;
+        transaction.commit().map_err(|_| invalid_store())?;
+        scrub_snapshots(&self.path, user_id)
+    }
+
     fn open(&self) -> Result<Connection, AuthError> {
         open_and_migrate(&self.path)
     }
@@ -110,6 +133,83 @@ fn open_and_migrate(path: &Path) -> Result<Connection, AuthError> {
     migrate_database(&mut connection, path, &embedded::migrations::runner())
         .map_err(AuthError::from)?;
     Ok(connection)
+}
+fn scrub_snapshots(database_path: &Path, user_id: &str) -> Result<(), AuthError> {
+    let Some(file_name) = database_path.file_name().and_then(|name| name.to_str()) else {
+        return Err(invalid_store());
+    };
+    let Some(directory) = database_path.parent() else {
+        return Err(invalid_store());
+    };
+    let entries = match fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err(invalid_store()),
+    };
+    let prefix = format!("{file_name}.pre-v");
+    for entry in entries {
+        let entry = entry.map_err(|_| invalid_store())?;
+        let file_name = entry.file_name();
+        let Some(file_name) = file_name.to_str() else {
+            continue;
+        };
+        if !file_name.starts_with(&prefix)
+            || !Path::new(file_name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("bak"))
+        {
+            continue;
+        }
+        if !entry.file_type().map_err(|_| invalid_store())?.is_file() {
+            continue;
+        }
+        let path = entry.path();
+        if scrub_snapshot(&path, user_id).is_err() {
+            match fs::remove_file(&path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err(invalid_store()),
+            }
+        }
+    }
+    Ok(())
+}
+
+fn scrub_snapshot(path: &Path, user_id: &str) -> Result<(), AuthError> {
+    let connection = Connection::open(path).map_err(|_| invalid_store())?;
+    connection
+        .execute_batch("PRAGMA secure_delete = ON;")
+        .map_err(|_| invalid_store())?;
+    let mut removed = false;
+    for table in ["local_sessions", "local_users"] {
+        if !snapshot_table_exists(&connection, table)? {
+            continue;
+        }
+        let count = connection
+            .execute(
+                &format!("DELETE FROM {table} WHERE user_id = ?1"),
+                params![user_id],
+            )
+            .map_err(|_| invalid_store())?;
+        removed |= count > 0;
+    }
+    if removed {
+        connection
+            .execute_batch("VACUUM;")
+            .map_err(|_| invalid_store())?;
+    }
+    Ok(())
+}
+
+fn snapshot_table_exists(connection: &Connection, table: &str) -> Result<bool, AuthError> {
+    let count: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            params![table],
+            |row| row.get(0),
+        )
+        .map_err(|_| invalid_store())?;
+    Ok(count > 0)
 }
 
 fn invalid_store() -> AuthError {
@@ -188,5 +288,59 @@ mod tests {
             .find_session("user")
             .expect_err("pre-refinery database");
         assert_eq!(error.category, AuthErrorCategory::Internal);
+    }
+
+    #[test]
+    fn removing_user_scrubs_migration_snapshots() {
+        let directory = tempdir().expect("temporary directory");
+        let path = directory.path().join("local").join("auth.db");
+        let store = SessionStore::new(path.clone());
+        let alice = store
+            .start_session("alice", "session-1")
+            .expect("start alice");
+        let bob = store.start_session("bob", "session-2").expect("start bob");
+        let snapshot = directory.path().join("local").join("auth.db.pre-v2.bak");
+        {
+            let connection = store.open().expect("open database");
+            let snapshot_text = snapshot.to_str().expect("snapshot path");
+            connection
+                .execute("VACUUM INTO ?1", params![snapshot_text])
+                .expect("create snapshot");
+        }
+
+        store.remove_user(&alice.user_id).expect("remove alice");
+        assert_eq!(
+            store.find_session(&alice.user_id).expect("find alice"),
+            None
+        );
+        let snapshot_connection = Connection::open(&snapshot).expect("open snapshot");
+        let alice_users: i64 = snapshot_connection
+            .query_row(
+                "SELECT COUNT(*) FROM local_users WHERE user_id = ?1",
+                params![alice.user_id],
+                |row| row.get(0),
+            )
+            .expect("count alice users");
+        let alice_sessions: i64 = snapshot_connection
+            .query_row(
+                "SELECT COUNT(*) FROM local_sessions WHERE user_id = ?1",
+                params![alice.user_id],
+                |row| row.get(0),
+            )
+            .expect("count alice sessions");
+        let bob_users: i64 = snapshot_connection
+            .query_row(
+                "SELECT COUNT(*) FROM local_users WHERE user_id = ?1",
+                params![bob.user_id],
+                |row| row.get(0),
+            )
+            .expect("count bob users");
+        assert_eq!(alice_users, 0);
+        assert_eq!(alice_sessions, 0);
+        assert_eq!(bob_users, 1);
+        let recreated = store
+            .start_session("alice", "session-3")
+            .expect("recreate alice");
+        assert_ne!(recreated.user_id, alice.user_id);
     }
 }

@@ -183,6 +183,29 @@ async fn local_sign_in_restores_offline_and_clears_on_sign_out_and_forget() {
 }
 
 #[tokio::test]
+async fn local_account_removal_deletes_username_mapping() {
+    let directory = tempdir().expect("temporary directory");
+    let mut provider = provider_at(directory.path());
+    let session = sign_in(&mut provider, "alice").await;
+    let account = account_ref(&session);
+    let user_id = session.identity.user_id.clone();
+
+    let outcome = provider.remove_account(&account).await.expect("remove");
+    assert_eq!(outcome.remote, RemoteSignOut::NotSupported);
+    assert!(
+        provider
+            .restore_session(&account)
+            .await
+            .expect("restore after removal")
+            .is_none()
+    );
+
+    let recreated = sign_in(&mut provider, "alice").await;
+    assert_eq!(recreated.identity.username.as_deref(), Some("alice"));
+    assert_ne!(recreated.identity.user_id, user_id);
+}
+
+#[tokio::test]
 async fn local_sign_in_rejects_empty_or_control_usernames_and_retries() {
     let directory = tempdir().expect("temporary directory");
     let mut provider = provider_at(directory.path());
@@ -421,4 +444,8 @@ async fn coordinator_removing_local_account_clears_its_data_and_session() {
             .expect("restore removed local account")
             .is_none()
     );
+
+    let recreated = connect(&mut coordinator, "bob").await;
+    assert_eq!(recreated.identity.username.as_deref(), Some("bob"));
+    assert_ne!(recreated.identity.user_id, bob_account.user_id);
 }

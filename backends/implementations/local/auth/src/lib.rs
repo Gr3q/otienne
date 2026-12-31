@@ -184,6 +184,13 @@ impl AuthProvider for LocalAuthProvider {
         })
     }
 
+    async fn remove_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
+        self.store.remove_user(&account.user_id)?;
+        Ok(SignOutOutcome {
+            remote: RemoteSignOut::NotSupported,
+        })
+    }
+
     fn supports_persistent_access(&self) -> bool {
         true
     }

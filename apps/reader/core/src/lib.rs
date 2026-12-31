@@ -377,6 +377,15 @@ pub trait AuthProvider: Send {
     /// Returns a structured category when local provider storage cannot be cleared.
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError>;
 
+    /// Removes provider-held account state for a saved account being removed from the device.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when provider storage cannot be cleared.
+    async fn remove_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
+        self.forget_account(account).await
+    }
+
     /// Returns whether the provider can persist access across restarts, including provider-owned non-secret sessions, even if its storage is temporarily unavailable.
     fn supports_persistent_access(&self) -> bool {
         false

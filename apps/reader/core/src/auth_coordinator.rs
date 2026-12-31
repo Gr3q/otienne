@@ -477,7 +477,7 @@ impl AuthCoordinator {
         Ok(outcome)
     }
 
-    /// Removes a saved account and its provider-held credentials and sessions.
+    /// Removes a saved account and its provider-held account state, credentials, and sessions.
     ///
     /// # Errors
     ///
@@ -490,7 +490,7 @@ impl AuthCoordinator {
         self.record_pending_cleanup(&backend_kind, account)?;
         let result = self
             .provider_mut(&backend_kind)?
-            .forget_account(account)
+            .remove_account(account)
             .await;
         let (outcome, cleared) = match result {
             Ok(outcome) => (outcome, true),

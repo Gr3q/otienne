@@ -64,7 +64,14 @@ impl AuthCoordinator {
             return;
         };
         for cleanup in cleanups {
+            let account_removed = !self
+                .accounts
+                .iter()
+                .any(|saved| saved.account == cleanup.account);
             let cleared = match self.providers.get_mut(&cleanup.backend_kind) {
+                Some(provider) if account_removed => {
+                    provider.remove_account(&cleanup.account).await.is_ok()
+                }
                 Some(provider) => provider
                     .clear_pending_secret_cleanup(&cleanup.account)
                     .await

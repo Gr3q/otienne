@@ -66,7 +66,6 @@ class FeedFlow {
   newArticleIds = $state<readonly string[]>([]);
   initialScrollTop = $state(0);
   initialAnchorArticleId = $state<string>();
-  now = $state(Date.now());
 
   readonly #feed: FeedPlatform;
   readonly #local: LocalStatePlatform;
@@ -366,7 +365,6 @@ class FeedFlow {
     this.#replaceContent(snapshot);
     this.#resetTransientState();
     this.#setNewArticles(entryArticleIds);
-    this.now = Date.now();
     this.#viewLoaded = true;
 
     if (snapshot.articles.length === 0) {
@@ -524,7 +522,6 @@ class FeedFlow {
     this.articles = [...this.articles, ...page.items];
     this.nextCursor = page.nextCursor;
     this.loadMoreError = false;
-    this.now = Date.now();
     this.#persistView();
   }
 }

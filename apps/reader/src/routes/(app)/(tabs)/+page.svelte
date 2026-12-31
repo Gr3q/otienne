@@ -32,7 +32,7 @@
   const showRead = $derived(flow.showReadByTab.feed);
 
   const cards: ArticleCardData[] = $derived(
-    feed.articles.map((article) => toArticleCardData(article, feed.sources, feed.now)),
+    feed.articles.map((article) => toArticleCardData(article, feed.sources)),
   );
 
   $effect(() => {

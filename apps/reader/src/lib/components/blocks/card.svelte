@@ -13,6 +13,7 @@
   import SourceMark from './source-mark.svelte';
   import type { ActionMenuItem, ArticleCardData } from './types';
   import Icon from '../ui/icon.svelte';
+  import RelativeTime from '../ui/relative-time.svelte';
   import IconButton from '../ui/icon-button.svelte';
   import type { IconName } from '../ui/icons';
   import { usePan } from 'svelte-gestures';
@@ -361,7 +362,10 @@
         <span class="min-w-0 truncate">{card.sourceName}</span>
       </button>
       <span class="shrink-0 text-text-faint" aria-hidden="true">·</span>
-      <span class="shrink-0 whitespace-nowrap text-text-muted">{card.publishedLabel}</span>
+      <RelativeTime
+        class="shrink-0 whitespace-nowrap text-text-muted"
+        publishedAt={card.publishedAt}
+      />
       {#if card.readingState === 'read'}
         <span
           class="read-marker inline-flex shrink-0 items-center gap-0.75 rounded-pill bg-background-soft px-1.5 py-0.5 text-[9.5px] font-bold tracking-[0.06em] text-text-muted uppercase"

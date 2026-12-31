@@ -103,7 +103,7 @@ class ResizeObserverStub {
 
 const card = (index: number): ArticleCardData => ({
   id: `card-${index}`,
-  publishedLabel: '1 hour ago',
+  publishedAt: '2020-01-02T12:00:00Z',
   readLater: false,
   readingState: 'unread',
   sourceName: 'Field Notes',

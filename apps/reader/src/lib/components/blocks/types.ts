@@ -39,7 +39,7 @@ interface ArticleCardData {
   sourceName: string;
   sourceInitial?: string;
   faviconUrl?: string;
-  publishedLabel: string;
+  publishedAt: string;
   title: string;
   excerpt?: string;
   readingState: ReadingState;

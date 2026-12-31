@@ -2,11 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import Card from './card.svelte';
+import { formatPublishedLabel } from '../../utils/relative-time';
 import type { ArticleCardData } from './types';
 
 const baseCard: ArticleCardData = {
   id: 'article-1',
-  publishedLabel: '2h ago',
+  publishedAt: '2020-01-02T12:00:00Z',
   readLater: false,
   readingState: 'unread',
   sourceName: 'Field Notes',
@@ -32,7 +33,7 @@ test('Card renders article context, action labels, and unread state', () => {
   expect(screen.getByRole('heading', { name: baseCard.title })).toHaveClass('line-clamp-3');
   expect(screen.getByText('Unread')).toHaveClass('sr-only');
   expect(screen.getByText(baseCard.sourceName)).toBeInTheDocument();
-  expect(screen.getByText(baseCard.publishedLabel)).toBeInTheDocument();
+  expect(screen.getByText(formatPublishedLabel(baseCard.publishedAt))).toBeInTheDocument();
 
   expect(
     screen.getByRole('button', { name: `Open source view: ${baseCard.sourceName}` }),

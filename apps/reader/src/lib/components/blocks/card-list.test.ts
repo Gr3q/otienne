@@ -23,7 +23,7 @@ const SCREENFUL_NEW_CARDS = 5;
 
 const baseCard: ArticleCardData = {
   id: 'article-1',
-  publishedLabel: '2h ago',
+  publishedAt: '2020-01-02T12:00:00Z',
   readLater: false,
   readingState: 'unread',
   sourceName: 'Field Notes',

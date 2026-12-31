@@ -153,6 +153,18 @@
 
 ---
 
+## 4. Possible OAuth boundary for the next OAuth-compatible backend
+
+- **[F] Already backend-agnostic:** the reader auth flow (`apps/reader/src/lib/auth/auth-flow.svelte.ts`) drives redirect sign-in only through the platform contract (`beginAuth`, `performRedirect`, `submitRedirectResult`, `getPendingRedirect`, `cancelAuth`), the core `AuthProvider` trait exposes the same generic redirect lifecycle, and Tauri deep-link capture matches the app-wide `dev.otium.reader://auth/callback` URI rather than a backend-specific callback.
+- **[F] Currently provider-owned:** all reusable OAuth mechanics live privately in `backends/implementations/freshrss/auth/src/lib.rs`: PKCE/state/nonce generation and URL construction, pending-redirect persistence and TTL recovery under a FreshRSS-named secret account, callback parsing and state error handling, token-endpoint exchange and bearer response validation, refresh-token rotation, and revocation. The GReader and local providers do not use redirect OAuth today, so there is one consumer.
+- **[R] Proposed boundary when a second OAuth-compatible backend is implemented:** extract a backend-agnostic OAuth helper crate or module, leaving each backend provider as the only owner of its `AuthProvider` implementation, connection discovery, endpoints, grants, scopes, client ID, userinfo/identity mapping, validation policy, secret keys, and error mapping.
+  - **Shared mechanics:** S256 PKCE challenge/verifier, high-entropy state/nonce generation, authorization URL assembly from supplied parameters, callback parsing (single `code`/`state`/`error`, no duplicates), state/nonce validation, pending-redirect persistence/TTL/restore/cancel, form-encoded token-endpoint exchange with bearer token response checks, refresh-token rotation with save-before-consume behavior, and revocation calls.
+  - **Provider-specific inputs:** authorization and token endpoints, grant types, client ID, scopes, extra authorization parameters (for example nonce), reserved redirect URI, whether ID-token validation is done locally or by the server, userinfo/identity mapping, remote session/account semantics, connection probing/error taxonomy, and secret namespace/cleanup ownership.
+- **[R] Fix before or during extraction:** the shared pending-redirect layer should validate error callbacks against the pending attempt's state before consuming it, include pending-redirect secrets in deferred cleanup/retry, preserve the current session when a rotated pair cannot be saved locally, and define whether repeated sign-in replaces or accumulates revocable token pairs. These are open FreshRSS review follow-ups, and defining them in one shared layer avoids copying the same edge cases into every OAuth backend.
+- **[R] Timing:** do not extract now while only FreshRSS uses redirect OAuth; document the seam and extract when a second OAuth-compatible backend (for example a direct OIDC/PKCE service such as OpenCloud or a Home Assistant-style OAuth API) is actually implemented. The shared layer should cover both backend-brokered exchange (FreshRSS) and direct public-client PKCE exchange with provider-side ID-token validation.
+
+---
+
 ## Source links
 
 - https://www.rfc-editor.org/rfc/rfc8252

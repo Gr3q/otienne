@@ -122,8 +122,24 @@ paths:
             schema:
               $ref: '#/components/schemas/RefreshRequest'
       responses:
+        '200':
+          description: Refresh completed synchronously.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshOutcome'
         '202':
-          description: Refresh job accepted.
+          description: Refresh accepted for asynchronous execution.
+          headers:
+            Location:
+              description: Relative URI of the refresh job status resource.
+              schema:
+                type: string
+            Retry-After:
+              description: Suggested delay in seconds before polling the refresh job.
+              schema:
+                type: integer
+                minimum: 0
           content:
             application/json:
               schema:
@@ -328,6 +344,24 @@ components:
       properties:
         jobId:
           type: string
+    RefreshFailure:
+      type: object
+      additionalProperties: true
+      required: [code]
+      properties:
+        sourceId:
+          type: string
+        code:
+          type: string
+    RefreshOutcome:
+      type: object
+      additionalProperties: true
+      required: [failures]
+      properties:
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefreshFailure'
     RefreshJob:
       type: object
       additionalProperties: true
@@ -341,13 +375,7 @@ components:
         failures:
           type: array
           items:
-            type: object
-            required: [code]
-            properties:
-              sourceId:
-                type: string
-              code:
-                type: string
+            $ref: '#/components/schemas/RefreshFailure'
     Problem:
       type: object
       additionalProperties: true

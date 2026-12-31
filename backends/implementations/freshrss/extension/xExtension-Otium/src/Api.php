@@ -49,13 +49,8 @@ final class Api {
 		}
 		if ($path === '/v1/refresh') {
 			self::requireMethod($method, 'POST');
-			$username = self::authenticate();
-			return [202, ['jobId' => self::refresh($username)]];
-		}
-		if (count($segments) === 3 && $segments[0] === 'v1' && $segments[1] === 'refresh' && $segments[2] !== '') {
-			self::requireMethod($method, 'GET');
-			$username = self::authenticate();
-			return [200, Jobs::find($username, $segments[2])];
+			self::authenticate();
+			return [200, self::refresh()];
 		}
 		throw new Problem('notFound');
 	}
@@ -230,7 +225,7 @@ final class Api {
 		return $item;
 	}
 
-	private static function refresh(string $username): string {
+	private static function refresh(): array {
 		$body = self::jsonBody();
 		$sourceIds = null;
 		if ($body !== null) {
@@ -271,7 +266,7 @@ final class Api {
 		foreach ($matched as $feedId) {
 			\FreshRSS_feed_Controller::actualizeFeedsAndCommit($feedId);
 		}
-		return Jobs::create($username);
+		return ['failures' => []];
 	}
 
 	private static function loadFeedController(): void {

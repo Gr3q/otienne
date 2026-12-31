@@ -1,6 +1,6 @@
 > **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
 >
-> **Implementation update (2026-12-31):** the pre-release v1 read subset is authored in [contracts/backend/openapi/openapi.yaml](../../../../contracts/backend/openapi/openapi.yaml) and implemented by the FreshRSS extension at `/api/misc.php/Otium/v1/...` with the Rust adapter. Breaking changes inside `/v1` remain allowed until the first formal v1 release; after that, v1 evolves additively. See [README](README.md) for the decision record.
+> **Implementation update (2026-12-31):** the pre-release v1 read subset is authored in [contracts/backend/openapi/openapi.yaml](../../../../contracts/backend/openapi/openapi.yaml) and implemented by the FreshRSS extension at `/api/misc.php/Otium/v1/...` with the Rust adapter. Explicit refresh supports a synchronous `200` outcome and an asynchronous `202` job; the FreshRSS extension returns `200` after synchronous actualization. Breaking changes inside `/v1` remain allowed until the first formal v1 release; after that, v1 evolves additively. See [README](README.md) for the decision record.
 
 # HTTP backend wire contract — research for Otium
 
@@ -398,11 +398,20 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ### 6.7 Refresh (explicit only)
 
-- `POST /v1/refresh` `{ subscriptions?: [ids] }` → **202** `{ jobId }`; `GET /v1/refresh/{jobId}`
-  → transient status (running/done, per-subscription fetch errors as structured problems).
+- `POST /v1/refresh` `{ subscriptions?: [ids] }` → either:
+  - **200** `RefreshOutcome` (`{ failures: [...] }`) when the server completes synchronously; or
+  - **202** `{ jobId }` with `Location` and `Retry-After` when the server accepts asynchronous work,
+    followed by `GET /v1/refresh/{jobId}` → `running`/`completed`/`failed` status with per-source
+    structured failures. Requests are validated before acceptance; failures during execution are
+    represented in the job status, not by changing the already-sent `202`.
   Contract states: refresh runs **only** when invoked; no scheduled/auto behavior is expressed or
   implied. (Server-side feed *fetching* scheduling is a server implementation matter outside the
-  wire contract; the client never receives unprompted content.)
+  wire contract; the client never receives unprompted content.) The client adapter accepts both
+  completion modes; the FreshRSS extension completes synchronously with `200` because it has no
+  background worker, while future asynchronous servers use the `202` job path. RFC 9110 §15.3.3
+  makes `202` non-committal and points at a status monitor; Azure's asynchronous request-reply
+  pattern and Google AIP-151 call for a durable operation/status resource, `Location`/`Retry-After`
+  polling, execution-phase errors in the operation, bounded polling, and expiry/retention.
 
 ### 6.8 Imports/exports & account lifecycle (extension points)
 
@@ -504,7 +513,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ## 10. Sources
 
-All accessed 2026-12-29. RFC links point to the stated sections; claims above cite inline.
+All accessed 2026-12-29; refresh follow-up sources accessed 2026-12-31. RFC links point to the stated sections; claims above cite inline.
 
 **Specs & RFCs**
 
@@ -543,4 +552,8 @@ All accessed 2026-12-29. RFC links point to the stated sections; claims above ci
 24. Swagger 3.2 support — https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/
 25. Redocly 3.2 support (2026-03-11) — https://redocly.com/blog/openapi-3-2
 26. OpenAPI Generator issue #22728 — https://github.com/OpenAPITools/openapi-generator/issues/22728 · swagger-parser issue #2248 — https://github.com/swagger-api/swagger-parser/issues/2248
+27. Google AIP-151 (Long-running operations) — https://google.aip.dev/151
+28. Microsoft Azure Architecture Center — Asynchronous Request-Reply pattern — https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply
+29. PHP `max_execution_time` — https://www.php.net/manual/en/info.configuration.php#ini.max-execution-time · nginx `proxy_read_timeout` — https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout
+30. FreshRSS `feedController.php` — https://github.com/FreshRSS/FreshRSS/blob/1.31.0/app/Controllers/feedController.php · `actualize_script.php` — https://github.com/FreshRSS/FreshRSS/blob/1.31.0/app/actualize_script.php
 27. openapi.tools v3.2 early adopters — https://openapi.tools/collections/openapi-v3-2-early-adopters

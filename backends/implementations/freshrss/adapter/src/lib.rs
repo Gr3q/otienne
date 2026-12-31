@@ -152,13 +152,13 @@ impl FreshRssBackendAdapter {
         })
     }
 
-    async fn send_json<T: for<'de> Deserialize<'de>>(
+    async fn send_raw(
         &self,
         method: Method,
         url: Url,
         token: &str,
         body: Option<serde_json::Value>,
-    ) -> Result<T, BackendError> {
+    ) -> Result<(StatusCode, Vec<u8>), BackendError> {
         let mut request = self
             .client
             .request(method, url)
@@ -179,6 +179,17 @@ impl FreshRssBackendAdapter {
         if !status.is_success() {
             return Err(problem_error(status, &bytes));
         }
+        Ok((status, bytes.to_vec()))
+    }
+
+    async fn send_json<T: for<'de> Deserialize<'de>>(
+        &self,
+        method: Method,
+        url: Url,
+        token: &str,
+        body: Option<serde_json::Value>,
+    ) -> Result<T, BackendError> {
+        let (_, bytes) = self.send_raw(method, url, token, body).await?;
         serde_json::from_slice(&bytes)
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))
     }
@@ -201,6 +212,26 @@ impl FreshRssBackendAdapter {
             }
         }
         Err(BackendError::new(BackendErrorCategory::Unavailable))
+    }
+}
+
+enum RefreshResponse {
+    Completed,
+    Accepted { job_id: String },
+}
+
+fn parse_refresh_response(
+    status: StatusCode,
+    bytes: &[u8],
+) -> Result<RefreshResponse, BackendError> {
+    match status {
+        StatusCode::OK => Ok(RefreshResponse::Completed),
+        StatusCode::ACCEPTED => serde_json::from_slice::<RefreshAccepted>(bytes)
+            .map(|accepted| RefreshResponse::Accepted {
+                job_id: accepted.job_id,
+            })
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal)),
+        _ => Err(BackendError::new(BackendErrorCategory::Internal)),
     }
 }
 
@@ -232,15 +263,17 @@ impl FeedBackend for FreshRssBackendAdapter {
     async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
         let connection = self.connection(scope)?;
         let refresh_url = service_url(&connection.base_url, "refresh")?;
-        let accepted: RefreshAccepted = self
-            .send_json(
+        let (status, bytes) = self
+            .send_raw(
                 Method::POST,
                 refresh_url,
                 &connection.token,
                 Some(json!({})),
             )
             .await?;
-        self.wait_for_refresh(&connection, &accepted.job_id).await?;
+        if let RefreshResponse::Accepted { job_id } = parse_refresh_response(status, &bytes)? {
+            self.wait_for_refresh(&connection, &job_id).await?;
+        }
         let snapshot = self.fetch_snapshot(scope).await?;
         self.save_snapshot(scope, &snapshot)
     }

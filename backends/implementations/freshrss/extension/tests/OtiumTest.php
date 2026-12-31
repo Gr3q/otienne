@@ -529,33 +529,18 @@ try {
 	$refreshResponse = httpRequest('POST', $api . '/refresh', '{}', array_merge($aliceAuth, [
 		'Content-Type: application/json',
 	]));
-	check($refreshResponse['status'] === 202, 'refresh accepted');
+	check($refreshResponse['status'] === 200, 'refresh completed synchronously');
 	securityHeaders($refreshResponse);
-	$refreshBody = jsonBody($refreshResponse);
-	check(array_keys($refreshBody) === ['jobId'], 'refresh response only jobId');
-	$jobId = $refreshBody['jobId'];
-	check(preg_match('/^[0-9a-f]{32}$/D', $jobId) === 1, 'job id format');
+	check(jsonBody($refreshResponse) === ['failures' => []], 'refresh outcome');
 	$calls = readCalls($fixturePath);
 	check(count($calls) === 2, 'all feeds actualized individually');
 	check($calls[0]['method'] === 'actualizeFeedsAndCommit' && $calls[0]['feedId'] === 1, 'first feed actualized');
 	check($calls[1]['method'] === 'actualizeFeedsAndCommit' && $calls[1]['feedId'] === 2, 'second feed actualized');
-	$jobFile = $dataPath . '/extensions-data/Otium/jobs/' . $jobId . '.json';
-	check(is_file($jobFile), 'job record stored under jobs directory');
-	$jobRecord = json_decode((string) file_get_contents($jobFile), true);
-	check(($jobRecord['owner'] ?? null) === 'alice', 'job owner stored');
-	check(($jobRecord['status'] ?? null) === 'completed', 'job completed');
-	check(($jobRecord['failures'] ?? null) === [], 'job failures empty');
-
-	$jobStatus = httpRequest('GET', $api . '/refresh/' . $jobId, null, $aliceAuth);
-	check($jobStatus['status'] === 200, 'job status');
-	securityHeaders($jobStatus);
-	check(jsonBody($jobStatus) === [
-		'jobId' => $jobId,
-		'status' => 'completed',
-		'failures' => [],
-	], 'job status payload');
-	checkProblem(httpRequest('GET', $api . '/refresh/' . $jobId, null, $bobAuth), 404, 'notFound');
-	checkProblem(httpRequest('GET', $api . '/refresh/' . str_repeat('a', 32), null, $aliceAuth), 404, 'notFound');
+	checkProblem(
+		httpRequest('GET', $api . '/refresh/' . str_repeat('a', 32), null, $aliceAuth),
+		404,
+		'notFound',
+	);
 	checkProblem(httpRequest('GET', $api . '/refresh/not-a-job', null, $aliceAuth), 404, 'notFound');
 
 	resetCalls($fixturePath);
@@ -565,9 +550,8 @@ try {
 	$selectedRefresh = httpRequest('POST', $api . '/refresh', $selectedBody, array_merge($aliceAuth, [
 		'Content-Type: application/json',
 	]));
-	check($selectedRefresh['status'] === 202, 'selected refresh accepted');
-	$selectedJobId = jsonBody($selectedRefresh)['jobId'];
-	check($selectedJobId !== $jobId, 'refresh creates new job id');
+	check($selectedRefresh['status'] === 200, 'selected refresh completed');
+	check(jsonBody($selectedRefresh) === ['failures' => []], 'selected refresh outcome');
 	$calls = readCalls($fixturePath);
 	check(count($calls) === 1 && $calls[0]['method'] === 'actualizeFeedsAndCommit', 'selected feed actualized');
 	check($calls[0]['feedId'] === 2, 'selected feed id mapped');
@@ -576,7 +560,8 @@ try {
 	$emptySelection = httpRequest('POST', $api . '/refresh', '{"sourceIds":[]}', array_merge($aliceAuth, [
 		'Content-Type: application/json',
 	]));
-	check($emptySelection['status'] === 202, 'empty selection accepted');
+	check($emptySelection['status'] === 200, 'empty selection completed');
+	check(jsonBody($emptySelection) === ['failures' => []], 'empty selection outcome');
 	check(readCalls($fixturePath) === [], 'empty selection actualizes nothing');
 
 	resetCalls($fixturePath);
@@ -586,7 +571,8 @@ try {
 		json_encode(['sourceIds' => [$bobSource]], JSON_THROW_ON_ERROR),
 		array_merge($aliceAuth, ['Content-Type: application/json']),
 	);
-	check($unknownSelection['status'] === 202, 'foreign source selection accepted');
+	check($unknownSelection['status'] === 200, 'foreign source selection completed');
+	check(jsonBody($unknownSelection) === ['failures' => []], 'foreign source selection outcome');
 	check(readCalls($fixturePath) === [], 'unknown source ids ignored');
 
 	foreach ([

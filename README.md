@@ -3,6 +3,10 @@
 A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend support.
 
 > **Status: implementation phase — Version 0 in preparation.**
+>
+> **Disclaimer:** The app is highly experimental and I don't recommend using it (not that I have anything you can actually try atm) until we have a formal V1 release. Your (locally stored!) data won't be safe until I prove that the foundation works across at least 3 kinds of backends with the right technical boundaries.
+>
+> I'm using AI, so if you hate AI don't use this software. I simply don't have time to write all of it myself, so I argue, wrestle with and challenge my agent to do things properly instead (and review its code).
 
 ## Why Otium exists
 

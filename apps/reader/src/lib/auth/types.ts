@@ -80,6 +80,8 @@ type AuthErrorCategory =
   | 'mfaTimeout'
   | 'authOptionsChanged'
   | 'unsupported'
+  | 'missingServiceExtension'
+  | 'missingAuthExtension'
   | 'sessionExpired'
   | 'internal';
 

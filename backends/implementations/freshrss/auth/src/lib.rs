@@ -19,6 +19,8 @@ use sha2::{Digest, Sha256};
 const BACKEND_KIND: &str = "freshrss";
 const BACKEND_PROFILE: &str = "freshrss";
 const CLIENT_ID: &str = "otium";
+const CLIENT_AUTH_EXTENSION: &str = "ClientAuth";
+const OTIUM_EXTENSION: &str = "Otium";
 const REDIRECT_URI: &str = "dev.otium.reader://auth/callback";
 const GRANT_AUTHORIZATION_CODE: &str = "authorization_code";
 const GRANT_REFRESH_TOKEN: &str = "refresh_token";
@@ -98,6 +100,11 @@ struct StoredSessionRecord {
     token: String,
     #[serde(default)]
     refresh_token: String,
+}
+
+#[derive(Deserialize)]
+struct OtiumMetadataResponse {
+    protocol: u32,
 }
 
 #[derive(Deserialize)]
@@ -277,15 +284,16 @@ impl FreshRssAuthProvider {
         &self,
         method: Method,
         base_url: &str,
-        action: &str,
+        endpoint: (&str, &str),
         token: Option<&str>,
         form: Option<&[(&str, &str)]>,
         probe: bool,
     ) -> Result<(StatusCode, Vec<u8>), AuthError> {
+        let (extension, action) = endpoint;
         let mut url = Url::parse(&format!("{base_url}/api/misc.php"))
             .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
         url.query_pairs_mut()
-            .append_pair("ext", "ClientAuth")
+            .append_pair("ext", extension)
             .append_pair("action", action);
         let mut request = self.client.request(method, url);
         if let Some(token) = token {
@@ -325,7 +333,14 @@ impl FreshRssAuthProvider {
                     }
                     StatusCode::NOT_FOUND
                     | StatusCode::METHOD_NOT_ALLOWED
-                    | StatusCode::NOT_IMPLEMENTED => AuthErrorCategory::Unsupported,
+                    | StatusCode::NOT_IMPLEMENTED
+                        if extension == OTIUM_EXTENSION =>
+                    {
+                        AuthErrorCategory::MissingServiceExtension
+                    }
+                    StatusCode::NOT_FOUND
+                    | StatusCode::METHOD_NOT_ALLOWED
+                    | StatusCode::NOT_IMPLEMENTED => AuthErrorCategory::MissingAuthExtension,
                     StatusCode::SERVICE_UNAVAILABLE => AuthErrorCategory::Unauthorized,
                     _ => AuthErrorCategory::Internal,
                 },
@@ -338,13 +353,13 @@ impl FreshRssAuthProvider {
         &self,
         method: Method,
         base_url: &str,
-        action: &str,
+        endpoint: (&str, &str),
         token: Option<&str>,
         form: Option<&[(&str, &str)]>,
         probe: bool,
     ) -> Result<T, AuthError> {
         let (_, bytes) = self
-            .extension_request(method, base_url, action, token, form, probe)
+            .extension_request(method, base_url, endpoint, token, form, probe)
             .await?;
         serde_json::from_slice(&bytes).map_err(|_| AuthError::new(AuthErrorCategory::Internal))
     }
@@ -355,7 +370,14 @@ impl FreshRssAuthProvider {
         form: &[(&str, &str)],
     ) -> Result<TokenPair, AuthError> {
         let response: TokenResponse = self
-            .extension_json(Method::POST, base_url, "token", None, Some(form), false)
+            .extension_json(
+                Method::POST,
+                base_url,
+                (CLIENT_AUTH_EXTENSION, "token"),
+                None,
+                Some(form),
+                false,
+            )
             .await?;
         if response.access_token.is_empty() || response.refresh_token.is_empty() {
             return Err(AuthError::new(AuthErrorCategory::Internal));
@@ -374,8 +396,15 @@ impl FreshRssAuthProvider {
     }
 
     async fn fetch_userinfo(&self, base_url: &str, token: &str) -> Result<UserInfo, AuthError> {
-        self.extension_json(Method::GET, base_url, "userinfo", Some(token), None, false)
-            .await
+        self.extension_json(
+            Method::GET,
+            base_url,
+            (CLIENT_AUTH_EXTENSION, "userinfo"),
+            Some(token),
+            None,
+            false,
+        )
+        .await
     }
 
     async fn complete_sign_in(
@@ -551,7 +580,14 @@ impl FreshRssAuthProvider {
 
     async fn revoke_token(&self, base_url: &str, token: &str) -> RemoteSignOut {
         match self
-            .extension_request(Method::POST, base_url, "revoke", Some(token), None, false)
+            .extension_request(
+                Method::POST,
+                base_url,
+                (CLIENT_AUTH_EXTENSION, "revoke"),
+                Some(token),
+                None,
+                false,
+            )
             .await
         {
             Ok(_) => RemoteSignOut::Ended,
@@ -600,8 +636,28 @@ impl AuthProvider for FreshRssAuthProvider {
             .as_deref()
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Unreachable))?;
         let (base_url, display_address) = normalize_address(raw_address)?;
+        let otium: OtiumMetadataResponse = self
+            .extension_json(
+                Method::GET,
+                &base_url,
+                (OTIUM_EXTENSION, "metadata"),
+                None,
+                None,
+                true,
+            )
+            .await?;
+        if otium.protocol != 1 {
+            return Err(AuthError::new(AuthErrorCategory::Unsupported));
+        }
         let metadata: MetadataResponse = self
-            .extension_json(Method::GET, &base_url, "metadata", None, None, true)
+            .extension_json(
+                Method::GET,
+                &base_url,
+                (CLIENT_AUTH_EXTENSION, "metadata"),
+                None,
+                None,
+                true,
+            )
             .await?;
         if metadata.protocol != 2 {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));

@@ -3,7 +3,7 @@
 Two FreshRSS extensions belong to the FreshRSS backend:
 
 - [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge. It exposes FreshRSS's configured Form, HTTP/SSO, OIDC, and no-auth modes to trusted clients with registered redirect URIs, PKCE, short-lived opaque access tokens with rotating refresh tokens, userinfo, and revocation. Form and HTTP authentication use FreshRSS's browser login flow; OIDC runs directly against the configured identity provider. Otium authenticates with the `otium` client ID and `dev.otium.reader://auth/callback` redirect URI.
-- [`xExtension-Otium`](xExtension-Otium/README.md) — planned Otium FreshRSS extension implementing the full Otium HTTP backend contract for FreshRSS: feeds and articles, reader data/state, server-side preferences, and sync. It relies on ClientAuth for authentication and is not implemented yet.
+- [`xExtension-Otium`](xExtension-Otium/README.md) — installable Otium FreshRSS extension placeholder that will implement the full Otium HTTP backend contract for FreshRSS: feeds and articles, reader data/state, server-side preferences, and sync. It relies on ClientAuth for authentication; the reader API is not implemented yet, but its metadata endpoint lets the app check that the extension is installed and enabled.
 
 Both extensions are MIT-licensed and each carries its own `LICENSE` file so copied or mounted extension directories include it. The ClientAuth extension bundles `firebase/php-jwt` v6.11.1 under BSD-3-Clause (licence retained in `vendor/`).
 
@@ -13,15 +13,15 @@ Plain FreshRSS in Version 0 also works without either extension through the stan
 
 The `FreshRSS (extension)` service requires **both** FreshRSS extensions:
 
-- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — implemented; provides authentication, session validation, and revocation.
-- [`xExtension-Otium`](xExtension-Otium/README.md) — planned, not implemented yet; implements the full Otium HTTP backend contract (reader data, server-side state, and preferences) and relies on ClientAuth for authentication/access rules.
+- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — implemented; provides FreshRSS Form/HTTP/OIDC/no-auth authentication, session validation, refresh, and revocation.
+- [`xExtension-Otium`](xExtension-Otium/README.md) — installable placeholder, reader API not implemented yet; will implement the full Otium HTTP backend contract (reader data, server-side state, and preferences) and relies on ClientAuth for authentication/access rules. Its current metadata endpoint lets the app detect a missing extension early.
 
-**Storage note:** until `xExtension-Otium` ships, FreshRSS (extension) keeps per-user preferences on the device even though the Connect screen shows the all-server data-location help for the completed backend. The help copy stays as the target behavior.
+**Storage note:** until the `xExtension-Otium` reader API ships, FreshRSS (extension) keeps per-user preferences on the device even though the Connect screen shows the all-server data-location help for the completed backend. The help copy stays as the target behavior.
 
-## ClientAuth install
+## Install
 
-1. Copy or mount `xExtension-ClientAuth` into FreshRSS's `extensions/xExtension-ClientAuth` directory.
-2. Enable FreshRSS API access and enable **ClientAuth** in FreshRSS's system extensions.
+1. Copy or mount both `xExtension-ClientAuth` and `xExtension-Otium` into FreshRSS's `extensions/` directory.
+2. Enable FreshRSS API access and enable both **ClientAuth** and **Otium** in FreshRSS's system extensions.
 3. Configure `CLIENT_AUTH_CLIENTS` with the clients and redirect URIs allowed to authenticate through the bridge:
 
 ```json

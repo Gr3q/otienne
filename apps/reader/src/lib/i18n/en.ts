@@ -87,6 +87,14 @@ export const en = {
         copy: "Try again whenever you're ready.",
         title: 'Sign-in timed out',
       },
+      missingAuthExtension: {
+        copy: 'FreshRSS sign-in needs the ClientAuth extension, including for SSO/OIDC. Install and enable it on your FreshRSS server, then try again.',
+        title: 'FreshRSS sign-in extension needed',
+      },
+      missingServiceExtension: {
+        copy: 'You need the Otium FreshRSS extension to use the native FreshRSS service. Install and enable it on your FreshRSS server, then try again.',
+        title: 'FreshRSS extension needed',
+      },
       networkFailure: {
         copy: 'Check your connection and try again.',
         title: 'Connection interrupted',

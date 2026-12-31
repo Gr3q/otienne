@@ -252,6 +252,8 @@ pub enum AuthErrorCategory {
     MfaTimeout,
     AuthOptionsChanged,
     Unsupported,
+    MissingServiceExtension,
+    MissingAuthExtension,
     SessionExpired,
     Internal,
 }

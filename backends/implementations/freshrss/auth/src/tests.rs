@@ -18,6 +18,8 @@ struct FakeState {
     refresh_calls: AtomicU64,
     validation_unavailable: AtomicBool,
     api_disabled: AtomicBool,
+    otium_present: AtomicBool,
+    client_auth_present: AtomicBool,
     last_oidc_exchange: Mutex<Option<BTreeMap<String, String>>>,
     last_code_exchange: Mutex<Option<BTreeMap<String, String>>>,
     sign_out_calls: AtomicU64,
@@ -43,6 +45,8 @@ impl FakeFreshRss {
             refresh_calls: AtomicU64::new(0),
             validation_unavailable: AtomicBool::new(false),
             api_disabled: AtomicBool::new(false),
+            otium_present: AtomicBool::new(true),
+            client_auth_present: AtomicBool::new(true),
             last_oidc_exchange: Mutex::new(None),
             last_code_exchange: Mutex::new(None),
             sign_out_calls: AtomicU64::new(0),
@@ -84,6 +88,16 @@ impl FakeFreshRss {
 
     fn set_api_disabled(&self, disabled: bool) {
         self.state.api_disabled.store(disabled, Ordering::SeqCst);
+    }
+
+    fn set_otium_present(&self, present: bool) {
+        self.state.otium_present.store(present, Ordering::SeqCst);
+    }
+
+    fn set_client_auth_present(&self, present: bool) {
+        self.state
+            .client_auth_present
+            .store(present, Ordering::SeqCst);
     }
 
     fn last_oidc_exchange(&self) -> BTreeMap<String, String> {
@@ -134,10 +148,33 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
         .query_pairs()
         .map(|(key, value)| (key.into_owned(), value.into_owned()))
         .collect();
-    if query.get("ext").map(String::as_str) != Some("ClientAuth") {
-        return json_response(404, &serde_json::json!({"error": "unsupported"}));
-    }
+    let extension = query.get("ext").map(String::as_str);
     let action = query.get("action").map_or("", String::as_str);
+    match extension {
+        Some("Otium") => {
+            if !state.otium_present.load(Ordering::SeqCst) {
+                return ResponseTemplate::new(404).set_body_string("Not Found!");
+            }
+            if action == "metadata" {
+                return json_response(
+                    200,
+                    &serde_json::json!({
+                        "protocol": 1,
+                        "extension_version": "0.1.0",
+                        "implemented": false,
+                        "capabilities": [],
+                    }),
+                );
+            }
+            return json_response(501, &serde_json::json!({"error": "not_implemented"}));
+        }
+        Some("ClientAuth") => {
+            if !state.client_auth_present.load(Ordering::SeqCst) {
+                return ResponseTemplate::new(404).set_body_string("Not Found!");
+            }
+        }
+        _ => return json_response(404, &serde_json::json!({"error": "unsupported"})),
+    }
     match action {
         "metadata" => metadata_response(state),
         "token" => token_response(state, request),
@@ -877,4 +914,28 @@ async fn access_expiry_refreshes_tokens_silently() {
         .expect("refresh access token");
     assert_eq!(validated.identity.user_id, "admin");
     assert_eq!(model.refresh_calls(), 1);
+}
+
+#[tokio::test]
+async fn missing_otium_extension_maps_to_missing_service_extension() {
+    let model = FakeFreshRss::start("none", false).await;
+    model.set_otium_present(false);
+    let (mut provider, _) = provider();
+    let error = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect_err("missing otium extension");
+    assert_eq!(error.category, AuthErrorCategory::MissingServiceExtension);
+}
+
+#[tokio::test]
+async fn missing_client_auth_extension_maps_to_missing_auth_extension() {
+    let model = FakeFreshRss::start("none", false).await;
+    model.set_client_auth_present(false);
+    let (mut provider, _) = provider();
+    let error = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect_err("missing client auth extension");
+    assert_eq!(error.category, AuthErrorCategory::MissingAuthExtension);
 }

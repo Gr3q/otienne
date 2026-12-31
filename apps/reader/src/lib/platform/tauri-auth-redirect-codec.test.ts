@@ -6,11 +6,11 @@ test('parseRedirectResult maps callback, cancellation, and failure results', () 
   expect(
     parseRedirectResult({
       result: 'callback',
-      url: 'otium://auth/callback?code=code-1&state=state-1',
+      url: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
     }),
   ).toStrictEqual({
     result: 'callback',
-    url: 'otium://auth/callback?code=code-1&state=state-1',
+    url: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
   });
 
   expect(parseRedirectResult({ result: 'cancelled' })).toStrictEqual({

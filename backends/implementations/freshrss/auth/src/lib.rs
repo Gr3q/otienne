@@ -19,8 +19,9 @@ use sha2::{Digest, Sha256};
 const BACKEND_KIND: &str = "freshrss";
 const BACKEND_PROFILE: &str = "freshrss";
 const CLIENT_ID: &str = "otium";
-const REDIRECT_URI: &str = "otium://auth/callback";
+const REDIRECT_URI: &str = "dev.otium.reader://auth/callback";
 const GRANT_AUTHORIZATION_CODE: &str = "authorization_code";
+const GRANT_REFRESH_TOKEN: &str = "refresh_token";
 const GRANT_PASSWORD: &str = "password";
 const GRANT_OIDC: &str = "urn:freshrss:client-auth:oidc";
 const GRANT_NONE: &str = "urn:freshrss:client-auth:none";
@@ -92,6 +93,7 @@ struct StoredSession {
     created: u64,
     base_url: String,
     token: String,
+    refresh_token: String,
 }
 
 #[derive(serde::Serialize, Deserialize)]
@@ -103,6 +105,8 @@ struct StoredSessionRecord {
     created: u64,
     base_url: String,
     token: String,
+    #[serde(default)]
+    refresh_token: String,
 }
 
 #[derive(Deserialize)]
@@ -125,6 +129,12 @@ struct PublicOidc {
 struct TokenResponse {
     access_token: String,
     token_type: Option<String>,
+    refresh_token: String,
+}
+
+struct TokenPair {
+    access_token: String,
+    refresh_token: String,
 }
 
 #[derive(Deserialize)]
@@ -352,11 +362,11 @@ impl FreshRssAuthProvider {
         &self,
         base_url: &str,
         form: &[(&str, &str)],
-    ) -> Result<String, AuthError> {
+    ) -> Result<TokenPair, AuthError> {
         let response: TokenResponse = self
             .extension_json(Method::POST, base_url, "token", None, Some(form), false)
             .await?;
-        if response.access_token.is_empty() {
+        if response.access_token.is_empty() || response.refresh_token.is_empty() {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
         if response
@@ -366,37 +376,35 @@ impl FreshRssAuthProvider {
         {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
-        Ok(response.access_token)
+        Ok(TokenPair {
+            access_token: response.access_token,
+            refresh_token: response.refresh_token,
+        })
+    }
+
+    async fn fetch_userinfo(&self, base_url: &str, token: &str) -> Result<UserInfo, AuthError> {
+        self.extension_json(Method::GET, base_url, "userinfo", Some(token), None, false)
+            .await
     }
 
     async fn complete_sign_in(
         &mut self,
         connection_id: ConnectionId,
         base_url: String,
-        token: String,
+        token: TokenPair,
     ) -> Result<AuthStep, AuthError> {
-        if token.is_empty() {
+        if token.access_token.is_empty() {
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
-        let user: UserInfo = match self
-            .extension_json(
-                Method::GET,
-                &base_url,
-                "userinfo",
-                Some(&token),
-                None,
-                false,
-            )
-            .await
-        {
+        let user = match self.fetch_userinfo(&base_url, &token.access_token).await {
             Ok(user) => user,
             Err(error) => {
-                let _ = self.revoke_token(&base_url, &token).await;
+                let _ = self.revoke_token(&base_url, &token.access_token).await;
                 return Err(error);
             }
         };
         if user.sub.is_empty() {
-            let _ = self.revoke_token(&base_url, &token).await;
+            let _ = self.revoke_token(&base_url, &token.access_token).await;
             return Err(AuthError::new(AuthErrorCategory::Internal));
         }
         let identity = user.into_identity();
@@ -413,10 +421,11 @@ impl FreshRssAuthProvider {
             identity: identity.clone(),
             created,
             base_url: base_url.clone(),
-            token: token.clone(),
+            token: token.access_token.clone(),
+            refresh_token: token.refresh_token.clone(),
         };
         if let Err(error) = self.save_session_record(&account, &record) {
-            let _ = self.revoke_token(&base_url, &token).await;
+            let _ = self.revoke_token(&base_url, &token.access_token).await;
             return Err(error);
         }
         self.sessions.insert(
@@ -427,7 +436,8 @@ impl FreshRssAuthProvider {
                 identity: identity.clone(),
                 created,
                 base_url,
-                token,
+                token: token.access_token,
+                refresh_token: token.refresh_token,
             },
         );
         Ok(AuthStep::Completed {
@@ -557,6 +567,26 @@ impl FreshRssAuthProvider {
             Err(error) => RemoteSignOut::Failed {
                 category: error.category,
             },
+        }
+    }
+
+    fn update_validated_identity(&mut self, session: &Session, response: UserInfo) -> Session {
+        let identity = response.into_identity();
+        if let Some(current) = self.sessions.get_mut(&session.session_ref) {
+            current.identity = identity.clone();
+        }
+        Session {
+            session_ref: session.session_ref.clone(),
+            connection_id: session.connection_id.clone(),
+            identity,
+        }
+    }
+
+    fn expire_session(&mut self, session_ref: &SessionRef, account: &AccountRef) -> AuthError {
+        self.sessions.remove(session_ref);
+        match self.clear_account_secrets(account) {
+            Ok(()) => AuthError::new(AuthErrorCategory::SessionExpired),
+            Err(error) => error,
         }
     }
 }
@@ -880,6 +910,7 @@ impl AuthProvider for FreshRssAuthProvider {
                 created: record.created,
                 base_url: record.base_url,
                 token: record.token,
+                refresh_token: record.refresh_token,
             },
         );
         Ok(Some(session))
@@ -889,40 +920,93 @@ impl AuthProvider for FreshRssAuthProvider {
         let Some(stored) = self.sessions.get(&session.session_ref).cloned() else {
             return Err(AuthError::new(AuthErrorCategory::SessionExpired));
         };
-        let response = self
-            .extension_json::<UserInfo>(
-                Method::GET,
-                &stored.base_url,
-                "userinfo",
-                Some(&stored.token),
-                None,
-                false,
-            )
-            .await;
-        match response {
+        match self.fetch_userinfo(&stored.base_url, &stored.token).await {
             Ok(response) => {
-                let identity = response.into_identity();
-                if let Some(current) = self.sessions.get_mut(&session.session_ref) {
-                    current.identity = identity.clone();
-                }
-                Ok(Session {
-                    session_ref: session.session_ref.clone(),
-                    connection_id: session.connection_id.clone(),
-                    identity,
-                })
+                return Ok(self.update_validated_identity(session, response));
             }
+            Err(error)
+                if matches!(
+                    error.category,
+                    AuthErrorCategory::SessionExpired
+                        | AuthErrorCategory::InvalidCredentials
+                        | AuthErrorCategory::Denied
+                        | AuthErrorCategory::Unauthorized
+                ) && !stored.refresh_token.is_empty() => {}
             Err(error)
                 if matches!(
                     error.category,
                     AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials
                 ) =>
             {
-                self.sessions.remove(&session.session_ref);
-                self.clear_account_secrets(&stored.account)?;
-                Err(AuthError::new(AuthErrorCategory::SessionExpired))
+                return Err(self.expire_session(&session.session_ref, &stored.account));
             }
-            Err(error) => Err(error),
+            Err(error) => return Err(error),
         }
+
+        let refreshed = self
+            .request_token(
+                &stored.base_url,
+                &[
+                    ("grant_type", GRANT_REFRESH_TOKEN),
+                    ("client_id", CLIENT_ID),
+                    ("refresh_token", stored.refresh_token.as_str()),
+                ],
+            )
+            .await;
+        let token = match refreshed {
+            Ok(token) => token,
+            Err(error)
+                if matches!(
+                    error.category,
+                    AuthErrorCategory::SessionExpired
+                        | AuthErrorCategory::InvalidCredentials
+                        | AuthErrorCategory::Denied
+                        | AuthErrorCategory::Unauthorized
+                ) =>
+            {
+                return Err(self.expire_session(&session.session_ref, &stored.account));
+            }
+            Err(error) => return Err(error),
+        };
+        let record = StoredSessionRecord {
+            account: stored.account.clone(),
+            session_ref: session.session_ref.clone(),
+            connection_id: stored.connection_id.clone(),
+            identity: stored.identity.clone(),
+            created: stored.created,
+            base_url: stored.base_url.clone(),
+            token: token.access_token.clone(),
+            refresh_token: token.refresh_token.clone(),
+        };
+        if let Err(error) = self.save_session_record(&stored.account, &record) {
+            let _ = self
+                .revoke_token(&stored.base_url, &token.access_token)
+                .await;
+            return Err(error);
+        }
+        if let Some(current) = self.sessions.get_mut(&session.session_ref) {
+            current.token.clone_from(&token.access_token);
+            current.refresh_token = token.refresh_token;
+        }
+        let response = match self
+            .fetch_userinfo(&stored.base_url, &token.access_token)
+            .await
+        {
+            Ok(response) => response,
+            Err(error)
+                if matches!(
+                    error.category,
+                    AuthErrorCategory::SessionExpired
+                        | AuthErrorCategory::InvalidCredentials
+                        | AuthErrorCategory::Denied
+                        | AuthErrorCategory::Unauthorized
+                ) =>
+            {
+                return Err(self.expire_session(&session.session_ref, &stored.account));
+            }
+            Err(error) => return Err(error),
+        };
+        Ok(self.update_validated_identity(session, response))
     }
 
     async fn sign_out(&mut self, session: &Session) -> Result<SignOutOutcome, AuthError> {
@@ -1068,7 +1152,10 @@ fn code_challenge(verifier: &str) -> String {
 
 fn parse_callback(raw: &str) -> Result<CallbackParams, AuthError> {
     let url = Url::parse(raw).map_err(|_| AuthError::new(AuthErrorCategory::Denied))?;
-    if url.scheme() != "otium" || url.host_str() != Some("auth") || url.path() != "/callback" {
+    if url.scheme() != "dev.otium.reader"
+        || url.host_str() != Some("auth")
+        || url.path() != "/callback"
+    {
         return Err(AuthError::new(AuthErrorCategory::Denied));
     }
     let mut code = None;

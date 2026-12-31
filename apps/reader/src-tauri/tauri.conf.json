@@ -26,11 +26,11 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["otium"]
+        "schemes": ["dev.otium.reader"]
       },
       "mobile": [
         {
-          "scheme": ["otium"],
+          "scheme": ["dev.otium.reader"],
           "appLink": false
         }
       ]

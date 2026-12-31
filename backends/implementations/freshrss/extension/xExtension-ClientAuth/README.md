@@ -28,13 +28,14 @@ The extension requires FreshRSS API access because its token, userinfo, and revo
 - `GET /i/?c=ClientAuth&a=authorize` is the browser authorization endpoint for FreshRSS web authentication. It requires `response_type=code`, a registered `client_id`, an allowed `redirect_uri`, `state`, and PKCE `code_challenge` with `code_challenge_method=S256`.
 - `POST /api/misc.php?ext=ClientAuth&action=token` accepts form-encoded OAuth-style token requests. Supported grants:
   - `authorization_code` with `client_id`, `code`, `redirect_uri`, `code_verifier`.
+  - `refresh_token` with `client_id`, `refresh_token`; rotates the refresh token and revokes the previous access token.
   - `password` with `client_id`, `username`, `password` when FreshRSS uses Form authentication.
   - `urn:freshrss:client-auth:oidc` with `client_id`, `code`, `redirect_uri`, `code_verifier`, `nonce` for direct OIDC sign-in when FreshRSS uses HTTP authentication with OIDC configured.
   - `urn:freshrss:client-auth:none` with `client_id` when FreshRSS uses No Authentication, signing in as FreshRSS's configured default user.
 - `GET /api/misc.php?ext=ClientAuth&action=userinfo` returns OIDC-style `sub`, `preferred_username`, and `name` for a valid bearer token.
 - `POST /api/misc.php?ext=ClientAuth&action=revoke` revokes a bearer token supplied in the `Authorization` header or form-encoded `token` parameter.
 
-Token responses are `access_token`, `token_type` (`Bearer`), and `expires_in`. Codes and tokens are stored hashed under `data/extensions-data/ClientAuth`; tokens are validated against enabled FreshRSS users and revoked on sign-out or account removal.
+Token responses are `access_token`, `token_type` (`Bearer`), `expires_in` (1 hour), and `refresh_token` (30 days). Codes, access tokens, and refresh tokens are stored hashed under `data/extensions-data/ClientAuth`; refresh rotates the pair, tokens are validated against enabled FreshRSS users, and revocation removes the linked access and refresh tokens.
 
 ## FreshRSS authentication modes
 

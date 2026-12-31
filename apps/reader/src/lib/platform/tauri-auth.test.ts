@@ -73,7 +73,7 @@ test('loads a pending redirect attempt for restart recovery', async () => {
 
   const pending = {
     attemptId: 'attempt-1',
-    callbackUrl: 'otium://auth/callback?code=code-1&state=state-1',
+    callbackUrl: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
     connection: {
       authOptions: [],
       backendKind: 'freshrss',
@@ -93,7 +93,7 @@ test('runs redirect handoff and submits its callback outcome', async () => {
 
   invoke.mockResolvedValueOnce({
     result: 'callback',
-    url: 'otium://auth/callback?code=code-1&state=state-1',
+    url: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
   });
 
   const redirect = await platform.performRedirect('https://idp.example/authorize?state=state-1');
@@ -104,7 +104,7 @@ test('runs redirect handoff and submits its callback outcome', async () => {
 
   expect(redirect).toEqual({
     result: 'callback',
-    url: 'otium://auth/callback?code=code-1&state=state-1',
+    url: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
   });
 
   invoke.mockResolvedValueOnce({ attemptId: 'attempt-1', step: 'cancelled' });
@@ -145,7 +145,7 @@ test('parsePendingRedirect maps connection and callback details', () => {
   expect(
     parsePendingRedirect({
       attemptId: 'attempt-1',
-      callbackUrl: 'otium://auth/callback?code=code-1&state=state-1',
+      callbackUrl: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
       connection: {
         authOptions: [],
         backendKind: 'freshrss',
@@ -157,7 +157,7 @@ test('parsePendingRedirect maps connection and callback details', () => {
     }),
   ).toStrictEqual({
     attemptId: 'attempt-1',
-    callbackUrl: 'otium://auth/callback?code=code-1&state=state-1',
+    callbackUrl: 'dev.otium.reader://auth/callback?code=code-1&state=state-1',
     connection: {
       authOptions: [],
       backendKind: 'freshrss',

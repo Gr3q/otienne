@@ -4,23 +4,38 @@ declare(strict_types=1);
 namespace FreshRssClientAuth;
 
 final class Store {
-	private const TOKEN_TTL_SECONDS = 2_592_000;
+	private const ACCESS_TOKEN_TTL_SECONDS = 3_600;
+	private const REFRESH_TOKEN_TTL_SECONDS = 2_592_000;
 	private const CODE_TTL_SECONDS = 120;
 
 	public static function issueToken(string $username, string $clientId): array {
-		$token = self::randomValue();
+		$accessToken = self::randomValue();
+		$refreshToken = self::randomValue();
 		$now = time();
-		$expires = $now + self::TOKEN_TTL_SECONDS;
-		self::write(self::tokenName($token), [
+		$accessExpires = $now + self::ACCESS_TOKEN_TTL_SECONDS;
+		$refreshExpires = $now + self::REFRESH_TOKEN_TTL_SECONDS;
+		$accessHash = hash('sha256', $accessToken);
+		$refreshHash = hash('sha256', $refreshToken);
+		self::write(self::tokenName($accessHash), [
 			'username' => $username,
 			'clientId' => $clientId,
+			'refreshHash' => $refreshHash,
 			'created' => $now,
-			'expires' => $expires,
+			'expires' => $accessExpires,
+		]);
+		self::write(self::refreshName($refreshHash), [
+			'username' => $username,
+			'clientId' => $clientId,
+			'accessHash' => $accessHash,
+			'created' => $now,
+			'expires' => $refreshExpires,
 		]);
 		return [
-			'token' => $token,
-			'expiresAt' => $expires,
-			'expiresIn' => self::TOKEN_TTL_SECONDS,
+			'token' => $accessToken,
+			'refreshToken' => $refreshToken,
+			'expiresAt' => $accessExpires,
+			'expiresIn' => self::ACCESS_TOKEN_TTL_SECONDS,
+			'username' => $username,
 		];
 	}
 
@@ -28,7 +43,7 @@ final class Store {
 		if (!self::validValue($token, 32, 128)) {
 			return null;
 		}
-		$path = self::directory() . '/' . self::tokenName($token);
+		$path = self::directory() . '/' . self::tokenName(hash('sha256', $token));
 		$record = self::readPath($path);
 		if ($record === null) {
 			return null;
@@ -39,7 +54,6 @@ final class Store {
 			return null;
 		}
 		if ($record['expires'] <= time()) {
-			@unlink($path);
 			return null;
 		}
 		return $record;
@@ -49,7 +63,94 @@ final class Store {
 		if (!self::validValue($token, 32, 128)) {
 			return;
 		}
-		@unlink(self::directory() . '/' . self::tokenName($token));
+		$accessHash = hash('sha256', $token);
+		$accessPath = self::directory() . '/' . self::tokenName($accessHash);
+		$record = self::readPath($accessPath);
+		if ($record !== null && is_string($record['refreshHash'] ?? null)) {
+			@unlink(self::directory() . '/' . self::refreshName($record['refreshHash']));
+		}
+		@unlink($accessPath);
+	}
+
+	public static function deleteRefreshToken(string $token): void {
+		if (!self::validValue($token, 32, 128)) {
+			return;
+		}
+		$refreshHash = hash('sha256', $token);
+		$refreshPath = self::directory() . '/' . self::refreshName($refreshHash);
+		$record = self::readPath($refreshPath);
+		if ($record !== null && is_string($record['accessHash'] ?? null)) {
+			@unlink(self::directory() . '/' . self::tokenName($record['accessHash']));
+		}
+		@unlink($refreshPath);
+	}
+
+	public static function revokeToken(string $token): void {
+		if (!self::validValue($token, 32, 128)) {
+			return;
+		}
+		$hash = hash('sha256', $token);
+		$directory = self::directory();
+		if (is_file($directory . '/' . self::tokenName($hash))) {
+			self::deleteToken($token);
+			return;
+		}
+		if (is_file($directory . '/' . self::refreshName($hash))) {
+			self::deleteRefreshToken($token);
+		}
+	}
+
+	public static function rotateRefresh(string $refreshToken, string $clientId): ?array {
+		if (!self::validValue($refreshToken, 32, 128) || $clientId === '') {
+			return null;
+		}
+		$refreshHash = hash('sha256', $refreshToken);
+		$path = self::directory() . '/' . self::refreshName($refreshHash);
+		$handle = @fopen($path, 'r+');
+		if ($handle === false) {
+			return null;
+		}
+
+		try {
+			if (!flock($handle, LOCK_EX)) {
+				return null;
+			}
+			$raw = stream_get_contents($handle);
+			$record = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+			if (!is_array($record)) {
+				ftruncate($handle, 0);
+				@unlink($path);
+				return null;
+			}
+			$username = $record['username'] ?? null;
+			$recordClientId = $record['clientId'] ?? null;
+			$accessHash = $record['accessHash'] ?? null;
+			$expires = $record['expires'] ?? null;
+			if (!is_string($username)
+				|| !is_string($recordClientId)
+				|| !is_string($accessHash)
+				|| !is_int($expires)) {
+				ftruncate($handle, 0);
+				@unlink($path);
+				return null;
+			}
+			if (!hash_equals($recordClientId, $clientId) || $expires <= time()) {
+				if ($expires <= time()) {
+					ftruncate($handle, 0);
+					@unlink($path);
+					@unlink(self::directory() . '/' . self::tokenName($accessHash));
+				}
+				return null;
+			}
+			ftruncate($handle, 0);
+			fflush($handle);
+			@unlink($path);
+			@unlink(self::directory() . '/' . self::tokenName($accessHash));
+			return self::issueToken($username, $clientId);
+		} finally {
+			flock($handle, LOCK_UN);
+			fclose($handle);
+		}
 	}
 
 	public static function createCode(string $username, string $clientId, string $challenge, string $redirectUri): string {
@@ -135,8 +236,12 @@ final class Store {
 		return $directory;
 	}
 
-	private static function tokenName(string $token): string {
-		return 'token-' . hash('sha256', $token) . '.json';
+	private static function tokenName(string $hash): string {
+		return 'token-' . $hash . '.json';
+	}
+
+	private static function refreshName(string $hash): string {
+		return 'refresh-' . $hash . '.json';
 	}
 
 	private static function codeName(string $code): string {

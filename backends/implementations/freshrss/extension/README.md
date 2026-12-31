@@ -2,7 +2,7 @@
 
 Two FreshRSS extensions belong to the FreshRSS backend:
 
-- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge. It exposes FreshRSS's configured Form, HTTP/SSO, OIDC, and no-auth modes to trusted clients with registered redirect URIs, PKCE, opaque access tokens, userinfo, and revocation. Otium authenticates with the `otium` client ID and `otium://auth/callback` redirect URI.
+- [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge. It exposes FreshRSS's configured Form, HTTP/SSO, OIDC, and no-auth modes to trusted clients with registered redirect URIs, PKCE, short-lived opaque access tokens with rotating refresh tokens, userinfo, and revocation. Otium authenticates with the `otium` client ID and `dev.otium.reader://auth/callback` redirect URI.
 - [`xExtension-Otium`](xExtension-Otium/README.md) — planned Otium FreshRSS extension implementing the full Otium HTTP backend contract for FreshRSS: feeds and articles, reader data/state, server-side preferences, and sync. It relies on ClientAuth for authentication and is not implemented yet.
 
 Both extensions are MIT-licensed and each carries its own `LICENSE` file so copied or mounted extension directories include it. The ClientAuth extension bundles `firebase/php-jwt` v6.11.1 under BSD-3-Clause (licence retained in `vendor/`).
@@ -27,9 +27,9 @@ The `FreshRSS (extension)` service requires **both** FreshRSS extensions:
 ```json
 {
   "otium": {
-    "redirectUris": ["otium://auth/callback"]
+    "redirectUris": ["dev.otium.reader://auth/callback"]
   }
 }
 ```
 
-When FreshRSS uses OIDC through `mod_auth_openidc`, also add the client redirect URI (`otium://auth/callback` for Otium) as an allowed redirect URI on the existing FreshRSS OIDC client in the identity provider. The extension reuses FreshRSS's `OIDC_*` settings and exchanges codes server-side; the client secret never reaches the client.
+When FreshRSS uses OIDC through `mod_auth_openidc`, also add the client redirect URI (`dev.otium.reader://auth/callback` for Otium) as an allowed redirect URI on the existing FreshRSS OIDC client in the identity provider. The extension reuses FreshRSS's `OIDC_*` settings and exchanges codes server-side; the client secret never reaches the client.

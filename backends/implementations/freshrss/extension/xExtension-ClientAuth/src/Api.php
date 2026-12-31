@@ -56,6 +56,7 @@ final class Api {
 
 		return match ($grantType) {
 			Config::GRANT_AUTHORIZATION_CODE => self::authorizationCodeGrant($clientId, $body),
+			Config::GRANT_REFRESH_TOKEN => self::refreshTokenGrant($clientId, $body),
 			Config::GRANT_PASSWORD => self::passwordGrant($clientId, $body),
 			Config::GRANT_OIDC => self::oidcGrant($clientId, $body),
 			Config::GRANT_NONE => self::noneGrant($clientId),
@@ -77,6 +78,21 @@ final class Api {
 		$username = (string) $record['username'];
 		self::requireEnabledForToken($username);
 		return self::issueToken($username, $clientId);
+	}
+
+	private static function refreshTokenGrant(string $clientId, array $body): array {
+		$refreshToken = self::stringValue($body, 'refresh_token', true);
+		$issued = Store::rotateRefresh($refreshToken, $clientId);
+		if ($issued === null) {
+			throw new ApiError(401, 'invalid_grant');
+		}
+		try {
+			self::requireEnabledForToken((string) $issued['username']);
+		} catch (ApiError $error) {
+			Store::revokeToken((string) $issued['token']);
+			throw $error;
+		}
+		return self::tokenResponse($issued);
 	}
 
 	private static function passwordGrant(string $clientId, array $body): array {
@@ -157,7 +173,7 @@ final class Api {
 		if ($token === null) {
 			throw new ApiError(400, 'invalid_request');
 		}
-		Store::deleteToken($token);
+		Store::revokeToken($token);
 		return null;
 	}
 
@@ -174,11 +190,15 @@ final class Api {
 	}
 
 	private static function issueToken(string $username, string $clientId): array {
-		$issued = Store::issueToken($username, $clientId);
+		return self::tokenResponse(Store::issueToken($username, $clientId));
+	}
+
+	private static function tokenResponse(array $issued): array {
 		return [
 			'access_token' => $issued['token'],
 			'token_type' => 'Bearer',
 			'expires_in' => $issued['expiresIn'],
+			'refresh_token' => $issued['refreshToken'],
 		];
 	}
 

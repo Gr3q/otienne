@@ -13,6 +13,9 @@ struct FakeState {
     auth_type: String,
     oidc: bool,
     valid_tokens: Mutex<HashMap<String, String>>,
+    refresh_tokens: Mutex<HashMap<String, String>>,
+    token_sequence: AtomicU64,
+    refresh_calls: AtomicU64,
     validation_unavailable: AtomicBool,
     api_disabled: AtomicBool,
     last_oidc_exchange: Mutex<Option<BTreeMap<String, String>>>,
@@ -35,6 +38,9 @@ impl FakeFreshRss {
             auth_type: auth_type.to_string(),
             oidc,
             valid_tokens: Mutex::new(HashMap::new()),
+            refresh_tokens: Mutex::new(HashMap::new()),
+            token_sequence: AtomicU64::new(0),
+            refresh_calls: AtomicU64::new(0),
             validation_unavailable: AtomicBool::new(false),
             api_disabled: AtomicBool::new(false),
             last_oidc_exchange: Mutex::new(None),
@@ -55,6 +61,19 @@ impl FakeFreshRss {
 
     fn expire_tokens(&self) {
         self.state.valid_tokens.lock().expect("tokens").clear();
+        self.state
+            .refresh_tokens
+            .lock()
+            .expect("refresh tokens")
+            .clear();
+    }
+
+    fn expire_access_tokens(&self) {
+        self.state.valid_tokens.lock().expect("tokens").clear();
+    }
+
+    fn refresh_calls(&self) -> u64 {
+        self.state.refresh_calls.load(Ordering::SeqCst)
     }
 
     fn set_validation_unavailable(&self, unavailable: bool) {
@@ -155,21 +174,26 @@ fn metadata_response(state: &FakeState) -> ResponseTemplate {
 }
 
 fn issue_token(state: &FakeState, username: &str) -> ResponseTemplate {
-    let token = format!(
-        "token-{username}-{}",
-        state.sign_out_calls.load(Ordering::SeqCst)
-    );
+    let sequence = state.token_sequence.fetch_add(1, Ordering::SeqCst);
+    let token = format!("token-{username}-{sequence}");
+    let refresh_token = format!("refresh-{username}-{sequence}");
     state
         .valid_tokens
         .lock()
         .expect("tokens")
         .insert(token.clone(), username.to_string());
+    state
+        .refresh_tokens
+        .lock()
+        .expect("refresh tokens")
+        .insert(refresh_token.clone(), username.to_string());
     json_response(
         200,
         &serde_json::json!({
             "access_token": token,
             "token_type": "Bearer",
-            "expires_in": 2_592_000,
+            "expires_in": 3_600,
+            "refresh_token": refresh_token,
         }),
     )
 }
@@ -209,6 +233,19 @@ fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
             }
             *state.last_oidc_exchange.lock().expect("oidc exchange") = Some(form);
             issue_token(state, "alice")
+        }
+        Some(GRANT_REFRESH_TOKEN) => {
+            state.refresh_calls.fetch_add(1, Ordering::SeqCst);
+            let refresh_token = form.get("refresh_token").map_or("", String::as_str);
+            let username = state
+                .refresh_tokens
+                .lock()
+                .expect("refresh tokens")
+                .remove(refresh_token);
+            let Some(username) = username else {
+                return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
+            };
+            issue_token(state, &username)
         }
         Some(GRANT_AUTHORIZATION_CODE) => {
             if form.get("code").map(String::as_str) != Some("web-code")
@@ -869,4 +906,18 @@ async fn cancel_clears_pending_redirect_attempt() {
             .expect("restore after cancel")
             .is_none()
     );
+}
+
+#[tokio::test]
+async fn access_expiry_refreshes_tokens_silently() {
+    let model = FakeFreshRss::start("form", false).await;
+    let (mut provider, _) = provider();
+    let session = sign_in_form(&mut provider, &model).await;
+    model.expire_access_tokens();
+    let validated = provider
+        .validate_session(&session)
+        .await
+        .expect("refresh access token");
+    assert_eq!(validated.identity.user_id, "alice");
+    assert_eq!(model.refresh_calls(), 1);
 }

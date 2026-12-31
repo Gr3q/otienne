@@ -300,7 +300,9 @@ async fn auth_redirect_handoff(app: tauri::AppHandle, url: String) -> RedirectRe
 
 fn is_auth_callback(raw: &str) -> bool {
     tauri::Url::parse(raw).is_ok_and(|url| {
-        url.scheme() == "otium" && url.host_str() == Some("auth") && url.path() == "/callback"
+        url.scheme() == "dev.otium.reader"
+            && url.host_str() == Some("auth")
+            && url.path() == "/callback"
     })
 }
 

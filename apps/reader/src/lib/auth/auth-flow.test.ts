@@ -519,7 +519,7 @@ const redirectSession: Session = {
 };
 
 const REDIRECT_URL = 'https://idp.example/authorize?state=abc';
-const REDIRECT_CALLBACK = 'otium://auth/callback?code=code-1&state=abc';
+const REDIRECT_CALLBACK = 'dev.otium.reader://auth/callback?code=code-1&state=abc';
 
 const createRedirectFlow = async () => {
   const fake = createFakeAuth({ accounts: [] });

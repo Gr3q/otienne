@@ -31,6 +31,7 @@ type AuthState = Arc<Mutex<AuthCoordinator>>;
 struct RedirectCallbacks {
     sender: broadcast::Sender<String>,
     startup_callback: Arc<StdMutex<Option<String>>>,
+    deadline: Arc<StdMutex<Option<tokio::time::Instant>>>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -225,6 +226,12 @@ async fn auth_submit_redirect_result(
     mut result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
     let attempt_id = AttemptId(attempt_id);
+    let deadline = callbacks
+        .deadline
+        .lock()
+        .ok()
+        .and_then(|slot| *slot)
+        .unwrap_or_else(|| tokio::time::Instant::now() + Duration::from_mins(5));
     loop {
         let step = lock_auth(state.inner())
             .await
@@ -235,10 +242,13 @@ async fn auth_submit_redirect_result(
                 attempt_id: pending,
                 ..
             }) if pending == attempt_id => {
-                result = wait_for_auth_callback(callbacks.inner()).await;
+                result = wait_for_auth_callback(callbacks.inner(), deadline).await;
             }
             other => {
                 let _ = remove_pending_redirect(&app, Some(&attempt_id.0));
+                if let Ok(mut slot) = callbacks.deadline.lock() {
+                    *slot = None;
+                }
                 return other;
             }
         }
@@ -273,6 +283,10 @@ async fn auth_redirect_handoff(app: tauri::AppHandle, url: String) -> RedirectRe
         };
     }
     let callbacks = app.state::<RedirectCallbacks>().inner().clone();
+    let deadline = tokio::time::Instant::now() + Duration::from_mins(5);
+    if let Ok(mut slot) = callbacks.deadline.lock() {
+        *slot = Some(deadline);
+    }
     if app
         .opener()
         .open_url(parsed.as_str(), None::<&str>)
@@ -282,12 +296,14 @@ async fn auth_redirect_handoff(app: tauri::AppHandle, url: String) -> RedirectRe
             category: AuthErrorCategory::Unreachable,
         };
     }
-    wait_for_auth_callback(&callbacks).await
+    wait_for_auth_callback(&callbacks, deadline).await
 }
 
-async fn wait_for_auth_callback(callbacks: &RedirectCallbacks) -> RedirectResult {
+async fn wait_for_auth_callback(
+    callbacks: &RedirectCallbacks,
+    deadline: tokio::time::Instant,
+) -> RedirectResult {
     let mut receiver = callbacks.sender.subscribe();
-    let deadline = tokio::time::Instant::now() + Duration::from_mins(5);
     loop {
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
         if remaining.is_zero() {
@@ -393,6 +409,7 @@ pub fn run() {
     let redirect_callbacks = RedirectCallbacks {
         sender: redirect_sender,
         startup_callback: Arc::new(StdMutex::new(None)),
+        deadline: Arc::new(StdMutex::new(None)),
     };
     #[cfg(desktop)]
     let builder =

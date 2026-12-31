@@ -937,6 +937,7 @@ struct ToggleSecretStore {
     inner: SessionSecretStore,
     fail_writes: AtomicBool,
     fail_deletes: AtomicBool,
+    fail_reads: AtomicBool,
 }
 
 impl ToggleSecretStore {
@@ -945,6 +946,7 @@ impl ToggleSecretStore {
             inner: SessionSecretStore::new(),
             fail_writes: AtomicBool::new(false),
             fail_deletes: AtomicBool::new(false),
+            fail_reads: AtomicBool::new(false),
         }
     }
 
@@ -955,10 +957,17 @@ impl ToggleSecretStore {
     fn set_fail_deletes(&self, fail: bool) {
         self.fail_deletes.store(fail, Ordering::SeqCst);
     }
+
+    fn set_fail_reads(&self, fail: bool) {
+        self.fail_reads.store(fail, Ordering::SeqCst);
+    }
 }
 
 impl SecretStore for ToggleSecretStore {
     fn read(&self, account: &AccountRef, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
+        if self.fail_reads.load(Ordering::SeqCst) {
+            return Err(StorageError::Unavailable);
+        }
         self.inner.read(account, key)
     }
 
@@ -1387,4 +1396,61 @@ async fn pending_redirect_cleanup_is_queued_and_retried() {
             .is_none()
     );
     assert_eq!(storage.cleanups(), vec![]);
+}
+
+#[tokio::test]
+async fn stale_callback_during_secret_read_failure_keeps_pending_attempt() {
+    let model = FakeFreshRss::start("http_auth", false).await;
+    let store = Arc::new(ToggleSecretStore::new());
+    let secrets: Arc<dyn SecretStore> = store.clone();
+    let mut provider = provider_with_storage(secrets, Arc::new(FakeAppStorage::default()));
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired {
+        attempt_id,
+        handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    let handoff_url = handoff.url.clone();
+    let state = Url::parse(&handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    store.set_fail_reads(true);
+    let AuthStep::RedirectRequired {
+        attempt_id: pending,
+        handoff,
+    } = provider
+        .submit_redirect_result(
+            &attempt_id,
+            RedirectResult::Callback {
+                url: format!("{REDIRECT_URI}?code=web-code&state=wrong"),
+            },
+        )
+        .await
+        .expect("ignored stale callback")
+    else {
+        panic!("expected pending redirect");
+    };
+    assert_eq!(pending, attempt_id);
+    assert_eq!(handoff.url, handoff_url);
+    store.set_fail_reads(false);
+    let callback = format!("{REDIRECT_URI}?code=web-code&state={state}");
+    let AuthStep::Completed { session } = provider
+        .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
+        .await
+        .expect("valid callback")
+    else {
+        panic!("expected completed");
+    };
+    assert_eq!(session.identity.user_id, "alice");
 }

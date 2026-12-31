@@ -59,11 +59,13 @@ enum AttemptState {
         state: String,
         verifier: String,
         nonce: String,
+        handoff_url: String,
     },
     WebRedirect {
         connection_id: ConnectionId,
         state: String,
         verifier: String,
+        handoff_url: String,
     },
 }
 
@@ -299,17 +301,16 @@ impl FreshRssAuthProvider {
     }
 
     fn keep_pending_redirect(&self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
-        let Some(record) = self.load_pending_redirect()? else {
+        let Some(attempt) = self.attempts.get(attempt_id) else {
             return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
         };
-        if record.attempt_id != *attempt_id {
-            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-        }
+        let handoff_url = match attempt {
+            AttemptState::OidcRedirect { handoff_url, .. }
+            | AttemptState::WebRedirect { handoff_url, .. } => handoff_url.clone(),
+        };
         Ok(AuthStep::RedirectRequired {
             attempt_id: attempt_id.clone(),
-            handoff: RedirectHandoff {
-                url: record.handoff_url,
-            },
+            handoff: RedirectHandoff { url: handoff_url },
         })
     }
 
@@ -579,13 +580,14 @@ impl FreshRssAuthProvider {
             .append_pair("code_challenge", &challenge)
             .append_pair("code_challenge_method", "S256");
         let attempt_id = AttemptId(self.next_id("attempt"));
+        let handoff_url = handoff.to_string();
         let attempt = AttemptState::OidcRedirect {
             connection_id: connection_id.clone(),
             state,
             verifier,
             nonce,
+            handoff_url: handoff_url.clone(),
         };
-        let handoff_url = handoff.to_string();
         self.save_pending_redirect(&PendingRedirectRecord {
             attempt_id: attempt_id.clone(),
             connection_id: connection_id.clone(),
@@ -623,12 +625,13 @@ impl FreshRssAuthProvider {
             .append_pair("code_challenge", &challenge)
             .append_pair("code_challenge_method", "S256");
         let attempt_id = AttemptId(self.next_id("attempt"));
+        let handoff_url = handoff.to_string();
         let attempt = AttemptState::WebRedirect {
             connection_id: connection_id.clone(),
             state,
             verifier,
+            handoff_url: handoff_url.clone(),
         };
-        let handoff_url = handoff.to_string();
         self.save_pending_redirect(&PendingRedirectRecord {
             attempt_id: attempt_id.clone(),
             connection_id: connection_id.clone(),

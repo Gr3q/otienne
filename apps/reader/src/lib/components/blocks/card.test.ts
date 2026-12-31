@@ -272,13 +272,3 @@ test('Card menu closes when focus tabs out of the portaled panel', async () => {
 
   expect(menu).not.toBeInTheDocument();
 });
-
-test('Card readOnly view hides interactive actions and swipe affordances', () => {
-  render(Card, { card: baseCard, readOnly: true });
-
-  expect(screen.getByRole('article', { name: baseCard.title })).toBeInTheDocument();
-  expect(screen.getByText(baseCard.sourceName)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Star article:/u })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Open source view:/u })).toBeNull();
-});

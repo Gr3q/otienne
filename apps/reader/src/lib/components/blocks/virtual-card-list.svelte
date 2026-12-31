@@ -10,7 +10,6 @@
 
   interface Props {
     cards: readonly ArticleCardData[];
-    readOnly?: boolean;
     hasMore?: boolean;
     loadingMore?: boolean;
     loadMoreError?: boolean;
@@ -32,7 +31,6 @@
 
   let {
     cards,
-    readOnly = false,
     hasMore = false,
     loadingMore = false,
     loadMoreError = false,
@@ -221,7 +219,6 @@
       >
         <Card
           card={item.card}
-          {readOnly}
           onopen={() => onopen?.(item.card)}
           onsource={() => onsource?.(item.card)}
           ontoggleStar={() => ontoggleStar?.(item.card)}

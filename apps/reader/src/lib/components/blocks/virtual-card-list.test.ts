@@ -126,7 +126,7 @@ test('VirtualCardList windows a long list and renders fewer cards than the input
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
 
   render(VirtualCardList, {
-    props: { cards, initialScrollTop: RESTORED_OFFSET, readOnly: true },
+    props: { cards, initialScrollTop: RESTORED_OFFSET },
   });
 
   await vi.waitFor(() => {
@@ -153,7 +153,6 @@ test('VirtualCardList pauses load-more on error and exposes the retry row', asyn
       loadMoreError: true,
       onloadmore,
       onretryloadmore,
-      readOnly: true,
     },
   });
 
@@ -175,7 +174,7 @@ test('VirtualCardList restores the saved article as the first visible card with 
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
 
   render(VirtualCardList, {
-    props: { cards, initialAnchorArticleId: RESTORED_ANCHOR, readOnly: true },
+    props: { cards, initialAnchorArticleId: RESTORED_ANCHOR },
   });
 
   await vi.waitFor(() => {
@@ -200,7 +199,7 @@ test('VirtualCardList reports the new top article when the list changes at the t
   const cards = Array.from({ length: CARD_COUNT }, (_value, index) => card(index));
 
   const { rerender } = render(VirtualCardList, {
-    props: { cards, onviewscroll, readOnly: true },
+    props: { cards, onviewscroll },
   });
 
   await vi.waitFor(() => {

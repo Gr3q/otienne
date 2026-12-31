@@ -46,7 +46,6 @@
     onmarkUnread?: (card: ArticleCardData) => void;
     ondismiss?: (card: ArticleCardData) => void;
     onrestore?: (card: ArticleCardData) => void;
-    readOnly?: boolean;
     allowFeedControls?: boolean;
     virtualized?: boolean;
     hasMore?: boolean;
@@ -93,7 +92,6 @@
     onmarkUnread,
     ondismiss,
     onrestore,
-    readOnly = false,
     allowFeedControls = true,
     virtualized = false,
     hasMore = false,
@@ -311,7 +309,6 @@
   {:else if useVirtualizer}
     <VirtualCardList
       {cards}
-      {readOnly}
       {hasMore}
       {loadingMore}
       {loadMoreError}
@@ -335,7 +332,6 @@
       {#each cards as card (card.id)}
         <Card
           card={context === 'dismissed' ? { ...card, dismissed: true } : card}
-          {readOnly}
           onopen={() => onopen?.(card)}
           onsource={() => onsource?.(card)}
           ontoggleStar={() => ontoggleStar?.(card)}

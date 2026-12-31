@@ -29,7 +29,6 @@
   > {
     card: ArticleCardData;
     class?: string;
-    readOnly?: boolean;
     onopen?: () => void;
     onsource?: () => void;
     ontoggleStar?: () => void;
@@ -43,7 +42,6 @@
   let {
     card,
     class: className,
-    readOnly = false,
     onopen,
     onsource,
     ontoggleStar,
@@ -192,7 +190,6 @@
     suppressClick = false;
 
     if (
-      readOnly ||
       pointerId !== NO_POINTER_ID ||
       pointerEvent.pointerType === 'mouse' ||
       isInteractiveTarget(target)
@@ -279,7 +276,6 @@
 
   const handleClick = (event: MouseEvent) => {
     if (
-      readOnly ||
       consumeSuppressedClick(event) ||
       isInteractiveTarget(event.target ?? undefined) ||
       hasTextSelection()
@@ -291,7 +287,7 @@
   };
 
   const handleKeydown = (event: KeyboardEvent) => {
-    if (readOnly || event.target !== event.currentTarget) {
+    if (event.target !== event.currentTarget) {
       return;
     }
 
@@ -306,27 +302,25 @@
 </script>
 
 <div {...panGesture} class="relative rounded-card" onpointercancel={handlePointerCancel}>
-  {#if !readOnly}
-    <div
-      class="pointer-events-none absolute inset-0 flex items-center justify-between rounded-card bg-underlay-background px-5 font-ui text-label text-underlay-foreground"
-      aria-hidden="true"
-    >
-      <span class="inline-flex items-center gap-1.75">
-        <Icon name="bookmark" size="small" />
-        {swipeRightLabel}
-      </span>
-      <span class="inline-flex items-center gap-1.75">
-        <Icon name={swipeLeftIcon} size="small" />
-        {swipeLeftLabel}
-      </span>
-    </div>
-  {/if}
+  <div
+    class="pointer-events-none absolute inset-0 flex items-center justify-between rounded-card bg-underlay-background px-5 font-ui text-label text-underlay-foreground"
+    aria-hidden="true"
+  >
+    <span class="inline-flex items-center gap-1.75">
+      <Icon name="bookmark" size="small" />
+      {swipeRightLabel}
+    </span>
+    <span class="inline-flex items-center gap-1.75">
+      <Icon name={swipeLeftIcon} size="small" />
+      {swipeLeftLabel}
+    </span>
+  </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <!-- The card is a focus target; its action controls remain separate focus stops. -->
   <article
     {...rest}
     aria-labelledby={titleId}
-    tabindex={readOnly ? undefined : 0}
+    tabindex={0}
     class={cn([
       'card relative z-10 rounded-card border border-border-default px-3.5 pt-3 pb-3.25 font-ui text-meta text-text-muted',
       'hover:border-border-strong active:bg-background-soft',
@@ -347,36 +341,25 @@
     onkeydown={handleKeydown}
   >
     <div class="flex min-h-6.5 items-center gap-1.5">
-      {#if readOnly}
-        <span class="relative inline-flex min-w-0 items-center gap-1.5 truncate">
-          <SourceMark
-            name={card.sourceName}
-            initial={card.sourceInitial}
-            faviconUrl={card.faviconUrl}
-          />
-          <span class="min-w-0 truncate">{card.sourceName}</span>
-        </span>
-      {:else}
-        <button
-          type="button"
-          class={cn([
-            'source relative inline-flex min-w-0 cursor-pointer items-center gap-1.5 truncate border-0 bg-transparent p-0',
-            'font-ui text-meta font-semibold text-text-muted select-none',
-            'focus-visible:outline-none',
-          ])}
-          aria-label={$i18n.t('article.openSource', { source: card.sourceName })}
-          onclick={() => {
-            onsource?.();
-          }}
-        >
-          <SourceMark
-            name={card.sourceName}
-            initial={card.sourceInitial}
-            faviconUrl={card.faviconUrl}
-          />
-          <span class="min-w-0 truncate">{card.sourceName}</span>
-        </button>
-      {/if}
+      <button
+        type="button"
+        class={cn([
+          'source relative inline-flex min-w-0 cursor-pointer items-center gap-1.5 truncate border-0 bg-transparent p-0',
+          'font-ui text-meta font-semibold text-text-muted select-none',
+          'focus-visible:outline-none',
+        ])}
+        aria-label={$i18n.t('article.openSource', { source: card.sourceName })}
+        onclick={() => {
+          onsource?.();
+        }}
+      >
+        <SourceMark
+          name={card.sourceName}
+          initial={card.sourceInitial}
+          faviconUrl={card.faviconUrl}
+        />
+        <span class="min-w-0 truncate">{card.sourceName}</span>
+      </button>
       <span class="shrink-0 text-text-faint" aria-hidden="true">·</span>
       <span class="shrink-0 whitespace-nowrap text-text-muted">{card.publishedLabel}</span>
       {#if card.readingState === 'read'}
@@ -397,50 +380,48 @@
           <Icon name="bookmark" size="xsmall" />
         </span>
       {/if}
-      {#if !readOnly}
-        <span class="ml-auto inline-flex shrink-0 items-center gap-0">
-          <span class="card-quick-actions hidden items-center gap-0">
-            <IconButton
-              appearance="subtle"
-              icon="bookmark"
-              label={card.readLater
-                ? $i18n.t('article.removeFromLater')
-                : $i18n.t('article.readLater')}
-              aria-label={card.readLater
-                ? $i18n.t('article.removeFromLaterWithTitle', { title: card.title })
-                : $i18n.t('article.readLaterWithTitle', { title: card.title })}
-              selected={card.readLater}
-              onclick={() => {
-                ontoggleReadLater?.();
-              }}
-            />
-            {#if !showRestore}
-              <IconButton
-                appearance="subtle"
-                icon="dismissed"
-                label={$i18n.t('article.dismiss')}
-                aria-label={$i18n.t('article.dismissWithTitle', { title: card.title })}
-                onclick={() => {
-                  ondismiss?.();
-                }}
-              />
-            {/if}
-          </span>
-          <ActionMenu label={$i18n.t('article.more')} items={menuItems} />
+      <span class="ml-auto inline-flex shrink-0 items-center gap-0">
+        <span class="card-quick-actions hidden items-center gap-0">
           <IconButton
             appearance="subtle"
-            icon="star"
-            label={card.starred ? $i18n.t('article.unstar') : $i18n.t('article.star')}
-            aria-label={card.starred
-              ? $i18n.t('article.unstarWithTitle', { title: card.title })
-              : $i18n.t('article.starWithTitle', { title: card.title })}
-            selected={card.starred}
+            icon="bookmark"
+            label={card.readLater
+              ? $i18n.t('article.removeFromLater')
+              : $i18n.t('article.readLater')}
+            aria-label={card.readLater
+              ? $i18n.t('article.removeFromLaterWithTitle', { title: card.title })
+              : $i18n.t('article.readLaterWithTitle', { title: card.title })}
+            selected={card.readLater}
             onclick={() => {
-              ontoggleStar?.();
+              ontoggleReadLater?.();
             }}
           />
+          {#if !showRestore}
+            <IconButton
+              appearance="subtle"
+              icon="dismissed"
+              label={$i18n.t('article.dismiss')}
+              aria-label={$i18n.t('article.dismissWithTitle', { title: card.title })}
+              onclick={() => {
+                ondismiss?.();
+              }}
+            />
+          {/if}
         </span>
-      {/if}
+        <ActionMenu label={$i18n.t('article.more')} items={menuItems} />
+        <IconButton
+          appearance="subtle"
+          icon="star"
+          label={card.starred ? $i18n.t('article.unstar') : $i18n.t('article.star')}
+          aria-label={card.starred
+            ? $i18n.t('article.unstarWithTitle', { title: card.title })
+            : $i18n.t('article.starWithTitle', { title: card.title })}
+          selected={card.starred}
+          onclick={() => {
+            ontoggleStar?.();
+          }}
+        />
+      </span>
     </div>
 
     {#if card.readingState === 'unread'}
@@ -487,7 +468,7 @@
       </div>
     {/if}
 
-    {#if showRestore && !readOnly}
+    {#if showRestore}
       <div class="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"

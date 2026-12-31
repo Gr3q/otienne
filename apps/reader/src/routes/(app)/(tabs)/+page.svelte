@@ -105,7 +105,6 @@
       onviewscroll={(nextTop, anchorArticleId) => {
         feed.handleScroll(nextTop, anchorArticleId);
       }}
-      readOnly={true}
       scrollToTopToken={feed.scrollToTopToken}
       showNewArticles={feed.showNewArticles}
       {showRead}

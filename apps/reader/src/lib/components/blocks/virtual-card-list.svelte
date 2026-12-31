@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { get } from 'svelte/store';
   import { createVirtualizer } from '@tanstack/svelte-virtual';
   import type { SvelteVirtualizer } from '@tanstack/svelte-virtual';
@@ -56,12 +56,11 @@
     readonly anchorArticleId: string | undefined;
     readonly cardList: readonly ArticleCardData[];
     readonly savedScrollTop: number;
-    readonly scrollElement: HTMLDivElement;
     readonly virtualizer: SvelteVirtualizer<HTMLElement, HTMLDivElement>;
   }
 
   const restoreScrollPosition = (request: Readonly<RestoreScrollRequest>): void => {
-    const { anchorArticleId, cardList, savedScrollTop, scrollElement, virtualizer } = request;
+    const { anchorArticleId, cardList, savedScrollTop, virtualizer } = request;
 
     const anchorIndex =
       anchorArticleId === undefined
@@ -70,8 +69,15 @@
 
     if (anchorIndex !== undefined && anchorIndex >= 0) {
       virtualizer.scrollToIndex(anchorIndex, { align: 'start' });
-    } else if (savedScrollTop > 0) {
-      scrollElement.scrollTop = savedScrollTop;
+      return;
+    }
+
+    if (savedScrollTop > 0) {
+      const savedItem = virtualizer.getVirtualItemForOffset(savedScrollTop);
+
+      if (savedItem !== undefined) {
+        virtualizer.scrollToIndex(savedItem.index, { align: 'start' });
+      }
     }
   };
 
@@ -109,22 +115,6 @@
     }),
   );
 
-  const restoreAfterLayout = async (
-    request: Readonly<RestoreScrollRequest>,
-    isCancelled: () => boolean,
-    markRestored: () => void,
-  ): Promise<void> => {
-    await tick();
-    await tick();
-
-    if (isCancelled()) {
-      return;
-    }
-
-    restoreScrollPosition(request);
-    markRestored();
-  };
-
   $effect(() => {
     if (
       restoredScroll ||
@@ -143,25 +133,14 @@
       return;
     }
 
-    let cancelled = false;
+    restoreScrollPosition({
+      anchorArticleId,
+      cardList: cards,
+      savedScrollTop,
+      virtualizer: get(virtualizer),
+    });
 
-    void restoreAfterLayout(
-      {
-        anchorArticleId,
-        cardList: cards,
-        savedScrollTop,
-        scrollElement,
-        virtualizer: get(virtualizer),
-      },
-      () => cancelled || restoredScroll,
-      () => {
-        restoredScroll = true;
-      },
-    );
-
-    return () => {
-      cancelled = true;
-    };
+    restoredScroll = true;
   });
 
   $effect(() => {

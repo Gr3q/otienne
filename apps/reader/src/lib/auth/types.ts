@@ -59,9 +59,9 @@ interface SavedAccount {
 
 interface PendingRedirect {
   readonly attemptId: string;
+  readonly callbackUrl?: string;
   readonly connection: Connection;
   readonly optionId: string;
-  readonly callbackUrl: string;
 }
 
 interface AuthSnapshot {

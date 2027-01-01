@@ -58,10 +58,17 @@ const connectionSchema = object({
 
 const pendingRedirectSchema = object({
   attemptId: string(),
-  callbackUrl: string(),
+  callbackUrl: string().nullish(),
   connection: connectionSchema,
   optionId: string(),
-}).readonly();
+})
+  .readonly()
+  .transform(({ attemptId, callbackUrl, connection, optionId }): PendingRedirect => ({
+    attemptId,
+    ...(callbackUrl === null || callbackUrl === undefined ? {} : { callbackUrl }),
+    connection,
+    optionId,
+  }));
 
 const userIdentitySchema = object({
   avatar: string().nullish(),

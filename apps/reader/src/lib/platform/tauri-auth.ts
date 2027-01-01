@@ -53,8 +53,11 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     }
   },
   getSnapshot: () => call(() => invoke<unknown>('auth_get_snapshot'), parseSnapshot),
-  performRedirect: (handoffUrl: string) =>
-    call(() => invoke<unknown>('auth_redirect_handoff', { url: handoffUrl }), parseRedirectResult),
+  performRedirect: (attemptId: string, handoffUrl: string) =>
+    call(
+      () => invoke<unknown>('auth_redirect_handoff', { attemptId, url: handoffUrl }),
+      parseRedirectResult,
+    ),
   selectAccount: (account: Readonly<AccountRef>) =>
     call(() => invoke<unknown>('auth_select_account', { account }), parseAccountSelection),
   signOut: (session: Readonly<Session>) =>
@@ -68,6 +71,8 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     ),
   validateSession: (session: Readonly<Session>) =>
     call(() => invoke<unknown>('auth_validate_session', { session }), parseSession),
+  waitForRedirect: (attemptId: string) =>
+    call(() => invoke<unknown>('auth_wait_redirect', { attemptId }), parseRedirectResult),
 });
 
 export { createTauriAuthPlatform };

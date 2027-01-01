@@ -1,0 +1,231 @@
+use std::time::Duration;
+
+use calmcolumn_reader_core::{AuthErrorCategory, RedirectResult};
+use tokio::time::Instant;
+
+use super::CALLBACK_URL;
+use crate::redirect::RedirectCallbacks;
+
+const ATTEMPT_ONE: &str = "attempt-1";
+const ATTEMPT_TWO: &str = "attempt-2";
+const WAIT_BOUND: Duration = Duration::from_secs(1);
+const SETTLE: Duration = Duration::from_millis(10);
+const PENDING_CHECK: Duration = Duration::from_millis(20);
+
+#[tokio::test]
+async fn waiting_receives_delayed_callback() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let generation = callbacks.current_generation();
+    let deadline = callbacks
+        .ensure_deadline(generation, ATTEMPT_ONE)
+        .expect("deadline");
+    let waiter_callbacks = callbacks.clone();
+    let waiter = tokio::spawn(async move {
+        waiter_callbacks
+            .wait_for_callback(generation, ATTEMPT_ONE, deadline)
+            .await
+    });
+
+    tokio::time::sleep(SETTLE).await;
+    callbacks.store_callback(CALLBACK_URL);
+
+    let result = tokio::time::timeout(WAIT_BOUND, waiter)
+        .await
+        .expect("wait completes")
+        .expect("join");
+    assert_eq!(
+        result,
+        RedirectResult::Callback {
+            url: CALLBACK_URL.to_string(),
+        }
+    );
+}
+
+#[tokio::test]
+async fn stored_callback_is_delivered_before_waiting() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let generation = callbacks.current_generation();
+    let deadline = callbacks
+        .ensure_deadline(generation, ATTEMPT_ONE)
+        .expect("deadline");
+    callbacks.store_callback(CALLBACK_URL);
+
+    let result = callbacks
+        .wait_for_callback(generation, ATTEMPT_ONE, deadline)
+        .await;
+    assert_eq!(
+        result,
+        RedirectResult::Callback {
+            url: CALLBACK_URL.to_string(),
+        }
+    );
+}
+
+#[tokio::test]
+async fn cancelling_attempt_wakes_matching_wait_only() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let generation = callbacks.current_generation();
+    let deadline = callbacks
+        .ensure_deadline(generation, ATTEMPT_ONE)
+        .expect("deadline");
+    let waiter_callbacks = callbacks.clone();
+    let first_waiter = tokio::spawn(async move {
+        waiter_callbacks
+            .wait_for_callback(generation, ATTEMPT_ONE, deadline)
+            .await
+    });
+    tokio::time::sleep(SETTLE).await;
+
+    assert!(callbacks.cancel_attempt(ATTEMPT_ONE));
+    let first_result = tokio::time::timeout(WAIT_BOUND, first_waiter)
+        .await
+        .expect("cancelled wait completes promptly")
+        .expect("join");
+    assert_eq!(first_result, RedirectResult::Cancelled);
+
+    callbacks.begin_attempt(ATTEMPT_TWO);
+    let next_generation = callbacks.current_generation();
+    let next_deadline = callbacks
+        .ensure_deadline(next_generation, ATTEMPT_TWO)
+        .expect("next deadline");
+    let next_callbacks = callbacks.clone();
+    let mut next_waiter = tokio::spawn(async move {
+        next_callbacks
+            .wait_for_callback(next_generation, ATTEMPT_TWO, next_deadline)
+            .await
+    });
+    tokio::time::sleep(SETTLE).await;
+
+    assert!(!callbacks.cancel_attempt(ATTEMPT_ONE));
+    assert!(!callbacks.cancel_attempt("attempt-other"));
+    assert!(
+        tokio::time::timeout(PENDING_CHECK, &mut next_waiter)
+            .await
+            .is_err()
+    );
+
+    callbacks.store_callback(CALLBACK_URL);
+    let next_result = tokio::time::timeout(WAIT_BOUND, next_waiter)
+        .await
+        .expect("callback wait completes")
+        .expect("join");
+    assert_eq!(
+        next_result,
+        RedirectResult::Callback {
+            url: CALLBACK_URL.to_string(),
+        }
+    );
+}
+
+#[tokio::test]
+async fn waiting_times_out_at_deadline() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let generation = callbacks.current_generation();
+    let deadline = Instant::now() + Duration::from_millis(20);
+
+    let result = callbacks
+        .wait_for_callback(generation, ATTEMPT_ONE, deadline)
+        .await;
+    assert_eq!(
+        result,
+        RedirectResult::Failed {
+            category: AuthErrorCategory::MfaTimeout,
+        }
+    );
+}
+
+#[tokio::test]
+async fn reset_invalidates_generation_and_clears_stored_callback() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.store_callback(CALLBACK_URL);
+    callbacks.reset();
+    assert_eq!(callbacks.take_callback(), None);
+
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let old_generation = callbacks.current_generation();
+    let old_deadline = callbacks
+        .ensure_deadline(old_generation, ATTEMPT_ONE)
+        .expect("deadline");
+    let waiter_callbacks = callbacks.clone();
+    let waiter = tokio::spawn(async move {
+        waiter_callbacks
+            .wait_for_callback(old_generation, ATTEMPT_ONE, old_deadline)
+            .await
+    });
+    tokio::time::sleep(SETTLE).await;
+
+    callbacks.reset();
+
+    assert_ne!(callbacks.current_generation(), old_generation);
+    assert!(
+        callbacks
+            .ensure_deadline(old_generation, ATTEMPT_ONE)
+            .is_none()
+    );
+    let result = tokio::time::timeout(WAIT_BOUND, waiter)
+        .await
+        .expect("reset wakes old wait")
+        .expect("join");
+    assert_eq!(result, RedirectResult::Cancelled);
+}
+
+#[test]
+fn deadline_is_scoped_to_attempt_and_generation() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let generation = callbacks.current_generation();
+    let first = callbacks
+        .ensure_deadline(generation, ATTEMPT_ONE)
+        .expect("first deadline");
+    let same = callbacks
+        .ensure_deadline(generation, ATTEMPT_ONE)
+        .expect("same deadline");
+    assert_eq!(first, same);
+
+    assert!(callbacks.ensure_deadline(generation, ATTEMPT_TWO).is_none());
+    assert!(
+        callbacks
+            .ensure_deadline(generation.wrapping_add(1), ATTEMPT_ONE)
+            .is_none()
+    );
+
+    callbacks.finish_attempt(generation, ATTEMPT_ONE);
+    callbacks.begin_attempt(ATTEMPT_TWO);
+    let next_generation = callbacks.current_generation();
+    assert!(
+        callbacks
+            .ensure_deadline(next_generation, ATTEMPT_TWO)
+            .is_some()
+    );
+}
+
+#[test]
+fn stale_attempt_commands_cannot_claim_state_after_a_new_attempt_starts() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let old_generation = callbacks.current_generation();
+
+    callbacks.reset();
+    callbacks.begin_attempt(ATTEMPT_TWO);
+    let new_generation = callbacks.current_generation();
+
+    assert!(
+        callbacks
+            .ensure_deadline(new_generation, ATTEMPT_ONE)
+            .is_none()
+    );
+    assert!(
+        callbacks
+            .ensure_deadline(old_generation, ATTEMPT_TWO)
+            .is_none()
+    );
+    assert!(
+        callbacks
+            .ensure_deadline(new_generation, ATTEMPT_TWO)
+            .is_some()
+    );
+}

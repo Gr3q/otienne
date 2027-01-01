@@ -9,15 +9,29 @@
   const flow = useAuthFlow();
 
   onMount(() => {
-    if (flow.redirect === undefined) {
+    const state = flow.redirect;
+
+    if (state === undefined) {
       void replaceRoute(authLandingPath(flow.snapshot.accounts));
       return;
     }
 
+    let mounted = true;
+
     void (async () => {
       const event = await flow.performRedirect();
+
+      if (!mounted) {
+        return;
+      }
+
       await applyAuthEvent(event);
     })();
+
+    return () => {
+      mounted = false;
+      void flow.leaveRedirect(state.attemptId);
+    };
   });
 </script>
 

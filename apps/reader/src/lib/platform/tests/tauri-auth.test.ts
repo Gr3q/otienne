@@ -96,9 +96,13 @@ test('runs redirect handoff and submits its callback outcome', async () => {
     url: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
   });
 
-  const redirect = await platform.performRedirect('https://idp.example/authorize?state=state-1');
+  const redirect = await platform.performRedirect(
+    'attempt-1',
+    'https://idp.example/authorize?state=state-1',
+  );
 
   expect(invoke).toHaveBeenLastCalledWith('auth_redirect_handoff', {
+    attemptId: 'attempt-1',
     url: 'https://idp.example/authorize?state=state-1',
   });
 
@@ -114,6 +118,26 @@ test('runs redirect handoff and submits its callback outcome', async () => {
   expect(invoke).toHaveBeenLastCalledWith('auth_submit_redirect_result', {
     attemptId: 'attempt-1',
     result: redirect,
+  });
+});
+
+test('waits for a resumed redirect without reopening the browser', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce({
+    result: 'callback',
+    url: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
+  });
+
+  const redirect = await platform.waitForRedirect('attempt-1');
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_wait_redirect', {
+    attemptId: 'attempt-1',
+  });
+
+  expect(redirect).toEqual({
+    result: 'callback',
+    url: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
   });
 });
 
@@ -167,4 +191,32 @@ test('parsePendingRedirect maps connection and callback details', () => {
     },
     optionId: 'freshrss-oidc',
   });
+});
+
+test('parsePendingRedirect omits an absent callback URL', () => {
+  const parsed = parsePendingRedirect({
+    attemptId: 'attempt-1',
+    connection: {
+      authOptions: [],
+      backendKind: 'freshrss',
+      displayAddress: 'https://reader.example',
+      id: 'freshrss:https://reader.example',
+      serviceId: 'freshrss-extension',
+    },
+    optionId: 'freshrss-oidc',
+  });
+
+  expect(parsed).toStrictEqual({
+    attemptId: 'attempt-1',
+    connection: {
+      authOptions: [],
+      backendKind: 'freshrss',
+      displayAddress: 'https://reader.example',
+      id: 'freshrss:https://reader.example',
+      serviceId: 'freshrss-extension',
+    },
+    optionId: 'freshrss-oidc',
+  });
+
+  expect('callbackUrl' in parsed).toBe(false);
 });

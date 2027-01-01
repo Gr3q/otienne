@@ -7,7 +7,7 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 ## Mock pages
 
 - Directory/legend: [`index.html`](index.html)
-- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34, M-91–M-94, M-109, and M-164–M-166)
+- Use-case pages: `docs/use-cases/<use-case>/mocks.html` (canonical frames M-01–M-34, M-91–M-94, M-109, and M-164–M-168)
 - Journey storyboards: `docs/use-cases/<use-case>/journeys/<journey>-mocks.html` (step frames M-35–M-90, M-110–M-163; M-140–M-163 are proposed — pending OQ-42 validation)
 - Component state boards: [`docs/foundations/visual/components/mocks.html`](../docs/foundations/visual/components/mocks.html) (M-95–M-108; canonical HTML state designs for UI controls and blocks)
 
@@ -23,6 +23,8 @@ Review Version 0 behavior and visual direction. **Post-Version 0 deferred:** M-1
 | M-164 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-164) | S-01 Connect · `On this device` selected, all-local help, no server address |
 | M-165 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-165) | S-01 credentials · local username-only sign-in (provisional, no password) |
 | M-166 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-166) | S-01 Connect · `FreshRSS (extension)` selected, all-server help + server address |
+| M-167 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-167) | S-01 unreachable with local network access missing · Allow local network, Try again, Change server |
+| M-168 | [UC-01 Connect to a reader and sign in](../docs/use-cases/sign-in/mocks.html#M-168) | S-01 unreachable with local network access blocked · Open settings, Try again, Change server |
 | M-91 | [UC-02 Sign out on a shared device](../docs/use-cases/sign-out/mocks.html#M-91) | S-09 Account menu · Switch account, Dismissed articles row at top, Appearance, Reading settings, Help, preference note, Sign out; three-item nav |
 | M-02 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-02) | S-03 Feed default · calm newest-first list; Refresh; no unread counts; Show read off; star; three-item nav |
 | M-16 | [UC-03 Browse the Feed calmly](../docs/use-cases/browse-feed/mocks.html#M-16) | S-03 Empty · "You're all caught up" when no unread/in-progress; Show read (no Add feed Version 0) |

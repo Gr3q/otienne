@@ -20,10 +20,16 @@
   } from '../../lib/platform/app-navigation';
   import { createTauriAuthPlatform } from '../../lib/platform/tauri-auth';
   import { createTauriLocalState } from '../../lib/platform/tauri-local-state';
+  import { createTauriLocalNetwork } from '../../lib/platform/tauri-local-network';
 
   let { children } = $props();
 
-  const flow = new AuthFlow(createTauriAuthPlatform(), createTauriLocalState());
+  const flow = new AuthFlow(
+    createTauriAuthPlatform(),
+    createTauriLocalState(),
+    createTauriLocalNetwork(),
+  );
+
   provideAuthFlow(flow);
 
   let entered = $state(false);

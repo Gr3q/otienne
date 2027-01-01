@@ -305,6 +305,44 @@
       <p>S-01 Connect with the FreshRSS extension service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>On this device</code> (M-164). The help states that data stays on the server and the address field remains because this service uses a server. FreshRSS (extension) requires both FreshRSS extensions installed and enabled: the ClientAuth bridge (implemented) and the CalmColumn extension metadata stub (reader API not implemented yet); missing extensions show an early error naming the extension to install and enable. Continue asks the installed ClientAuth bridge extension how the server is configured to authenticate: Form or HTTP opens FreshRSS's browser login/SSO flow and approval page, OIDC/SSO opens the direct identity-provider redirect handoff (M-01), and no authentication proceeds directly to the default FreshRSS user and empty Feed.</p>
     </figcaption>
   </figure>
+  <figure id="M-167" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body center">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <h2 class="auth-title">Couldn't reach your reader</h2>
+        <p class="auth-copy">Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:12px;">
+          <span class="btn btn-primary btn-full">Allow local network</span>
+          <span class="btn btn-ghost btn-full">Try again</span>
+          <span class="btn btn-ghost btn-full">Change server</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-167</span><strong>Unreachable — local network access available to request</strong>
+      <p>S-01 message screen on Android 17+ when a server-backed FreshRSS connection fails with a network or unreachable error while <code>ACCESS_LOCAL_NETWORK</code> is missing and Android can still show the permission prompt. The permission is checked and requested only when the reader starts or submits a server-backed connection, never at launch or for <code>On this device</code>, and denial still lets the connection attempt proceed. <strong>Allow local network</strong> re-requests permission and retries the connection when granted; if it remains missing, the screen updates to <strong>Open settings</strong> when the system can no longer show the prompt (M-168). <strong>Try again</strong> retries the connection and <strong>Change server</strong> returns to Connect preserving the address. Non-Android, pre-Android 17, permission-granted, and <code>On this device</code> failures keep the standard "Check the server address and your connection, then try again." recovery.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-168" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body center">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <h2 class="auth-title">Couldn't reach your reader</h2>
+        <p class="auth-copy">Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn in settings.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:12px;">
+          <span class="btn btn-primary btn-full">Open settings</span>
+          <span class="btn btn-ghost btn-full">Try again</span>
+          <span class="btn btn-ghost btn-full">Change server</span>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-168</span><strong>Unreachable — local network access blocked</strong>
+      <p>S-01 message screen on Android 17+ when a server-backed FreshRSS connection fails with a network or unreachable error while <code>ACCESS_LOCAL_NETWORK</code> is missing and Android cannot show the permission prompt again (permanently denied, "don't ask again", or revoked). <strong>Open settings</strong> opens the app's system settings page where the reader can allow Nearby devices; returning and choosing <strong>Try again</strong> checks the actual permission again and recovers. <strong>Change server</strong> returns to Connect preserving the address. The screen keeps the standard no-private-content, in-place recovery without layout shifts.</p>
+    </figcaption>
+  </figure>
 </main>
 </div>
 </body>

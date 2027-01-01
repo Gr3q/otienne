@@ -24,7 +24,7 @@ External sources and observed findings for implementation stack, build and signi
 
 **Sources:** Android Developers *Local network permission* (Android 17 / API level 37).
 
-**Observed:** Starting in Android 17 (API level 37), apps targeting API 37 or higher must declare and request the runtime `ACCESS_LOCAL_NETWORK` permission to discover or communicate with devices on the local network; Android 16 used the temporary opt-in `NEARBY_WIFI_DEVICES` permission, and apps targeting API 36 or lower receive implicit local network access through `INTERNET` until they target API 37. The permission is in the Nearby devices group and can be granted or revoked by the user in system settings. The Android guidance shows declaring `ACCESS_LOCAL_NETWORK` in the manifest, checking `checkSelfPermission`, and requesting it with `ActivityResultContracts.RequestPermission`.
+**Observed:** Starting in Android 17 (API level 37), apps targeting API 37 or higher must declare and request the runtime `ACCESS_LOCAL_NETWORK` permission to discover or communicate with devices on the local network; Android 16 used the temporary opt-in `NEARBY_WIFI_DEVICES` permission, and apps targeting API 36 or lower receive implicit local network access through `INTERNET` until they target API 37. The permission is in the Nearby devices group and can be granted or revoked by the user in system settings; apps must check it before local network access and gracefully handle denial and later revocation. Local network traffic blocked for missing permission typically surfaces as TCP timeouts or UDP `EPERM` errors, and Android's denial guidance notes that repeated denials can stop the system from showing the prompt again, at which point the app can direct the reader to system settings. The Android guidance shows declaring `ACCESS_LOCAL_NETWORK` in the manifest, checking `checkSelfPermission`, requesting it with `ActivityResultContracts.RequestPermission`, and points to the app's permission reset counter strategy and `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for recovery.
 
 ## Client gestures and utilities
 
@@ -58,6 +58,8 @@ External sources and observed findings for implementation stack, build and signi
 - https://v2.tauri.app/develop/
 - https://v2.tauri.app/distribute/sign/android/
 - https://developer.android.com/privacy-and-security/local-network-permission
+- https://developer.android.com/training/permissions/requesting
+- https://developer.android.com/reference/android/provider/Settings#ACTION_APPLICATION_DETAILS_SETTINGS
 - https://docs.rs/rustls-platform-verifier/latest/rustls_platform_verifier/
 - https://svelte.dev/docs/svelte/bind
 - https://svelte.dev/docs/svelte/transition

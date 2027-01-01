@@ -18,6 +18,7 @@ These are **evidence and proposals, not approved design direction**. Canonical b
 | [HTTP wire contract](http-wire-contract.md) | OpenAPI 3.2/3.1 subset, HTTP semantics, sync/delta patterns, resource model, versioning, errors |
 | [Backend contract architecture](backend-contract-architecture.md) | Domain modeling, capability/contract surface, authority matrix, conformance and evolution strategy |
 | [Rust deadlock prevention and Surelock](concurrency-deadlock-prevention.md) | Coffman conditions, Surelock 0.3.1 mechanisms/async/caveats, Auth lock inventory, applicability and trigger conditions |
+| [Native OAuth/OIDC bridge](native-oauth-oidc-bridge.md) | RFC 8252/7636/6749/9700 native app rules, Immich/OpenCloud/Nextcloud/Home Assistant/Jellyfin reference patterns, FreshRSS ClientAuth evaluation and hardening proposals, possible reusable OAuth boundary for the next OAuth-compatible backend |
 
 ## Topic summaries
 

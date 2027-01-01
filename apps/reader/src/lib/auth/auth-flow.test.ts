@@ -1,4 +1,5 @@
 // oxlint-disable eslint/max-lines -- Auth flow scenarios share one fixture set.
+// oxlint-disable eslint/max-statements -- Auth flow tests assert several state transitions per scenario.
 
 import { expect, test, vi } from 'vitest';
 import type { AuthPlatform } from '../platform/auth-platform';
@@ -373,6 +374,103 @@ test('removing an account failure keeps the saved account and reports the error 
   expect(event).toBeUndefined();
   expect(flow.snapshot.accounts).toEqual([signedOutAccount]);
   expect(flow.savedAccountsError).toBeTruthy();
+});
+
+test('session expiry prompts in place and can be dismissed', async () => {
+  const { flow } = await createSignedInFlow();
+
+  flow.handleSessionExpired();
+  expect(flow.expiredSession).toEqual(savedAccount);
+
+  flow.dismissSessionExpired();
+  expect(flow.expiredSession).toBeUndefined();
+});
+
+test('reauthenticating an expired session reopens saved account sign-in in place', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  const selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  fake.platform.selectAccount = selectAccount;
+  flow.handleSessionExpired();
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  const event = await flow.reauthenticateExpired();
+
+  expect(selectAccount).toHaveBeenCalledWith(savedAccount.account);
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(flow.expiredSession).toEqual(savedAccount);
+  expect(flow.reauthStep).toBe('credentials');
+  expect(flow.snapshot.activeSession).toEqual(session);
+  expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
+});
+
+test('cancelling reauthentication returns to the session-expired context', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  flow.handleSessionExpired();
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+  await flow.reauthenticateExpired();
+
+  await flow.cancelReauth();
+
+  expect(flow.reauthStep).toBeUndefined();
+  expect(flow.credentials).toBeUndefined();
+  expect(flow.expiredSession).toEqual(savedAccount);
+  expect(flow.snapshot.activeSession).toEqual(session);
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('attempt-1');
+});
+
+test('changing server during reauthentication keeps the expired context', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  flow.handleSessionExpired();
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  await flow.reauthenticateExpired();
+  flow.changeServer();
+
+  expect(flow.reauthStep).toBe('connect');
+  expect(flow.expiredSession).toEqual(savedAccount);
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
+test('reauth errors keep the expired context for the cached screen', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  flow.handleSessionExpired();
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+  await flow.reauthenticateExpired();
+
+  fake.platform.submitCredentials = vi.fn(() =>
+    Promise.reject(new AuthCallError('networkFailure')),
+  );
+
+  const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.reauthStep).toBe('message');
+  expect(flow.expiredSession).toEqual(savedAccount);
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
+test('successful reauthentication clears the expired context and signals completion', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  flow.handleSessionExpired();
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+  await flow.reauthenticateExpired();
+
+  fake.platform.submitCredentials = vi.fn(() => {
+    fake.setSnapshot({ accounts: [savedAccount], activeSession: session });
+    return Promise.resolve({ session, step: 'completed' as const });
+  });
+
+  const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(flow.expiredSession).toBeUndefined();
+  expect(flow.reauthStep).toBeUndefined();
+  expect(flow.reauthCompletedToken).toBe(1);
+  expect(flow.snapshot.activeSession).toEqual(session);
 });
 
 test('changing show read saves it for the selected page', async () => {

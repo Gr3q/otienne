@@ -47,7 +47,12 @@
     showRead={flow.showReadByTab[tab]}
     title={$i18n.t(TAB_TITLE_KEYS[tab])}
   />
-  <main class="flex-1">{@render children()}</main>
+  <main
+    class="flex-1 focus:outline-none focus-visible:shadow-[inset_0_0_0_var(--focus-ring-width)_var(--color-focus-ring)]"
+    tabindex="-1"
+  >
+    {@render children()}
+  </main>
   <BottomNav
     active={tab}
     onnavigate={(destination) => {

@@ -8,7 +8,7 @@ flowchart TD
     D --> E{Silent renewal with saved access possible?}
     E -- yes --> I[Return to preserved context;<br/>retry failed action or confirm clearly]
     E -- network / timeout / inconclusive --> OF[Keep cached content + offline indicator;<br/>no dialog; retry later]
-    E -- no / rejected / interactive required --> F[Show session expired dialog S-02:<br/>Sign in again to continue]
+    E -- no / rejected / interactive required --> F[Show session expired dialog S-02:<br/>Sign in again to continue where you left off]
     F --> G{Reader choice}
     G -- Sign in --> H[S-01 backend sign-in:<br/>redirect · credentials]
     H --> H2{Success?}

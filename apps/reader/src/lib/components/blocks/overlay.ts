@@ -3,10 +3,16 @@
 import { createFocusTrap } from 'focus-trap';
 import type { Attachment } from 'svelte/attachments';
 
+interface FocusTrapOptions {
+  readonly returnFocus?: (() => HTMLElement | undefined) | undefined;
+  readonly returnFocusOnDeactivate?: boolean;
+}
+
 const focusTrap =
-  (onEscape: () => void): Attachment<HTMLElement> =>
+  (onEscape: () => void, options: Readonly<FocusTrapOptions> = {}): Attachment<HTMLElement> =>
   (node) => {
     const autofocus = node.querySelector<HTMLElement>('[data-autofocus]:not([disabled])');
+    const resolveReturnFocus = options.returnFocus;
 
     const trap = createFocusTrap(node, {
       allowOutsideClick: () => true,
@@ -18,6 +24,10 @@ const focusTrap =
         return false;
       },
       fallbackFocus: node,
+      returnFocusOnDeactivate: options.returnFocusOnDeactivate ?? true,
+      ...(resolveReturnFocus === undefined
+        ? {}
+        : { setReturnFocus: () => resolveReturnFocus() ?? false }),
       ...(autofocus === null ? {} : { initialFocus: autofocus }),
     });
 

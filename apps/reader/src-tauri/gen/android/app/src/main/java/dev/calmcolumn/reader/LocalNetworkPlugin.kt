@@ -2,6 +2,7 @@ package dev.calmcolumn.reader
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -18,6 +19,8 @@ import app.tauri.plugin.Plugin
 
 private const val LOCAL_NETWORK_SDK = 37
 private const val LOCAL_NETWORK_ALIAS = "localNetwork"
+private const val LOCAL_NETWORK_PREFERENCES = "otium_local_network"
+private const val LOCAL_NETWORK_REQUESTED = "requested"
 
 @TauriPlugin(
   permissions = [
@@ -28,6 +31,10 @@ private const val LOCAL_NETWORK_ALIAS = "localNetwork"
   ]
 )
 class LocalNetworkPlugin(private val activity: Activity) : Plugin(activity) {
+  private val preferences by lazy {
+    activity.getSharedPreferences(LOCAL_NETWORK_PREFERENCES, Context.MODE_PRIVATE)
+  }
+
   @Command
   fun status(invoke: Invoke) {
     resolveStatus(invoke)
@@ -36,14 +43,19 @@ class LocalNetworkPlugin(private val activity: Activity) : Plugin(activity) {
   @Command
   fun requestPermission(invoke: Invoke) {
     if (Build.VERSION.SDK_INT < LOCAL_NETWORK_SDK || isGranted()) {
+      clearRequested()
       resolveStatus(invoke)
       return
     }
+    preferences.edit().putBoolean(LOCAL_NETWORK_REQUESTED, true).apply()
     requestPermissionForAlias(LOCAL_NETWORK_ALIAS, invoke, "onPermissionResult")
   }
 
   @PermissionCallback
   fun onPermissionResult(invoke: Invoke) {
+    if (isGranted()) {
+      clearRequested()
+    }
     resolveStatus(invoke)
   }
 
@@ -75,7 +87,8 @@ class LocalNetworkPlugin(private val activity: Activity) : Plugin(activity) {
     if (isGranted()) {
       return "granted"
     }
-    return if (ActivityCompat.shouldShowRequestPermissionRationale(
+    val requested = preferences.getBoolean(LOCAL_NETWORK_REQUESTED, false)
+    return if (!requested || ActivityCompat.shouldShowRequestPermissionRationale(
         activity,
         Manifest.permission.ACCESS_LOCAL_NETWORK,
       )
@@ -84,6 +97,10 @@ class LocalNetworkPlugin(private val activity: Activity) : Plugin(activity) {
     } else {
       "blocked"
     }
+  }
+
+  private fun clearRequested() {
+    preferences.edit().remove(LOCAL_NETWORK_REQUESTED).apply()
   }
 
   private fun isGranted(): Boolean =

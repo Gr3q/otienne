@@ -615,7 +615,7 @@ class AuthFlow {
     this.message = {
       actions: messageActions,
       copy: recovery === undefined ? copy.copy : get(i18n).t(recovery.copyKey),
-      title: copy.title,
+      title: recovery === undefined ? copy.title : get(i18n).t('auth.errors.unreachable.title'),
     };
 
     return { kind: 'message' };

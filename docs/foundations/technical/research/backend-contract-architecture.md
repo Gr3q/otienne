@@ -1,62 +1,16 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior; implementation alignment, gaps, and open implementation notes live in [apps/reader/README.md](../../../../apps/reader/README.md#backend-contract-implementation-notes). Where a proposal conflicts with approved docs, the docs win.
 
-# Domain & contract architecture research — Backend contract and storage ownership for Otium
+# Domain & contract architecture research — Backend contract and storage ownership
 
-**Date:** 2026-12-29 · **Worktree read:** `/home/gr3q/Projects/otium-auth` (auth worktree; repository unmodified)
-**Deliverable:** research only. Nothing here is approved design direction; proposals are marked **[Proposal]** and need user decision before any contract doc is written.
-**Method note:** every external claim below was checked this session against a fetched source unless explicitly marked otherwise ("recorded in repo research", "not fetched"). Sources are listed with URLs; access date for all external fetches is 2026-12-29.
+**Date:** 2026-12-29
+**Deliverable:** external research and clearly marked proposals, not approved design direction; proposals are marked **[Proposal]**.
+**Method note:** every external claim below was checked against a fetched source unless explicitly marked otherwise ("recorded in earlier research notes", "not fetched"). Sources are listed with URLs; access date for external fetches is 2026-12-29.
 
 ---
 
-## 1. Current Otium model (observed)
+## 1. Research scope
 
-### 1.1 Approved behavior docs
-
-**`docs/foundations/technical/design/backend.md`** (approved) establishes:
-
-- **Backend variants** (table): GReader (first/current; feeds/articles/read/starred from the server; app-only states "mapped behind adapter"; labels/tags unexposed), FreshRSS extension-only (Post-Version 0, unimplemented; server-side preferences, SSO/redirect), fully local (future), fully self-hosted (future). "Every backend has users from the start."
-- **What never changes per backend:** UX flows/copy/state semantics; per-user scoping; "no backend-specific identifiers/concepts/logic in UI (backends return opaque handles)."
-- **Ownership:** backend owns users/identity, durable reader data (sources, articles, source settings, reading state unread/in-progress/read, progress, read later, starred, dismissed), durable preferences where supported, capability metadata. App owns presentation, per-user cache/offline queue, optimistic updates/rollback, local prefs when server-side unavailable.
-- **Never part of the backend:** unread counts as required/displayed value; hidden-item aggregates; screens assuming SSO/one credential type/FreshRSS specifics.
-- **Capabilities:** scoped to the signed-in user; first-run state; sources & feeds (list metadata; Version 0 read-only, no Add feed); article lists with exactly defined filter semantics per page (Feed: Include-in-Feed + Show read + read-later exclusion + First X; Later: deferred-non-dismissed vs in-progress-non-dismissed-not-deferred; Favourites: starred non-dismissed; Dismissed: dismissed only, newest dismissed first; Source view: one source, no First X cap; Reader: content, metadata incl. word count/read-time *inputs*, saved position, outline headings, footnote targets, original link); idempotent mark read/unread, progress, defer, star, dismiss/restore; unread→in progress→read transitions; **reading signals stored separately from the detection heuristic** (last opened/read time, first opened, progress position/tracker + update time, current state, completion/manual-override source; resume/ordering/detection only — never analytics); stable article identity across refreshes; "dismissal survives publisher edit/re-publication of same item"; restore/dismiss never mutates reading/progress/defer/star; pagination/cursors newest-first.
-- **Preferences:** per-user read/write/validate/reset; explicit server-sync-vs-device-local capability flag; detailed Post-Version 0 migration/reconciliation rules (server empty → migrate local atomically; local uncustomized → adopt server; both customized → one-time calm choice; failure → keep local + note + Try again; extension removal keeps last-synced copy; sign-out keeps per-user local data hidden, sign-in pulls/reconciles; idempotent, no notifications/badges/counts). Reset presentation settings touches only Include + First X — never article states.
-- **Offline/cache/sync:** per-user cache (lists/cards, article content/metadata, local prefs, queued actions); optimistic + queued; replay idempotent; latest intent wins for quick toggles; no duplicates; failure rolls back + reports; backend remains source of truth *for synced state*; local backend's storage is source of truth; per-user isolation, kept hidden on sign-out and cleared on account removal.
-- **Capability discovery & graceful degradation:** backend exposes availability; unavailable → hide affordance or explain; core Version 0 behavior stays usable; capability checks must not reintroduce counts/backend-specific UI.
-- **Refresh & change propagation:** refresh only on explicit reader action; after refresh "backend returns updated data without reload"; UI preserves scroll; **state changes from another device may reconcile quietly but sync never fetches/inserts articles**; backend operations "return partial success where meaningful (Post-Version 0 import/feed add/filter preview), structured errors for plain-language UI."
-- **GReader specifics:** Version 0 via standard GReader API (plain FreshRSS works through it); app-only state mapping (dismissed, read later, progress, three-state reading) is explicitly an implementation detail behind the adapter with the approved behavior guaranteed; no GReader/FreshRSS leakage of labels/categories/IDs/counters.
-
-**`docs/foundations/technical/design/auth.md`** (approved): auth options (redirect/credentials/none) with backend-supplied labels/help; auth provider strictly separate from Backend adapter (which "consumes the established session … and handles no credentials"); session lifecycle incl. offline restore vs online validation, expiry mapping, sign-out clears credentials/session and keeps per-user local data hidden; plain-language structured error categories; multiple users/servers over time stay isolated. Future local/self-hosted notes; OQ-34 covers local user-switching UX.
-
-### 1.2 Auth contract (implemented pattern to mirror)
-
-`contracts/auth/design/` contains a complete semantic contract, authored but with backend/design still a placeholder:
-
-- `README.md` — boundary roles (auth provider / backend adapter / app-core / platform / backend side), status, alignment notes, local-user rules.
-- `model.md` — language-neutral records with opaque identifiers (`ConnectionId`, `OptionId`, `AttemptId`, `sessionRef`, opaque `userId`); `AuthStep` state machine (credentials/challenge/redirect/completed/failed/cancelled); **closed `ErrorCategory` enum** (unreachable, network_failure, invalid_credentials, cancelled, denied, account_unavailable, unauthorized, mfa_timeout, auth_options_changed, unsupported, session_expired, internal) that "MUST NOT carry raw backend text"; explicit invariants ("Restore ≠ validate", expiry recoverable in place, sign-out local-clear-first, isolation by `(connectionId, userId)`, auth-is-not-the-adapter incl. the private-runtime/data-only-capability pattern); variant mappings for GReader/local/self-hosted plus an informative survey table of other servers (Miniflux, TT-RSS, CommaFeed, Nextcloud News, Yarr) proving the contract flexes without new behaviors.
-- `conformance.md` — numbered cases AC-01…AC-30 + per-variant coverage (GR-01, LOC-01, …) and "research pattern checks" tying observed provider patterns to cases.
-- Implementation alignment: `apps/reader/core/src/lib.rs` already realizes this as Rust newtypes (`ConnectionId(pub String)`, …), serde-tagged enums, and an `async_trait` `AuthProvider`; the workspace has `otium-greader-{auth,runtime,adapter}` crates; runtime exposes a **data-only `DataClient` capability** to the future adapter (READMEs verified); `contracts/backend/design/README.md` and `contracts/backend/openapi/README.md` are explicit placeholders.
-
-### 1.3 Domain vocabulary and rules the contract must serve (observed from corpus)
-
-From `docs/requirements.md`, `docs/experience/content-controls.md`, `docs/glossary.md`:
-
-- **Entities:** Source feed (subscription); Article (content in Reader) / Card (article as listed); Feed/Later/Favourites/Dismissed/Source-view/Reader as *lists/screens*, not entities; Read state (unread / in progress / read); Reading progress (position + quiet indicator); Read later/Deferred; Starred; Dismissed; Reading settings; Feed controls / Source controls.
-- **Content-control precedence (six layers):** Dismissed (permanent exclude, shown only on Dismissed) → Read later (Feed-excluded only) → Include in Feed (per source, Feed only) → Show read (per list) → First X per feed (Feed-only cap, global + per-source override) → libraries (Favourites/Source view/Later sections) independent of Feed. "Dismissed always wins."
-- **No-count law:** no unread/hidden/omitted counts or percentages anywhere, including API values the UI would be tempted to display (`FEED-01`, CUR rules; PLAT-01 extends it to window titles/badges).
-- **State independence:** dismiss/defer/star/reading-state/progress are orthogonal; every change preserves the others (`DIS-01`, `LATER-01`, `FAV-04`…).
-- **Manual-only refresh:** explicit refresh on Feed/Source only; restore-as-you-left (`FEED-06/10`); no automation over feed/attention (`FEED-11`).
-- **Offline:** optimistic local application, queued replay, rollback on failure, no per-item pending markers, no duplicate effects from repeated taps (`PLAT-02`, `READ-08`, `DIS-05`).
-- **Deferred scope (documented room for growth):** Add feed + advanced per-feed options (ADD-01…10, full FreshRSS capability coverage incl. feed-derived filtering CUR-12), OPML (ONB-07, "Post-Version 0 if ever"), rules/faceted filtering + subscription levels (`CUR-12`, Tier 2/3 in content-controls.md, OQ-32), tags (deferred entirely, `docs/decisions.md` OQ-19), categories (OQ-20), search ("not first release", content-controls.md), share (later scope). Preferences migration semantics are already spelled out (CUR-13, backend.md).
-
-### 1.4 Where the docs deliberately leave room (gaps this research targets)
-
-1. `contracts/backend/design/` and `contracts/backend/openapi/` are placeholders — no backend semantic model, no conformance cases, no wire contract.
-2. Backend **error taxonomy** undefined (Auth has one; backend.md just says "structured errors for plain-language UI" + partial success).
-3. Backend **capability metadata** shape undefined ("backend exposes server-side prefs availability, …").
-4. **Identifier semantics** for the backend side: backend.md demands "stable article identity" and opaque handles, but no model defines them; auth contract shows the house style (opaque newtypes).
-5. **Change/state reconciliation shape** undefined: "state changes from another device may reconcile quietly" — no delta/sync vocabulary.
-6. **Storage authority matrix** implied but not tabulated (which state facet is authoritative where, per variant).
-7. Migration between storage modes specified only for the prefs case (FreshRSS extension activation/removal); general local↔server movement (e.g., GReader→self-hosted export/import) is unspecified.
+This report explores a semantic backend contract, capability surface, storage authority, and evolution patterns for a calm reader spanning server-backed and local backends. Approved behavior lives in the [Auth](../design/auth.md) and [Backend](../design/backend.md) docs and the [contracts](../../../../contracts/backend/design/README.md). It separates observed external patterns (§2) from proposals (§3–6) and open questions (§7).
 
 ---
 
@@ -85,7 +39,7 @@ From `docs/requirements.md`, `docs/experience/content-controls.md`, `docs/glossa
 - Tags exist as a separate `taggings` resource (`feed_id` + `name`) — i.e., even "tags" in the dominant hosted API are per-feed groupings, confirming Otium's decision to keep tags out of the core model until researched.
 - The API object list (README) includes `Updated Entries`, `Recently Read Entries`, `Imports`, `Saved Searches`, `Icons` — existence verified from the index; semantics not fetched this session.
 
-**Local-first software** (Ink & Switch, Kleppmann et al.) — **not fetched this session** (inkandswitch.com returned empty responses on three attempts, incl. the PDF). It remains the canonical citation for "you own your data, in spite of the cloud" and CRDT-based sync; flagged in §8 as follow-up reading before any final storage-ownership decision. Nothing in this report relies on its content.
+**Local-first software** (Ink & Switch, Kleppmann et al.) — **not fetched this session** (inkandswitch.com returned empty responses on three attempts, incl. the PDF). It remains the canonical citation for "you own your data, in spite of the cloud" and CRDT-based sync; flagged in §7 as follow-up reading before any final storage-ownership decision. Nothing in this report relies on its content.
 
 ### 2.2 Reader-local storage and identity models
 
@@ -103,12 +57,12 @@ From `docs/requirements.md`, `docs/experience/content-controls.md`, `docs/glossa
 - **Protocol Buffers evolution rules** ([proto2 language guide](https://protobuf.dev/programming-guides/proto2/), fetched): adding fields is safe ("old binaries simply ignore the new field"); removing is safe only if the number/name is **reserved** ("The same field number must not be used again"; reuse "makes decoding wire-format messages ambiguous… data corruption"); **"Proto2 messages preserve unknown fields"**, but serializing to JSON can *lose* unknown fields — a direct warning that any JSON wire/storage layer needs tolerate-unknown deserialization to keep evolution safe; removing enum values is breaking; enums should start at `UNSPECIFIED = 0` so unknown values are tolerated rather than fatal.
 - Together these give a verified, standard pattern set for **additive-only schema evolution**: reserve-and-never-reuse identifiers, ignore-unknown readers, typed extension points, versioned capability gates.
 
-### 2.4 Backend-specific API facts already verified by the repo (provenance: `docs/foundations/technical/research/backend-and-auth.md`, verified there; not re-fetched this session)
+### 2.4 Backend-specific API facts verified in earlier research notes (provenance: [backend and auth research](backend-and-auth.md); not re-fetched this session)
 
-- FreshRSS GReader API: `ClientLogin` with username + per-user **API password** only; `Authorization: GoogleLogin auth=…`; web access-control mode never authorizes the API (FreshRSS 1.31.0 Docker prototype check). FreshRSS extensions can expose endpoints via the `ApiMisc` hook (`p/api/misc.php`), unauthenticated by default — the extension must enforce access itself. (Sources listed in repo research: FreshRSS developer/admin manuals, `p/api/greader.php`, `.htaccess`, Docker conf.)
-- `greader_api` 0.8.0 crate (GPL-3.0-or-later, MSRV 1.88, used by NewsFlash): login/auth helpers, subscriptions, stream/items, tags, preferences, OPML; embeds `AuthData::Google` and **auto-retries rejected requests via stored-credential relogin** — which Otium's runtime deliberately suppresses so expiry surfaces as `SessionExpired` (repo research + runtime README). It also exposes unread-count helpers/models that Otium must never call or surface.
-- Miniflux: REST API with API keys/Basic; rule-based filtering (block/keep by title/URL/content/author/tags/date, global/per-feed), categories, OPML import, full-text extraction — the concrete precedent for the Tier-2/Tier-3 control backlog (repo research, miniflux.app docs).
-- CommaFeed: unauthenticated server info reports whether OIDC is enabled — a small verified precedent for backend metadata/capability discovery (repo research).
+- FreshRSS GReader API: `ClientLogin` with username + per-user **API password** only; `Authorization: GoogleLogin auth=…`; web access-control mode never authorizes the API (FreshRSS 1.31.0 Docker prototype check). FreshRSS extensions can expose endpoints via the `ApiMisc` hook (`p/api/misc.php`), unauthenticated by default — the extension must enforce access itself. (Sources listed in earlier research: FreshRSS developer/admin manuals, `p/api/greader.php`, `.htaccess`, Docker conf.)
+- `greader_api` 0.8.0 crate (GPL-3.0-or-later, MSRV 1.88, used by NewsFlash): login/auth helpers, subscriptions, stream/items, tags, preferences, OPML; embeds `AuthData::Google` and **auto-retries rejected requests via stored-credential relogin**. It also exposes unread-count helpers/models that a count-free reader should never call or surface.
+- Miniflux: REST API with API keys/Basic; rule-based filtering (block/keep by title/URL/content/author/tags/date, global/per-feed), categories, OPML import, full-text extraction — the concrete precedent for a future filtered-control backlog (miniflux.app docs).
+- CommaFeed: unauthenticated server info reports whether OIDC is enabled — a small verified precedent for backend metadata/capability discovery.
 
 ### 2.5 What was *not* verifiable this session (honesty list)
 
@@ -120,7 +74,7 @@ From `docs/requirements.md`, `docs/experience/content-controls.md`, `docs/glossa
 
 ## 3. [Proposal] Canonical domain & capability contract
 
-This section is a proposal for what `contracts/backend/design/{README,model,conformance}.md` should contain, mirroring the Auth contract's proven structure. It is semantic only: no wire format, no storage schema, no stack choices (per `maintenance.md` and the technical docs' status lines).
+This section is a proposal for a semantic backend contract (model, conformance cases, and boundaries), mirroring the structure of the Auth contract. It is semantic only: no wire format, no storage schema, no stack choices.
 
 ### 3.1 Design principles carried over from evidence
 
@@ -137,7 +91,7 @@ This section is a proposal for what `contracts/backend/design/{README,model,conf
 
 ### 3.2 Proposed records (semantic model sketch)
 
-All records are scoped by **`Scope = (connectionId, userId)`** inherited from the Auth contract. Identifiers are opaque strings wrapped in distinct types (house style from `apps/reader/core/src/lib.rs`); they are valid only within their scope, never joinable across scopes.
+All records are scoped by **`Scope = (connectionId, userId)`** inherited from the Auth contract. Identifiers are opaque strings wrapped in distinct types; they are valid only within their scope, never joinable across scopes.
 
 - **`SourceId`, `Source`** — stable handle + display metadata (name, icon/site reference) + settings summary (Include-in-Feed, First-X override state as *values*, per backend.md's "settings summary"). Source identity is backend-scoped; renaming locally is presentation.
 - **`ArticleId`** — stable opaque handle "across refreshes/updates" (backend.md). Each adapter additionally maintains a private **`contentKey`** (its own notion of "same item", e.g. derived from stable feed item ids or a canonical link) to satisfy "dismissal survives publisher edit/re-publication" and the NetNewsWire re-appearance problem. `contentKey` never crosses to UI and is not part of the app-visible contract — it is adapter-internal bookkeeping (observed precedent: NetNewsWire's retained statuses with `dateArrived`).
@@ -168,7 +122,7 @@ For the Otium HTTP wire, each category maps to RFC 9457 problem types (`type` UR
 ### 3.5 What the contract deliberately does *not* include (anti-overreach, per maintenance.md "solve today's problem")
 
 - No user-visible unread-count query/field/copy (product law); internal storage/use is allowed where useful but counts are never required and never displayed.
-- No tags/categories/rules/OPML/search entities in the V0 model — only capability slots and reserved ids, gated behind Post-Version 0 direction (CUR-12/OQ-19/OQ-20/OQ-32). Feedbin's verified `taggings` shape and Miniflux's rules are implementation references when/if researched, not contract entities now.
+- No tags/categories/rules/OPML/search entities in the initial model — only capability slots and reserved ids for later direction. Feedbin's verified `taggings` shape and Miniflux's rules are implementation references when/if researched, not contract entities now.
 - No generic "query DSL": the six content-control layers are fixed semantics; Tier-2 rules would extend as capability + typed rule records, not as a raw filter language (content-controls.md already forbids raw query syntax in UX).
 - No sync-protocol obligation: adapters *may* implement delta reconciliation internally (JMAP-style) but the app-visible contract only requires "reconcile quietly, never fetch/insert articles" semantics.
 
@@ -192,7 +146,7 @@ Authority levels: **Backend** (backend store is source of truth; device keeps ca
 | Offline queue / outbox | Device-only, always app-owned | Device-only | Device-only | Device-only |
 | Per-user cache partition | Device-only, keyed `(connectionId, userId)` | same | same | same |
 
-Rationale from evidence: NetNewsWire's per-account folders show device-authoritative local accounts and synced accounts coexisting behind one model; JMAP's accountId shows one contract spanning authorities; backend.md already fixes the *semantics* (identical UX) while leaving authority per-variant — the matrix just makes the implicit table explicit and is the single most important thing for `contracts/backend/design/model.md` to pin down. Note the GReader column is not "less capable": backend.md guarantees identical approved behavior via adapter-mapped app-only state; the matrix records *where truth lives*, which drives conflict policy and sign-out/migration behavior only.
+Rationale from evidence: NetNewsWire's per-account folders show device-authoritative local accounts and synced accounts coexisting behind one model; JMAP's accountId shows one contract spanning authorities; the approved Backend doc fixes the *semantics* (identical UX) while leaving authority per-variant — the matrix makes the implicit table explicit and is the single most important thing for a backend semantic model to pin down. Note the GReader column is not "less capable": the approved Backend doc guarantees identical approved behavior via adapter-mapped app-only state; the matrix records *where truth lives*, which drives conflict policy and sign-out/migration behavior only.
 
 ### 4.2 Three communication channels (all observed rules preserved)
 
@@ -202,18 +156,18 @@ Rationale from evidence: NetNewsWire's per-account folders show device-authorita
 
 ### 4.3 Isolation and lifecycle
 
-- Storage physically partitioned per scope `(connectionId, userId)` (NetNewsWire per-account folders; auth contract invariant 5). Sign-out clears credentials/session and keeps caches/queues/prefs hidden and isolated until the same user signs in again; account removal clears them (AUTH-05/06). Inactive/removed backends keep data only per explicit user choice (NetNewsWire's inactive-account precedent), refined by Otium's approved sign-out/removal semantics.
-- Secrets and session material never live in general storage (Auth contract; NetNewsWire Keychain precedent; GReader runtime already token-gated).
+- Storage physically partitioned per scope `(connectionId, userId)` (NetNewsWire per-account folders; auth contract invariant 5). Sign-out clears credentials/session and keeps caches/queues/prefs hidden and isolated until the same user signs in again; account removal clears them (AUTH-05/06). Inactive/removed backends keep data only per explicit user choice (NetNewsWire's inactive-account precedent), refined by approved sign-out/removal semantics.
+- Secrets and session material never live in general storage (Auth contract; NetNewsWire Keychain precedent).
 
 ---
 
 ## 5. [Proposal] Extensibility rationale and trade-offs
 
-**Boundaries by change reason (not layers alone).** The repo already separates: auth provider / private runtime / backend adapter / app core / platform shell. The proposal keeps each change reason in one crate: *a new backend* = new adapter (+auth provider); *a new capability* = registry entry + optional typed record + adapter support bit + conformance cases; *a UX change* = app core/UI only. This matches maintenance.md's "code that looks alike but changes for different reasons stays separate."
+**Boundaries by change reason (not layers alone).** A backend boundary can separate: auth provider / private runtime / backend adapter / app core / platform shell. The proposal keeps each change reason in one crate: *a new backend* = new adapter (+auth provider); *a new capability* = registry entry + optional typed record + adapter support bit + conformance cases; *a UX change* = app core/UI only. This keeps code that looks alike but changes for different reasons separate.
 
 **Capability metadata only where UX needs explanation.** Capabilities exist because the design mandates hide-or-explain degradation (backend.md). Ids stay opaque; adapters translate. The JMAP/CommaFeed precedents show discovery metadata is cheap and stable; the Auth contract's `auth_options_changed` shows the closed-vocabulary way to handle mid-session capability change — a backend analogue (`capabilities_changed`) is worth one error category.
 
-**YAGNI guardrails (explicit non-goals now):** no generic rule engine, no query DSL, no plugin loading/dynamic discovery (adapters are compile-time crates), no CRDT layer (per-facet LWW matches the single-user-multi-device reality and Otium's calm determinism; CRDT literature remains unnecessary complexity per technical ethos KISS until a real requirement appears). Tags/rules/OPML occupy reserved capability ids only.
+**YAGNI guardrails (explicit non-goals now):** no generic rule engine, no query DSL, no plugin loading/dynamic discovery (adapters are compile-time crates), no CRDT layer (per-facet LWW matches the single-user-multi-device reality and calm determinism; CRDT literature remains unnecessary complexity until a real requirement appears). Tags/rules/OPML occupy reserved capability ids only.
 
 **Stable identifiers policy:** opaque strings; never reuse a semantic id for different meaning (protobuf's reserved-fields rule generalized); renames happen in display layers, never in ids (JMAP role-vs-name lesson); schema/enum evolution additive-only with ignored-unknown readers on every storage boundary (protobuf's JSON caveat).
 
@@ -223,22 +177,20 @@ Rationale from evidence: NetNewsWire's per-account folders show device-authorita
 
 ## 6. [Proposal] Migration, versioning & conformance strategy
 
-**Contract versioning.** Semantic contract: additive-only within a major version; capability registry is the sanctioned extension point; removals/renames = new major version + adapter transition window. Wire contract (Otium HTTP, OpenAPI): additive fields; reserve retired field names/ids; problem-type URIs are the error vocabulary; unknown fields tolerated by readers everywhere (protobuf + RFC 9457 rules). Local storage schemas: expand-migrate-contract with reserved/deprecated markers, never reuse row-type keys; a migration guard per maintenance.md ("migrations get a guard").
+**Contract versioning.** Semantic contract: additive-only within a major version; capability registry is the sanctioned extension point; removals/renames = new major version + adapter transition window. Wire contract (Otium HTTP, OpenAPI): additive fields; reserve retired field names/ids; problem-type URIs are the error vocabulary; unknown fields tolerated by readers everywhere (protobuf + RFC 9457 rules). Local storage schemas: expand-migrate-contract with reserved/deprecated markers, never reuse row-type keys.
 
-**Storage-mode migration hooks.** backend.md already fixes the preference-migration algorithm (server-empty → migrate atomically; both-customized → one-time choice; failure → keep local + note + retry; removal → keep last-synced copy). [Proposal] generalize it into a reusable "authority transfer" procedure for any facet moving Device↔Backend, with: idempotent merge intents, deterministic precedence, keep-local-on-failure, and a per-user export/import bundle (subscriptions in an OPML-compatible form + private metadata record — the NetNewsWire folder layout is the verified existence proof that this split is practical) for future GReader→self-hosted moves (currently deferred, but the contract should not preclude it).
+**Storage-mode migration hooks.** The approved Backend doc fixes the preference-migration algorithm (server-empty → migrate atomically; both-customized → one-time choice; failure → keep local + note + retry; removal → keep last-synced copy). [Proposal] generalize it into a reusable "authority transfer" procedure for any facet moving Device↔Backend, with: idempotent merge intents, deterministic precedence, keep-local-on-failure, and a per-user export/import bundle (subscriptions in an OPML-compatible form + private metadata record — the NetNewsWire folder layout is the verified existence proof that this split is practical) for future GReader→self-hosted moves (deferred, but the contract should not preclude it).
 
-**Conformance suite (mirror of Auth's).** `contracts/backend/design/conformance.md` with numbered cases; proposed groups: scope isolation (`(connectionId, userId)` partitions; cross-scope ids rejected — AC-26 analogue), state-independence (dismiss preserves star/state/progress — DIS/LATER/FAV matrix as executable cases), idempotency & replay (duplicate intents, out-of-order replay, partial-success echoes), no user-visible-count check (user-facing display models/screens/components cannot present counts or guilt copy; internal backend/storage count fields are permitted and kept out of UI models), capability degradation (each capability off → hide/explain behavior, core behaviors usable), offline behaviors (queued replay, rollback, no per-item markers), session-expiry handoff (adapter surfaces `sessionExpired`, never self-re-authenticates — auth invariant 6), refresh semantics (no fetch without explicit trigger), pagination/identity stability (article identity across refresh; dismissal survives republication via adapter `contentKey` behavior), authority matrix per variant (GR-x/EXT-x/LOC-x/SELF-x variant coverage rows like auth's variant table). Implemented as a shared Rust test-suite crate exercised by every adapter with a backend-specific fixture layer, plus a reference in-memory backend for UI/app-core tests (fits technical ethos "integration tests at stable cut points").
-
-**Crate layout (no changes proposed now; placement note only):** semantic contract types + traits live app-side (e.g., evolution of `apps/reader/core` alongside its auth half — it already hosts the auth model); adapters under `backends/implementations/*` implement them; the Otium HTTP wire stays in `contracts/backend/openapi/` with the shared HTTP adapter in `backends/http/`. Workspace GPL-3.0-or-later already covers the greader_api dependency reality recorded in repo research.
+Implementation notes for the conformance suite and crate placement are recorded in [apps/reader/README.md](../../../../apps/reader/README.md#backend-contract-implementation-notes).
 
 ---
 
-## 7. Open questions (candidates for `docs/decisions.md` / future contract work)
+## 7. Open questions (future contract/design work)
 
-1. **Article identity strategy per adapter.** What exactly constitutes "same item" for dismissal-survival on GReader-compatible servers (server item id vs canonical link vs content fingerprint)? Needs a FreshRSS prototype check before the contract fixes `contentKey` requirements. *(Evidence gap; backend.md states the requirement, no verified mechanism yet.)*
-2. **Extension-backend reading-state authority.** backend.md promises server-side *preferences* for the FreshRSS extension; whether app-only reading states move server-side there (or stay device) is unstated — affects the matrix's EXT column and the migration runbook. User decision needed.
+1. **Article identity strategy per adapter.** What exactly constitutes "same item" for dismissal-survival on GReader-compatible servers (server item id vs canonical link vs content fingerprint)? Needs a FreshRSS prototype check before the contract fixes `contentKey` requirements. *(Evidence gap; the approved Backend doc states the requirement, no verified mechanism yet.)*
+2. **Extension-backend reading-state authority.** The approved Backend doc promises server-side *preferences* for the FreshRSS extension; whether app-only reading states move server-side there (or stay device) is unstated — affects the matrix's EXT column and the migration runbook. User decision needed.
 3. **Where list filtering executes.** Show read/First X/Include semantics are fixed; should `ListQuery` parameters be evaluated by the backend (self-hosted) or by app core over cached data (GReader/local)? Contract could allow both with a capability flag, but that adds a dimension — recommend deciding per evidence from the first adapter spike.
-4. **Is a delta/state-sync channel needed in the V0 contract at all**, given refresh-only fetching and quiet reconciliation? Minimum viable answer: define reconciliation semantics but leave transport/delta mechanics adapter-internal (JMAP-style `/changes` only if an authority actually offers it).
+4. **Is a delta/state-sync channel needed in the initial contract at all**, given refresh-only fetching and quiet reconciliation? Minimum viable answer: define reconciliation semantics but leave transport/delta mechanics adapter-internal (JMAP-style `/changes` only if an authority actually offers it).
 5. **Backend error category list** (§3.4) — needs sign-off, especially `quotaOrRateLimit` (keep or drop) and the partial-failure representation.
 6. **Export/import bundle** for future cross-backend moves (format, whether OPML-only subscriptions suffice, where private metadata lives). Deferred with Add feed/OPML but the contract should not preclude it.
 7. **Follow-up research:** fetch Ink & Switch "Local-first software" (unreachable this session) before finalizing ownership/CRDT trade-off wording; survey Newsboat's local-cache model and a JMAP client's resync implementation when designing the reconciliation channel; verify Feedbin `Updated Entries`/`Imports` semantics if import/export work starts.
@@ -246,20 +198,7 @@ Rationale from evidence: NetNewsWire's per-account folders show device-authorita
 
 ---
 
-## 8. Sources
-
-### Otium (read this session, worktree `otium-auth`; paths repo-relative)
-
-- `docs/foundations/technical/design/backend.md` (approved Backend doc)
-- `docs/foundations/technical/design/auth.md` (approved Auth doc)
-- `contracts/README.md`, `contracts/auth/design/{README,model,conformance}.md`, `contracts/backend/design/README.md`, `contracts/backend/openapi/README.md`
-- `docs/requirements.md` (AUTH/FEED/GEST/DIS/FAV/READ/LATER/ADD/ONB/CUR/A11Y/PLAT + scope)
-- `docs/experience/content-controls.md` (precedence model, control catalog, Tier 2/3)
-- `docs/foundations/technical/research/backend-and-auth.md` (incl. FreshRSS/GReader API findings; greader_api 0.8.0; Miniflux/TT-RSS/CommaFeed/Nextcloud/Yarr survey; source-link list)
-- `docs/decisions.md` (OQ-18/19/20/32/34/42/43), `docs/glossary.md`, `docs/foundations/technical/ethos.md`
-- Implementation shape: root `Cargo.toml` (workspace members/lints), `apps/reader/core/src/lib.rs` (`AuthProvider`, opaque id newtypes), `apps/reader/core/Cargo.toml`, `backends/README.md`, `backends/implementations/**/README.md` (greader auth/runtime/adapter; DataClient capability), `backends/http/README.md`, `.agents/conventions/maintenance.md`
-
-### External (fetched 2026-12-29)
+## 8. Sources (external, fetched 2026-12-29)
 
 - Microservices.io — Transactional outbox: https://microservices.io/patterns/data/transactional-outbox.html
 - Feedbin API v2: https://github.com/feedbin/feedbin-api/blob/master/README.md · https://github.com/feedbin/feedbin-api/blob/master/content/unread-entries.md · https://github.com/feedbin/feedbin-api/blob/master/content/taggings.md
@@ -272,6 +211,6 @@ Rationale from evidence: NetNewsWire's per-account folders show device-authorita
 
 ### Flagged, not verified this session
 
-- Ink & Switch, "Local-first software: You own your data, in spite of the cloud" — https://www.inkandswitch.com/local-first/ (fetch returned empty; see §7.7)
+- Ink & Switch, "Local-first software: You own your data, in spite of the cloud" — https://www.inkandswitch.com/local-first/ (fetch returned empty; see §7 item 7)
 - OPML 2.0 canonical spec — http://opml.org/spec2 (unreachable)
-- Repo-recorded facts (FreshRSS API mechanics, greader_api crate details, Miniflux/CommaFeed metadata) carry provenance from Otium's own verified `docs/foundations/technical/research/backend-and-auth.md` rather than a fresh fetch.
+- Backend-specific API facts (FreshRSS API mechanics, greader_api crate details, Miniflux/CommaFeed metadata) carry provenance from the earlier [backend and auth research](backend-and-auth.md) rather than a fresh fetch.

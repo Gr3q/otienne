@@ -1,7 +1,8 @@
 # FreshRSS backend (extension-only)
 
-FreshRSS-specific backend implementation is planned as extension-only and is currently unimplemented. In Version 0, plain FreshRSS's standard GReader API works through the [GReader backend](../greader/README.md); no FreshRSS-specific code is required for Version 0 reading.
+FreshRSS-specific behavior is provided through two FreshRSS extensions: the generic `xExtension-ClientAuth` authentication bridge and `xExtension-Otium`, currently an installable metadata stub that will implement the full Otium HTTP backend contract (reader data, server-side state/preferences) and rely on ClientAuth for authentication. FreshRSS (extension) requires both extensions; the `xExtension-Otium` reader API is not implemented yet, so preferences remain device-local until it ships while the Connect help keeps the all-server target copy. Plain FreshRSS in Version 0 also works through the standard GReader API in the [GReader backend](../greader/README.md).
 
-- [`extension/`](extension/README.md) — optional FreshRSS extension path for server-side preferences, FreshRSS SSO/redirect sign-in, and future FreshRSS-specific endpoints (Post-Version 0, unimplemented).
+- [`extension/`](extension/README.md) — FreshRSS extensions: `xExtension-ClientAuth` (OAuth 2.0-style client auth bridge with native Form/HTTP/OIDC/no-auth support) and `xExtension-Otium` (full Otium HTTP backend placeholder).
+- Rust auth provider and Backend adapter remain to be built; if the backend exposes an Otium HTTP backend, it follows the [Otium wire contract](../../../contracts/backend/openapi/README.md).
 
-Migration between the GReader backend and the future FreshRSS extension backend, including local state/preferences, is deferred and not yet designed.
+Migration between the GReader backend and the FreshRSS extension backend, including local state/preferences, is deferred and not yet designed.

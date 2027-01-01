@@ -80,7 +80,7 @@
         <div class="form-field">
           <span class="label">Service</span>
           <div class="select-row"><span>FreshRSS (GReader)</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
-          <p class="helper">Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.</p>
+          <p class="helper">Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported. Works without FreshRSS extensions.</p>
         </div>
         <div class="form-field">
           <span class="label">Server address</span>
@@ -92,7 +92,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-92</span><strong>Connect to your reader</strong>
-      <p>S-01 Connect state when no backend is configured, showing <code>FreshRSS (GReader)</code> selected. Version 0 also offers <code>On this device</code> (M-164). The service selector maps a reader-facing representation to its backend; the help below states where the selected service keeps data. Server address is shown only for services that use one and is checked before the backend reports its sign-in method; a scheme-less address uses HTTPS, and plain HTTP requires an explicit <code>http://</code>. No private content.</p>
+      <p>S-01 Connect state when no backend is configured, showing <code>FreshRSS (GReader)</code> selected. Version 0 also offers <code>FreshRSS (extension)</code> (M-166) and <code>On this device</code> (M-164). The service selector maps a reader-facing representation to its backend; the help below states where the selected service keeps data, and notes that FreshRSS (GReader) works without FreshRSS extensions. Server address is shown only for services that use one and is checked before the backend reports its sign-in method; a scheme-less address uses HTTPS, and plain HTTP requires an explicit <code>http://</code>. No private content.</p>
     </figcaption>
   </figure>
   <figure id="M-93" class="mock">
@@ -119,7 +119,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-93</span><strong>Sign in — credentials</strong>
-      <p>Used when the backend reports credential sign-in, showing the FreshRSS (GReader) fields. The headline copy is the provider option help when supplied (otherwise the generic copy), with credential labels and field helper copy supplied by the selected service representation and backend; the app renders a consistent form with visible labels, password show/hide for secret fields, autofill/password-manager support, and no separate sign-up or password reset. The FreshRSS (GReader) representation asks for the FreshRSS username and API password; FreshRSS users must enable API access. The local backend uses one username field without a password (M-165).</p>
+      <p>Used when the backend reports credential sign-in, showing the FreshRSS (GReader) fields. The headline copy is the provider option help when supplied (otherwise the generic copy), with credential labels and field helper copy supplied by the selected service representation and backend; the app renders a consistent form with visible labels, password show/hide for secret fields, autofill/password-manager support, and no separate sign-up or password reset. The FreshRSS (GReader) representation asks for the FreshRSS username and API password; FreshRSS users must enable API access. FreshRSS (extension) Form/HTTP auth uses the browser redirect handoff instead of app credential fields. The local backend uses one username field without a password (M-165).</p>
     </figcaption>
   </figure>
   <figure id="M-94" class="mock">
@@ -184,6 +184,17 @@
           </div>
           <div style="border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 11px;">
             <div style="display:flex;align-items:center;gap:10px;">
+              <span class="avatar">J</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:var(--ink);">Jonas</div>
+                <div style="font-size:10.5px;color:var(--muted);">FreshRSS (extension) · feeds.example.org</div>
+              </div>
+              <span class="chev"><svg class="icon small"><use href="#i-chevron"/></svg></span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="inline-link">Remove</span></div>
+          </div>
+          <div style="border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 11px;">
+            <div style="display:flex;align-items:center;gap:10px;">
               <span class="avatar">A</span>
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:700;color:var(--ink);">Alex</div>
@@ -200,7 +211,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-109</span><strong>Saved accounts — switch or sign in</strong>
-      <p>S-01 saved-accounts state used after sign-out, on launch with no active session, and from Account → Switch account. Rows show only identity and selected service representation + backend/server metadata when applicable (`FreshRSS (GReader) · server`, or `On this device` for local users); accounts missing saved access show "Sign in needed". Tapping an account with stored access restores/activates it locally (validating/renewing online when available; if offline or validation cannot connect/times out/is inconclusive, it activates with cached content + offline indicator and no sign-in flow); tapping one needing sign-in opens its sign-in form with connection/identity prefilled. Local users switch offline by username. Add another account connects a new reader or local user; Remove opens the destructive confirmation (M-107). No private content or counts appear before that account's session is restored or authentication completes; the previous account's data stays hidden/isolated, offline switching deletes no credentials/data, and other accounts stay unaffected by one account's switch or removal.</p>
+      <p>S-01 saved-accounts state used after sign-out, on launch with no active session, and from Account → Switch account. Rows show only identity and selected service representation + backend/server metadata when applicable (`FreshRSS (GReader) · server`, `FreshRSS (extension) · server`, or `On this device` for local users); accounts missing saved access show "Sign in needed". Tapping an account with stored access restores/activates it locally (validating/renewing online when available; if offline or validation cannot connect/times out/is inconclusive, it activates with cached content + offline indicator and no sign-in flow); tapping one needing sign-in opens its sign-in form with connection/identity prefilled. Local users switch offline by username. Add another account connects a new reader or local user; Remove opens the destructive confirmation (M-107). No private content or counts appear before that account's session is restored or authentication completes; the previous account's data stays hidden/isolated, offline switching deletes no credentials/data, and other accounts stay unaffected by one account's switch or removal.</p>
     </figcaption>
   </figure>
   <figure id="M-164" class="mock">
@@ -222,7 +233,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-164</span><strong>Connect — On this device</strong>
-      <p>S-01 Connect with the local service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92); selecting <code>On this device</code> replaces the mixed data-location help with the all-local note and hides the server address. Continue opens username sign-in (M-165). Version 0 has no Add feed flow, so a new local account lands on the empty Feed ("No sources yet").</p>
+      <p>S-01 Connect with the local service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>FreshRSS (extension)</code> (M-166); selecting <code>On this device</code> replaces the mixed data-location help with the all-local note and hides the server address. Continue opens username sign-in (M-165). Version 0 has no Add feed flow, so a new local account lands on the empty Feed ("No sources yet").</p>
     </figcaption>
   </figure>
   <figure id="M-165" class="mock">
@@ -245,6 +256,33 @@
     <figcaption>
       <span class="id">M-165</span><strong>Sign in — On this device (username)</strong>
       <p>Used for the local backend's credentials option: one non-secret username field and no password (provisional). An existing username signs in to that local user; a new username creates a local user on the device. Local users are isolated per account, restore and switch offline, and can be switched from saved accounts (M-109). Blank usernames show "Enter a username to continue."; there is no password reset or separate sign-up screen.</p>
+    </figcaption>
+  </figure>
+  <figure id="M-166" class="mock">
+    <div class="phone"><div class="phone-screen">
+      <div class="statusbar"><span>9:41</span><span class="status-right"><span class="signal">▮▮▮</span><span class="battery"></span></span></div>
+      <div class="app-body" style="overflow:auto;padding:26px 24px;gap:14px;">
+        <div class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></div>
+        <div>
+          <h2 class="auth-title">Connect to your reader</h2>
+          <p class="auth-copy" style="margin-top:6px;">Choose your reader service.</p>
+        </div>
+        <div class="form-field">
+          <span class="label">Service</span>
+          <div class="select-row"><span>FreshRSS (extension)</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
+          <p class="helper">Everything is stored on your server.</p>
+        </div>
+        <div class="form-field">
+          <span class="label">Server address</span>
+          <div class="input focus"><span>https://feeds.example.org</span><span class="caret"></span></div>
+          <p class="helper">The address you use to open your reader.</p>
+        </div>
+        <span class="btn btn-primary btn-full">Continue</span>
+      </div>
+    </div></div>
+    <figcaption>
+      <span class="id">M-166</span><strong>Connect — FreshRSS (extension)</strong>
+      <p>S-01 Connect with the FreshRSS extension service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>On this device</code> (M-164). The help states that data stays on the server and the address field remains because this service uses a server. FreshRSS (extension) requires both FreshRSS extensions installed and enabled: the ClientAuth bridge (implemented) and the Otium extension metadata stub (reader API not implemented yet); missing extensions show an early error naming the extension to install and enable. Continue asks the installed ClientAuth bridge extension how the server is configured to authenticate: Form or HTTP opens FreshRSS's browser login/SSO flow and approval page, OIDC/SSO opens the direct identity-provider redirect handoff (M-01), and no authentication proceeds directly to the default FreshRSS user and empty Feed.</p>
     </figcaption>
   </figure>
 </main>

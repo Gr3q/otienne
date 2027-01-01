@@ -6,4 +6,4 @@ Google Reader API backend variant for Version 0, exposed through the FreshRSS ov
 - [`runtime/`](runtime/README.md) — private session runtime shared by the auth provider and Backend adapter, wrapping `greader_api` without exposing credentials.
 - [`adapter/`](adapter/README.md) — GReader Backend adapter placeholder for the approved [Backend](../../../docs/foundations/technical/design/backend.md) doc.
 
-The auth provider is the Rust `otium-greader-auth` crate, the internal runtime is `otium-greader-runtime`, and the Backend adapter is `otium-greader-adapter`. FreshRSS-specific behavior, including SSO/redirect sign-in and server-side preferences, belongs to the extension-only FreshRSS backend; migration from GReader to FreshRSS extension is deferred.
+The auth provider is the Rust `otium-greader-auth` crate, the internal runtime is `otium-greader-runtime`, and the Backend adapter is `otium-greader-adapter`. FreshRSS-specific behavior, including native Form/HTTP auth, direct OIDC/redirect sign-in, and future server-side preferences, belongs to the extension-only FreshRSS backend; migration from GReader to FreshRSS extension is deferred.

@@ -35,7 +35,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 
 ### Version 0
 
-- [ ] Backend connection (FreshRSS (GReader) service representation + data-location help + server address; local `On this device` service with provisional username-only sign-in and no server address), GReader API-password sign-in, session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
+- [ ] Backend connection: `FreshRSS (GReader)` with API-password sign-in, `FreshRSS (extension)` with native FreshRSS Form/HTTP/direct OIDC/no-auth sign-in, and local `On this device` with provisional username-only sign-in; service selection, data-location help, server addresses when required, session expiry, offline launch and cached session — [UC-01](docs/use-cases/sign-in/use-case.md), [UC-02](docs/use-cases/sign-out/use-case.md), [UC-15](docs/use-cases/offline-reading/use-case.md), [UC-16](docs/use-cases/session-expiry/use-case.md).
 - [ ] Sources already present on the chosen backend; no Add feed/onboarding in Version 0 (both Post-Version 0). One-time gesture hint on first populated list; durable Help in Account — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-18](docs/use-cases/onboarding/use-case.md).
 - [ ] Feed with cards, no unread counts, Show read, three reading states (unread/in progress/read); calm "No sources yet" empty state — [UC-03](docs/use-cases/browse-feed/use-case.md), [UC-04](docs/use-cases/show-read/use-case.md), [UC-05](docs/use-cases/read-article/use-case.md), [UC-06](docs/use-cases/mark-unread/use-case.md).
 - [ ] Content controls: First X per feed (global default + per-source overrides), Include in Feed, Source view, Feed controls, Source controls — [UC-19](docs/use-cases/feed-content-controls/use-case.md), [UC-20](docs/use-cases/source-view/use-case.md).
@@ -53,7 +53,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- FreshRSS extension-only backend (unimplemented) for server-side preference sync, FreshRSS SSO/redirect, and migration from GReader/plain FreshRSS.
+- Separate Otium FreshRSS extension implementing the full Otium HTTP backend contract (reader data, server-side state/preferences) and migration from GReader/plain FreshRSS; FreshRSS authentication including direct OIDC/SSO through the generic ClientAuth bridge extension is already Version 0.
 - Curated starter feed list (optional editorial list).
 - Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
 - Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).

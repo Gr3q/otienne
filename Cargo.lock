@@ -2522,6 +2522,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "otium-freshrss-auth"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "getrandom 0.4.4",
+ "otium-reader-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "url",
+ "wiremock",
+]
+
+[[package]]
 name = "otium-greader-adapter"
 version = "0.0.0"
 

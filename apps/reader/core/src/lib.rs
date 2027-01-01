@@ -70,10 +70,15 @@ pub struct ServiceDefinition {
     pub backend_profile: &'static str,
 }
 
-const SERVICES: [ServiceDefinition; 2] = [
+const SERVICES: [ServiceDefinition; 3] = [
     ServiceDefinition {
         id: "freshrss-greader",
         backend_kind: "greader",
+        backend_profile: "freshrss",
+    },
+    ServiceDefinition {
+        id: "freshrss-extension",
+        backend_kind: "freshrss",
         backend_profile: "freshrss",
     },
     ServiceDefinition {
@@ -247,6 +252,8 @@ pub enum AuthErrorCategory {
     MfaTimeout,
     AuthOptionsChanged,
     Unsupported,
+    MissingServiceExtension,
+    MissingAuthExtension,
     SessionExpired,
     Internal,
 }
@@ -347,6 +354,18 @@ pub trait AuthProvider: Send {
     ///
     /// Returns a structured category when the attempt is unknown or already finished.
     async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError>;
+
+    /// Restores a pending redirect attempt that was persisted before an app restart.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the stored attempt cannot be read.
+    async fn restore_redirect_attempt(
+        &mut self,
+        _attempt_id: &AttemptId,
+    ) -> Result<Option<AuthStep>, AuthError> {
+        Ok(None)
+    }
 
     /// Restores a locally stored session for a saved account without network access.
     ///

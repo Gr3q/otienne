@@ -1,8 +1,8 @@
 use super::*;
 use crate::storage::MemoryAppStorage;
 use crate::{
-    AuthOption, AuthOptionKind, BackendConnection, CredentialField, RemoteSignOut, SessionRef,
-    SignOutOutcome, UserIdentity,
+    AuthOption, AuthOptionKind, BackendConnection, CredentialField, RedirectHandoff, RemoteSignOut,
+    SessionRef, SignOutOutcome, UserIdentity,
 };
 use async_trait::async_trait;
 use std::collections::{BTreeMap, HashMap};
@@ -23,6 +23,8 @@ struct FakeState {
     supports_persistent_access: bool,
     remove_account_calls: u32,
     clear_pending_cleanup_calls: u32,
+    redirect: bool,
+    redirect_attempt: Option<AttemptId>,
 }
 impl Default for FakeState {
     fn default() -> Self {
@@ -38,6 +40,8 @@ impl Default for FakeState {
             supports_persistent_access: true,
             remove_account_calls: 0,
             clear_pending_cleanup_calls: 0,
+            redirect: false,
+            redirect_attempt: None,
         }
     }
 }
@@ -75,28 +79,37 @@ impl AuthProvider for FakeProvider {
         &mut self,
         _draft: BackendConnectionDraft,
     ) -> Result<BackendConnection, AuthError> {
+        let redirect = self.state.lock().expect("fake state").redirect;
         Ok(BackendConnection {
             id: self.connection_id.clone(),
             display_address: "https://reader.example".to_string(),
             auth_options: vec![AuthOption {
                 id: OptionId(OPTION_ID.to_string()),
-                kind: AuthOptionKind::Credentials,
+                kind: if redirect {
+                    AuthOptionKind::Redirect
+                } else {
+                    AuthOptionKind::Credentials
+                },
                 label: "Sign in".to_string(),
                 help: None,
-                credential_fields: vec![
-                    CredentialField {
-                        id: USERNAME_FIELD.to_string(),
-                        label: "Username".to_string(),
-                        help: None,
-                        secret: false,
-                    },
-                    CredentialField {
-                        id: PASSWORD_FIELD.to_string(),
-                        label: "API password".to_string(),
-                        help: None,
-                        secret: true,
-                    },
-                ],
+                credential_fields: if redirect {
+                    Vec::new()
+                } else {
+                    vec![
+                        CredentialField {
+                            id: USERNAME_FIELD.to_string(),
+                            label: "Username".to_string(),
+                            help: None,
+                            secret: false,
+                        },
+                        CredentialField {
+                            id: PASSWORD_FIELD.to_string(),
+                            label: "API password".to_string(),
+                            help: None,
+                            secret: true,
+                        },
+                    ]
+                },
             }],
         })
     }
@@ -115,8 +128,18 @@ impl AuthProvider for FakeProvider {
             return Ok(AuthStep::Completed { session });
         }
         state.attempts = state.attempts.wrapping_add(1);
+        let attempt_id = AttemptId(format!("attempt-{}", state.attempts));
+        if state.redirect {
+            state.redirect_attempt = Some(attempt_id.clone());
+            return Ok(AuthStep::RedirectRequired {
+                attempt_id,
+                handoff: RedirectHandoff {
+                    url: "https://reader.example/auth?state=expected".to_string(),
+                },
+            });
+        }
         Ok(AuthStep::CredentialsRequired {
-            attempt_id: AttemptId(format!("attempt-{}", state.attempts)),
+            attempt_id,
             fields: vec![CredentialField {
                 id: USERNAME_FIELD.to_string(),
                 label: "Username".to_string(),
@@ -149,13 +172,39 @@ impl AuthProvider for FakeProvider {
 
     async fn submit_redirect_result(
         &mut self,
-        _attempt_id: &AttemptId,
-        _result: RedirectResult,
+        attempt_id: &AttemptId,
+        result: RedirectResult,
     ) -> Result<AuthStep, AuthError> {
-        Err(AuthError::new(AuthErrorCategory::Unsupported))
+        let mut state = self.state.lock().expect("fake state");
+        if state.redirect_attempt.as_ref() != Some(attempt_id) {
+            return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+        }
+        let RedirectResult::Callback { url } = result else {
+            return Ok(AuthStep::Cancelled {
+                attempt_id: attempt_id.clone(),
+            });
+        };
+        if url.ends_with("state=wrong") {
+            return Ok(AuthStep::RedirectRequired {
+                attempt_id: attempt_id.clone(),
+                handoff: RedirectHandoff {
+                    url: "https://reader.example/auth?state=expected".to_string(),
+                },
+            });
+        }
+        state.redirect_attempt = None;
+        let session = self.make_session("maya");
+        state
+            .sessions
+            .insert(session.session_ref.0.clone(), session.clone());
+        Ok(AuthStep::Completed { session })
     }
 
     async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
+        let mut state = self.state.lock().expect("fake state");
+        if state.redirect_attempt.as_ref() == Some(attempt_id) {
+            state.redirect_attempt = None;
+        }
         Ok(AuthStep::Cancelled {
             attempt_id: attempt_id.clone(),
         })
@@ -369,3 +418,4 @@ fn coordinator_with_shared_state(
 mod accounts;
 mod cleanup;
 mod connection;
+mod redirect;

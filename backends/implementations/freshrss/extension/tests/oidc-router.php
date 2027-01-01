@@ -30,6 +30,15 @@ if ($path === '/jwks') {
 }
 
 if ($path === '/token') {
+	$errorFile = $directory . '/token-error.json';
+	if (is_file($errorFile)) {
+		$error = json_decode((string) file_get_contents($errorFile), true);
+		$status = is_array($error) && is_int($error['status'] ?? null) ? $error['status'] : 500;
+		$body = is_array($error) && is_string($error['body'] ?? null) ? $error['body'] : '';
+		http_response_code($status);
+		echo $body;
+		return;
+	}
 	$authorization = null;
 	foreach ([
 		$_SERVER['HTTP_AUTHORIZATION'] ?? null,

@@ -1,7 +1,11 @@
 <?php
 declare(strict_types=1);
 
-final class FreshExtension_ClientAuth_Controller extends Minz_ActionController {
+final class FreshExtension_ClientAuth_Controller extends FreshRSS_ActionController {
+	public function __construct() {
+		parent::__construct(\FreshRssClientAuth\AuthorizeView::class);
+	}
+
 	public function authorizeAction(): void {
 		if (!FreshRSS_Auth::hasAccess()) {
 			Minz_Request::forward([
@@ -106,6 +110,7 @@ final class FreshExtension_ClientAuth_Controller extends Minz_ActionController {
 		$separator = str_contains($redirectUri, '?') ? '&' : '?';
 		header('Cache-Control: no-store');
 		header('Location: ' . $redirectUri . $separator . $query, true, 302);
+		exit;
 	}
 
 	private function plainError(int $status, string $message): void {
@@ -113,5 +118,6 @@ final class FreshExtension_ClientAuth_Controller extends Minz_ActionController {
 		header('Content-Type: text/plain; charset=UTF-8');
 		header('Cache-Control: no-store');
 		echo $message;
+		exit;
 	}
 }

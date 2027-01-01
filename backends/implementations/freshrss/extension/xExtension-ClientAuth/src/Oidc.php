@@ -54,16 +54,16 @@ final class Oidc {
 			http_build_query($form, '', '&', PHP_QUERY_RFC3986),
 		);
 		if ($response['status'] !== 200) {
-			throw new ApiError(401, 'invalid_grant');
+			throw self::tokenEndpointError($response['status'], $response['body']);
 		}
 		try {
 			$tokens = json_decode($response['body'], true, 64, JSON_THROW_ON_ERROR);
 		} catch (\Throwable) {
-			throw new ApiError(401, 'invalid_grant');
+			throw new ApiError(502, 'network_failure');
 		}
 		$idToken = is_array($tokens) ? ($tokens['id_token'] ?? null) : null;
 		if (!is_string($idToken) || $idToken === '') {
-			throw new ApiError(401, 'invalid_grant');
+			throw new ApiError(502, 'network_failure');
 		}
 
 		$jwks = Http::json('GET', $jwksUri, ['Accept: application/json']);
@@ -147,6 +147,27 @@ final class Oidc {
 		}
 
 		return $claims;
+	}
+
+	private static function tokenEndpointError(int $status, string $body): ApiError {
+		$providerError = null;
+		try {
+			$decoded = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
+			if (is_array($decoded) && is_string($decoded['error'] ?? null)) {
+				$providerError = strtolower($decoded['error']);
+			}
+		} catch (\Throwable) {
+			$providerError = null;
+		}
+		if ($status >= 400 && $status < 500) {
+			if (in_array($providerError, ['invalid_grant', 'access_denied'], true)) {
+				return new ApiError(401, 'invalid_grant');
+			}
+			if ($providerError !== null && $providerError !== '') {
+				return new ApiError(400, 'unsupported');
+			}
+		}
+		return new ApiError(502, 'network_failure');
 	}
 
 	private static function metadataString(array $metadata, string $key): string {

@@ -165,9 +165,28 @@ final class Config {
 
 	public static function validHttpUrl(string $url): bool {
 		$parts = parse_url($url);
-		return is_array($parts)
-			&& in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
-			&& !empty($parts['host']);
+		if (!is_array($parts) || empty($parts['host'])) {
+			return false;
+		}
+		$scheme = strtolower((string) ($parts['scheme'] ?? ''));
+		if ($scheme === 'https') {
+			return true;
+		}
+		return $scheme === 'http' && self::isLoopbackHost((string) $parts['host']);
+	}
+
+	private static function isLoopbackHost(string $host): bool {
+		$host = strtolower(trim($host, '[]'));
+		if ($host === 'localhost' || str_ends_with($host, '.localhost')) {
+			return true;
+		}
+		if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+			return str_starts_with($host, '127.');
+		}
+		if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+			return $host === '::1' || $host === '0:0:0:0:0:0:0:1';
+		}
+		return false;
 	}
 
 	private static function env(string $name): ?string {

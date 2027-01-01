@@ -177,6 +177,12 @@ check(Config::redirectAllowed('otium', 'dev.otium.reader://auth/callback'), 'all
 check(!Config::redirectAllowed('otium', 'otium://auth/callback'), 'rejected old redirect');
 check(Config::validRedirectUri('https://example.test/callback'), 'valid https redirect');
 check(!Config::validRedirectUri('https://example.test/callback#fragment'), 'fragment rejected');
+check(Config::validHttpUrl('https://idp.example/metadata'), 'valid https OIDC URL');
+check(Config::validHttpUrl('http://127.0.0.1:8080/metadata'), 'loopback IPv4 HTTP OIDC URL');
+check(Config::validHttpUrl('http://localhost:8080/metadata'), 'localhost HTTP OIDC URL');
+check(Config::validHttpUrl('http://[::1]:8080/metadata'), 'loopback IPv6 HTTP OIDC URL');
+check(!Config::validHttpUrl('http://idp.example/metadata'), 'non-loopback HTTP OIDC URL rejected');
+check(!Config::validHttpUrl('http://192.168.1.10/metadata'), 'LAN HTTP OIDC URL rejected');
 
 $issued = Store::issueToken('alice', 'otium');
 check($issued['token'] !== '' && $issued['refreshToken'] !== '', 'issued token pair');
@@ -272,6 +278,7 @@ try {
 		$postHeaders,
 	);
 	check($denied['status'] === 302, 'approval denial redirects');
+	check($denied['body'] === '', 'approval denial has no HTML body');
 	$deniedLocation = (string) ($denied['headers']['location'] ?? '');
 	check(str_starts_with($deniedLocation, $redirectUri . '?'), 'approval denial returns to client');
 	$deniedParams = queryParams($deniedLocation);
@@ -285,6 +292,7 @@ try {
 		$postHeaders,
 	);
 	check($approved['status'] === 302, 'approval redirects');
+	check($approved['body'] === '', 'approval response has no HTML body');
 	$approvedLocation = (string) ($approved['headers']['location'] ?? '');
 	check(str_starts_with($approvedLocation, $redirectUri . '?'), 'approval returns to client');
 	$approvedParams = queryParams($approvedLocation);
@@ -303,6 +311,7 @@ try {
 		$postHeaders,
 	);
 	check($badRedirect['status'] === 400, 'approval rejects unregistered redirect');
+	check($badRedirect['body'] === 'Bad Request!', 'approval plain error has no layout body');
 } finally {
 	stopPhpServer($approvalServer);
 }
@@ -416,7 +425,66 @@ try {
 	} catch (ApiError $error) {
 		check($error->status === 401 && $error->errorCode === 'invalid_grant', 'OIDC nonce error');
 	}
+
+	$tokenErrorFile = $oidcDirectory . '/token-error.json';
+	file_put_contents($tokenErrorFile, json_encode([
+		'status' => 503,
+		'body' => '{"error":"temporarily_unavailable"}',
+	], JSON_THROW_ON_ERROR));
+	try {
+		Oidc::exchange('auth-code-4', $oidcVerifier, 'nonce-basic', $oidcRedirectUri);
+		check(false, 'OIDC provider outage rejected');
+	} catch (ApiError $error) {
+		check(
+			$error->status === 502 && $error->errorCode === 'network_failure',
+			'OIDC provider outage maps to network failure',
+		);
+	}
+
+	file_put_contents($tokenErrorFile, json_encode([
+		'status' => 401,
+		'body' => '{"error":"invalid_client"}',
+	], JSON_THROW_ON_ERROR));
+	try {
+		Oidc::exchange('auth-code-5', $oidcVerifier, 'nonce-basic', $oidcRedirectUri);
+		check(false, 'OIDC provider misconfiguration rejected');
+	} catch (ApiError $error) {
+		check(
+			$error->status === 400 && $error->errorCode === 'unsupported',
+			'OIDC provider misconfiguration maps to unsupported',
+		);
+	}
+
+	file_put_contents($tokenErrorFile, json_encode([
+		'status' => 400,
+		'body' => '{"error":"invalid_grant"}',
+	], JSON_THROW_ON_ERROR));
+	try {
+		Oidc::exchange('auth-code-6', $oidcVerifier, 'nonce-basic', $oidcRedirectUri);
+		check(false, 'OIDC invalid grant rejected');
+	} catch (ApiError $error) {
+		check(
+			$error->status === 401 && $error->errorCode === 'invalid_grant',
+			'OIDC invalid grant stays denied',
+		);
+	}
+
+	file_put_contents($tokenErrorFile, json_encode([
+		'status' => 200,
+		'body' => '{"token_type":"Bearer"}',
+	], JSON_THROW_ON_ERROR));
+	try {
+		Oidc::exchange('auth-code-7', $oidcVerifier, 'nonce-basic', $oidcRedirectUri);
+		check(false, 'OIDC response missing id_token rejected');
+	} catch (ApiError $error) {
+		check(
+			$error->status === 502 && $error->errorCode === 'network_failure',
+			'OIDC response missing id_token maps to network failure',
+		);
+	}
+	@unlink($tokenErrorFile);
 } finally {
+	@unlink($oidcDirectory . '/token-error.json');
 	stopPhpServer($oidcServer);
 	foreach ([
 		'OIDC_ENABLED',

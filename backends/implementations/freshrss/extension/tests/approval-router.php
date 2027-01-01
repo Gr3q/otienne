@@ -8,27 +8,46 @@ if (!is_string($dataPath) || $dataPath === '') {
 }
 define('DATA_PATH', $dataPath);
 
-final class FreshRSS_View {
-	public string $client_name = '';
-	public string $username = '';
-	/** @var array<string, string> */
-	public array $authorize_params = [];
+class Minz_View {
+	public static function addBasePathname(string $path): void {}
+}
+
+class FreshRSS_View extends Minz_View {
+	public string $rss_title = '';
+	public string $html_url = '';
 }
 
 class Minz_ActionController {
-	protected FreshRSS_View $view;
+	protected Minz_View $view;
 
-	public function __construct() {
-		$this->view = new FreshRSS_View();
+	public function __construct(string $viewType = '') {
+		$view = null;
+		if ($viewType !== '' && class_exists($viewType)) {
+			$candidate = new $viewType();
+			if ($candidate instanceof Minz_View) {
+				$view = $candidate;
+			}
+		}
+		if ($view === null && class_exists(self::$defaultViewType)) {
+			$candidate = new self::$defaultViewType();
+			if ($candidate instanceof Minz_View) {
+				$view = $candidate;
+			}
+		}
+		$this->view = $view ?? new Minz_View();
 	}
 
-	public function view(): FreshRSS_View {
+	public static string $defaultViewType = Minz_View::class;
+
+	public function view(): Minz_View {
 		return $this->view;
 	}
 }
 
-final class Minz_View {
-	public static function addBasePathname(string $path): void {}
+class FreshRSS_ActionController extends Minz_ActionController {
+	public function __construct(string $viewType = '') {
+		parent::__construct($viewType === '' ? FreshRSS_View::class : $viewType);
+	}
 }
 
 final class FreshRSS_Auth {

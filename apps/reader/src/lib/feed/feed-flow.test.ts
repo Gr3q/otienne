@@ -565,7 +565,7 @@ test('FeedFlow retries the initial snapshot pull after failure', async () => {
   flow.dispose();
 });
 
-test('FeedFlow shows the error state when the initial snapshot partially fails with no articles', async () => {
+test('FeedFlow retries failed initial snapshot sources through refresh', async () => {
   const stub = createFeedStub([source], []);
   stub.setEnsureFailures([{ category: 'unavailable', sourceId: 'source-1' }]);
   const flow = createFlow(stub.platform, createLocal().platform);
@@ -574,6 +574,17 @@ test('FeedFlow shows the error state when the initial snapshot partially fails w
 
   expect(flow.status).toBe('error');
   expect(stub.state.sourceCalls).toBe(1);
+
+  stub.setArticles([makeArticle('fresh')]);
+  flow.retryFeed();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('ready');
+  });
+
+  expect(stub.state.ensureCalls).toBe(1);
+  expect(stub.state.refreshCalls).toBe(1);
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['fresh']);
   flow.dispose();
 });
 

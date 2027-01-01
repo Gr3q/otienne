@@ -75,8 +75,8 @@ flowchart LR
 - **Pull-to-refresh** at Feed/Source list top on touch: indicator behind dragging content reads Pull to refresh → Release to refresh → Refreshing…; top-bar Refresh remains visible.
 - **Back to top** floating labelled button lower right after scrolling about three screens; stationary, hides near top, moves above an active snackbar, focuses the named list region visibly.
 - **Refresh arrival motion** fewer than a screenful of new cards fade/settle in while existing cards shift smoothly over the standard motion duration; a screenful or more crossfade the list; reduced motion instant.
-- **Offline/refresh banner** below top bar; offline automatic + sync promise; refresh-failure has Try again.
-- **Refresh status** transient ("Refreshing…", "Up to date") below top bar/live region; no counts/timestamps.
+- **Offline/refresh banner** below top bar; offline automatic + sync promise; refresh-failure has Try again and also appears when some sources fail while successful updates apply.
+- **Refresh status** transient ("Refreshing…", "Up to date") below top bar/live region; no counts/timestamps; partial source failure shows the refresh-failure banner instead of "Up to date".
 - **Empty/error/loading states** replace list; top bar/nav stay.
 - **Swipe underlay** icon+label via translation; see interaction spec.
 
@@ -132,8 +132,8 @@ States:
 - Empty — Show read on/no cards: "No articles yet"; "When your feeds publish something, it will show up here."; **Refresh**.
 - Empty — no sources included: "No sources are included in Feed"; "Turn a source back on in Feed controls to see its articles here."; **Open Feed controls**.
 - Empty — waiting first articles: "Your feed is ready"; "Nothing has arrived yet. New articles will show up here after you refresh."; **Refresh** · View Feed controls.
-- Error no cache: "Couldn't load your feed." / "Check your connection and try again." / **Try again**.
-- Error with cache: inline banner "Couldn't refresh. Showing saved articles." + Try again.
+- Error no cache: "Couldn't load your feed." / "Check your connection and try again." / **Try again**; retries the initial load, or the refresh when an initial snapshot has no visible cards.
+- Error with cache: inline banner "Couldn't refresh. Showing saved articles." + Try again; also shown for partial source failure while successful updates apply; never "Up to date" when any source fails.
 - Offline: banner full copy; cached cards; offline/rollback announcements; no per-item pending marker.
 - Refresh loading/result: as interaction spec.
 

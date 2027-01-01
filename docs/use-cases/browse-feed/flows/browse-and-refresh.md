@@ -17,8 +17,12 @@ flowchart TD
     U -- yes --> Y{Scrolled away from top?}
     Y -- no --> G
     Y -- yes --> V[Keep position; show text-only "New articles" pill]
+    T -- partial source failure --> M[Apply successful updates]
+    M --> N{Any visible cards?}
+    N -- yes --> J[Keep cards + inline banner:<br/>Couldn't refresh · Try again]
+    N -- no --> K
     T -- failure --> W{Any saved cards?}
-    W -- yes --> J[Keep cards + inline banner:<br/>Couldn't refresh · Try again]
+    W -- yes --> J
     W -- no --> K
 ```
 
@@ -28,7 +32,7 @@ flowchart TD
 - Infinite scroll loads in pages; no load-more button unless failure (retry row); end ends quietly with optional subtle marker, no "caught up" count.
 - Explicit refresh: top-bar Refresh (Feed/Source), pull-to-refresh at list top on touch, desktop `r`, contextual empty-state actions. Later/Favourites/Dismissed no refresh.
 - Refreshing: existing cards stay, control busy, announce "Refreshing…". Pull at list top shows Pull to refresh → Release to refresh → Refreshing… and top-bar Refresh stays available. New cards at top fade/settle in over the standard motion duration while existing cards shift smoothly for fewer than a screenful of arrivals; a screenful or more crossfade the list instead of fast movement; restored content does not animate; reduced motion instant. If scrolled away, keep position + text-only "New articles" pill (no number) scrolls top. Scrolling about three screens deep reveals a labelled Back to top floating control; a screenful or more new top cards crossfade the list instead of shifting it quickly.
-- Zero new: transient "Up to date" (action-result feedback, not freshness cue/timestamp). Error with cache: inline banner "Couldn't refresh. Showing saved articles." + Try again. Read later/in-progress states stay attached across refresh.
+- Zero new: transient "Up to date" (action-result feedback, not freshness cue/timestamp). Error with cache: inline banner "Couldn't refresh. Showing saved articles." + Try again. Partial source failure applies successful updates and shows the same banner instead of "Up to date"; with no visible cards it shows the error state. Read later/in-progress states stay attached across refresh.
 
 **States/messages:**
 
@@ -42,5 +46,7 @@ flowchart TD
 | Refresh loading | Cards stay; control busy; "Refreshing…" announced |
 | Refresh result zero | Transient "Up to date"; no timestamp |
 | Refresh error with cache | Inline banner "Couldn't refresh. Showing saved articles." + Try again |
+| Partial source failure | Successful updates applied; same inline banner instead of "Up to date"; no visible cards → error state |
+| Initial snapshot partial failure | Visible cards + inline banner; no visible cards → error state whose Try again refreshes the failed sources |
 | Load-more error | Bottom row "Couldn't load more." + Try again |
 | Offline | Slim banner "Offline — showing saved articles. Changes will sync when you're back online." |

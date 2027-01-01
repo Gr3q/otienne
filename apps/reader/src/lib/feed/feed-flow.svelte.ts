@@ -264,7 +264,14 @@ class FeedFlow {
     this.banner = undefined;
 
     try {
-      await this.#loadSavedContent();
+      const snapshotUsable = await this.#loadSavedContent();
+
+      if (!snapshotUsable) {
+        this.#errorRetry = 'refresh';
+        this.status = 'error';
+        return;
+      }
+
       this.status = 'ready';
     } catch {
       this.#errorRetry = 'load';
@@ -272,25 +279,24 @@ class FeedFlow {
     }
   }
 
-  async #loadSavedContent(): Promise<void> {
+  async #loadSavedContent(): Promise<boolean> {
     const saved = await this.#loadSavedView();
     this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
     const initialFailures = await this.#initialFailures(saved);
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
-    this.#applyLoadedSnapshot(saved, snapshot, initialFailures);
+    return this.#applyLoadedSnapshot(saved, snapshot, initialFailures);
   }
 
   #applyLoadedSnapshot(
     saved: SavedView,
     snapshot: FeedSnapshotView,
     initialFailures: number,
-  ): void {
+  ): boolean {
     const entryArticleIds =
       saved.loadedCount === 0 ? snapshot.articles.map((article) => article.articleId) : [];
 
     if (initialFailures > 0 && snapshot.articles.length === 0) {
-      this.#errorRetry = 'load';
-      throw new Error('initial snapshot failed');
+      return false;
     }
 
     this.#setViewState(saved.scrollTop, saved.anchorArticleId);
@@ -301,6 +307,7 @@ class FeedFlow {
     }
 
     this.#persistView();
+    return true;
   }
 
   async #initialFailures(saved: SavedView): Promise<number> {

@@ -157,6 +157,7 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
             _ => break,
         }
     }
+    let mut articles = dedupe_articles(articles);
     articles.sort_by(|left, right| {
         right
             .published_at
@@ -164,6 +165,14 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
             .then_with(|| right.article_id.cmp(&left.article_id))
     });
     Ok(FeedSnapshot { sources, articles })
+}
+
+fn dedupe_articles(articles: Vec<ArticleSummary>) -> Vec<ArticleSummary> {
+    let mut seen_article_ids = HashSet::new();
+    articles
+        .into_iter()
+        .filter(|article| seen_article_ids.insert(article.article_id.clone()))
+        .collect()
 }
 
 fn merge_snapshots(previous: &FeedSnapshot, fetched: FeedSnapshot) -> FeedSnapshot {

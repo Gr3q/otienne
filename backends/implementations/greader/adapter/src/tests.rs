@@ -96,6 +96,33 @@ fn snapshot_article(id: &str, source_id: &str, state: ArticleState) -> ArticleSu
 }
 
 #[test]
+fn greader_snapshot_deduplicates_repeated_article_ids() {
+    let article = snapshot_article(
+        "repeat",
+        "source-1",
+        ArticleState {
+            reading_state: ReadingState::Unread,
+            read_later: false,
+            starred: false,
+            dismissed: false,
+        },
+    );
+    let deduped = dedupe_articles(vec![
+        article.clone(),
+        snapshot_article("unique", "source-1", article.state.clone()),
+        article,
+    ]);
+
+    assert_eq!(
+        deduped
+            .iter()
+            .map(|article| article.article_id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["repeat", "unique"]
+    );
+}
+
+#[test]
 fn greader_refresh_keeps_omitted_articles_and_preserves_local_state() {
     use otium_reader_core::{ArticleState, FeedSnapshot, ReadingState};
 

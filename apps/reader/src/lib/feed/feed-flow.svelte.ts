@@ -93,6 +93,20 @@ const refreshRetryDelayMs = (
   return delayMs;
 };
 
+const uniqueArticles = (articles: readonly FeedArticleSummary[]): readonly FeedArticleSummary[] => {
+  const seenArticleIds = new Set<string>();
+
+  return articles.filter((article) => {
+    if (seenArticleIds.has(article.articleId)) {
+      return false;
+    }
+
+    seenArticleIds.add(article.articleId);
+
+    return true;
+  });
+};
+
 const nearestRemainingArticleId = (
   previousArticles: readonly FeedArticleSummary[],
   previousAnchor: string | undefined,
@@ -636,7 +650,7 @@ class FeedFlow {
       showRead: showReadNow,
     });
 
-    const nextItems = [...items, ...page.items];
+    const nextItems = uniqueArticles([...items, ...page.items]);
 
     if (page.nextCursor === undefined || page.items.length === 0) {
       return { items: nextItems };
@@ -721,7 +735,7 @@ class FeedFlow {
     } = snapshot;
 
     this.sources = nextSources;
-    this.articles = nextArticles;
+    this.articles = uniqueArticles(nextArticles);
     this.emptyKind = nextEmptyKind;
     this.nextCursor = nextPageCursor;
   }
@@ -974,7 +988,7 @@ class FeedFlow {
       return;
     }
 
-    this.articles = [...this.articles, ...page.items];
+    this.articles = uniqueArticles([...this.articles, ...page.items]);
     this.nextCursor = page.nextCursor;
     this.loadMoreError = false;
     this.#persistView(operation);

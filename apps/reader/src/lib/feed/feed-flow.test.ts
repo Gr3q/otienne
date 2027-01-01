@@ -252,6 +252,54 @@ test('FeedFlow restores saved loaded pages and scroll position', async () => {
   flow.dispose();
 });
 
+test('FeedFlow collapses duplicate article ids in a loaded snapshot', async () => {
+  const stub = createFeedStub(
+    [source],
+    [makeArticle('top'), makeArticle('second'), makeArticle('top')],
+  );
+
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['top', 'second']);
+  flow.dispose();
+});
+
+test('FeedFlow skips duplicate article ids from the next page', async () => {
+  const articles = makeArticles(PAGE_SIZE + 1);
+  const stub = createFeedStub([source], articles);
+  const base = stub.platform;
+
+  const platform: FeedPlatform = {
+    ...base,
+    getArticles: async (query) => {
+      const page = await base.getArticles(query);
+
+      if (query.cursor !== String(PAGE_SIZE)) {
+        return page;
+      }
+
+      return {
+        ...page,
+        items: [makeArticle(`article-${PAGE_SIZE - 1}`), ...page.items],
+      };
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  await flow.open();
+
+  expect(flow.articles).toHaveLength(PAGE_SIZE);
+
+  await flow.loadMore();
+
+  expect(flow.articles.map((article) => article.articleId)).toEqual(
+    articles.map((article) => article.articleId),
+  );
+
+  flow.dispose();
+});
+
 test('FeedFlow failed load-more waits for explicit retry and does not show refresh banner', async () => {
   const stub = createFeedStub([source], makeArticles(PAGE_SIZE + 1));
   const flow = createFlow(stub.platform, createLocal().platform);

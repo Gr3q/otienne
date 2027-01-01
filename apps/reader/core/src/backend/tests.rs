@@ -42,6 +42,7 @@ fn list_feed_page_filters_and_pages_newest_first() {
             show_read: false,
             cursor: None,
             limit: Some(1),
+            ..FeedQuery::default()
         },
     )
     .expect("first page");
@@ -55,6 +56,7 @@ fn list_feed_page_filters_and_pages_newest_first() {
             show_read: true,
             cursor: None,
             limit: Some(1),
+            ..FeedQuery::default()
         },
     )
     .expect("first page with read");
@@ -66,6 +68,7 @@ fn list_feed_page_filters_and_pages_newest_first() {
             show_read: true,
             cursor: Some(cursor),
             limit: Some(5),
+            ..FeedQuery::default()
         },
     )
     .expect("second page");
@@ -80,8 +83,132 @@ fn list_feed_page_rejects_malformed_cursor() {
             show_read: false,
             cursor: Some("not-a-cursor".to_string()),
             limit: None,
+            ..FeedQuery::default()
         },
     )
     .expect_err("invalid cursor");
     assert_eq!(error.category, BackendErrorCategory::Validation);
+}
+
+#[test]
+fn list_feed_page_supports_reader_views_and_binds_cursors() {
+    let in_progress = state(ReadingState::InProgress);
+    let mut later_read = state(ReadingState::Read);
+    later_read.read_later = true;
+    let mut favourite = state(ReadingState::Unread);
+    favourite.starred = true;
+    let mut dismissed = state(ReadingState::Unread);
+    dismissed.dismissed = true;
+    let snapshot = FeedSnapshot {
+        sources: Vec::new(),
+        articles: vec![
+            article("a", "2026-01-04T00:00:00Z", in_progress),
+            article("b", "2026-01-03T00:00:00Z", later_read),
+            article("c", "2026-01-02T00:00:00Z", favourite),
+            article("d", "2026-01-01T00:00:00Z", dismissed),
+        ],
+    };
+    let later = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::LaterReadLater,
+            show_read: false,
+            ..FeedQuery::default()
+        },
+    )
+    .expect("later read later");
+    assert_eq!(later.items.len(), 0);
+    let later_all = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::LaterReadLater,
+            show_read: true,
+            ..FeedQuery::default()
+        },
+    )
+    .expect("later read later with read");
+    assert_eq!(later_all.items[0].article_id, "b");
+    let in_progress_view = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::LaterInProgress,
+            ..FeedQuery::default()
+        },
+    )
+    .expect("later in progress");
+    assert_eq!(in_progress_view.items[0].article_id, "a");
+    let favourites = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::Favourites,
+            ..FeedQuery::default()
+        },
+    )
+    .expect("favourites");
+    assert_eq!(favourites.items[0].article_id, "c");
+    let dismissed_view = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::Dismissed,
+            ..FeedQuery::default()
+        },
+    )
+    .expect("dismissed");
+    assert_eq!(dismissed_view.items[0].article_id, "d");
+    let source = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::Source,
+            source_id: Some("source-1".to_string()),
+            ..FeedQuery::default()
+        },
+    )
+    .expect("source");
+    assert_eq!(source.items.len(), 2);
+    let missing_source = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::Source,
+            ..FeedQuery::default()
+        },
+    )
+    .expect_err("source id required");
+    assert_eq!(missing_source.category, BackendErrorCategory::Validation);
+}
+
+#[test]
+fn list_feed_page_binds_cursors_to_the_query() {
+    let mut first = state(ReadingState::Unread);
+    first.starred = true;
+    let mut second = state(ReadingState::Read);
+    second.starred = true;
+    let snapshot = FeedSnapshot {
+        sources: Vec::new(),
+        articles: vec![
+            article("a", "2026-01-02T00:00:00Z", first),
+            article("b", "2026-01-01T00:00:00Z", second),
+        ],
+    };
+    let first_page = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::Favourites,
+            show_read: true,
+            limit: Some(1),
+            ..FeedQuery::default()
+        },
+    )
+    .expect("favourites first page");
+    let cursor = first_page.next_cursor.expect("favourites cursor");
+    let mismatched = list_feed_page(
+        &snapshot,
+        &FeedQuery {
+            view: FeedView::Favourites,
+            show_read: false,
+            cursor: Some(cursor),
+            ..FeedQuery::default()
+        },
+    )
+    .expect_err("cursor query mismatch");
+    assert_eq!(mismatched.category, BackendErrorCategory::Validation);
 }

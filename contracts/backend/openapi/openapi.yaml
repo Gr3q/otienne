@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: Otium Backend HTTP Contract
-  version: 1.0.0-prerelease
+  version: 1.0.0-prerelease.2
   summary: Versioned HTTP wire contract for Otium backends that expose the semantic Backend contract over HTTP.
   description: |
-    Pre-release v1 contract. Breaking changes are allowed within `/v1` until the
-    first formal v1 release; after that release, evolution within `/v1` is additive-only.
-    Client-visible responses never expose unread, hidden, omitted, or total counts.
+    Pre-release v1 contract revision 2. Breaking changes are allowed within /v1
+    until the first formal v1 release; after that release, evolution within /v1 is
+    additive-only. Client-visible responses never expose unread, hidden, omitted,
+    or total counts. Unknown response members and unknown capability ids must be
+    ignored by clients. Vendor error codes use a dot-namespaced identifier and
+    unknown codes map to the internal Backend error category.
 servers:
   - url: https://reader.example/api/misc.php/Otium/v1
     description: FreshRSS extension mount example
@@ -20,66 +23,157 @@ paths:
       operationId: getService
       summary: Read service identity, contract version, and limits.
       security: []
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Service discovery metadata.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServiceInfo'
+              example:
+                service: freshrss-extension
+                contract:
+                  name: otium-backend
+                  major: 1
+                  revision: 2
+                implementation:
+                  name: xExtension-Otium
+                  version: 0.3.0
+                limits:
+                  defaultPageSize: 50
+                  maxPageSize: 200
+                  defaultSubscriptionPageSize: 50
+                  maxSubscriptionPageSize: 200
+                  defaultChangePageSize: 50
+                  maxChangePageSize: 200
+                  maxRefreshSourceIds: 200
+                  maxBatchStateItems: 200
+                  syncTokenRetentionSeconds: 604800
+                  syncSessionRetentionSeconds: 3600
+        '304':
+          $ref: '#/components/responses/NotModified'
         '503':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/ServiceUnavailable'
   /capabilities:
     get:
       operationId: getCapabilities
       summary: Read additive capability flags.
       security: []
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Capability map. Unknown capability ids are ignored by clients.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Capabilities'
+              example:
+                capabilities:
+                  serverPreferences:
+                    available: false
+                  deltaSync:
+                    available: true
+                  readerViews:
+                    available: true
+                  sparseFields:
+                    available: true
+                  articleContent:
+                    available: false
+                  readerStateWrites:
+                    available: false
+                  preferences:
+                    available: false
+                  batchState:
+                    available: false
+        '304':
+          $ref: '#/components/responses/NotModified'
         '503':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/ServiceUnavailable'
   /subscriptions:
     get:
       operationId: listSubscriptions
-      summary: List source feeds for the authenticated user.
+      summary: List source feeds for the authenticated user with cursor pagination.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+          description: Page size within the server-advertised subscription page limits.
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Opaque cursor from a previous links.next response.
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Source feeds.
+          description: Source feeds in stable title and sourceId order. No totals are returned.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SubscriptionList'
+              example:
+                items:
+                  - sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                    title: Field Notes
+                    siteUrl: https://fieldnotes.example/
+                    feedUrl: https://fieldnotes.example/feed.xml
+                links:
+                  next: '?limit=50&cursor=st_cursor_example'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
         '429':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/TooManyRequests'
         '503':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/ServiceUnavailable'
   /articles:
     get:
       operationId: listArticles
-      summary: List article summaries for one view with opaque cursor pagination.
+      summary: List article summaries for one reader view with opaque cursor pagination.
       parameters:
         - name: view
           in: query
           required: false
           schema:
             type: string
-            enum: [feed]
+            enum: [feed, laterReadLater, laterInProgress, favourites, dismissed, source]
             default: feed
+          description: Reader view whose contract-fixed filtering and ordering apply.
+        - name: sourceId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Required when view is source; rejected for other views.
         - name: showRead
           in: query
           required: false
           schema:
             type: boolean
             default: false
+          description: Include finished articles when true; hide them when false.
         - name: limit
           in: query
           required: false
@@ -93,90 +187,49 @@ paths:
           required: false
           schema:
             type: string
-            description: Opaque cursor from a previous `links.next` response.
+          description: Opaque cursor from links.next; bound to view, sourceId, showRead, and fields.
+        - name: fields
+          in: query
+          required: false
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [articleId, sourceId, title, publishedAt, excerpt, originalUrl, state]
+            uniqueItems: true
+          description: Comma-separated sparse field selection. articleId is always returned; omitted selects all fields.
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Newest-first page of article summaries. No totals or counts are returned.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ArticlePage'
+              example:
+                items:
+                  - articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                    sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                    title: A quiet morning
+                    publishedAt: '2026-01-05T09:00:00Z'
+                    excerpt: A short plain-text summary.
+                    originalUrl: https://fieldnotes.example/quiet-morning
+                    state:
+                      readingState: unread
+                      readLater: false
+                      starred: false
+                      dismissed: false
+                links:
+                  next: '?view=feed&showRead=false&limit=50&cursor=st_cursor_example'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/Problem'
-        '503':
-          $ref: '#/components/responses/Problem'
-  /refresh:
-    post:
-      operationId: startRefresh
-      summary: Explicitly fetch current feed content for the authenticated user.
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshRequest'
-      responses:
-        '200':
-          description: Refresh completed synchronously.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RefreshOutcome'
-        '202':
-          description: Refresh accepted for asynchronous execution.
-          headers:
-            Location:
-              description: Relative URI of the refresh job status resource.
-              schema:
-                type: string
-            Retry-After:
-              description: Suggested delay in seconds before polling the refresh job.
-              schema:
-                type: integer
-                minimum: 0
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RefreshAccepted'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/Problem'
-        '503':
-          $ref: '#/components/responses/Problem'
-  /refresh/{jobId}:
-    get:
-      operationId: getRefreshJob
-      summary: Read transient status for an explicit refresh job.
-      parameters:
-        - name: jobId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Refresh job status.
-          headers:
-            Retry-After:
-              description: Suggested delay in seconds before the next poll while the job is running.
-              schema:
-                type: integer
-                minimum: 0
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RefreshJob'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
@@ -184,18 +237,703 @@ paths:
         '404':
           $ref: '#/components/responses/Problem'
         '429':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/TooManyRequests'
         '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /changes:
+    get:
+      operationId: getChanges
+      summary: Read bounded content, state, and subscription changes since an opaque token.
+      description: |
+        Omit since for a baseline token and no changes. Follow links.next to page
+        through a change set; the final page carries nextToken. State changes are
+        independent of content changes. Unknown or expired tokens return 409 with
+        code syncTokenExpired, after which clients perform a full resync. When
+        cursor is supplied, other query parameters must be omitted.
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Opaque token from a previous nextToken response.
+        - name: types
+          in: query
+          required: false
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [subscriptions, content, state]
+          description: Comma-separated change streams; omitted requests all streams.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+          description: Maximum change entries in this page.
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Opaque continuation cursor from links.next; other parameters must be omitted.
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Bounded change page; final pages include nextToken instead of links.next.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePage'
+              example:
+                changes:
+                  subscriptions:
+                    added: []
+                    updated: []
+                    removed: []
+                  content:
+                    added: []
+                    updated:
+                      - articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                        sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                        title: A quiet morning
+                        publishedAt: '2026-01-05T09:00:00Z'
+                        state:
+                          readingState: unread
+                          readLater: false
+                          starred: false
+                          dismissed: false
+                  state: []
+                nextToken: st_next_example
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
           $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /articles/{articleId}:
+    get:
+      operationId: getArticleContent
+      summary: Read full article content and metadata.
+      parameters:
+        - $ref: '#/components/parameters/ArticleId'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Article content and metadata; unavailable data is omitted.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleContent'
+              example:
+                articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                title: A quiet morning
+                authors: [Maya]
+                publishedAt: '2026-01-05T09:00:00Z'
+                originalUrl: https://fieldnotes.example/quiet-morning
+                language: en
+                content:
+                  html: '<p>A short article.</p>'
+                  text: A short article.
+                wordCount: 3
+                readTimeMinutes: 1
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /articles/{articleId}/state:
+    get:
+      operationId: getArticleState
+      summary: Read durable reader state and reading signals for one article.
+      parameters:
+        - $ref: '#/components/parameters/ArticleId'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Article reader state and signals.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleReading'
+              example:
+                state:
+                  readingState: inProgress
+                  readLater: false
+                  starred: true
+                  dismissed: false
+                signals:
+                  firstOpenedAt: '2026-01-05T10:00:00Z'
+                  lastOpenedAt: '2026-01-05T10:05:00Z'
+                  progressUpdatedAt: '2026-01-05T10:04:00Z'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      operationId: patchArticleState
+      summary: Apply a partial reader-state update to one article.
+      parameters:
+        - $ref: '#/components/parameters/ArticleId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/ArticleStatePatch'
+            example:
+              readLater: true
+              starred: false
+      responses:
+        '200':
+          description: Resulting article state and reading signals.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleReading'
+              example:
+                state:
+                  readingState: unread
+                  readLater: true
+                  starred: false
+                  dismissed: false
+                signals:
+                  lastOpenedAt: '2026-01-05T10:05:00Z'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /article-state:
+    patch:
+      operationId: patchArticleStates
+      summary: Apply reader-state updates for multiple articles with per-target outcomes.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleStateBatchRequest'
+            example:
+              updates:
+                - articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                  patch:
+                    starred: true
+      responses:
+        '200':
+          description: Applied and rejected targets; rejected targets are not applied.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchStateOutcome'
+              example:
+                applied: [art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2]
+                rejected: []
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /preferences:
+    get:
+      operationId: getPreferences
+      summary: Read typed per-user preferences from the active authority.
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Per-user preferences.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+              example:
+                revision: pref_rev_7
+                presentation:
+                  showRead:
+                    feed: false
+                    later: false
+                    favourites: false
+                    dismissed: false
+                    source: false
+                  firstX:
+                    default:
+                      kind: all
+                    perSource: {}
+                  includeInFeed:
+                    default: true
+                    perSource: {}
+                reading:
+                  preset: default
+                  textSize: medium
+                  lineSpacing: comfortable
+                  pageWidth: comfortable
+                  typeface: default
+                  showProgress: true
+                  immersiveMode: false
+                account:
+                  gestureHintDismissed: false
+                  onboardingState: notStarted
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: replacePreferences
+      summary: Replace the complete preferences document idempotently.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+            example:
+              presentation:
+                showRead:
+                  feed: true
+                  later: false
+                  favourites: false
+                  dismissed: false
+                  source: false
+                firstX:
+                  default:
+                    kind: number
+                    limit: 20
+                  perSource: {}
+                includeInFeed:
+                  default: true
+                  perSource: {}
+              reading:
+                preset: default
+                showProgress: true
+              account:
+                gestureHintDismissed: true
+                onboardingState: completed
+      responses:
+        '200':
+          description: Stored preferences with updated revision.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+              example:
+                revision: pref_rev_8
+                presentation:
+                  showRead:
+                    feed: true
+                    later: false
+                    favourites: false
+                    dismissed: false
+                    source: false
+                  firstX:
+                    default:
+                      kind: number
+                      limit: 20
+                    perSource: {}
+                  includeInFeed:
+                    default: true
+                    perSource: {}
+                reading:
+                  preset: default
+                  showProgress: true
+                account:
+                  gestureHintDismissed: true
+                  onboardingState: completed
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      operationId: updatePreferences
+      summary: Apply a validated partial preferences update.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/PreferencesPatch'
+            example:
+              presentation:
+                showRead:
+                  feed: true
+      responses:
+        '200':
+          description: Resulting validated preferences.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+              example:
+                revision: pref_rev_9
+                presentation:
+                  showRead:
+                    feed: true
+                  firstX:
+                    default:
+                      kind: all
+                  includeInFeed:
+                    default: true
+                reading:
+                  preset: default
+                account:
+                  onboardingState: completed
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /preferences/reset-presentation:
+    post:
+      operationId: resetPresentationPreferences
+      summary: Reset Include in Feed and First X preferences only.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Preferences after presentation reset.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+              example:
+                revision: pref_rev_10
+                presentation:
+                  showRead:
+                    feed: true
+                  firstX:
+                    default:
+                      kind: all
+                  includeInFeed:
+                    default: true
+                reading:
+                  preset: default
+                account:
+                  onboardingState: completed
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /refresh:
+    post:
+      operationId: startRefresh
+      summary: Explicitly fetch current feed content for the authenticated user.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+            example:
+              sourceIds: [src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3]
+      responses:
+        '200':
+          description: Refresh completed synchronously.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshOutcome'
+              example:
+                failures: []
+        '202':
+          description: Refresh accepted for asynchronous execution.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshAccepted'
+              example:
+                jobId: refresh-job-1
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /refresh/{jobId}:
+    get:
+      operationId: getRefreshJob
+      summary: Read transient status for an explicit refresh job.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Refresh job status. Running jobs advertise the next polling delay.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshJob'
+              example:
+                jobId: refresh-job-1
+                status: completed
+                failures:
+                  - sourceId: src_broken_feed
+                    code: unavailable
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /refresh/{jobId}/failures:
+    get:
+      operationId: listRefreshFailures
+      summary: Page through refresh job failures when a job has many failed sources.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Failed source entries for a refresh job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshFailurePage'
+              example:
+                items:
+                  - sourceId: src_broken_feed
+                    code: unavailable
+                links:
+                  next: '?limit=50&cursor=st_cursor_example'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: opaque
+  parameters:
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Return 304 when the supplied entity tag matches the current representation.
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Optional optimistic-concurrency precondition.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+      description: Client-generated replay key; matching retries return the stored outcome.
+    ArticleId:
+      name: articleId
+      in: path
+      required: true
+      schema:
+        type: string
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+  headers:
+    ETag:
+      description: Strong validator for conditional GETs.
+      schema:
+        type: string
+    RetryAfter:
+      description: Relative delay in seconds before retrying or polling again.
+      schema:
+        type: integer
+        minimum: 0
+    Location:
+      description: Relative URI of the refresh job status resource.
+      schema:
+        type: string
+    IdempotencyReplayed:
+      description: Present and true when a response was replayed from a saved idempotency record.
+      schema:
+        type: boolean
   responses:
     Problem:
       description: RFC 9457 Problem Details response.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotModified:
+      description: The supplied If-None-Match validator matched the current representation.
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+    TooManyRequests:
+      description: Rate limited request.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: Temporarily unavailable service.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
       content:
         application/problem+json:
           schema:
@@ -231,7 +969,17 @@ components:
               type: string
         limits:
           type: object
-          required: [defaultPageSize, maxPageSize]
+          required:
+            - defaultPageSize
+            - maxPageSize
+            - defaultSubscriptionPageSize
+            - maxSubscriptionPageSize
+            - defaultChangePageSize
+            - maxChangePageSize
+            - maxRefreshSourceIds
+            - maxBatchStateItems
+            - syncTokenRetentionSeconds
+            - syncSessionRetentionSeconds
           properties:
             defaultPageSize:
               type: integer
@@ -239,20 +987,65 @@ components:
             maxPageSize:
               type: integer
               minimum: 1
+            defaultSubscriptionPageSize:
+              type: integer
+              minimum: 1
+            maxSubscriptionPageSize:
+              type: integer
+              minimum: 1
+            defaultChangePageSize:
+              type: integer
+              minimum: 1
+            maxChangePageSize:
+              type: integer
+              minimum: 1
+            maxRefreshSourceIds:
+              type: integer
+              minimum: 1
+            maxBatchStateItems:
+              type: integer
+              minimum: 1
+            syncTokenRetentionSeconds:
+              type: integer
+              minimum: 0
+            syncSessionRetentionSeconds:
+              type: integer
+              minimum: 0
         deprecated:
           type: boolean
     Capabilities:
       type: object
       required: [capabilities]
+      additionalProperties: true
       properties:
         capabilities:
           type: object
+          properties:
+            serverPreferences:
+              $ref: '#/components/schemas/Capability'
+            deltaSync:
+              $ref: '#/components/schemas/Capability'
+            readerViews:
+              $ref: '#/components/schemas/Capability'
+            sparseFields:
+              $ref: '#/components/schemas/Capability'
+            articleContent:
+              $ref: '#/components/schemas/Capability'
+            readerStateWrites:
+              $ref: '#/components/schemas/Capability'
+            preferences:
+              $ref: '#/components/schemas/Capability'
+            batchState:
+              $ref: '#/components/schemas/Capability'
           additionalProperties:
-            type: object
-            required: [available]
-            properties:
-              available:
-                type: boolean
+            $ref: '#/components/schemas/Capability'
+    Capability:
+      type: object
+      additionalProperties: true
+      required: [available]
+      properties:
+        available:
+          type: boolean
     SubscriptionList:
       type: object
       additionalProperties: true
@@ -262,6 +1055,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Source'
+        links:
+          $ref: '#/components/schemas/PageLinks'
     Source:
       type: object
       additionalProperties: true
@@ -294,15 +1089,27 @@ components:
           $ref: '#/components/schemas/PageLinks'
     PageLinks:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       properties:
+        self:
+          type: string
+          description: Relative URI reference for the current page.
         next:
           type: string
           description: Relative URI reference for the next page; resolve against the requested page URL.
+        prev:
+          type: string
+          description: Relative URI reference for the previous page when available.
+        first:
+          type: string
+          description: Relative URI reference for the first page when available.
     ArticleSummary:
       type: object
       additionalProperties: true
-      required: [articleId, sourceId, title, publishedAt, state]
+      required: [articleId]
+      description: |
+        Default responses include every listed field. When fields is supplied,
+        only the requested fields plus articleId are returned.
       properties:
         articleId:
           type: string
@@ -329,23 +1136,442 @@ components:
         readingState:
           type: string
           enum: [unread, inProgress, read]
+        progress:
+          $ref: '#/components/schemas/ReadingProgress'
         readLater:
           type: boolean
         starred:
           type: boolean
         dismissed:
           type: boolean
-    RefreshRequest:
+        dismissedAt:
+          type: string
+          format: date-time
+    ReadingProgress:
+      type: object
+      additionalProperties: true
+      required: [position, updatedAt]
+      properties:
+        position:
+          type: string
+          description: Opaque reading-position marker.
+        updatedAt:
+          type: string
+          format: date-time
+    ChangePage:
+      type: object
+      additionalProperties: true
+      required: [changes]
+      properties:
+        changes:
+          $ref: '#/components/schemas/ChangeSet'
+        nextToken:
+          type: string
+          description: Present on the final page; opaque token for the next delta request.
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    ChangeSet:
+      type: object
+      additionalProperties: true
+      properties:
+        subscriptions:
+          $ref: '#/components/schemas/SubscriptionChanges'
+        content:
+          $ref: '#/components/schemas/ContentChanges'
+        state:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleStateChange'
+    SubscriptionChanges:
+      type: object
+      additionalProperties: true
+      required: [added, updated, removed]
+      properties:
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        updated:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        removed:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceRemoval'
+    SourceRemoval:
+      type: object
+      additionalProperties: true
+      required: [sourceId]
+      properties:
+        sourceId:
+          type: string
+    ContentChanges:
+      type: object
+      additionalProperties: true
+      required: [added, updated]
+      properties:
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleSummary'
+        updated:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleSummary'
+    ArticleStateChange:
+      type: object
+      additionalProperties: true
+      required: [articleId, state]
+      properties:
+        articleId:
+          type: string
+        state:
+          $ref: '#/components/schemas/ArticleState'
+    ArticleContent:
+      type: object
+      additionalProperties: true
+      required: [articleId, sourceId, title]
+      properties:
+        articleId:
+          type: string
+        sourceId:
+          type: string
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        originalUrl:
+          type: string
+          format: uri
+        language:
+          type: string
+        content:
+          type: object
+          additionalProperties: true
+          properties:
+            html:
+              type: string
+            text:
+              type: string
+        enclosures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleEnclosure'
+        outline:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutlineItem'
+        footnotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Footnote'
+        wordCount:
+          type: integer
+          minimum: 0
+        readTimeMinutes:
+          type: integer
+          minimum: 0
+    ArticleEnclosure:
+      type: object
+      additionalProperties: true
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+        mediaType:
+          type: string
+        title:
+          type: string
+        lengthBytes:
+          type: integer
+          minimum: 0
+    OutlineItem:
+      type: object
+      additionalProperties: true
+      required: [title]
+      properties:
+        title:
+          type: string
+        anchor:
+          type: string
+    Footnote:
+      type: object
+      additionalProperties: true
+      required: [id]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
+          format: uri
+    ReadingSignals:
+      type: object
+      additionalProperties: true
+      properties:
+        firstOpenedAt:
+          type: string
+          format: date-time
+        lastOpenedAt:
+          type: string
+          format: date-time
+        progressUpdatedAt:
+          type: string
+          format: date-time
+        completionSource:
+          type: string
+    ArticleReading:
+      type: object
+      additionalProperties: true
+      required: [state]
+      properties:
+        state:
+          $ref: '#/components/schemas/ArticleState'
+        signals:
+          $ref: '#/components/schemas/ReadingSignals'
+    ArticleStatePatch:
       type: object
       additionalProperties: false
       properties:
+        readingState:
+          type: string
+          enum: [unread, inProgress, read]
+        progress:
+          anyOf:
+            - $ref: '#/components/schemas/ReadingProgress'
+            - type: 'null'
+        readLater:
+          type: boolean
+        starred:
+          type: boolean
+        dismissed:
+          type: boolean
+    ArticleStateUpdate:
+      type: object
+      additionalProperties: true
+      required: [articleId, patch]
+      properties:
+        articleId:
+          type: string
+        patch:
+          $ref: '#/components/schemas/ArticleStatePatch'
+        expectedRevision:
+          type: string
+    ArticleStateBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [updates]
+      properties:
+        updates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleStateUpdate'
+    TargetError:
+      type: object
+      additionalProperties: true
+      required: [code]
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        fields:
+          type: array
+          items:
+            type: string
+        retryAfter:
+          type: integer
+          minimum: 0
+    BatchStateOutcome:
+      type: object
+      additionalProperties: true
+      required: [applied, rejected]
+      properties:
+        applied:
+          type: array
+          items:
+            type: string
+        rejected:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            required: [articleId, error]
+            properties:
+              articleId:
+                type: string
+              error:
+                $ref: '#/components/schemas/TargetError'
+    ShowReadPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        feed:
+          type: boolean
+        later:
+          type: boolean
+        favourites:
+          type: boolean
+        dismissed:
+          type: boolean
+        source:
+          type: boolean
+    FirstXSetting:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties:
+            kind:
+              type: string
+              const: all
+        - type: object
+          additionalProperties: false
+          required: [kind, limit]
+          properties:
+            kind:
+              type: string
+              const: number
+            limit:
+              type: integer
+              minimum: 1
+    FirstXOverride:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties:
+            kind:
+              type: string
+              const: default
+        - $ref: '#/components/schemas/FirstXSetting'
+    FirstXPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        default:
+          $ref: '#/components/schemas/FirstXSetting'
+        perSource:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/FirstXOverride'
+    IncludeInFeedPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        default:
+          type: boolean
+        perSource:
+          type: object
+          additionalProperties:
+            type: boolean
+    PresentationPreferences:
+      type: object
+      additionalProperties: true
+      properties:
+        showRead:
+          $ref: '#/components/schemas/ShowReadPreferences'
+        firstX:
+          $ref: '#/components/schemas/FirstXPreferences'
+        includeInFeed:
+          $ref: '#/components/schemas/IncludeInFeedPreferences'
+    ReadingPreferences:
+      type: object
+      additionalProperties: true
+      properties:
+        preset:
+          type: string
+        textSize:
+          type: string
+        lineSpacing:
+          type: string
+        pageWidth:
+          type: string
+        typeface:
+          type: string
+        showProgress:
+          type: boolean
+        immersiveMode:
+          type: boolean
+    AccountPreferences:
+      type: object
+      additionalProperties: true
+      properties:
+        gestureHintDismissed:
+          type: boolean
+        onboardingState:
+          type: string
+          enum: [notStarted, completed, skipped]
+    Preferences:
+      type: object
+      additionalProperties: true
+      required: [presentation, reading, account]
+      properties:
+        revision:
+          type: string
+        presentation:
+          $ref: '#/components/schemas/PresentationPreferences'
+        reading:
+          $ref: '#/components/schemas/ReadingPreferences'
+        account:
+          $ref: '#/components/schemas/AccountPreferences'
+    PreferencesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        presentation:
+          type: object
+          additionalProperties: false
+          properties:
+            showRead:
+              $ref: '#/components/schemas/ShowReadPreferences'
+            firstX:
+              type: object
+              additionalProperties: false
+              properties:
+                default:
+                  $ref: '#/components/schemas/FirstXSetting'
+                perSource:
+                  type: object
+                  additionalProperties:
+                    $ref: '#/components/schemas/FirstXOverride'
+            includeInFeed:
+              type: object
+              additionalProperties: false
+              properties:
+                default:
+                  type: boolean
+                perSource:
+                  type: object
+                  additionalProperties:
+                    type: boolean
+        reading:
+          $ref: '#/components/schemas/ReadingPreferences'
+        account:
+          $ref: '#/components/schemas/AccountPreferences'
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      patternProperties:
+        '^x-[a-z0-9-]+$': true
+      properties:
         sourceIds:
           type: array
+          maxItems: 200
           items:
             type: string
     RefreshAccepted:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       required: [jobId]
       properties:
         jobId:
@@ -368,6 +1594,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RefreshFailure'
+        links:
+          $ref: '#/components/schemas/PageLinks'
     RefreshJob:
       type: object
       additionalProperties: true
@@ -382,7 +1610,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RefreshFailure'
-    ErrorCode:
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    RefreshFailurePage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefreshFailure'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    CoreErrorCode:
       type: string
       enum:
         - unreachable
@@ -397,7 +1638,14 @@ components:
         - storageUnavailable
         - cancelled
         - conflict
+        - syncTokenExpired
         - internal
+    ErrorCode:
+      description: Closed core registry plus dot-namespaced vendor error codes; unknown codes map to internal.
+      anyOf:
+        - $ref: '#/components/schemas/CoreErrorCode'
+        - type: string
+          pattern: '^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$'
     Problem:
       type: object
       additionalProperties: true
@@ -418,3 +1666,7 @@ components:
         retryAfter:
           type: integer
           minimum: 0
+        fields:
+          type: array
+          items:
+            type: string

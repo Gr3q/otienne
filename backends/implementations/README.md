@@ -5,7 +5,7 @@ The endgame backend variants, each split into its own independently tooled folde
 | Path | Role |
 | --- | --- |
 | [`greader/`](greader/README.md) | Generic GReader API backend (Version 0; works with plain FreshRSS standard API) |
-| [`freshrss/`](freshrss/README.md) | FreshRSS extension-only backend (native FreshRSS auth, direct OIDC, and pre-release v1 read-only feed/refresh API implemented) |
+| [`freshrss/`](freshrss/README.md) | FreshRSS extension-only backend (native FreshRSS auth, direct OIDC, and pre-release v1 read-only API implemented) |
 | [`local/`](local/README.md) | On-device backend (Version 0; username auth and feed read adapter implemented) |
 | [`self-hosted/`](self-hosted/README.md) | Standalone Otium self-hosted backend (future; shared feed core implemented and used by local) |
 

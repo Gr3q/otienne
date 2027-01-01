@@ -15,8 +15,8 @@ use otium_reader_core::{
     AccountRef, AccountSelection, AppStorage, ArticlePage, AttemptId, AuthCoordinator, AuthError,
     AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep, BackendCoordinator, BackendError,
     BackendErrorCategory, BackendScope, Connection, ConnectionDraft, ConnectionId,
-    CredentialValues, FeedBackend, FeedQuery, OptionId, RedirectResult, RefreshOutcome, Session,
-    SignOutOutcome, Source, SqliteAppStorage, UserPreferences,
+    CredentialValues, FeedBackend, FeedQuery, FeedView, OptionId, RedirectResult, RefreshOutcome,
+    Session, SignOutOutcome, Source, SqliteAppStorage, UserPreferences,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, RunEvent, State, WindowEvent};
@@ -472,6 +472,8 @@ async fn feed_list(
                 session: context.session,
             },
             &FeedQuery {
+                view: FeedView::Feed,
+                source_id: None,
                 show_read,
                 cursor,
                 limit,

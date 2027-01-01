@@ -4,19 +4,32 @@ declare(strict_types=1);
 namespace OtiumFreshRssBackend;
 
 final class Api {
-	private const VERSION = '0.2.0';
+	private const VERSION = '0.3.0';
 	private const DEFAULT_PAGE_SIZE = 50;
 	private const MAX_PAGE_SIZE = 200;
+	private const DEFAULT_SUBSCRIPTION_PAGE_SIZE = 50;
+	private const MAX_SUBSCRIPTION_PAGE_SIZE = 200;
+	private const DEFAULT_CHANGE_PAGE_SIZE = 50;
+	private const MAX_CHANGE_PAGE_SIZE = 200;
+	private const MAX_REFRESH_SOURCE_IDS = 200;
+	private const MAX_BATCH_STATE_ITEMS = 200;
 	private const MAX_BODY_BYTES = 65_536;
 	private const EXCERPT_LENGTH = 240;
+	private const IDEMPOTENCY_TTL_SECONDS = 86_400;
+	private const ARTICLE_FIELDS = ['articleId', 'sourceId', 'title', 'publishedAt', 'excerpt', 'originalUrl', 'state'];
+	private const ARTICLE_VIEWS = ['feed', 'laterReadLater', 'laterInProgress', 'favourites', 'dismissed', 'source'];
+	private const CHANGE_TYPES = ['subscriptions', 'content', 'state'];
+	private const CHANGE_TYPE_ORDER = ['subscriptions', 'content', 'state'];
+
+	private static ?string $rawBody = null;
 
 	public static function handle(): void {
 		header('Cache-Control: no-store');
 		header('X-Content-Type-Options: nosniff');
 		try {
 			$method = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
-			[$status, $payload] = self::route($method, self::routeSegments());
-			self::respondJson($status, $payload);
+			$routed = self::route($method, self::routeSegments());
+			self::respondJson($routed[0], $routed[1], $routed[2] ?? []);
 		} catch (Problem $problem) {
 			self::respondProblem($problem);
 		} catch (\Throwable $error) {
@@ -35,7 +48,7 @@ final class Api {
 		}
 		if ($path === '/v1/capabilities') {
 			self::requireMethod($method, 'GET');
-			return [200, ['capabilities' => ['serverPreferences' => ['available' => false]]]];
+			return [200, self::capabilities()];
 		}
 		if ($path === '/v1/subscriptions') {
 			self::requireMethod($method, 'GET');
@@ -47,10 +60,15 @@ final class Api {
 			self::authenticate();
 			return [200, self::articles()];
 		}
+		if ($path === '/v1/changes') {
+			self::requireMethod($method, 'GET');
+			self::authenticate();
+			return [200, self::changes()];
+		}
 		if ($path === '/v1/refresh') {
 			self::requireMethod($method, 'POST');
-			self::authenticate();
-			return [200, self::refresh()];
+			$username = self::authenticate();
+			return self::refreshResponse($username);
 		}
 		throw new Problem('notFound');
 	}
@@ -105,70 +123,119 @@ final class Api {
 	private static function service(): array {
 		return [
 			'service' => 'freshrss-extension',
-			'contract' => ['name' => 'otium-backend', 'major' => 1, 'revision' => 1],
+			'contract' => ['name' => 'otium-backend', 'major' => 1, 'revision' => 2],
 			'implementation' => ['name' => 'xExtension-Otium', 'version' => self::VERSION],
-			'limits' => ['defaultPageSize' => self::DEFAULT_PAGE_SIZE, 'maxPageSize' => self::MAX_PAGE_SIZE],
+			'limits' => [
+				'defaultPageSize' => self::DEFAULT_PAGE_SIZE,
+				'maxPageSize' => self::MAX_PAGE_SIZE,
+				'defaultSubscriptionPageSize' => self::DEFAULT_SUBSCRIPTION_PAGE_SIZE,
+				'maxSubscriptionPageSize' => self::MAX_SUBSCRIPTION_PAGE_SIZE,
+				'defaultChangePageSize' => self::DEFAULT_CHANGE_PAGE_SIZE,
+				'maxChangePageSize' => self::MAX_CHANGE_PAGE_SIZE,
+				'maxRefreshSourceIds' => self::MAX_REFRESH_SOURCE_IDS,
+				'maxBatchStateItems' => self::MAX_BATCH_STATE_ITEMS,
+				'syncTokenRetentionSeconds' => Sync::TOKEN_RETENTION_SECONDS,
+				'syncSessionRetentionSeconds' => Sync::SESSION_RETENTION_SECONDS,
+			],
+		];
+	}
+
+	private static function capabilities(): array {
+		return [
+			'capabilities' => [
+				'serverPreferences' => ['available' => false],
+				'deltaSync' => ['available' => true],
+				'readerViews' => ['available' => true],
+				'sparseFields' => ['available' => true],
+				'articleContent' => ['available' => false],
+				'readerStateWrites' => ['available' => false],
+				'preferences' => ['available' => false],
+				'batchState' => ['available' => false],
+			],
 		];
 	}
 
 	private static function subscriptions(): array {
-		$feeds = \FreshRSS_Factory::createFeedDao()->listFeeds();
+		$limit = self::parseLimit('limit', self::DEFAULT_SUBSCRIPTION_PAGE_SIZE, self::MAX_SUBSCRIPTION_PAGE_SIZE);
+		$cursorValue = self::queryValue('cursor');
+		$cursor = $cursorValue === null ? null : Ids::decodeSubscriptionCursor($cursorValue);
 		$items = [];
-		foreach ($feeds as $feed) {
-			$item = [
-				'sourceId' => Ids::sourceId($feed->id()),
-				'title' => trim($feed->name()),
-			];
-			$siteUrl = self::optionalUrl($feed->website());
-			if ($siteUrl !== null) {
-				$item['siteUrl'] = $siteUrl;
-			}
-			$feedUrl = self::optionalUrl($feed->url(false));
-			if ($feedUrl !== null) {
-				$item['feedUrl'] = $feedUrl;
-			}
-			$iconUrl = self::optionalUrl($feed->favicon(true));
-			if ($iconUrl !== null) {
-				$item['iconUrl'] = $iconUrl;
-			}
-			$items[] = $item;
+		foreach (\FreshRSS_Factory::createFeedDao()->listFeeds() as $feed) {
+			$item = self::sourceItem($feed);
+			$items[] = ['title' => $item['title'], 'sourceId' => $item['sourceId'], 'item' => $item];
 		}
-		return ['items' => $items];
+		usort($items, static function (array $left, array $right): int {
+			$title = strcmp($left['title'], $right['title']);
+			return $title !== 0 ? $title : strcmp($left['sourceId'], $right['sourceId']);
+		});
+		if ($cursor !== null) {
+			$items = array_values(array_filter($items, static function (array $entry) use ($cursor): bool {
+				$title = strcmp($entry['title'], $cursor['title']);
+				return $title > 0 || ($title === 0 && strcmp($entry['sourceId'], $cursor['sourceId']) > 0);
+			}));
+		}
+		$hasMore = count($items) > $limit;
+		if ($hasMore) {
+			$items = array_slice($items, 0, $limit);
+		}
+		$pageItems = array_map(static fn (array $entry): array => $entry['item'], $items);
+		$payload = ['items' => $pageItems];
+		if ($hasMore && $items !== []) {
+			$last = $items[count($items) - 1];
+			$nextCursor = Ids::encodeSubscriptionCursor($last['title'], $last['sourceId']);
+			$payload['links'] = ['next' => '?limit=' . $limit . '&cursor=' . rawurlencode($nextCursor)];
+		}
+		return $payload;
 	}
 
 	private static function articles(): array {
 		$view = self::queryValue('view') ?? 'feed';
-		if ($view !== 'feed') {
+		if (!in_array($view, self::ARTICLE_VIEWS, true)) {
 			throw new Problem('validationFailed');
 		}
-		$showReadValue = self::queryValue('showRead');
-		if ($showReadValue === null) {
-			$showRead = false;
-		} elseif ($showReadValue === 'true') {
-			$showRead = true;
-		} elseif ($showReadValue === 'false') {
-			$showRead = false;
-		} else {
+		$showRead = self::parseShowRead();
+		$limit = self::parseLimit('limit', self::DEFAULT_PAGE_SIZE, self::MAX_PAGE_SIZE);
+		$fields = self::parseFields();
+		$sourceId = self::queryValue('sourceId');
+		$rawFeedId = null;
+		if ($view === 'source') {
+			if ($sourceId === null || $sourceId === '') {
+				throw new Problem('validationFailed');
+			}
+			foreach (\FreshRSS_Factory::createFeedDao()->listFeeds() as $feed) {
+				if (Ids::sourceId($feed->id()) === $sourceId) {
+					$rawFeedId = $feed->id();
+					break;
+				}
+			}
+			if ($rawFeedId === null) {
+				throw new Problem('notFound');
+			}
+		} elseif ($sourceId !== null) {
 			throw new Problem('validationFailed');
 		}
-		$limitValue = self::queryValue('limit');
-		if ($limitValue === null) {
-			$limit = self::DEFAULT_PAGE_SIZE;
-		} else {
-			if (preg_match('/^[0-9]{1,3}$/D', $limitValue) !== 1) {
-				throw new Problem('validationFailed');
-			}
-			$limit = (int) $limitValue;
-			if ($limit < 1 || $limit > self::MAX_PAGE_SIZE) {
-				throw new Problem('validationFailed');
-			}
-		}
+		$context = hash('sha256', json_encode([
+			'view' => $view,
+			'sourceId' => $sourceId ?? '',
+			'showRead' => $showRead,
+			'fields' => $fields,
+		], JSON_THROW_ON_ERROR));
 		$cursorValue = self::queryValue('cursor');
-		$cursor = $cursorValue === null ? null : Ids::decodeCursor($cursorValue);
+		$cursor = $cursorValue === null ? null : Ids::decodeCursor($cursorValue, $context);
+		if ($view === 'laterReadLater' || $view === 'laterInProgress' || $view === 'dismissed') {
+			return ['items' => []];
+		}
 		$state = $showRead ? \FreshRSS_Entry::STATE_ALL : \FreshRSS_Entry::STATE_NOT_READ;
+		$type = match ($view) {
+			'feed' => 'a',
+			'favourites' => 'S',
+			'source' => 'f',
+			default => 'a',
+		};
 		$entries = [];
 		$iterator = \FreshRSS_Factory::createEntryDao()->listWhere(
-			type: 'a',
+			type: $type,
+			id: $rawFeedId ?? 0,
 			state: $state,
 			sort: 'date',
 			order: 'DESC',
@@ -187,42 +254,132 @@ final class Api {
 		}
 		$items = [];
 		foreach ($entries as $entry) {
-			$items[] = self::article($entry);
+			$items[] = self::articleItem($entry, $fields);
 		}
 		$payload = ['items' => $items];
 		if ($hasMore && $entries !== []) {
 			$last = $entries[count($entries) - 1];
-			$nextCursor = Ids::encodeCursor((string) $last->id(), (int) $last->date(true));
-			$payload['links'] = [
-				'next' => '?view=feed&showRead=' . ($showRead ? 'true' : 'false')
-					. '&limit=' . $limit . '&cursor=' . rawurlencode($nextCursor),
-			];
+			$nextCursor = Ids::encodeCursor((string) $last->id(), (int) $last->date(true), $context);
+			$params = ['view' => $view];
+			if ($view === 'source') {
+				$params['sourceId'] = $sourceId;
+			}
+			$params['showRead'] = $showRead ? 'true' : 'false';
+			$params['limit'] = (string) $limit;
+			if ($fields !== null) {
+				$params['fields'] = implode(',', $fields);
+			}
+			$params['cursor'] = $nextCursor;
+			$payload['links'] = ['next' => '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986)];
 		}
 		return $payload;
 	}
 
-	private static function article(\FreshRSS_Entry $entry): array {
-		$item = [
-			'articleId' => Ids::articleId((string) $entry->id()),
-			'sourceId' => Ids::sourceId($entry->feedId()),
-			'title' => $entry->title(),
-			'publishedAt' => gmdate('Y-m-d\TH:i:s\Z', (int) $entry->date(true)),
-		];
-		$excerpt = self::excerpt($entry->content(false));
-		if ($excerpt !== null) {
-			$item['excerpt'] = $excerpt;
+	private static function changes(): array {
+		$username = \FreshRSS_Context::$currentUser ?? '';
+		if ($username === '') {
+			throw new Problem('sessionExpired');
 		}
-		$originalUrl = self::optionalUrl($entry->link());
-		if ($originalUrl !== null) {
-			$item['originalUrl'] = $originalUrl;
+		$cursor = self::queryValue('cursor');
+		$since = self::queryValue('since');
+		$typesValue = self::queryValue('types');
+		$limitValue = self::queryValue('limit');
+		if ($cursor !== null) {
+			if ($cursor === '') {
+				throw new Problem('validationFailed');
+			}
+			if ($since !== null || $typesValue !== null || $limitValue !== null) {
+				throw new Problem('validationFailed');
+			}
+			return Sync::changes($username, null, [], $cursor, 0);
 		}
-		$item['state'] = [
-			'readingState' => $entry->isRead() ? 'read' : 'unread',
-			'readLater' => false,
-			'starred' => $entry->isFavorite() === true,
-			'dismissed' => false,
-		];
-		return $item;
+		if ($since !== null && $since === '') {
+			throw new Problem('validationFailed');
+		}
+		$requested = self::parseChangeTypes($typesValue);
+		$limit = self::parseLimit('limit', self::DEFAULT_CHANGE_PAGE_SIZE, self::MAX_CHANGE_PAGE_SIZE);
+		return Sync::changes($username, $since, $requested, null, $limit);
+	}
+
+	/** @return list<string> */
+	private static function parseChangeTypes(?string $value): array {
+		if ($value === null) {
+			return self::CHANGE_TYPE_ORDER;
+		}
+		if ($value === '') {
+			throw new Problem('validationFailed');
+		}
+		$requested = [];
+		foreach (explode(',', $value) as $type) {
+			if (!in_array($type, self::CHANGE_TYPES, true)) {
+				throw new Problem('validationFailed');
+			}
+			$requested[$type] = true;
+		}
+		$ordered = [];
+		foreach (self::CHANGE_TYPE_ORDER as $type) {
+			if (isset($requested[$type])) {
+				$ordered[] = $type;
+			}
+		}
+		return $ordered;
+	}
+
+	private static function refreshResponse(string $username): array {
+		$raw = self::requestRaw();
+		self::jsonBody();
+		$requestHash = hash('sha256', $raw);
+		$key = self::idempotencyKey();
+		if ($key === null) {
+			return [200, self::refresh(), []];
+		}
+		$directory = Storage::subDirectory($username, 'idempotency');
+		$fileHash = hash('sha256', $key);
+		$recordPath = $directory . '/key-' . $fileHash . '.json';
+		$lockPath = $directory . '/key-' . $fileHash . '.lock';
+		$lock = @fopen($lockPath, 'c');
+		if ($lock === false) {
+			throw new Problem('internal');
+		}
+		try {
+			if (!flock($lock, LOCK_EX)) {
+				throw new Problem('internal');
+			}
+			$record = Storage::readJson($recordPath);
+			if ($record !== null && is_int($record['expires'] ?? null) && $record['expires'] > time()) {
+				if (!is_string($record['requestHash'] ?? null) || !hash_equals($record['requestHash'], $requestHash)) {
+					throw new Problem('conflict');
+				}
+				$payload = $record['payload'] ?? null;
+				if (!is_array($payload)) {
+					throw new Problem('internal');
+				}
+				return [200, $payload, ['Idempotency-Replayed' => 'true']];
+			}
+			$payload = self::refresh();
+			Storage::writeJson($recordPath, [
+				'created' => time(),
+				'expires' => time() + self::IDEMPOTENCY_TTL_SECONDS,
+				'requestHash' => $requestHash,
+				'payload' => $payload,
+			]);
+			Storage::prune($directory, 'key-*.json', self::IDEMPOTENCY_TTL_SECONDS * 2);
+		} finally {
+			flock($lock, LOCK_UN);
+			fclose($lock);
+		}
+		return [200, $payload, []];
+	}
+
+	private static function idempotencyKey(): ?string {
+		$value = $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? null;
+		if ($value === null) {
+			return null;
+		}
+		if (!is_string($value) || $value === '' || strlen($value) > 255 || preg_match('/^[\x21-\x7E]+$/D', $value) !== 1) {
+			throw new Problem('validationFailed');
+		}
+		return $value;
 	}
 
 	private static function refresh(): array {
@@ -230,13 +387,16 @@ final class Api {
 		$sourceIds = null;
 		if ($body !== null) {
 			foreach (array_keys($body) as $key) {
-				if ($key !== 'sourceIds') {
+				if ($key !== 'sourceIds' && !str_starts_with((string) $key, 'x-')) {
 					throw new Problem('validationFailed');
 				}
 			}
 			if (array_key_exists('sourceIds', $body)) {
 				$rawIds = $body['sourceIds'];
 				if (!is_array($rawIds) || !array_is_list($rawIds)) {
+					throw new Problem('validationFailed');
+				}
+				if (count($rawIds) > self::MAX_REFRESH_SOURCE_IDS) {
 					throw new Problem('validationFailed');
 				}
 				$sourceIds = [];
@@ -288,14 +448,133 @@ final class Api {
 		}
 	}
 
-	private static function jsonBody(): ?array {
-		$raw = file_get_contents('php://input');
-		if (!is_string($raw)) {
-			throw new Problem('internal');
+	public static function sourceItem(\FreshRSS_Feed $feed): array {
+		$item = [
+			'sourceId' => Ids::sourceId($feed->id()),
+			'title' => trim($feed->name()),
+		];
+		$siteUrl = self::optionalUrl($feed->website());
+		if ($siteUrl !== null) {
+			$item['siteUrl'] = $siteUrl;
 		}
-		if (strlen($raw) > self::MAX_BODY_BYTES) {
+		$feedUrl = self::optionalUrl($feed->url(false));
+		if ($feedUrl !== null) {
+			$item['feedUrl'] = $feedUrl;
+		}
+		$iconUrl = self::optionalUrl($feed->favicon(true));
+		if ($iconUrl !== null) {
+			$item['iconUrl'] = $iconUrl;
+		}
+		return $item;
+	}
+
+	public static function articleItem(\FreshRSS_Entry $entry, ?array $fields = null): array {
+		$item = [
+			'articleId' => Ids::articleId((string) $entry->id()),
+			'sourceId' => Ids::sourceId($entry->feedId()),
+			'title' => $entry->title(),
+			'publishedAt' => gmdate('Y-m-d\TH:i:s\Z', (int) $entry->date(true)),
+		];
+		$excerpt = self::excerpt($entry->content(false));
+		if ($excerpt !== null) {
+			$item['excerpt'] = $excerpt;
+		}
+		$originalUrl = self::optionalUrl($entry->link());
+		if ($originalUrl !== null) {
+			$item['originalUrl'] = $originalUrl;
+		}
+		$item['state'] = self::stateItem($entry);
+		if ($fields === null) {
+			return $item;
+		}
+		$projected = ['articleId' => $item['articleId']];
+		foreach (self::ARTICLE_FIELDS as $field) {
+			if ($field === 'articleId') {
+				continue;
+			}
+			if (in_array($field, $fields, true) && array_key_exists($field, $item)) {
+				$projected[$field] = $item[$field];
+			}
+		}
+		return $projected;
+	}
+
+	public static function stateItem(\FreshRSS_Entry $entry): array {
+		return [
+			'readingState' => $entry->isRead() ? 'read' : 'unread',
+			'readLater' => false,
+			'starred' => $entry->isFavorite() === true,
+			'dismissed' => false,
+		];
+	}
+
+	/** @return list<string>|null */
+	private static function parseFields(): ?array {
+		$value = self::queryValue('fields');
+		if ($value === null) {
+			return null;
+		}
+		if ($value === '') {
 			throw new Problem('validationFailed');
 		}
+		$requested = [];
+		foreach (explode(',', $value) as $field) {
+			if (!in_array($field, self::ARTICLE_FIELDS, true)) {
+				throw new Problem('validationFailed');
+			}
+			$requested[$field] = true;
+		}
+		$ordered = [];
+		foreach (self::ARTICLE_FIELDS as $field) {
+			if (isset($requested[$field])) {
+				$ordered[] = $field;
+			}
+		}
+		return $ordered;
+	}
+
+	private static function parseLimit(string $name, int $default, int $maximum): int {
+		$value = self::queryValue($name);
+		if ($value === null) {
+			return $default;
+		}
+		if (preg_match('/^[0-9]{1,3}$/D', $value) !== 1) {
+			throw new Problem('validationFailed');
+		}
+		$limit = (int) $value;
+		if ($limit < 1 || $limit > $maximum) {
+			throw new Problem('validationFailed');
+		}
+		return $limit;
+	}
+
+	private static function parseShowRead(): bool {
+		$value = self::queryValue('showRead');
+		if ($value === null || $value === 'false') {
+			return false;
+		}
+		if ($value === 'true') {
+			return true;
+		}
+		throw new Problem('validationFailed');
+	}
+
+	private static function requestRaw(): string {
+		if (self::$rawBody === null) {
+			$raw = file_get_contents('php://input');
+			if (!is_string($raw)) {
+				throw new Problem('internal');
+			}
+			if (strlen($raw) > self::MAX_BODY_BYTES) {
+				throw new Problem('validationFailed');
+			}
+			self::$rawBody = $raw;
+		}
+		return self::$rawBody;
+	}
+
+	private static function jsonBody(): ?array {
+		$raw = self::requestRaw();
 		if (trim($raw) === '') {
 			return null;
 		}
@@ -352,15 +631,47 @@ final class Api {
 		}
 	}
 
-	private static function respondJson(int $status, array $payload): void {
+	private static function respondJson(int $status, array $payload, array $headers = []): void {
+		$body = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		if ($status === 200 && (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET')) {
+			$etag = '"' . hash('sha256', $body) . '"';
+			header('ETag: ' . $etag);
+			$ifNoneMatch = $_SERVER['HTTP_IF_NONE_MATCH'] ?? null;
+			if (is_string($ifNoneMatch) && self::etagMatches($ifNoneMatch, $etag)) {
+				http_response_code(304);
+				return;
+			}
+		}
 		http_response_code($status);
 		header('Content-Type: application/json; charset=UTF-8');
-		echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		foreach ($headers as $name => $value) {
+			header($name . ': ' . $value);
+		}
+		echo $body;
+	}
+
+	private static function etagMatches(string $header, string $etag): bool {
+		foreach (explode(',', $header) as $candidate) {
+			$candidate = trim($candidate);
+			if ($candidate === '*') {
+				return true;
+			}
+			if (str_starts_with($candidate, 'W/')) {
+				$candidate = substr($candidate, 2);
+			}
+			if ($candidate === $etag) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static function respondProblem(Problem $problem): void {
 		http_response_code($problem->status);
 		header('Content-Type: application/problem+json; charset=UTF-8');
+		if ($problem->retryAfter !== null) {
+			header('Retry-After: ' . $problem->retryAfter);
+		}
 		echo json_encode($problem->payload(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 	}
 }

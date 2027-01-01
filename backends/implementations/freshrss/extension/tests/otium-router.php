@@ -13,6 +13,15 @@ function fixturePath(): string {
 	return (string) getenv('OTIUM_TEST_FIXTURE_PATH');
 }
 
+function compareNumericIds(string $left, string $right): int {
+	$left = ltrim($left, '0');
+	$right = ltrim($right, '0');
+	$left = $left === '' ? '0' : $left;
+	$right = $right === '' ? '0' : $right;
+	$length = strlen($left) <=> strlen($right);
+	return $length !== 0 ? $length : strcmp($left, $right);
+}
+
 final class FreshRSS_UserConfiguration {
 	public function __construct(public bool $enabled) {}
 
@@ -83,6 +92,12 @@ final class FreshRSS_Entry {
 	public const STATE_READ = 1;
 	public const STATE_NOT_READ = 2;
 	public const STATE_ALL = 3;
+	public const STATE_FAVORITE = 4;
+	public const STATE_NOT_FAVORITE = 8;
+	public const STATE_ANDS = 15;
+	public const STATE_OR_NOT_READ = 32;
+	public const STATE_OR_FAVORITE = 64;
+	public const STATE_ORS = 96;
 
 	public function __construct(private array $data) {}
 
@@ -116,6 +131,18 @@ final class FreshRSS_Entry {
 
 	public function isFavorite(): ?bool {
 		return (bool) ($this->data['isFavorite'] ?? false);
+	}
+
+	public function lastModified(): ?int {
+		return isset($this->data['lastModified']) && is_int($this->data['lastModified'])
+			? $this->data['lastModified']
+			: null;
+	}
+
+	public function lastUserModified(): ?int {
+		return isset($this->data['lastUserModified']) && is_int($this->data['lastUserModified'])
+			? $this->data['lastUserModified']
+			: null;
 	}
 }
 
@@ -161,28 +188,68 @@ final class FreshRSS_EntryDAO {
 		foreach (is_array($rows) ? $rows : [] as $row) {
 			$entry = new FreshRSS_Entry($row);
 			$read = $entry->isRead() === true;
+			$favorite = $entry->isFavorite() === true;
 			if ($state === FreshRSS_Entry::STATE_NOT_READ && $read) {
 				continue;
 			}
 			if ($state === FreshRSS_Entry::STATE_READ && !$read) {
 				continue;
 			}
-			if ($continuation_id !== '0' && isset($continuation_values[0])) {
-				$cursorDate = (int) $continuation_values[0];
-				$date = (int) $row['date'];
-				if (!($date < $cursorDate || ($date === $cursorDate && (int) $entry->id() < (int) $continuation_id))) {
-					continue;
+			if (($type === 'S') && !$favorite) {
+				continue;
+			}
+			if (($type === 'f') && $entry->feedId() !== $id) {
+				continue;
+			}
+			if (($sort === 'lastModified' && $entry->lastModified() === null)
+				|| ($sort === 'lastUserModified' && $entry->lastUserModified() === null)) {
+				continue;
+			}
+			if ($id_min !== '0' && compareNumericIds($entry->id(), $id_min) < 0) {
+				continue;
+			}
+			if ($id_max !== '0' && compareNumericIds($entry->id(), $id_max) > 0) {
+				continue;
+			}
+			if ($continuation_id !== '0') {
+				if ($sort === 'date' && isset($continuation_values[0])) {
+					$cursorDate = (int) $continuation_values[0];
+					$date = (int) $entry->date(true);
+					$inRange = $order === 'DESC'
+						? ($date < $cursorDate || ($date === $cursorDate && compareNumericIds($entry->id(), $continuation_id) < 0))
+						: ($date > $cursorDate || ($date === $cursorDate && compareNumericIds($entry->id(), $continuation_id) > 0));
+					if (!$inRange) {
+						continue;
+					}
+				} elseif (($sort === 'lastModified' || $sort === 'lastUserModified') && isset($continuation_values[0])) {
+					$cursorValue = (int) $continuation_values[0];
+					$value = $sort === 'lastModified' ? $entry->lastModified() : $entry->lastUserModified();
+					$inRange = $order === 'DESC'
+						? ($value < $cursorValue || ($value === $cursorValue && compareNumericIds($entry->id(), $continuation_id) < 0))
+						: ($value > $cursorValue || ($value === $cursorValue && compareNumericIds($entry->id(), $continuation_id) > 0));
+					if (!$inRange) {
+						continue;
+					}
 				}
 			}
 			$entries[] = $entry;
 		}
-		usort($entries, static function (FreshRSS_Entry $left, FreshRSS_Entry $right): int {
-			$leftDate = (int) $left->date(true);
-			$rightDate = (int) $right->date(true);
-			if ($leftDate !== $rightDate) {
-				return $rightDate <=> $leftDate;
+		$valueFor = static function (FreshRSS_Entry $entry) use ($sort): int|string {
+			return match ($sort) {
+				'date' => (int) $entry->date(true),
+				'lastModified' => $entry->lastModified() ?? 0,
+				'lastUserModified' => $entry->lastUserModified() ?? 0,
+				default => $entry->id(),
+			};
+		};
+		usort($entries, static function (FreshRSS_Entry $left, FreshRSS_Entry $right) use ($valueFor, $order): int {
+			$leftValue = $valueFor($left);
+			$rightValue = $valueFor($right);
+			$comparison = is_int($leftValue) ? ($leftValue <=> $rightValue) : compareNumericIds($leftValue, $rightValue);
+			if ($comparison === 0) {
+				$comparison = compareNumericIds($left->id(), $right->id());
 			}
-			return (int) $right->id() <=> (int) $left->id();
+			return $order === 'ASC' ? $comparison : -$comparison;
 		});
 		if ($offset > 0) {
 			$entries = array_slice($entries, $offset);

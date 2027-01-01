@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 pub use auth_coordinator::{ActiveBackendContext, AuthCoordinator};
 pub use backend::{
     ArticlePage, ArticleState, ArticleSummary, BackendCoordinator, BackendError,
-    BackendErrorCategory, BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState,
-    RefreshFailure, RefreshOutcome, Source, SourceFetchState, list_feed_page,
+    BackendErrorCategory, BackendScope, FeedBackend, FeedQuery, FeedSnapshot, FeedView,
+    ReadingState, RefreshFailure, RefreshOutcome, Source, SourceFetchState, list_feed_page,
 };
 pub use storage::{
     AppStorage, KeyringSecretStore, PendingSecretCleanup, PlatformStoreAvailability, SecretStore,

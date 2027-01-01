@@ -4,15 +4,40 @@ Otium's own HTTP backend wire contract, authored in OpenAPI-compatible form.
 
 It is the wire contract for backends that expose Otium's HTTP backend, such as the [self-hosted server](../../../backends/implementations/self-hosted/server/README.md) and the [FreshRSS extension](../../../backends/implementations/freshrss/extension/README.md). The app's semantic behavior remains defined by the [Auth](../../../docs/foundations/technical/design/auth.md) and [Backend](../../../docs/foundations/technical/design/backend.md) docs; OpenAPI security schemes describe only the HTTP wire, not the app's auth flow.
 
-- [openapi.yaml](openapi.yaml) — pre-release v1 read contract: service and capability discovery, subscriptions, cursor-paged article summaries, and explicit refresh or first-load initial snapshot (synchronous `200` outcome or asynchronous `202` job with status polling), with RFC 9457 problem responses.
+- [openapi.yaml](openapi.yaml) — pre-release v1 contract revision 2: service and capability discovery, paginated subscriptions, view-filtered and sparse article summaries, bounded delta sync, content/state/preferences endpoints, explicit refresh (synchronous `200` outcome or asynchronous `202` job with status polling and failure paging), RFC 9457 problems, conditional ETags, and `Retry-After` signaling.
+- [conformance.md](conformance.md) — wire conformance cases for clients and servers.
 
 ## Versioning
 
-The major version lives in the URL path (`/v1/...`). Version `1` is pre-release: breaking changes are allowed inside `/v1` until the first formal v1 release, matching the pre-release storage-migration rule. Once v1 is formally released, evolution within `/v1` is additive-only; the path major is the breaking-change boundary and capability flags handle optional features.
+The major version lives in the URL path (`/v1/...`). Version `1` is pre-release: breaking changes are allowed inside `/v1` until the first formal v1 release, matching the pre-release storage-migration rule. Once v1 is formally released, evolution within `/v1` is additive-only; the path major is the breaking-change boundary and capability flags handle optional features. Unknown response members, unknown capability ids, and unknown vendor error codes must be ignored by clients.
 
 ## Boundaries
 
 - Authentication stays separate in the [Auth contract](../../auth/design/README.md). Data endpoints use the established bearer session and never expose credentials or login flows; the authenticated session defines the per-user scope.
 - Responses carry opaque IDs and cursors, relative pagination links, and independent reader-state facets. They never carry unread, hidden, omitted, or total counts.
-- Every error response is `application/problem+json` with a stable `type` and a closed `code` mapped to the Backend error categories; refresh failures use the same closed code registry per source.
-- The current v1 subset is read-only for feed content plus explicit refresh (synchronous `200` outcome or asynchronous `202` job for first-load initial snapshot or explicit refresh). Refresh outcomes carry per-source failures; asynchronous jobs advertise their status address and polling delay through `Location` and `Retry-After`. Article content, state mutations, preferences, and delta resources remain additive future work.
+- Every error response is `application/problem+json` with a stable `type` and `code`. Core codes are closed; vendors may add dot-namespaced codes (`vendor.code`), and unknown codes map to `internal` in clients. Refresh failures use the same registry per source.
+- The FreshRSS extension implements the read path: service/capabilities, paginated subscriptions, view-filtered sparse article summaries, delta sync, conditional reads, and explicit synchronous refresh with idempotency. Article content, state writes, preferences, batch state, add/edit sources, OPML import/export, tags, explicit export, and migration remain deferred or Post-Version 0; the extension advertises those capabilities unavailable. The approved Backend contract supplies content, state, and preference shapes for future implementations.
+
+## Capability registry
+
+`GET /capabilities` returns a map of capability ids to typed entries with a required `available` boolean. Unknown ids are ignored. When a capability is `false` or absent, clients hide or explain dependent affordances and equivalent operations return `unsupported`.
+
+| Capability id | Meaning | FreshRSS extension |
+| --- | --- | --- |
+| `serverPreferences` | Preferences are backend-synced per user; false keeps preferences device-local per the Backend contract. | `false` |
+| `deltaSync` | `GET /changes` tokens and bounded delta pages are available. | `true` |
+| `readerViews` | `GET /articles` supports every reader view, not only `feed`. | `true` |
+| `sparseFields` | `GET /articles` supports the `fields` projection. | `true` |
+| `articleContent` | `GET /articles/{articleId}` content is available. | `false` |
+| `readerStateWrites` | `GET`/`PATCH /articles/{articleId}/state` writes are available. | `false` |
+| `preferences` | `GET`/`PUT`/`PATCH /preferences` and reset are available. | `false` |
+| `batchState` | `PATCH /article-state` bulk updates are available. | `false` |
+
+## HTTP behavior
+
+- **Conditional reads:** GET collection and stable-resource responses carry a strong `ETag`; matching `If-None-Match` returns `304` with no body. Per-user responses remain `Cache-Control: no-store` and are not shared-cacheable.
+- **Pagination:** subscriptions, articles, refresh-failure pages, and delta continuations use opaque cursors/tokens and relative `links.next`. Clients resolve links against the requested URL and must not parse cursors or tokens. Cursors are bound to their query (view, source, showRead, fields); mixing a cursor with another query fails validation.
+- **Delta sync:** omit `since` for a baseline token. Request streams with `types` (`subscriptions`, `content`, `state`) and page with `cursor` only; a final page returns `nextToken` instead of `links.next`. State changes never require fetching content. Expired or unknown tokens return `409` with `syncTokenExpired`, after which clients perform a full resync from list endpoints and obtain a fresh baseline. Service limits publish token and continuation retention.
+- **Refresh:** `sourceIds` batches are bounded by `maxRefreshSourceIds`. An optional `Idempotency-Key` stores the first outcome; matching retries replay it with `Idempotency-Replayed: true`, while a mismatched body returns `409 conflict`. Asynchronous servers return `202` with relative `Location` and `Retry-After`; clients reject cross-origin status links, honor `Retry-After` on `202` and running jobs, and bound polling.
+- **Retry signaling:** `429` and `503` problems carry `Retry-After` and the matching `retryAfter` body member; clients back off without automatic user-visible countdowns.
+- **Extensibility:** response schemas allow additive unknown members; capability and link maps accept unknown entries; request bodies allow `x-*` extension members where documented and reject unknown core members; vendor errors use dot-namespaced codes. Responses remain free of user-visible unread, hidden, omitted, or total counts.

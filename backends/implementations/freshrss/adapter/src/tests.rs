@@ -41,6 +41,43 @@ fn problem_codes_map_to_backend_categories() {
     assert_eq!(error.category, BackendErrorCategory::SessionExpired);
     let fallback = problem_error(StatusCode::TOO_MANY_REQUESTS, b"");
     assert_eq!(fallback.category, BackendErrorCategory::RateLimited);
+    let expired = problem_error(
+        StatusCode::CONFLICT,
+        br#"{"type":"urn:otium:problem:sync-token-expired","code":"syncTokenExpired"}"#,
+    );
+    assert_eq!(expired.category, BackendErrorCategory::Conflict);
+    let vendor = problem_error(StatusCode::CONFLICT, br#"{"code":"vendor.custom"}"#);
+    assert_eq!(vendor.category, BackendErrorCategory::Conflict);
+}
+
+#[tokio::test]
+async fn subscriptions_follow_pagination_links() {
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_for_response = Arc::clone(&calls);
+    Mock::given(method("GET"))
+        .respond_with(move |request: &wiremock::Request| {
+            if calls_for_response.fetch_add(1, Ordering::SeqCst) == 0 {
+                assert!(request.url.query_pairs().any(|(key, value)| key == "limit" && value == "200"));
+                ResponseTemplate::new(200).set_body_string(
+                    r#"{"items":[{"sourceId":"source-1","title":"One"}],"links":{"next":"?limit=200&cursor=next-page"}}"#,
+                )
+            } else {
+                assert!(request.url.query_pairs().any(|(key, value)| key == "cursor" && value == "next-page"));
+                ResponseTemplate::new(200)
+                    .set_body_string(r#"{"items":[{"sourceId":"source-2","title":"Two"}]}"#)
+            }
+        })
+        .mount(&server)
+        .await;
+    let client = Client::builder().build().expect("client");
+    let sources = fetch_subscriptions(&client, &server.uri(), "token")
+        .await
+        .expect("subscriptions");
+    assert_eq!(sources.len(), 2);
+    assert_eq!(sources[0].source_id, "source-1");
+    assert_eq!(sources[1].source_id, "source-2");
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
 }
 
 #[test]

@@ -106,14 +106,7 @@ async fn local_adapter_without_seed_stays_empty() {
     );
     assert_eq!(
         adapter
-            .list_feed(
-                &scope,
-                &FeedQuery {
-                    show_read: false,
-                    cursor: None,
-                    limit: None,
-                },
-            )
+            .list_feed(&scope, &FeedQuery::default(),)
             .await
             .expect("page")
             .items
@@ -137,6 +130,7 @@ async fn local_adapter_seeds_fixture_sources_without_fetching() {
                 show_read: false,
                 cursor: None,
                 limit: Some(10),
+                ..FeedQuery::default()
             },
         )
         .await
@@ -221,14 +215,7 @@ async fn local_adapter_fetches_initial_snapshot_and_refreshes_explicitly() {
     assert_eq!(first.excerpt.as_deref(), Some("Updated summary"));
     assert_eq!(first.state.reading_state, ReadingState::Unread);
     let page = adapter
-        .list_feed(
-            &scope,
-            &FeedQuery {
-                show_read: false,
-                cursor: None,
-                limit: None,
-            },
-        )
+        .list_feed(&scope, &FeedQuery::default())
         .await
         .expect("page");
     assert_eq!(page.items[0].title, "Second item");

@@ -23,6 +23,8 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 struct SubscriptionsResponse {
     #[serde(default)]
     items: Vec<Source>,
+    #[serde(default)]
+    links: PageLinks,
 }
 
 #[derive(Deserialize)]
@@ -146,10 +148,8 @@ impl FreshRssBackendAdapter {
 
     async fn fetch_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
         let connection = self.connection(scope)?;
-        let subscriptions_url = service_url(&connection.base_url, "subscriptions")?;
-        let subscriptions: SubscriptionsResponse = self
-            .send_json(Method::GET, subscriptions_url, &connection.token, None)
-            .await?;
+        let sources =
+            fetch_subscriptions(&self.client, &connection.base_url, &connection.token).await?;
         let mut articles = Vec::new();
         let mut seen_links = Vec::new();
         let mut next = Some(service_url(
@@ -178,10 +178,7 @@ impl FreshRssBackendAdapter {
                 .cmp(&left.published_at)
                 .then_with(|| right.article_id.cmp(&left.article_id))
         });
-        Ok(FeedSnapshot {
-            sources: subscriptions.items,
-            articles,
-        })
+        Ok(FeedSnapshot { sources, articles })
     }
 
     async fn send_raw(
@@ -265,6 +262,36 @@ impl FeedBackend for FreshRssBackendAdapter {
         self.save_snapshot(scope, &snapshot)?;
         Ok(outcome)
     }
+}
+
+async fn fetch_subscriptions(
+    client: &Client,
+    base_url: &str,
+    token: &str,
+) -> Result<Vec<Source>, BackendError> {
+    let mut sources = Vec::new();
+    let mut seen_links = Vec::new();
+    let mut next = Some(service_url(
+        base_url,
+        &format!("subscriptions?limit={REFRESH_PAGE}"),
+    )?);
+    while let Some(url) = next.take() {
+        if seen_links.contains(&url) {
+            break;
+        }
+        seen_links.push(url.clone());
+        let response = send_request_raw(client, Method::GET, url.clone(), token, None).await?;
+        let page: SubscriptionsResponse = serde_json::from_slice(&response.body)
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+        sources.extend(page.items);
+        next = page
+            .links
+            .next
+            .map(|link| url.join(&link))
+            .transpose()
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+    }
+    Ok(sources)
 }
 
 async fn send_request_raw(
@@ -460,7 +487,7 @@ fn category_from_code(code: &str) -> Option<BackendErrorCategory> {
         "validationFailed" => BackendErrorCategory::Validation,
         "storageUnavailable" => BackendErrorCategory::StorageUnavailable,
         "cancelled" => BackendErrorCategory::Cancelled,
-        "conflict" => BackendErrorCategory::Conflict,
+        "conflict" | "syncTokenExpired" => BackendErrorCategory::Conflict,
         "internal" => BackendErrorCategory::Internal,
         _ => return None,
     })

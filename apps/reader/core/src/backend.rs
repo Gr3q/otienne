@@ -102,8 +102,22 @@ pub struct ArticlePage {
     pub next_cursor: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FeedView {
+    #[default]
+    Feed,
+    LaterReadLater,
+    LaterInProgress,
+    Favourites,
+    Dismissed,
+    Source,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FeedQuery {
+    pub view: FeedView,
+    pub source_id: Option<String>,
     pub show_read: bool,
     pub cursor: Option<String>,
     pub limit: Option<u32>,
@@ -283,16 +297,26 @@ impl BackendCoordinator {
     }
 }
 
-/// Filters, sorts, and pages a snapshot using the Feed list rules.
+/// Filters, sorts, and pages a snapshot using the backend list rules.
 ///
 /// # Errors
 ///
-/// Returns `validation` when the cursor is malformed.
+/// Returns `validation` when the query or cursor is invalid.
 pub fn list_feed_page(
     snapshot: &FeedSnapshot,
     query: &FeedQuery,
 ) -> Result<ArticlePage, BackendError> {
-    let cursor = query.cursor.as_deref().map(decode_cursor).transpose()?;
+    if query.view == FeedView::Source && query.source_id.is_none() {
+        return Err(BackendError::new(BackendErrorCategory::Validation));
+    }
+    if query.view != FeedView::Source && query.source_id.is_some() {
+        return Err(BackendError::new(BackendErrorCategory::Validation));
+    }
+    let cursor = query
+        .cursor
+        .as_deref()
+        .map(|value| decode_cursor(value, query))
+        .transpose()?;
     let limit = query
         .limit
         .unwrap_or(DEFAULT_PAGE_LIMIT)
@@ -302,11 +326,7 @@ pub fn list_feed_page(
     let mut matching: Vec<&ArticleSummary> = snapshot
         .articles
         .iter()
-        .filter(|article| {
-            !article.state.dismissed
-                && !article.state.read_later
-                && (query.show_read || article.state.reading_state != ReadingState::Read)
-        })
+        .filter(|article| matches_view(article, query))
         .collect();
     matching.sort_by(|left, right| {
         right
@@ -316,8 +336,9 @@ pub fn list_feed_page(
     });
     if let Some(cursor) = cursor {
         matching.retain(|article| {
-            article.published_at < cursor.0
-                || (article.published_at == cursor.0 && article.article_id < cursor.1)
+            article.published_at < cursor.published_at
+                || (article.published_at == cursor.published_at
+                    && article.article_id < cursor.article_id)
         });
     }
     let has_more = matching.len() > limit;
@@ -325,30 +346,71 @@ pub fn list_feed_page(
     let next_cursor = if has_more {
         items
             .last()
-            .map(|article| encode_cursor(&article.published_at, &article.article_id))
+            .map(|article| encode_cursor(&article.published_at, &article.article_id, query))
     } else {
         None
     };
     Ok(ArticlePage { items, next_cursor })
 }
 
-fn encode_cursor(published_at: &str, article_id: &str) -> String {
-    URL_SAFE_NO_PAD.encode(format!("{published_at}\n{article_id}"))
+fn matches_view(article: &ArticleSummary, query: &FeedQuery) -> bool {
+    let state = &article.state;
+    let unread_filter = query.show_read || state.reading_state != ReadingState::Read;
+    match query.view {
+        FeedView::Feed => !state.dismissed && !state.read_later && unread_filter,
+        FeedView::LaterReadLater => !state.dismissed && state.read_later && unread_filter,
+        FeedView::LaterInProgress => {
+            !state.dismissed && !state.read_later && state.reading_state == ReadingState::InProgress
+        }
+        FeedView::Favourites => !state.dismissed && state.starred && unread_filter,
+        FeedView::Dismissed => state.dismissed && unread_filter,
+        FeedView::Source => {
+            query.source_id.as_deref() == Some(article.source_id.as_str())
+                && !state.dismissed
+                && unread_filter
+        }
+    }
 }
 
-fn decode_cursor(cursor: &str) -> Result<(String, String), BackendError> {
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CursorPayload {
+    view: FeedView,
+    source_id: Option<String>,
+    show_read: bool,
+    published_at: String,
+    article_id: String,
+}
+
+fn encode_cursor(published_at: &str, article_id: &str, query: &FeedQuery) -> String {
+    let payload = CursorPayload {
+        view: query.view,
+        source_id: query.source_id.clone(),
+        show_read: query.show_read,
+        published_at: published_at.to_string(),
+        article_id: article_id.to_string(),
+    };
+    let json = serde_json::to_string(&payload).unwrap_or_default();
+    URL_SAFE_NO_PAD.encode(json)
+}
+
+fn decode_cursor(cursor: &str, query: &FeedQuery) -> Result<CursorPayload, BackendError> {
     let decoded = URL_SAFE_NO_PAD
         .decode(cursor)
         .map_err(|_| BackendError::new(BackendErrorCategory::Validation))?;
     let decoded = String::from_utf8(decoded)
         .map_err(|_| BackendError::new(BackendErrorCategory::Validation))?;
-    let Some((published_at, article_id)) = decoded.split_once('\n') else {
-        return Err(BackendError::new(BackendErrorCategory::Validation));
-    };
-    if published_at.is_empty() || article_id.is_empty() {
+    let payload: CursorPayload = serde_json::from_str(&decoded)
+        .map_err(|_| BackendError::new(BackendErrorCategory::Validation))?;
+    if payload.published_at.is_empty()
+        || payload.article_id.is_empty()
+        || payload.view != query.view
+        || payload.source_id != query.source_id
+        || payload.show_read != query.show_read
+    {
         return Err(BackendError::new(BackendErrorCategory::Validation));
     }
-    Ok((published_at.to_string(), article_id.to_string()))
+    Ok(payload)
 }
 
 #[cfg(test)]

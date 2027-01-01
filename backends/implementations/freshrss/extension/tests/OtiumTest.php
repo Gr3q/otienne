@@ -150,11 +150,21 @@ function checkProblem(array $response, int $status, string $code): array {
 	);
 	$body = jsonBody($response);
 	$slug = ltrim(strtolower((string) preg_replace('/[A-Z]/', '-$0', $code)), '-');
-	check(array_keys($body) === ['type', 'title', 'status', 'code'], 'Problem closed members');
+	$required = ['type', 'title', 'status', 'code'];
+	foreach ($required as $key) {
+		check(array_key_exists($key, $body), "Problem member {$key}");
+	}
+	foreach (array_keys($body) as $key) {
+		check(in_array($key, ['type', 'title', 'status', 'code', 'retryAfter', 'fields'], true), 'Problem allowed members');
+	}
 	check($body['type'] === 'urn:otium:problem:' . $slug, "Problem type for {$code}");
 	check(is_string($body['title']) && $body['title'] !== '', 'Problem title');
 	check($body['status'] === $status, 'Problem status member');
 	check($body['code'] === $code, "Problem code {$code}");
+	if (array_key_exists('retryAfter', $body)) {
+		check(is_int($body['retryAfter']), 'Problem retryAfter integer');
+		check(($response['headers']['retry-after'] ?? null) === (string) $body['retryAfter'], 'Problem Retry-After header');
+	}
 	return $body;
 }
 
@@ -198,11 +208,13 @@ if (!mkdir($dataPath, 0700, true) || !mkdir($fixturePath, 0700, true)) {
 }
 define('DATA_PATH', $dataPath);
 require $extensionRoot . '/xExtension-ClientAuth/autoload.php';
+require $extensionRoot . '/xExtension-Otium/autoload.php';
 
 $t5 = (int) gmmktime(12, 0, 0, 1, 5, 2026);
 $t4 = (int) gmmktime(11, 0, 0, 1, 4, 2026);
 $t3 = (int) gmmktime(10, 0, 0, 1, 3, 2026);
 $t2 = (int) gmmktime(9, 0, 0, 1, 2, 2026);
+$t6 = (int) gmmktime(13, 0, 0, 1, 6, 2026);
 
 writeJson($fixturePath . '/users.json', [
 	'alice' => ['enabled' => true],
@@ -235,7 +247,7 @@ writeJson($fixturePath . '/feeds-bob.json', [
 		'favicon' => 'https://fresh.example/f.php?h=bob',
 	],
 ]);
-writeJson($fixturePath . '/entries-alice.json', [
+$aliceEntries = [
 	[
 		'id' => '106',
 		'feedId' => 1,
@@ -286,7 +298,8 @@ writeJson($fixturePath . '/entries-alice.json', [
 		'isRead' => true,
 		'isFavorite' => true,
 	],
-]);
+];
+writeJson($fixturePath . '/entries-alice.json', $aliceEntries);
 writeJson($fixturePath . '/entries-bob.json', [
 	[
 		'id' => '701',
@@ -325,16 +338,36 @@ try {
 	);
 	check(jsonBody($service) === [
 		'service' => 'freshrss-extension',
-		'contract' => ['name' => 'otium-backend', 'major' => 1, 'revision' => 1],
-		'implementation' => ['name' => 'xExtension-Otium', 'version' => '0.2.0'],
-		'limits' => ['defaultPageSize' => 50, 'maxPageSize' => 200],
+		'contract' => ['name' => 'otium-backend', 'major' => 1, 'revision' => 2],
+		'implementation' => ['name' => 'xExtension-Otium', 'version' => '0.3.0'],
+		'limits' => [
+			'defaultPageSize' => 50,
+			'maxPageSize' => 200,
+			'defaultSubscriptionPageSize' => 50,
+			'maxSubscriptionPageSize' => 200,
+			'defaultChangePageSize' => 50,
+			'maxChangePageSize' => 200,
+			'maxRefreshSourceIds' => 200,
+			'maxBatchStateItems' => 200,
+			'syncTokenRetentionSeconds' => 604800,
+			'syncSessionRetentionSeconds' => 3600,
+		],
 	], 'service payload');
 
 	$capabilities = httpRequest('GET', $api . '/capabilities');
 	check($capabilities['status'] === 200, 'capabilities unauthenticated');
 	securityHeaders($capabilities);
 	check(
-		jsonBody($capabilities) === ['capabilities' => ['serverPreferences' => ['available' => false]]],
+		jsonBody($capabilities) === ['capabilities' => [
+			'serverPreferences' => ['available' => false],
+			'deltaSync' => ['available' => true],
+			'readerViews' => ['available' => true],
+			'sparseFields' => ['available' => true],
+			'articleContent' => ['available' => false],
+			'readerStateWrites' => ['available' => false],
+			'preferences' => ['available' => false],
+			'batchState' => ['available' => false],
+		]],
 		'capabilities payload',
 	);
 
@@ -402,6 +435,38 @@ try {
 	check(count($bobSubscriptions['items']) === 1, 'bob has own subscriptions');
 	check($bobSubscriptions['items'][0]['sourceId'] === $bobSource, 'bob source id');
 	check($bobSubscriptions['items'][0]['title'] === 'Bob Feed', 'bob feed title');
+
+	$firstSubsPageResponse = httpRequest('GET', $api . '/subscriptions?limit=1', null, $aliceAuth);
+	check($firstSubsPageResponse['status'] === 200, 'subscriptions first page');
+	$firstSubsPage = jsonBody($firstSubsPageResponse);
+	check(count($firstSubsPage['items']) === 1, 'subscriptions page limit');
+	check($firstSubsPage['items'][0]['sourceId'] === $alphaSource, 'subscriptions sorted title');
+	check(str_starts_with($firstSubsPage['links']['next'] ?? '', '?limit=1&cursor='), 'subscriptions next link');
+	$secondSubsPage = jsonBody(httpRequest(
+		'GET',
+		$api . '/subscriptions' . $firstSubsPage['links']['next'],
+		null,
+		$aliceAuth,
+	));
+	check(count($secondSubsPage['items']) === 1, 'subscriptions second page size');
+	check($secondSubsPage['items'][0]['sourceId'] === $betaSource, 'subscriptions second page item');
+	check(!array_key_exists('links', $secondSubsPage), 'subscriptions final page no links');
+	checkProblem(httpRequest('GET', $api . '/subscriptions?cursor=***', null, $aliceAuth), 400, 'validationFailed');
+	checkProblem(httpRequest('GET', $api . '/subscriptions?limit=201', null, $aliceAuth), 400, 'validationFailed');
+
+	$subscriptionsEtagResponse = httpRequest('GET', $api . '/subscriptions', null, $aliceAuth);
+	$subscriptionsEtag = $subscriptionsEtagResponse['headers']['etag'] ?? '';
+	check(preg_match('/^"[0-9a-f]{64}"$/D', $subscriptionsEtag) === 1, 'subscriptions etag header');
+	$notModifiedSubscriptions = httpRequest(
+		'GET',
+		$api . '/subscriptions',
+		null,
+		array_merge($aliceAuth, ['If-None-Match: ' . $subscriptionsEtag]),
+	);
+	check($notModifiedSubscriptions['status'] === 304, 'subscriptions conditional 304');
+	securityHeaders($notModifiedSubscriptions);
+	check($notModifiedSubscriptions['body'] === '', '304 has no body');
+	check(($notModifiedSubscriptions['headers']['etag'] ?? '') === $subscriptionsEtag, '304 keeps etag');
 
 	$defaultArticle = httpRequest('GET', $api . '/articles?limit=1', null, $aliceAuth);
 	check($defaultArticle['status'] === 200, 'articles default view and showRead');
@@ -505,13 +570,20 @@ try {
 	$invalidQueries = [
 		'view=starred',
 		'view=',
+		'view=source',
+		'view=source&sourceId=',
+		'view=feed&sourceId=' . $alphaSource,
 		'showRead=yes',
 		'showRead=1',
 		'limit=0',
 		'limit=201',
 		'limit=abc',
 		'limit=1.5',
+		'fields=',
+		'fields=unknown',
+		'fields=title,unknown',
 		'cursor=***',
+		'cursor=bad',
 		'cursor=' . rawurlencode(base64_encode('bad')),
 		'cursor=' . rawurlencode(base64_encode('0:123')),
 		'cursor=' . rawurlencode(base64_encode('123:abc')),
@@ -524,6 +596,69 @@ try {
 	check(count($bobArticles['items']) === 1, 'bob articles are scoped');
 	check($bobArticles['items'][0]['articleId'] === articleIdFor('701'), 'bob article id');
 	check($bobArticles['items'][0]['sourceId'] === $bobSource, 'bob article source');
+
+	$favouriteUnread = jsonBody(httpRequest('GET', $api . '/articles?view=favourites', null, $aliceAuth));
+	check(array_column($favouriteUnread['items'], 'articleId') === [articleIdFor('106')], 'favourites hides read by default');
+	$favouriteAll = jsonBody(httpRequest(
+		'GET',
+		$api . '/articles?view=favourites&showRead=true',
+		null,
+		$aliceAuth,
+	));
+	check(
+		array_column($favouriteAll['items'], 'articleId') === [articleIdFor('106'), articleIdFor('102')],
+		'favourites with read',
+	);
+	$sourceView = jsonBody(httpRequest(
+		'GET',
+		$api . '/articles?view=source&sourceId=' . rawurlencode($alphaSource),
+		null,
+		$aliceAuth,
+	));
+	check(
+		array_column($sourceView['items'], 'articleId') === [articleIdFor('106'), articleIdFor('104')],
+		'source view unread',
+	);
+	$sourceViewAll = jsonBody(httpRequest(
+		'GET',
+		$api . '/articles?view=source&sourceId=' . rawurlencode($alphaSource) . '&showRead=true',
+		null,
+		$aliceAuth,
+	));
+	check(
+		array_column($sourceViewAll['items'], 'articleId') === [articleIdFor('106'), articleIdFor('104'), articleIdFor('102')],
+		'source view with read',
+	);
+	checkProblem(
+		httpRequest('GET', $api . '/articles?view=source&sourceId=' . rawurlencode($bobSource), null, $aliceAuth),
+		404,
+		'notFound',
+	);
+	foreach (['laterReadLater', 'laterInProgress', 'dismissed'] as $emptyView) {
+		$emptyPage = jsonBody(httpRequest('GET', $api . '/articles?view=' . $emptyView, null, $aliceAuth));
+		check($emptyPage === ['items' => []], $emptyView . ' is empty');
+	}
+	$sparseArticles = jsonBody(httpRequest(
+		'GET',
+		$api . '/articles?fields=title,articleId&limit=1',
+		null,
+		$aliceAuth,
+	));
+	check(
+		$sparseArticles['items'][0] === ['articleId' => articleIdFor('106'), 'title' => 'First post'],
+		'sparse article fields projection',
+	);
+	$articlesEtagResponse = httpRequest('GET', $api . '/articles?limit=1', null, $aliceAuth);
+	$articlesEtag = $articlesEtagResponse['headers']['etag'] ?? '';
+	check(preg_match('/^"[0-9a-f]{64}"$/D', $articlesEtag) === 1, 'articles etag header');
+	$notModifiedArticles = httpRequest(
+		'GET',
+		$api . '/articles?limit=1',
+		null,
+		array_merge($aliceAuth, ['If-None-Match: ' . $articlesEtag]),
+	);
+	check($notModifiedArticles['status'] === 304, 'articles conditional 304');
+	check($notModifiedArticles['body'] === '', 'articles 304 has no body');
 
 	resetCalls($fixturePath);
 	$refreshResponse = httpRequest('POST', $api . '/refresh', '{}', array_merge($aliceAuth, [
@@ -603,6 +738,202 @@ try {
 		]));
 		checkProblem($response, 400, 'validationFailed');
 	}
+
+	$retryProblem = new \OtiumFreshRssBackend\Problem('rateLimited');
+	check($retryProblem->status === 429 && $retryProblem->retryAfter === 5, 'rate limited problem retry metadata');
+	check(($retryProblem->payload()['retryAfter'] ?? null) === 5, 'rate limited problem retry body');
+
+	resetCalls($fixturePath);
+	$idempotentHeaders = array_merge($aliceAuth, [
+		'Content-Type: application/json',
+		'Idempotency-Key: refresh-key-1',
+	]);
+	$firstIdempotent = httpRequest('POST', $api . '/refresh', '{}', $idempotentHeaders);
+	check($firstIdempotent['status'] === 200, 'idempotent refresh first status');
+	check(!isset($firstIdempotent['headers']['idempotency-replayed']), 'first refresh not replayed');
+	check(count(readCalls($fixturePath)) === 2, 'first idempotent refresh actualized');
+	resetCalls($fixturePath);
+	$replayed = httpRequest('POST', $api . '/refresh', '{}', $idempotentHeaders);
+	check($replayed['status'] === 200, 'idempotent refresh replay status');
+	check(($replayed['headers']['idempotency-replayed'] ?? '') === 'true', 'idempotent replay header');
+	check(jsonBody($replayed) === ['failures' => []], 'idempotent replay body');
+	check(readCalls($fixturePath) === [], 'idempotent replay does not actualize');
+	$mismatch = httpRequest('POST', $api . '/refresh', '{"sourceIds":[]}', $idempotentHeaders);
+	checkProblem($mismatch, 409, 'conflict');
+	$extensionBody = httpRequest('POST', $api . '/refresh', '{"x-trace":"abc"}', array_merge($aliceAuth, [
+		'Content-Type: application/json',
+	]));
+	check($extensionBody['status'] === 200, 'extension body members ignored');
+	$tooManyIds = json_encode(['sourceIds' => array_fill(0, 201, $alphaSource)], JSON_THROW_ON_ERROR);
+	checkProblem(
+		httpRequest('POST', $api . '/refresh', $tooManyIds, array_merge($aliceAuth, [
+			'Content-Type: application/json',
+		])),
+		400,
+		'validationFailed',
+	);
+
+	$baselineChangesResponse = httpRequest('GET', $api . '/changes', null, $aliceAuth);
+	check($baselineChangesResponse['status'] === 200, 'changes baseline status');
+	securityHeaders($baselineChangesResponse);
+	check(preg_match('/^"[0-9a-f]{64}"$/D', $baselineChangesResponse['headers']['etag'] ?? '') === 1, 'changes etag');
+	$baselineChanges = jsonBody($baselineChangesResponse);
+	check(array_keys($baselineChanges) === ['changes', 'nextToken'], 'changes baseline keys');
+	check($baselineChanges['changes'] === [
+		'subscriptions' => ['added' => [], 'updated' => [], 'removed' => []],
+		'content' => ['added' => [], 'updated' => []],
+		'state' => [],
+	], 'changes baseline empty sections');
+	$baselineToken = $baselineChanges['nextToken'];
+	check(is_string($baselineToken) && str_starts_with($baselineToken, 'st_'), 'changes baseline token');
+
+	$updatedEntries = $aliceEntries;
+	foreach ($updatedEntries as $index => $entry) {
+		if ($entry['id'] === '106') {
+			$updatedEntries[$index]['lastModified'] = $t6;
+			$updatedEntries[$index]['lastUserModified'] = $t6;
+			$updatedEntries[$index]['isRead'] = true;
+		}
+	}
+	$updatedEntries[] = [
+		'id' => '107',
+		'feedId' => 1,
+		'title' => 'New post',
+		'date' => $t6,
+		'content' => '<p>Fresh content</p>',
+		'link' => 'https://alpha.example/post-6',
+		'isRead' => false,
+		'isFavorite' => false,
+		'lastModified' => $t6,
+	];
+	writeJson($fixturePath . '/entries-alice.json', $updatedEntries);
+
+	$stateOnly = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?since=' . rawurlencode($baselineToken) . '&types=state',
+		null,
+		$aliceAuth,
+	));
+	check(array_keys($stateOnly['changes']) === ['state'], 'state only delta section');
+	check(count($stateOnly['changes']['state']) === 1, 'state only delta count');
+	check($stateOnly['changes']['state'][0]['articleId'] === articleIdFor('106'), 'state delta article');
+	check($stateOnly['changes']['state'][0]['state']['readingState'] === 'read', 'state delta reading state');
+	$stateToken = $stateOnly['nextToken'];
+	$contentAfterState = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?since=' . rawurlencode($stateToken) . '&types=content',
+		null,
+		$aliceAuth,
+	));
+	check(array_keys($contentAfterState['changes']) === ['content'], 'content delta section');
+	check(
+		array_column($contentAfterState['changes']['content']['added'], 'articleId') === [articleIdFor('107')],
+		'content added after state-only token',
+	);
+	check(
+		array_column($contentAfterState['changes']['content']['updated'], 'articleId') === [articleIdFor('106')],
+		'content updated after state-only token',
+	);
+
+	$url = $api . '/changes?since=' . rawurlencode($baselineToken) . '&types=content,state&limit=1';
+	$collected = ['added' => [], 'updated' => [], 'state' => []];
+	$pages = 0;
+	$nextToken = null;
+	while (true) {
+		$pageResponse = httpRequest('GET', $url, null, $aliceAuth);
+		check($pageResponse['status'] === 200, 'changes page status');
+		$page = jsonBody($pageResponse);
+		$pages++;
+		foreach ($page['changes']['content']['added'] ?? [] as $item) {
+			$collected['added'][] = $item['articleId'];
+		}
+		foreach ($page['changes']['content']['updated'] ?? [] as $item) {
+			$collected['updated'][] = $item['articleId'];
+		}
+		foreach ($page['changes']['state'] ?? [] as $item) {
+			$collected['state'][] = $item['articleId'];
+		}
+		if (isset($page['links']['next'])) {
+			$url = $api . '/changes' . $page['links']['next'];
+			continue;
+		}
+		$nextToken = $page['nextToken'] ?? null;
+		break;
+	}
+	check($pages > 1 && $pages <= 10, 'changes paginates');
+	check($collected['added'] === [articleIdFor('107')], 'changes content added');
+	check($collected['updated'] === [articleIdFor('106')], 'changes content updated');
+	check($collected['state'] === [articleIdFor('106')], 'changes state changed');
+	check(is_string($nextToken) && $nextToken !== $baselineToken, 'changes next token');
+	$afterChanges = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?since=' . rawurlencode($nextToken) . '&types=content,state',
+		null,
+		$aliceAuth,
+	));
+	check($afterChanges['changes'] === ['content' => ['added' => [], 'updated' => []], 'state' => []], 'changes caught up');
+
+	$subsBaseline = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?types=subscriptions',
+		null,
+		$aliceAuth,
+	))['nextToken'];
+	writeJson($fixturePath . '/feeds-alice.json', [
+		[
+			'id' => 2,
+			'name' => 'Beta Renamed',
+			'website' => '',
+			'url' => '',
+			'favicon' => '',
+		],
+		[
+			'id' => 3,
+			'name' => 'Gamma Feed',
+			'website' => 'https://gamma.example/',
+			'url' => 'https://gamma.example/feed.xml',
+			'favicon' => '',
+		],
+	]);
+	$subsDelta = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?since=' . rawurlencode($subsBaseline) . '&types=subscriptions',
+		null,
+		$aliceAuth,
+	));
+	check(
+		array_column($subsDelta['changes']['subscriptions']['added'], 'sourceId') === [sourceIdFor(3)],
+		'subscription delta added',
+	);
+	check(
+		array_column($subsDelta['changes']['subscriptions']['updated'], 'title') === ['Beta Renamed'],
+		'subscription delta updated',
+	);
+	check(
+		$subsDelta['changes']['subscriptions']['removed'] === [$alphaSource],
+		'subscription delta removed',
+	);
+	$afterSubs = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?since=' . rawurlencode($subsDelta['nextToken']) . '&types=subscriptions',
+		null,
+		$aliceAuth,
+	));
+	check(
+		$afterSubs['changes']['subscriptions'] === ['added' => [], 'updated' => [], 'removed' => []],
+		'subscription delta caught up',
+	);
+
+	checkProblem(httpRequest('GET', $api . '/changes?since=bad', null, $aliceAuth), 400, 'validationFailed');
+	checkProblem(
+		httpRequest('GET', $api . '/changes?since=st_' . str_repeat('a', 32), null, $aliceAuth),
+		409,
+		'syncTokenExpired',
+	);
+	checkProblem(httpRequest('GET', $api . '/changes?types=unknown', null, $aliceAuth), 400, 'validationFailed');
+	checkProblem(httpRequest('GET', $api . '/changes?types=', null, $aliceAuth), 400, 'validationFailed');
+	checkProblem(httpRequest('GET', $api . '/changes?cursor=***', null, $aliceAuth), 400, 'validationFailed');
+	checkProblem(httpRequest('GET', $api . '/changes?limit=0', null, $aliceAuth), 400, 'validationFailed');
 } finally {
 	stopPhpServer($server);
 	removeDirectory($dataPath);

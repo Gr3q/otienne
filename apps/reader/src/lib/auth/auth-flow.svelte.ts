@@ -28,6 +28,7 @@ import type {
   ConnectionDraft,
   CredentialField,
   CredentialValues,
+  PendingRedirect,
   RedirectResult,
   SavedAccount,
   Session,
@@ -124,23 +125,7 @@ class AuthFlow {
     const pending = await this.#auth.getPendingRedirect?.();
 
     if (pending !== undefined) {
-      this.authContext = {
-        connection: pending.connection,
-        optionId: pending.optionId,
-        serviceId: pending.connection.serviceId,
-        ...(pending.connection.displayAddress === ''
-          ? {}
-          : { serverAddress: pending.connection.displayAddress }),
-        resumedAfterRestart: true,
-      };
-
-      this.redirect = {
-        attemptId: pending.attemptId,
-        ...(pending.callbackUrl === undefined ? {} : { callbackUrl: pending.callbackUrl }),
-        handoffUrl: '',
-      };
-
-      return { kind: 'redirect' };
+      return this.resumePendingRedirect(pending, next.accounts);
     }
 
     if (next.activeSession !== undefined) {
@@ -151,6 +136,35 @@ class AuthFlow {
     return next.accounts.length > 0
       ? { kind: 'accounts', navigation: 'reset' }
       : { kind: 'connect', navigation: 'reset' };
+  }
+
+  private resumePendingRedirect(
+    pending: Readonly<PendingRedirect>,
+    accounts: Readonly<AuthSnapshot>['accounts'],
+  ): AuthEvent {
+    this.authContext = {
+      connection: pending.connection,
+      optionId: pending.optionId,
+      serviceId: pending.connection.serviceId,
+      ...(pending.connection.displayAddress === ''
+        ? {}
+        : { serverAddress: pending.connection.displayAddress }),
+      resumedAfterRestart: true,
+    };
+
+    this.connectContext = {
+      fromAccounts: accounts.length > 0,
+      serverAddress: pending.connection.displayAddress,
+      serviceId: pending.connection.serviceId,
+    };
+
+    this.redirect = {
+      attemptId: pending.attemptId,
+      ...(pending.callbackUrl === undefined ? {} : { callbackUrl: pending.callbackUrl }),
+      handoffUrl: '',
+    };
+
+    return { kind: 'redirect' };
   }
 
   async submitConnect(draft: Readonly<ConnectionDraft>): Promise<AuthEvent> {

@@ -8,7 +8,7 @@
   import Dialog from '../../lib/components/blocks/dialog.svelte';
   import type { DialogAction } from '../../lib/components/blocks/types';
   import { i18n } from '../../lib/i18n';
-  import { AUTH_PATHS } from '../../lib/navigation/routes';
+  import { AUTH_PATHS, authLandingPath } from '../../lib/navigation/routes';
   import {
     applyAuthEvent,
     applyInitialAuthEvent,
@@ -98,7 +98,7 @@
   onMount(() => {
     void (async () => {
       const event = await flow.initialize();
-      await applyInitialAuthEvent(event);
+      await applyInitialAuthEvent(event, authLandingPath(flow.snapshot.accounts));
       entered = true;
     })();
   });

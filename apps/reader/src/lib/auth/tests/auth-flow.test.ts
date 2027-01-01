@@ -709,11 +709,21 @@ test('retrying a cold-start redirect keeps replacing on later failure', async ()
 test('pending redirect without startup callback waits on the resumed attempt', async () => {
   const { event, fake, flow } = await createPendingRedirectFlow();
 
-  expect(event).toEqual({ kind: 'redirect' });
-
-  expect(flow.redirect).toEqual({
-    attemptId: 'redirect-attempt-1',
-    handoffUrl: '',
+  expect({
+    connectContext: flow.connectContext,
+    event,
+    redirect: flow.redirect,
+  }).toEqual({
+    connectContext: {
+      fromAccounts: false,
+      serverAddress: SERVER_ADDRESS,
+      serviceId: 'freshrss-extension',
+    },
+    event: { kind: 'redirect' },
+    redirect: {
+      attemptId: 'redirect-attempt-1',
+      handoffUrl: '',
+    },
   });
 
   fake.platform.waitForRedirect = vi.fn(() =>

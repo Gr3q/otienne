@@ -1088,3 +1088,29 @@ test('FeedFlow does not persist a stale initial view after clear', async () => {
   expect(flow).toMatchObject({ articles: [], status: 'restoring' });
   flow.dispose();
 });
+
+test('FeedFlow ignores an in-flight initial load after dispose', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const deferred = Promise.withResolvers<FeedRefreshOutcome>();
+
+  const platform: FeedPlatform = {
+    ...stub.platform,
+    ensureInitialSnapshot: () => deferred.promise,
+  };
+
+  const local = createLocal();
+  const flow = createFlow(platform, local.platform);
+  const opening = flow.open();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('loading');
+  });
+
+  flow.dispose();
+  deferred.resolve({ failures: [] });
+  await opening;
+
+  expect(flow.articles).toEqual([]);
+  expect(local.values()['feed.view']).toBeUndefined();
+  expect(stub.state.sourceCalls).toBe(0);
+});

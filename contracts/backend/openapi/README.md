@@ -42,6 +42,7 @@ The major version lives in the URL path (`/v1/...`). Version `1` is pre-release:
 | `webhookSubscriptions` | `/event-subscriptions` CRUD and outbound signed webhooks are available. | `false` |
 | `websub` | `Source.push` WebSub mode and source push metadata are meaningful. | `false` |
 | `notifications` | `/notification-preferences` and server-side notification delivery channels are available. | `false` |
+| `tags` | Tags/labels resources are available; endpoint shapes are reserved for the independent tags/labels slice. | `false` |
 
 ## Planned independent slices
 
@@ -49,6 +50,7 @@ These are separate additive capability-gated slices and do not change core list/
 
 - **Search:** full-text search, saved searches, and query syntax via an independent search endpoint; RFC 10008 `QUERY` remains an option for complex queries. No core endpoint gains search parameters.
 - **Rules and filters:** feed-derived filtering/rules resources and subscription levels via separate capability-gated endpoints; existing `/articles` views stay fixed.
+- **Tags and labels:** reserved independent slice under the `/tags` and `/labels` namespaces with the `tags` capability; no wire shape is invented yet because tags are removed from the initial design pending a research-backed direction. Servers that do not implement the slice advertise `tags: false` and return `unsupported` for the reserved namespaces.
 - **Source management and OPML:** add/edit/remove/discover sources and OPML import/export via separate endpoints; Version 0 has no Add-source flow.
 - **Account administration, export, and migration:** deletion/export/import/migration endpoints owned jointly with the Auth contract; no core data endpoint carries account lifecycle operations. Explicit export remains an independent slice.
 

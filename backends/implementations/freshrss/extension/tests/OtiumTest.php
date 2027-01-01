@@ -376,6 +376,7 @@ try {
 			'webhookSubscriptions' => ['available' => false],
 			'websub' => ['available' => false],
 			'notifications' => ['available' => false],
+			'tags' => ['available' => false],
 		]],
 		'capabilities payload',
 	);
@@ -386,6 +387,8 @@ try {
 	checkProblem(httpRequest('GET', $api . '/counts', null, $aliceAuth), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/events', null, $aliceAuth), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/preferences', null, $aliceAuth), 405, 'unsupported');
+	checkProblem(httpRequest('GET', $api . '/tags', null, $aliceAuth), 405, 'unsupported');
+	checkProblem(httpRequest('GET', $api . '/labels', null, $aliceAuth), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/articles/' . articleIdFor('106'), null, $aliceAuth), 405, 'unsupported');
 
 	$legacyMetadata = httpRequest('GET', $server['base'] . '/api/misc.php?ext=Otium&action=metadata');

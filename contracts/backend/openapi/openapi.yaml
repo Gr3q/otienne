@@ -1635,6 +1635,8 @@ components:
               $ref: '#/components/schemas/Capability'
             notifications:
               $ref: '#/components/schemas/Capability'
+            tags:
+              $ref: '#/components/schemas/Capability'
           additionalProperties:
             $ref: '#/components/schemas/Capability'
     Capability:

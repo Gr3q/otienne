@@ -89,11 +89,15 @@ final class Api {
 			'/v1/preferences',
 			'/v1/preferences/reset-presentation',
 			'/v1/article-state',
+			'/v1/tags',
+			'/v1/labels',
 		];
 		return in_array($path, $exact, true)
 			|| str_starts_with($path, '/v1/shared-items/')
 			|| str_starts_with($path, '/v1/event-subscriptions/')
-			|| str_starts_with($path, '/v1/articles/');
+			|| str_starts_with($path, '/v1/articles/')
+			|| str_starts_with($path, '/v1/tags/')
+			|| str_starts_with($path, '/v1/labels/');
 	}
 
 	private static function routeSegments(): array {
@@ -183,6 +187,7 @@ final class Api {
 				'webhookSubscriptions' => ['available' => false],
 				'websub' => ['available' => false],
 				'notifications' => ['available' => false],
+				'tags' => ['available' => false],
 			],
 		];
 	}

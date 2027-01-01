@@ -250,7 +250,7 @@ Key microcopy table:
 | Sign-in cancelled | "Sign-in wasn't completed. Try again when you're ready." |
 | Sign-in unauthorised | "This account isn't set up for this reader yet. Contact your administrator." |
 | Signed out | "You're signed out" / "Connect to your reader to continue." · "Connect" |
-| Session expired | "Your session expired. Sign in again to continue." / action "Sign in" |
+| Session expired | "Your session expired" / "Sign in again to continue where you left off." / action "Sign in" |
 | Dismiss undo | "Dismissed · Undo" |
 | Restore undo | "Restored · Undo" |
 | Unstar undo | "Removed from favourites · Undo" |

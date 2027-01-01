@@ -72,3 +72,124 @@ fn greader_title_decodes_freshrss_fullwidth_punctuation() {
     );
     assert_eq!(decode_greader_title("C++： A ／ B？"), "C++： A / B?");
 }
+
+fn snapshot_source(id: &str) -> otium_reader_core::Source {
+    otium_reader_core::Source {
+        source_id: id.to_string(),
+        title: id.to_string(),
+        site_url: None,
+        feed_url: None,
+        icon_url: None,
+    }
+}
+
+fn snapshot_article(id: &str, source_id: &str, state: ArticleState) -> ArticleSummary {
+    ArticleSummary {
+        article_id: id.to_string(),
+        source_id: source_id.to_string(),
+        title: id.to_string(),
+        published_at: "2026-01-02T00:00:00Z".to_string(),
+        excerpt: None,
+        original_url: None,
+        state,
+    }
+}
+
+#[test]
+fn greader_refresh_keeps_omitted_articles_and_preserves_local_state() {
+    use otium_reader_core::{ArticleState, FeedSnapshot, ReadingState};
+
+    let previous = FeedSnapshot {
+        sources: vec![
+            snapshot_source("source-1"),
+            snapshot_source("source-removed"),
+        ],
+        articles: vec![
+            snapshot_article(
+                "existing",
+                "source-1",
+                ArticleState {
+                    reading_state: ReadingState::InProgress,
+                    read_later: true,
+                    starred: false,
+                    dismissed: true,
+                },
+            ),
+            snapshot_article(
+                "omitted",
+                "source-1",
+                ArticleState {
+                    reading_state: ReadingState::Read,
+                    read_later: true,
+                    starred: false,
+                    dismissed: false,
+                },
+            ),
+            snapshot_article(
+                "removed-source",
+                "source-removed",
+                ArticleState {
+                    reading_state: ReadingState::Unread,
+                    read_later: false,
+                    starred: false,
+                    dismissed: false,
+                },
+            ),
+        ],
+        initialized: true,
+        ..FeedSnapshot::default()
+    };
+    let fetched = FeedSnapshot {
+        sources: vec![snapshot_source("source-1")],
+        articles: vec![
+            snapshot_article(
+                "existing",
+                "source-1",
+                ArticleState {
+                    reading_state: ReadingState::Unread,
+                    read_later: false,
+                    starred: true,
+                    dismissed: false,
+                },
+            ),
+            snapshot_article(
+                "new",
+                "source-1",
+                ArticleState {
+                    reading_state: ReadingState::Unread,
+                    read_later: false,
+                    starred: false,
+                    dismissed: false,
+                },
+            ),
+        ],
+        initialized: true,
+        ..FeedSnapshot::default()
+    };
+
+    let merged = merge_snapshots(&previous, fetched);
+
+    assert_eq!(merged.sources.len(), 1);
+    assert_eq!(merged.articles.len(), 3);
+    let existing = merged
+        .articles
+        .iter()
+        .find(|article| article.article_id == "existing")
+        .expect("existing");
+    assert_eq!(existing.state.reading_state, ReadingState::InProgress);
+    assert!(existing.state.read_later);
+    assert!(existing.state.dismissed);
+    assert!(existing.state.starred);
+    assert!(
+        merged
+            .articles
+            .iter()
+            .any(|article| article.article_id == "omitted")
+    );
+    assert!(
+        !merged
+            .articles
+            .iter()
+            .any(|article| article.article_id == "removed-source")
+    );
+}

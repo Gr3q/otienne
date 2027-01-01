@@ -1,3 +1,5 @@
+// oxlint-disable eslint/max-lines -- Card tests cover rendering, actions, menus, and gesture directions.
+// oxlint-disable eslint/max-statements -- Card gesture tests perform pointer sequences and assert several states.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
@@ -291,4 +293,56 @@ test('Card menu closes when focus tabs out of the portaled panel', async () => {
   await user.tab();
 
   expect(menu).not.toBeInTheDocument();
+});
+
+test('Card only exposes and arms the swipe direction that has a handler', async () => {
+  const ondismiss = vi.fn();
+
+  const { container } = render(Card, { card: baseCard, ondismiss });
+
+  const underlay = container.querySelector('.pointer-events-none.absolute');
+  const article = screen.getByRole('article', { name: baseCard.title });
+  const pointer = { button: 0, clientY: SWIPE_Y, pointerId: 1, pointerType: 'touch' };
+
+  expect(underlay).toHaveTextContent('Dismiss');
+  expect(underlay).not.toHaveTextContent('Read later');
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_START_X });
+
+  expect(article.style.transform).toBe('translateX(0px)');
+  expect(ondismiss).not.toHaveBeenCalled();
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_END_X });
+
+  expect(ondismiss).toHaveBeenCalledOnce();
+});
+
+test('Card hides the dismiss swipe label when only read later is available', async () => {
+  const ontoggleReadLater = vi.fn();
+
+  const { container } = render(Card, { card: baseCard, ontoggleReadLater });
+
+  const underlay = container.querySelector('.pointer-events-none.absolute');
+  const article = screen.getByRole('article', { name: baseCard.title });
+  const pointer = { button: 0, clientY: SWIPE_Y, pointerId: 1, pointerType: 'touch' };
+
+  expect(underlay).not.toHaveTextContent('Dismiss');
+  expect(underlay).toHaveTextContent('Read later');
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_END_X });
+
+  expect(article.style.transform).toBe('translateX(0px)');
+  expect(ontoggleReadLater).not.toHaveBeenCalled();
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_START_X });
+
+  expect(ontoggleReadLater).toHaveBeenCalledOnce();
 });

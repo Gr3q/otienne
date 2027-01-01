@@ -17,7 +17,7 @@ final class Sync {
 		}
 		if ($since === null) {
 			$bounds = self::currentBounds();
-			$subscriptions = self::currentSubscriptions();
+			$subscriptions = self::currentSubscriptions($username);
 			self::saveSubscriptionsSnapshot($username, $subscriptions['hashes']);
 			$token = self::createToken($username, [
 				'entryId' => $bounds['entryId'],
@@ -32,11 +32,12 @@ final class Sync {
 	}
 
 	private static function startSession(string $username, string $since, array $baseline, array $types, int $limit): array {
+		self::refreshSubscriptionSnapshot($username, $baseline['subscriptions']);
 		$bounds = self::currentBounds();
 		$currentSubscriptions = null;
 		$subsDiff = ['added' => [], 'updated' => [], 'removed' => []];
 		if (in_array('subscriptions', $types, true)) {
-			$currentSubscriptions = self::currentSubscriptions();
+			$currentSubscriptions = self::currentSubscriptions($username);
 			$baselineHashes = self::loadSubscriptionsSnapshot($username, $baseline['subscriptions']);
 			if ($baselineHashes === null) {
 				throw new Problem('syncTokenExpired');
@@ -65,29 +66,101 @@ final class Sync {
 			],
 			'newBaseline' => $newBaseline,
 			'subsDiff' => $subsDiff,
-			'progress' => [
-				'subs' => ['added' => 0, 'updated' => 0, 'removed' => 0],
-				'contentAdded' => ['afterId' => $baseline['entryId'], 'done' => false],
-				'contentUpdated' => ['scanned' => null, 'done' => false],
-				'state' => ['scanned' => null, 'done' => false],
-			],
 		];
 		self::writeSession($username, $sessionId, $session);
-		return self::processSession($username, $sessionId, $session);
+		$progress = [
+			'subs' => ['added' => 0, 'updated' => 0, 'removed' => 0],
+			'contentAdded' => ['afterId' => $baseline['entryId'], 'done' => false],
+			'contentUpdated' => ['scanned' => null, 'done' => false],
+			'state' => ['scanned' => null, 'done' => false],
+		];
+		return self::processSession($username, $sessionId, $session, $progress);
 	}
 
-	private static function continueSession(string $username, string $sessionId): array {
-		if (!Storage::validToken($sessionId, 16, 128)) {
+	private static function continueSession(string $username, string $cursor): array {
+		if (preg_match('/^dc_[0-9a-f]{40}$/D', $cursor) !== 1) {
 			throw new Problem('validationFailed');
 		}
-		$session = Storage::readJson(self::sessionPath($username, $sessionId));
-		if ($session === null || !is_int($session['created'] ?? null) || $session['created'] <= time() - self::SESSION_RETENTION_SECONDS) {
+		$checkpoint = Storage::readJson(self::checkpointPath($username, $cursor));
+		$sessionId = $checkpoint['sessionId'] ?? null;
+		$progress = $checkpoint['progress'] ?? null;
+		if (!is_string($sessionId)
+			|| !Storage::validToken($sessionId, 16, 128)
+			|| !self::validProgress($progress)) {
 			throw new Problem('syncTokenExpired');
 		}
-		return self::processSession($username, $sessionId, $session);
+		$session = self::loadSession($username, $sessionId);
+		return self::processSession($username, $sessionId, $session, $progress);
 	}
 
-	private static function processSession(string $username, string $sessionId, array $session): array {
+	private static function loadSession(string $username, string $sessionId): array {
+		$session = Storage::readJson(self::sessionPath($username, $sessionId));
+		if ($session === null
+			|| !is_int($session['created'] ?? null)
+			|| $session['created'] <= time() - self::SESSION_RETENTION_SECONDS
+			|| !is_array($session['types'] ?? null)
+			|| !is_int($session['limit'] ?? null)
+			|| !is_array($session['baseline'] ?? null)
+			|| !is_array($session['target'] ?? null)
+			|| !is_array($session['newBaseline'] ?? null)
+			|| !is_array($session['subsDiff'] ?? null)) {
+			throw new Problem('syncTokenExpired');
+		}
+		foreach (['subscriptions', 'subsDiff'] as $key) {
+			if (!self::validProgressKey($session, $key)) {
+				throw new Problem('syncTokenExpired');
+			}
+		}
+		foreach ($session['types'] as $type) {
+			if (!is_string($type) || !in_array($type, self::ALL_TYPES, true)) {
+				throw new Problem('syncTokenExpired');
+			}
+		}
+		if (!is_string($session['baseline']['entryId'] ?? null)
+			|| !is_string($session['target']['entryId'] ?? null)
+			|| !is_string($session['newBaseline']['entryId'] ?? null)) {
+			throw new Problem('syncTokenExpired');
+		}
+		return $session;
+	}
+
+	private static function validProgressKey(array $session, string $key): bool {
+		if ($key === 'subscriptions') {
+			return is_string($session['baseline']['subscriptions'] ?? null)
+				&& is_string($session['newBaseline']['subscriptions'] ?? null)
+				&& is_string($session['target']['subscriptions'] ?? null);
+		}
+		$diff = $session['subsDiff'];
+		return is_array($diff['added'] ?? null)
+			&& is_array($diff['updated'] ?? null)
+			&& is_array($diff['removed'] ?? null);
+	}
+
+	private static function validProgress(mixed $progress): bool {
+		if (!is_array($progress)) {
+			return false;
+		}
+		$subs = $progress['subs'] ?? null;
+		$added = $progress['contentAdded'] ?? null;
+		$updated = $progress['contentUpdated'] ?? null;
+		$state = $progress['state'] ?? null;
+		return is_array($subs)
+			&& is_int($subs['added'] ?? null)
+			&& is_int($subs['updated'] ?? null)
+			&& is_int($subs['removed'] ?? null)
+			&& is_array($added)
+			&& is_string($added['afterId'] ?? null)
+			&& is_bool($added['done'] ?? null)
+			&& is_array($updated)
+			&& self::validPair($updated['scanned'] ?? null)
+			&& is_bool($updated['done'] ?? null)
+			&& is_array($state)
+			&& self::validPair($state['scanned'] ?? null)
+			&& is_bool($state['done'] ?? null);
+	}
+
+	private static function processSession(string $username, string $sessionId, array $session, array $progress): array {
+		$session['progress'] = $progress;
 		$types = $session['types'];
 		$remaining = $session['limit'];
 		$changes = self::emptyChanges($types);
@@ -105,16 +178,14 @@ final class Sync {
 		}
 		$done = self::isDone($session);
 		if (!$done) {
-			self::writeSession($username, $sessionId, $session);
-			return ['changes' => $changes, 'links' => ['next' => '?cursor=' . rawurlencode($sessionId)]];
+			$cursor = self::saveCheckpoint($username, $sessionId, $session['progress']);
+			return ['changes' => $changes, 'links' => ['next' => '?cursor=' . rawurlencode($cursor)]];
 		}
 		$newBaseline = $session['newBaseline'];
 		if (!self::subscriptionSnapshotExists($username, $newBaseline['subscriptions'])) {
 			throw new Problem('syncTokenExpired');
 		}
-		$token = self::createToken($username, $newBaseline);
-		@unlink(self::sessionPath($username, $sessionId));
-		return ['changes' => $changes, 'nextToken' => $token];
+		return ['changes' => $changes, 'nextToken' => self::createSessionToken($username, $sessionId, $newBaseline)];
 	}
 
 	private static function fillSubscriptions(array &$session, array &$changes, int &$remaining): void {
@@ -159,7 +230,7 @@ final class Sync {
 			if ($emitted >= $needed) {
 				break;
 			}
-			$changes['added'][] = Api::articleItem($entry);
+			$changes['added'][] = Api::articleItem($username, $entry);
 			$progress['afterId'] = $id;
 			$emitted++;
 			$remaining--;
@@ -209,7 +280,7 @@ final class Sync {
 				if (Ids::compareIds($entry->id(), $baselineEntryId) > 0) {
 					continue;
 				}
-				$changes['updated'][] = Api::articleItem($entry);
+				$changes['updated'][] = Api::articleItem($username, $entry);
 				$remaining--;
 				if ($remaining === 0) {
 					$filled = true;
@@ -256,7 +327,7 @@ final class Sync {
 					$progress['done'] = true;
 					break;
 				}
-				$changes[] = ['articleId' => Ids::articleId($entry->id()), 'state' => Api::stateItem($entry)];
+				$changes[] = ['articleId' => Ids::articleId($username, $entry->id()), 'state' => Api::stateItem($entry)];
 				$remaining--;
 				if ($remaining === 0) {
 					$filled = true;
@@ -358,11 +429,11 @@ final class Sync {
 		return $entries;
 	}
 
-	private static function currentSubscriptions(): array {
+	private static function currentSubscriptions(string $username): array {
 		$items = [];
 		$hashes = [];
 		foreach (\FreshRSS_Factory::createFeedDao()->listFeeds() as $feed) {
-			$item = Api::sourceItem($feed);
+			$item = Api::sourceItem($username, $feed);
 			$sourceId = $item['sourceId'];
 			$items[$sourceId] = $item;
 			$hashes[$sourceId] = hash('sha256', json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
@@ -399,10 +470,32 @@ final class Sync {
 	}
 
 	private static function createToken(string $username, array $baseline): string {
+		self::refreshSubscriptionSnapshot($username, $baseline['subscriptions']);
 		self::pruneStale($username);
 		$token = 'st_' . Storage::randomId(24);
 		Storage::writeJson(self::tokenPath($username, $token), ['created' => time(), 'baseline' => $baseline]);
 		return $token;
+	}
+
+	private static function createSessionToken(string $username, string $sessionId, array $baseline): string {
+		self::refreshSubscriptionSnapshot($username, $baseline['subscriptions']);
+		self::pruneStale($username);
+		$token = 'st_' . substr(hash('sha256', 'session:' . $sessionId), 0, 48);
+		$path = self::tokenPath($username, $token);
+		if (!is_file($path)) {
+			Storage::writeJson($path, ['created' => time(), 'baseline' => $baseline]);
+		}
+		return $token;
+	}
+
+	private static function saveCheckpoint(string $username, string $sessionId, array $progress): string {
+		$encoded = json_encode($progress, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		$cursor = 'dc_' . substr(hash('sha256', $sessionId . "\0" . $encoded), 0, 40);
+		$path = self::checkpointPath($username, $cursor);
+		if (!is_file($path)) {
+			Storage::writeJson($path, ['sessionId' => $sessionId, 'progress' => $progress]);
+		}
+		return $cursor;
 	}
 
 	private static function loadToken(string $username, string $token): array {
@@ -431,13 +524,17 @@ final class Sync {
 	private static function saveSubscriptionsSnapshot(string $username, array $hashes): void {
 		$hash = hash('sha256', json_encode($hashes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 		$path = self::subscriptionPath($username, $hash);
-		if (!is_file($path)) {
-			Storage::writeJson($path, $hashes);
+		if (is_file($path)) {
+			if (@touch($path)) {
+				return;
+			}
 		}
+		Storage::writeJson($path, $hashes);
 	}
 
 	private static function loadSubscriptionsSnapshot(string $username, string $hash): ?array {
-		$snapshot = Storage::readJson(self::subscriptionPath($username, $hash));
+		$path = self::subscriptionPath($username, $hash);
+		$snapshot = Storage::readJson($path);
 		if ($snapshot === null) {
 			return null;
 		}
@@ -446,7 +543,15 @@ final class Sync {
 				return null;
 			}
 		}
+		@touch($path);
 		return $snapshot;
+	}
+
+	private static function refreshSubscriptionSnapshot(string $username, string $hash): void {
+		$path = self::subscriptionPath($username, $hash);
+		if (is_file($path)) {
+			@touch($path);
+		}
 	}
 
 	private static function subscriptionSnapshotExists(string $username, string $hash): bool {
@@ -456,6 +561,7 @@ final class Sync {
 	private static function pruneStale(string $username): void {
 		Storage::prune(Storage::subDirectory($username, 'tokens'), 'token-*.json', self::TOKEN_RETENTION_SECONDS);
 		Storage::prune(Storage::subDirectory($username, 'sync'), 'session-*.json', self::SESSION_RETENTION_SECONDS);
+		Storage::prune(Storage::subDirectory($username, 'sync'), 'checkpoint-*.json', self::SESSION_RETENTION_SECONDS);
 		Storage::prune(Storage::subDirectory($username, 'subscriptions'), 'subs-*.json', self::TOKEN_RETENTION_SECONDS);
 	}
 
@@ -469,6 +575,10 @@ final class Sync {
 
 	private static function sessionPath(string $username, string $sessionId): string {
 		return Storage::subDirectory($username, 'sync') . '/session-' . hash('sha256', $sessionId) . '.json';
+	}
+
+	private static function checkpointPath(string $username, string $cursor): string {
+		return Storage::subDirectory($username, 'sync') . '/checkpoint-' . hash('sha256', $cursor) . '.json';
 	}
 
 	private static function subscriptionPath(string $username, string $hash): string {

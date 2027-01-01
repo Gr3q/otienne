@@ -184,12 +184,12 @@ function checkProblem(array $response, int $status, string $code): array {
 	return $body;
 }
 
-function sourceIdFor(int|string $id): string {
-	return 'src_' . substr(hash('sha256', 'source:' . $id), 0, 32);
+function sourceIdFor(string $username, int|string $id): string {
+	return 'src_' . substr(hash('sha256', 'source:' . $username . "\0" . $id), 0, 32);
 }
 
-function articleIdFor(string $id): string {
-	return 'art_' . substr(hash('sha256', 'article:' . $id), 0, 32);
+function articleIdFor(string $username, string $id): string {
+	return 'art_' . substr(hash('sha256', 'article:' . $username . "\0" . $id), 0, 32);
 }
 
 function writeJson(string $path, array $value): void {
@@ -252,7 +252,7 @@ writeJson($fixturePath . '/feeds-alice.json', [
 	],
 	[
 		'id' => 2,
-		'name' => 'Beta Feed',
+		'name' => 'Beta &amp; Feed',
 		'website' => '',
 		'url' => '',
 		'favicon' => '',
@@ -261,7 +261,7 @@ writeJson($fixturePath . '/feeds-alice.json', [
 writeJson($fixturePath . '/feeds-bob.json', [
 	[
 		'id' => 7,
-		'name' => 'Bob Feed',
+		'name' => 'Bob&#39;s Feed',
 		'website' => 'https://bob.example/',
 		'url' => 'https://bob.example/feed.xml',
 		'favicon' => 'https://fresh.example/f.php?h=bob',
@@ -409,7 +409,7 @@ try {
 	checkProblem(httpRequest('GET', $api . '/preferences', null, $aliceAuth), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/tags', null, $aliceAuth), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/labels', null, $aliceAuth), 405, 'unsupported');
-	checkProblem(httpRequest('GET', $api . '/articles/' . articleIdFor('106'), null, $aliceAuth), 405, 'unsupported');
+	checkProblem(httpRequest('GET', $api . '/articles/' . articleIdFor('alice', '106'), null, $aliceAuth), 405, 'unsupported');
 
 	$legacyMetadata = httpRequest('GET', $server['base'] . '/api/misc.php?ext=Otium&action=metadata');
 	checkProblem($legacyMetadata, 404, 'notFound');
@@ -441,9 +441,9 @@ try {
 	checkProblem($internal, 500, 'internal');
 	check(!str_contains($internal['body'], 'SECRET-FAILURE-MESSAGE'), 'internal error hides raw message');
 
-	$alphaSource = sourceIdFor(1);
-	$betaSource = sourceIdFor(2);
-	$bobSource = sourceIdFor(7);
+	$alphaSource = sourceIdFor('alice', 1);
+	$betaSource = sourceIdFor('alice', 2);
+	$bobSource = sourceIdFor('bob', 7);
 
 	$subscriptions = httpRequest('GET', $api . '/subscriptions', null, $aliceAuth);
 	check($subscriptions['status'] === 200, 'alice subscriptions');
@@ -462,15 +462,17 @@ try {
 	], 'alpha subscription shape');
 	check($beta === [
 		'sourceId' => $betaSource,
-		'title' => 'Beta Feed',
+		'title' => 'Beta & Feed',
 	], 'beta omits missing optional fields');
 	check(!str_contains($subscriptions['body'], '"sourceId":"1"'), 'numeric source ids hidden');
 	check(preg_match('/^src_[0-9a-f]{32}$/D', $alphaSource) === 1, 'source id format');
+	check($alphaSource !== sourceIdFor('bob', 1), 'source ids are scoped by signed-in user');
+	check(articleIdFor('alice', '106') !== articleIdFor('bob', '106'), 'article ids are scoped by signed-in user');
 
 	$bobSubscriptions = jsonBody(httpRequest('GET', $api . '/subscriptions', null, $bobAuth));
 	check(count($bobSubscriptions['items']) === 1, 'bob has own subscriptions');
 	check($bobSubscriptions['items'][0]['sourceId'] === $bobSource, 'bob source id');
-	check($bobSubscriptions['items'][0]['title'] === 'Bob Feed', 'bob feed title');
+	check($bobSubscriptions['items'][0]['title'] === "Bob's Feed", 'bob feed title');
 
 	$firstSubsPageResponse = httpRequest('GET', $api . '/subscriptions?limit=1', null, $aliceAuth);
 	check($firstSubsPageResponse['status'] === 200, 'subscriptions first page');
@@ -507,7 +509,7 @@ try {
 	$defaultArticle = httpRequest('GET', $api . '/articles?limit=1', null, $aliceAuth);
 	check($defaultArticle['status'] === 200, 'articles default view and showRead');
 	$defaultItems = jsonBody($defaultArticle)['items'];
-	check(count($defaultItems) === 1 && $defaultItems[0]['articleId'] === articleIdFor('106'), 'default feed order');
+	check(count($defaultItems) === 1 && $defaultItems[0]['articleId'] === articleIdFor('alice', '106'), 'default feed order');
 
 	$firstPageResponse = httpRequest(
 		'GET',
@@ -523,7 +525,7 @@ try {
 	$firstItem = $firstPage['items'][0];
 	$secondItem = $firstPage['items'][1];
 	check($firstItem === [
-		'articleId' => articleIdFor('106'),
+		'articleId' => articleIdFor('alice', '106'),
 		'sourceId' => $alphaSource,
 		'title' => 'First post',
 		'publishedAt' => gmdate('Y-m-d\TH:i:s\Z', $t5),
@@ -536,7 +538,7 @@ try {
 			'dismissed' => false,
 		],
 	], 'article item mapping');
-	check($secondItem['articleId'] === articleIdFor('104'), 'same-date secondary id order');
+	check($secondItem['articleId'] === articleIdFor('alice', '104'), 'same-date secondary id order');
 	check($secondItem['sourceId'] === $alphaSource, 'second item source');
 	check(!array_key_exists('excerpt', $secondItem), 'empty excerpt omitted');
 	check($secondItem['originalUrl'] === 'https://alpha.example/post-3', 'second item url');
@@ -551,10 +553,15 @@ try {
 		str_starts_with($nextLink, '?view=feed&showRead=false&limit=2&cursor='),
 		'next link query',
 	);
+	checkProblem(
+		httpRequest('GET', $api . '/articles' . $nextLink, null, $bobAuth),
+		400,
+		'validationFailed',
+	);
 
 	$secondPage = jsonBody(httpRequest('GET', $api . '/articles' . $nextLink, null, $aliceAuth));
 	check(count($secondPage['items']) === 1, 'second unread page one item');
-	check($secondPage['items'][0]['articleId'] === articleIdFor('103'), 'second page cursor continues');
+	check($secondPage['items'][0]['articleId'] === articleIdFor('alice', '103'), 'second page cursor continues');
 	check(
 		$secondPage['items'][0]['excerpt'] === 'spaced text with lines',
 		'excerpt whitespace normalized',
@@ -568,7 +575,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($readPage1['items'], 'articleId') === [articleIdFor('106'), articleIdFor('105')],
+		array_column($readPage1['items'], 'articleId') === [articleIdFor('alice', '106'), articleIdFor('alice', '105')],
 		'showRead page 1',
 	);
 	$longExcerpt = $readPage1['items'][1]['excerpt'];
@@ -583,7 +590,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($readPage2['items'], 'articleId') === [articleIdFor('104'), articleIdFor('103')],
+		array_column($readPage2['items'], 'articleId') === [articleIdFor('alice', '104'), articleIdFor('alice', '103')],
 		'showRead page 2',
 	);
 	$readPage3 = jsonBody(httpRequest(
@@ -593,7 +600,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($readPage3['items'], 'articleId') === [articleIdFor('102')],
+		array_column($readPage3['items'], 'articleId') === [articleIdFor('alice', '102')],
 		'showRead page 3',
 	);
 	check(!array_key_exists('links', $readPage3), 'showRead final page no links');
@@ -630,11 +637,11 @@ try {
 
 	$bobArticles = jsonBody(httpRequest('GET', $api . '/articles', null, $bobAuth));
 	check(count($bobArticles['items']) === 1, 'bob articles are scoped');
-	check($bobArticles['items'][0]['articleId'] === articleIdFor('701'), 'bob article id');
+	check($bobArticles['items'][0]['articleId'] === articleIdFor('bob', '701'), 'bob article id');
 	check($bobArticles['items'][0]['sourceId'] === $bobSource, 'bob article source');
 
 	$favouriteUnread = jsonBody(httpRequest('GET', $api . '/articles?view=favourites', null, $aliceAuth));
-	check(array_column($favouriteUnread['items'], 'articleId') === [articleIdFor('106')], 'favourites hides read by default');
+	check(array_column($favouriteUnread['items'], 'articleId') === [articleIdFor('alice', '106')], 'favourites hides read by default');
 	$favouriteAll = jsonBody(httpRequest(
 		'GET',
 		$api . '/articles?view=favourites&showRead=true',
@@ -642,7 +649,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($favouriteAll['items'], 'articleId') === [articleIdFor('106'), articleIdFor('102')],
+		array_column($favouriteAll['items'], 'articleId') === [articleIdFor('alice', '106'), articleIdFor('alice', '102')],
 		'favourites with read',
 	);
 	$sourceView = jsonBody(httpRequest(
@@ -652,7 +659,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($sourceView['items'], 'articleId') === [articleIdFor('106'), articleIdFor('104')],
+		array_column($sourceView['items'], 'articleId') === [articleIdFor('alice', '106'), articleIdFor('alice', '104')],
 		'source view unread',
 	);
 	$sourceViewAll = jsonBody(httpRequest(
@@ -662,7 +669,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($sourceViewAll['items'], 'articleId') === [articleIdFor('106'), articleIdFor('104'), articleIdFor('102')],
+		array_column($sourceViewAll['items'], 'articleId') === [articleIdFor('alice', '106'), articleIdFor('alice', '104'), articleIdFor('alice', '102')],
 		'source view with read',
 	);
 	checkProblem(
@@ -681,7 +688,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		$sparseArticles['items'][0] === ['articleId' => articleIdFor('106'), 'title' => 'First post'],
+		$sparseArticles['items'][0] === ['articleId' => articleIdFor('alice', '106'), 'title' => 'First post'],
 		'sparse article fields projection',
 	);
 	$articlesEtagResponse = httpRequest('GET', $api . '/articles?limit=1', null, $aliceAuth);
@@ -797,15 +804,15 @@ try {
 	$mismatch = httpRequest('POST', $api . '/refresh', '{"sourceIds":[]}', $idempotentHeaders);
 	checkProblem($mismatch, 409, 'conflict');
 	$idempotencyDirectory = $dataPath . '/extensions-data/Otium/users/' . hash('sha256', 'alice') . '/idempotency';
-	$oldLock = $idempotencyDirectory . '/key-' . hash('sha256', 'refresh-key-1') . '.lock';
-	check(is_file($oldLock), 'idempotency lock created');
-	check(touch($oldLock, time() - 200000), 'idempotency lock aged');
+	$sharedLock = $idempotencyDirectory . '/refresh.lock';
+	check(is_file($sharedLock), 'shared idempotency lock created');
+	check(touch($sharedLock, time() - 200000), 'shared idempotency lock aged');
 	$pruneRefresh = httpRequest('POST', $api . '/refresh', '{}', array_merge($aliceAuth, [
 		'Content-Type: application/json',
 		'Idempotency-Key: refresh-key-prune',
 	]));
-	check($pruneRefresh['status'] === 200, 'refresh prunes stale idempotency lock');
-	check(!is_file($oldLock), 'stale idempotency lock removed');
+	check($pruneRefresh['status'] === 200, 'refresh with aged shared lock completes');
+	check(is_file($sharedLock), 'shared idempotency lock is never pruned while in use');
 	$extensionBody = httpRequest('POST', $api . '/refresh', '{"x-trace":"abc"}', array_merge($aliceAuth, [
 		'Content-Type: application/json',
 	]));
@@ -832,6 +839,19 @@ try {
 	], 'changes baseline empty sections');
 	$baselineToken = $baselineChanges['nextToken'];
 	check(is_string($baselineToken) && str_starts_with($baselineToken, 'st_'), 'changes baseline token');
+	$subscriptionsDirectory = $dataPath . '/extensions-data/Otium/users/' . hash('sha256', 'alice') . '/subscriptions';
+	$subscriptionSnapshots = glob($subscriptionsDirectory . '/subs-*.json');
+	check(is_array($subscriptionSnapshots) && count($subscriptionSnapshots) === 1, 'subscription snapshot stored');
+	$agedSubscriptionSnapshot = time() - \OtiumFreshRssBackend\Sync::TOKEN_RETENTION_SECONDS + 60;
+	check(touch($subscriptionSnapshots[0], $agedSubscriptionSnapshot), 'subscription snapshot aged');
+	$refreshedBaseline = jsonBody(httpRequest(
+		'GET',
+		$api . '/changes?types=subscriptions',
+		null,
+		$aliceAuth,
+	));
+	check(is_string($refreshedBaseline['nextToken'] ?? null), 'baseline reuses subscription snapshot');
+	check(filemtime($subscriptionSnapshots[0]) > $agedSubscriptionSnapshot, 'delta token refreshes subscription snapshot retention');
 
 	$updatedEntries = $aliceEntries;
 	foreach ($updatedEntries as $index => $entry) {
@@ -863,8 +883,8 @@ try {
 	));
 	check(array_keys($stateOnly['changes']) === ['state'], 'state only delta section');
 	check(count($stateOnly['changes']['state']) === 2, 'state only delta count');
-	check($stateOnly['changes']['state'][0]['articleId'] === articleIdFor('107'), 'new article state delta article');
-	check($stateOnly['changes']['state'][1]['articleId'] === articleIdFor('106'), 'state delta article');
+	check($stateOnly['changes']['state'][0]['articleId'] === articleIdFor('alice', '107'), 'new article state delta article');
+	check($stateOnly['changes']['state'][1]['articleId'] === articleIdFor('alice', '106'), 'state delta article');
 	check($stateOnly['changes']['state'][1]['state']['readingState'] === 'read', 'state delta reading state');
 	$stateToken = $stateOnly['nextToken'];
 	$contentAfterState = jsonBody(httpRequest(
@@ -875,13 +895,23 @@ try {
 	));
 	check(array_keys($contentAfterState['changes']) === ['content'], 'content delta section');
 	check(
-		array_column($contentAfterState['changes']['content']['added'], 'articleId') === [articleIdFor('107')],
+		array_column($contentAfterState['changes']['content']['added'], 'articleId') === [articleIdFor('alice', '107')],
 		'content added after state-only token',
 	);
 	check(
-		array_column($contentAfterState['changes']['content']['updated'], 'articleId') === [articleIdFor('106')],
+		array_column($contentAfterState['changes']['content']['updated'], 'articleId') === [articleIdFor('alice', '106')],
 		'content updated after state-only token',
 	);
+
+	$retryStartUrl = $api . '/changes?since=' . rawurlencode($baselineToken) . '&types=content,state&limit=1';
+	$retryStart = jsonBody(httpRequest('GET', $retryStartUrl, null, $aliceAuth));
+	check(isset($retryStart['links']['next']), 'delta retry start has a continuation cursor');
+	$retryCursorUrl = $api . '/changes' . $retryStart['links']['next'];
+	$firstContinuation = httpRequest('GET', $retryCursorUrl, null, $aliceAuth);
+	$replayedContinuation = httpRequest('GET', $retryCursorUrl, null, $aliceAuth);
+	check($firstContinuation['status'] === 200, 'delta continuation status');
+	check($replayedContinuation['status'] === 200, 'delta continuation replay status');
+	check($firstContinuation['body'] === $replayedContinuation['body'], 'delta continuation replay returns same page');
 
 	$url = $api . '/changes?since=' . rawurlencode($baselineToken) . '&types=content,state&limit=1';
 	$collected = ['added' => [], 'updated' => [], 'state' => []];
@@ -909,9 +939,9 @@ try {
 		break;
 	}
 	check($pages > 1 && $pages <= 10, 'changes paginates');
-	check($collected['added'] === [articleIdFor('107')], 'changes content added');
-	check($collected['updated'] === [articleIdFor('106')], 'changes content updated');
-	check($collected['state'] === [articleIdFor('107'), articleIdFor('106')], 'changes state changed');
+	check($collected['added'] === [articleIdFor('alice', '107')], 'changes content added');
+	check($collected['updated'] === [articleIdFor('alice', '106')], 'changes content updated');
+	check($collected['state'] === [articleIdFor('alice', '107'), articleIdFor('alice', '106')], 'changes state changed');
 	check(is_string($nextToken) && $nextToken !== $baselineToken, 'changes next token');
 	$afterChanges = jsonBody(httpRequest(
 		'GET',
@@ -950,7 +980,7 @@ try {
 		$aliceAuth,
 	));
 	check(
-		array_column($subsDelta['changes']['subscriptions']['added'], 'sourceId') === [sourceIdFor(3)],
+		array_column($subsDelta['changes']['subscriptions']['added'], 'sourceId') === [sourceIdFor('alice', 3)],
 		'subscription delta added',
 	);
 	check(

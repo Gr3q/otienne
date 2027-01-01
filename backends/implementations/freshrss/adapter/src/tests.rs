@@ -1147,3 +1147,142 @@ fn pending_refresh_idempotency_key_is_persisted_until_refresh_completes() {
         Some(next.as_str())
     );
 }
+
+#[tokio::test]
+async fn async_refresh_terminal_failures_request_pending_key_clear() {
+    let failed_server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-failed"})),
+        )
+        .mount(&failed_server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "jobId": "job-failed",
+            "status": "failed",
+            "failures": []
+        })))
+        .mount(&failed_server)
+        .await;
+    let failure = test_client(&failed_server)
+        .refresh_with_outcome("refresh-key")
+        .await
+        .expect_err("failed job");
+    assert_eq!(failure.error.category, BackendErrorCategory::Unavailable);
+    assert!(failure.clear_pending_key);
+
+    let missing_server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-missing"})),
+        )
+        .mount(&missing_server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "type": "urn:otium:problem:not-found",
+            "title": "Not found",
+            "status": 404,
+            "code": "notFound"
+        })))
+        .mount(&missing_server)
+        .await;
+    let failure = test_client(&missing_server)
+        .refresh_with_outcome("refresh-key")
+        .await
+        .expect_err("missing status");
+    assert_eq!(failure.error.category, BackendErrorCategory::NotFound);
+    assert!(failure.clear_pending_key);
+
+    let unavailable_server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-unavailable"})),
+        )
+        .mount(&unavailable_server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(503).set_body_json(json!({
+            "type": "urn:otium:problem:unavailable",
+            "title": "Unavailable",
+            "status": 503,
+            "code": "unavailable"
+        })))
+        .mount(&unavailable_server)
+        .await;
+    let failure = test_client(&unavailable_server)
+        .refresh_with_outcome("refresh-key")
+        .await
+        .expect_err("temporarily unavailable status");
+    assert_eq!(failure.error.category, BackendErrorCategory::Unavailable);
+    assert!(!failure.clear_pending_key);
+}
+
+#[test]
+fn clearing_pending_refresh_key_preserves_snapshot_and_initialization() {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let storage = Arc::new(SqliteAppStorage::new(directory.path().to_path_buf()));
+    let scope = BackendScope {
+        account: AccountRef {
+            connection_id: ConnectionId("freshrss:https://reader.example".to_string()),
+            user_id: "user-1".to_string(),
+        },
+        session: Session {
+            session_ref: SessionRef("session-1".to_string()),
+            connection_id: ConnectionId("freshrss:https://reader.example".to_string()),
+            identity: UserIdentity {
+                user_id: "user-1".to_string(),
+                display_name: None,
+                username: Some("reader".to_string()),
+                avatar: None,
+            },
+        },
+    };
+    storage
+        .save_accounts(&[SavedAccount {
+            account: scope.account.clone(),
+            service_id: "freshrss-extension".to_string(),
+            backend_kind: "freshrss".to_string(),
+            display_address: "https://reader.example".to_string(),
+            identity: scope.session.identity.clone(),
+            has_stored_access: true,
+        }])
+        .expect("save account");
+    let adapter = FreshRssBackendAdapter::new(FreshRssSessionAccess::default(), storage.clone())
+        .expect("adapter");
+    let pending = FeedSnapshot {
+        sources: vec![source("source-1", "Field Notes")],
+        articles: vec![summary(
+            "article-1",
+            "source-1",
+            "Cached",
+            ReadingState::Unread,
+        )],
+        initialized: true,
+        pending_refresh_idempotency_key: Some("pending-key".to_string()),
+        ..FeedSnapshot::default()
+    };
+    storage
+        .save_feed_snapshot(&scope.account, &pending)
+        .expect("save pending snapshot");
+
+    adapter
+        .clear_pending_refresh_key(&scope)
+        .expect("clear pending key");
+
+    let stored = storage
+        .load_feed_snapshot(&scope.account)
+        .expect("load snapshot")
+        .expect("snapshot");
+    assert!(stored.initialized);
+    assert!(stored.pending_refresh_idempotency_key.is_none());
+    assert_eq!(stored.sources, pending.sources);
+    assert_eq!(stored.articles, pending.articles);
+}

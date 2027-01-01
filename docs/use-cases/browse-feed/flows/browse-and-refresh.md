@@ -47,6 +47,6 @@ flowchart TD
 | Refresh result zero | Transient "Up to date"; no timestamp |
 | Refresh error with cache | Inline banner "Couldn't refresh. Showing saved articles." + Try again |
 | Partial source failure | Successful updates applied; same inline banner instead of "Up to date"; no visible cards → error state |
-| Initial snapshot partial failure | Visible cards + inline banner; no visible cards → error state whose Try again refreshes the failed sources |
+| Initial snapshot partial failure | Visible cards + inline banner; no visible cards → error state whose Try again runs a full refresh |
 | Load-more error | Bottom row "Couldn't load more." + Try again |
 | Offline | Slim banner "Offline — showing saved articles. Changes will sync when you're back online." |

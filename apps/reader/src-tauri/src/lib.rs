@@ -414,15 +414,18 @@ fn map_auth_error(error: &AuthError) -> BackendError {
     BackendError::new(category)
 }
 
+fn require_active_session(coordinator: &AuthCoordinator) -> Result<(), BackendError> {
+    if coordinator.snapshot().active_session.is_none() {
+        return Err(BackendError::new(BackendErrorCategory::SessionExpired));
+    }
+    Ok(())
+}
+
 async fn active_backend_context(
     state: &AuthState,
 ) -> Result<otium_reader_core::ActiveBackendContext, BackendError> {
     let coordinator = lock_auth(state).await;
-
-    if coordinator.snapshot().active_session.is_none() {
-        return Err(BackendError::new(BackendErrorCategory::SessionExpired));
-    }
-
+    require_active_session(&coordinator)?;
     coordinator
         .active_backend_context()
         .map_err(|error| map_auth_error(&error))
@@ -432,6 +435,7 @@ async fn validated_backend_context(
     state: &AuthState,
 ) -> Result<otium_reader_core::ActiveBackendContext, BackendError> {
     let mut coordinator = lock_auth(state).await;
+    require_active_session(&coordinator)?;
     let context = coordinator
         .active_backend_context()
         .map_err(|error| map_auth_error(&error))?;
@@ -661,4 +665,30 @@ pub fn run() {
             });
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn validated_backend_context_maps_missing_session_to_session_expired() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("otium-reader-context-test-{unique}"));
+        let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(root.clone()));
+        let provider: Box<dyn AuthProvider> =
+            Box::new(LocalAuthProvider::new(root.join("local-auth.db")));
+        let coordinator = AuthCoordinator::new(vec![provider], storage).expect("coordinator");
+        let state: AuthState = Arc::new(Mutex::new(coordinator));
+
+        let error = tauri::async_runtime::block_on(validated_backend_context(&state))
+            .expect_err("missing session");
+
+        assert_eq!(error.category, BackendErrorCategory::SessionExpired);
+        let _ = fs::remove_dir_all(root);
+    }
 }

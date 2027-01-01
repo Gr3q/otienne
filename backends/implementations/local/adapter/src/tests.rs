@@ -94,12 +94,19 @@ fn feed_source(url: String) -> Source {
 #[tokio::test]
 async fn local_adapter_without_seed_stays_empty() {
     let (_directory, storage) = storage_for("maya");
-    let adapter = LocalBackendAdapter::new(storage, false).expect("adapter");
+    let adapter = LocalBackendAdapter::new(Arc::clone(&storage) as Arc<dyn AppStorage>, false)
+        .expect("adapter");
     let scope = scope("maya");
     adapter
         .ensure_initial_snapshot(&scope)
         .await
         .expect("initial snapshot");
+    let snapshot = storage
+        .load_feed_snapshot(&scope.account)
+        .expect("snapshot load")
+        .expect("saved snapshot");
+    assert!(snapshot.initialized);
+    assert_eq!(snapshot.sources.len(), 0);
     assert_eq!(
         adapter.list_sources(&scope).await.expect("sources").len(),
         0

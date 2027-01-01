@@ -39,6 +39,24 @@ test('RelativeTime updates at each minute boundary', async () => {
   expect(screen.getByText('2 minutes ago')).toBeInTheDocument();
 });
 
+test('RelativeTime exposes the exact timestamp to assistive tech and hover', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+
+  const expected = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(new Date(PUBLISHED_AT));
+
+  render(RelativeTime, { publishedAt: PUBLISHED_AT });
+
+  const time = screen.getByText('1 minute ago');
+
+  expect(time).toHaveAttribute('datetime', PUBLISHED_AT);
+  expect(time).toHaveAttribute('title', expected);
+  expect(time).toHaveAccessibleName(expected);
+});
+
 test('RelativeTime catches up when the app becomes visible', async () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);

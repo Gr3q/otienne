@@ -1480,3 +1480,12 @@ async fn stale_callback_during_secret_read_failure_keeps_pending_attempt() {
     };
     assert_eq!(session.identity.user_id, "alice");
 }
+
+#[test]
+fn problem_unavailable_maps_to_unreachable_connection_error() {
+    assert_eq!(
+        category_from_problem_code("unavailable"),
+        Some(AuthErrorCategory::Unreachable)
+    );
+    assert_eq!(category_from_problem_code("account_unavailable"), None);
+}

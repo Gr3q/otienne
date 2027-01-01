@@ -139,6 +139,16 @@ impl FreshRssBackendAdapter {
         Ok(key)
     }
 
+    fn clear_pending_refresh_key(&self, scope: &BackendScope) -> Result<(), BackendError> {
+        let Some(mut snapshot) = self.load_stored_snapshot(scope)? else {
+            return Ok(());
+        };
+        if snapshot.pending_refresh_idempotency_key.take().is_none() {
+            return Ok(());
+        }
+        self.save_snapshot(scope, &snapshot)
+    }
+
     async fn fetch_capabilities(
         &self,
         client: &OtiumClient,
@@ -242,7 +252,15 @@ impl FeedBackend for FreshRssBackendAdapter {
         let capabilities = self.fetch_capabilities(&client).await?;
         let previous = self.load_stored_snapshot(scope)?;
         let idempotency_key = self.prepare_refresh_key(scope, previous.as_ref())?;
-        let outcome = client.refresh(&idempotency_key).await?;
+        let outcome = match client.refresh_with_outcome(&idempotency_key).await {
+            Ok(outcome) => outcome,
+            Err(failure) => {
+                if failure.clear_pending_key {
+                    self.clear_pending_refresh_key(scope)?;
+                }
+                return Err(failure.error);
+            }
+        };
         let snapshot = match previous.as_ref() {
             Some(previous_snapshot) if capabilities.delta_sync => {
                 if let Some(sync_token) = previous_snapshot.sync_token.as_deref() {

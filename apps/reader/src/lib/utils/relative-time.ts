@@ -22,6 +22,11 @@ const shortDateTimeFormat = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
 });
 
+const exactDateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'long',
+  timeStyle: 'short',
+});
+
 const formatRelativeSeconds = (elapsedSeconds: number): string => {
   const future = elapsedSeconds < 0;
 
@@ -61,4 +66,14 @@ const formatPublishedLabel = (publishedAt: string, now = Date.now()): string => 
   return formatter.format(published);
 };
 
-export { formatPublishedLabel };
+const formatExactTimestamp = (publishedAt: string): string => {
+  const published = new Date(publishedAt);
+
+  if (Number.isNaN(published.getTime())) {
+    return '';
+  }
+
+  return exactDateTimeFormat.format(published);
+};
+
+export { formatExactTimestamp, formatPublishedLabel };

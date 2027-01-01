@@ -1,19 +1,22 @@
-import { number, object, string } from 'zod';
+import { boolean, number, object, string } from 'zod';
 
 interface FeedViewState {
   readonly anchorArticleId?: string | undefined;
   readonly loadedCount: number;
+  readonly saved: boolean;
   readonly scrollTop: number;
 }
 
 const feedViewStateSchema = object({
   anchorArticleId: string().min(1).optional(),
   loadedCount: number().int().min(0),
+  saved: boolean(),
   scrollTop: number().min(0),
 }).readonly();
 
 const DEFAULT_FEED_VIEW_STATE: FeedViewState = {
   loadedCount: 0,
+  saved: false,
   scrollTop: 0,
 };
 

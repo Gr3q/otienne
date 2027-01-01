@@ -33,6 +33,9 @@ const RETRY_CUTOFF_PROBE_MS = RETRY_CUTOFF_PROBE_SECONDS * MILLISECONDS_PER_SECO
 const RETRY_CUTOFF_WAIT_MS = 5000;
 const EXPECTED_RETRY_CALLS = 2;
 const INITIAL_ENSURE_WAIT_MS = RETRY_CUTOFF_WAIT_MS;
+const VIEW_PERSIST_DELAY_MS = 200;
+const SECOND_REQUEST = 2;
+const RELOADED_ARTICLES = 3;
 
 interface FeedStub {
   readonly platform: FeedPlatform;
@@ -228,6 +231,7 @@ test('FeedFlow restores saved loaded pages and scroll position', async () => {
     'feed.view': {
       anchorArticleId: 'article-42',
       loadedCount: RESTORED_COUNT,
+      saved: true,
       scrollTop: RESTORED_SCROLL,
     },
   });
@@ -333,7 +337,7 @@ test('FeedFlow restores a saved view without marking restored articles for entry
   const stub = createFeedStub([source], [makeArticle('old')]);
 
   const local = createLocal({
-    'feed.view': { loadedCount: 1, scrollTop: 0 },
+    'feed.view': { loadedCount: 1, saved: true, scrollTop: 0 },
   });
 
   const flow = createFlow(stub.platform, local.platform);
@@ -631,7 +635,7 @@ test('FeedFlow restores saved pages beyond one thousand cards and keeps the next
   const stub = createFeedStub([source], makeArticles(DEEP_RESTORED_COUNT + 1));
 
   const local = createLocal({
-    'feed.view': { loadedCount: DEEP_RESTORED_COUNT, scrollTop: 0 },
+    'feed.view': { loadedCount: DEEP_RESTORED_COUNT, saved: true, scrollTop: 0 },
   });
 
   const flow = createFlow(stub.platform, local.platform);
@@ -657,7 +661,7 @@ test('FeedFlow restores a saved view without entering the loading skeleton state
   };
 
   const local = createLocal({
-    'feed.view': { loadedCount: 1, scrollTop: 0 },
+    'feed.view': { loadedCount: 1, saved: true, scrollTop: 0 },
   });
 
   const flow = createFlow(platform, local.platform);
@@ -697,6 +701,7 @@ test('FeedFlow persists the top visible article as the restore anchor', async ()
   expect(local.values()['feed.view']).toEqual({
     anchorArticleId: 'article-42',
     loadedCount: PAGE_SIZE,
+    saved: true,
     scrollTop: RESTORED_SCROLL,
   });
 });
@@ -727,6 +732,7 @@ test('FeedFlow clears the restore target when the list is empty and refills at t
     'feed.view': {
       anchorArticleId: 'read-item',
       loadedCount: 3,
+      saved: true,
       scrollTop: RESTORED_SCROLL,
     },
   });
@@ -756,7 +762,7 @@ test('FeedFlow ensures the initial snapshot only when no saved view exists', asy
   const restoredStub = createFeedStub([source], [makeArticle('top')]);
 
   const local = createLocal({
-    'feed.view': { loadedCount: 1, scrollTop: 0 },
+    'feed.view': { loadedCount: 1, saved: true, scrollTop: 0 },
   });
 
   const restored = createFlow(restoredStub.platform, local.platform);
@@ -842,5 +848,243 @@ test('FeedFlow ignores top-bar actions during the initial snapshot pull', async 
 
   expect(flow.status).toBe('ready');
   expect(flow.articles).toHaveLength(1);
+  flow.dispose();
+});
+
+test('FeedFlow restores a saved empty view without running the initial ensure again', async () => {
+  const stub = createFeedStub([], []);
+
+  const local = createLocal({
+    'feed.view': { loadedCount: 0, saved: true, scrollTop: 0 },
+  });
+
+  const flow = createFlow(stub.platform, local.platform);
+
+  await flow.open();
+
+  expect(stub.state.ensureCalls).toBe(0);
+  expect(flow.status).toBe('ready');
+  flow.dispose();
+});
+
+test('FeedFlow persists an initialized empty view and restores it without fetching', async () => {
+  const stub = createFeedStub([], []);
+  const local = createLocal();
+  const flow = createFlow(stub.platform, local.platform);
+
+  await flow.open();
+  expect(stub.state.ensureCalls).toBe(1);
+  flow.dispose();
+  expect(local.values()['feed.view']).toMatchObject({ loadedCount: 0, saved: true });
+
+  const reopened = createFlow(stub.platform, local.platform);
+  await reopened.open();
+  expect(stub.state.ensureCalls).toBe(1);
+  reopened.dispose();
+});
+
+test('FeedFlow ignores an in-flight initial load after clear', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const deferred = Promise.withResolvers<FeedRefreshOutcome>();
+
+  const platform: FeedPlatform = {
+    ...stub.platform,
+    ensureInitialSnapshot: () => deferred.promise,
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  const opening = flow.open();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('loading');
+  });
+
+  flow.clear();
+  deferred.resolve({ failures: [] });
+  await opening;
+
+  expect(flow).toMatchObject({ articles: [], status: 'restoring' });
+  expect(stub.state.sourceCalls).toBe(0);
+  flow.dispose();
+});
+
+test('FeedFlow ignores an in-flight load-more page after clear', async () => {
+  const stub = createFeedStub([source], makeArticles(PAGE_SIZE + 1));
+  const deferred = Promise.withResolvers<FeedArticlePage>();
+  const base = stub.platform;
+
+  const platform: FeedPlatform = {
+    ...base,
+    getArticles: (query) =>
+      query.cursor === undefined ? base.getArticles(query) : deferred.promise,
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  await flow.open();
+
+  const loading = flow.loadMore();
+
+  await vi.waitFor(() => {
+    expect(flow.loadingMore).toBe(true);
+  });
+
+  flow.clear();
+  deferred.resolve({ items: [makeArticle('page-two')] });
+  await loading;
+
+  expect(flow).toMatchObject({ articles: [], loadingMore: false, status: 'restoring' });
+  flow.dispose();
+});
+
+test('FeedFlow ignores a Show read reload result after clear', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const deferred = Promise.withResolvers<FeedArticlePage>();
+  const base = stub.platform;
+  let calls = 0;
+
+  const platform: FeedPlatform = {
+    ...base,
+    getArticles: (query) => {
+      calls += 1;
+      return calls === 1 ? base.getArticles(query) : deferred.promise;
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  await flow.open();
+
+  flow.changeShowRead(true);
+
+  await vi.waitFor(() => {
+    expect(calls).toBe(SECOND_REQUEST);
+  });
+
+  flow.clear();
+  deferred.resolve({ items: [makeArticle('reloaded')] });
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('restoring');
+  });
+
+  expect(flow.articles).toEqual([]);
+  flow.dispose();
+});
+
+test('FeedFlow cancels delayed view persistence on clear', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const stub = createFeedStub([source], makeArticles(PAGE_SIZE));
+    const local = createLocal();
+    const flow = createFlow(stub.platform, local.platform);
+    await flow.open();
+
+    flow.handleScroll(RESTORED_SCROLL, 'article-42');
+    flow.clear();
+    await vi.advanceTimersByTimeAsync(VIEW_PERSIST_DELAY_MS + 1);
+
+    expect(local.values()['feed.view']).toEqual({
+      loadedCount: PAGE_SIZE,
+      saved: true,
+      scrollTop: 0,
+    });
+
+    flow.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('FeedFlow anchors a Show read reload to the nearest remaining card', async () => {
+  const articles = [
+    makeArticle('before'),
+    makeArticle('hidden-read', 'read'),
+    makeArticle('after'),
+  ];
+
+  const stub = createFeedStub([source], articles);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  flow.changeShowRead(true);
+
+  await vi.waitFor(() => {
+    expect(flow.articles).toHaveLength(RELOADED_ARTICLES);
+  });
+
+  flow.handleScroll(RESTORED_SCROLL, 'hidden-read');
+  const { restoreToken } = flow;
+  flow.changeShowRead(false);
+
+  await vi.waitFor(() => {
+    expect(flow.articles.map((article) => article.articleId)).toEqual(['before', 'after']);
+  });
+
+  expect(flow.initialAnchorArticleId).toBe('after');
+  expect(flow.initialScrollTop).toBe(RESTORED_SCROLL);
+  expect(flow.restoreToken).toBeGreaterThan(restoreToken);
+  flow.dispose();
+});
+
+test('FeedFlow retries an interrupted refresh after reauthentication completes', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const onSessionExpired = vi.fn(() => {});
+  const flow = createFlow(stub.platform, createLocal().platform, onSessionExpired);
+  await flow.open();
+
+  stub.enqueueRefreshErrors(new FeedCallError('sessionExpired'));
+  await flow.refresh();
+  expect(onSessionExpired).toHaveBeenCalledOnce();
+  expect(stub.state.refreshCalls).toBe(1);
+
+  stub.setArticles([makeArticle('fresh'), makeArticle('old')]);
+  flow.resumeAfterReauth();
+
+  await vi.waitFor(() => {
+    expect(flow.articles[0]?.articleId).toBe('fresh');
+  });
+
+  expect(stub.state.refreshCalls).toBe(SECOND_REQUEST);
+  expect(flow.banner).toBeUndefined();
+  flow.dispose();
+});
+
+test('FeedFlow drops pending reauth retry on account clear', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  stub.enqueueRefreshErrors(new FeedCallError('sessionExpired'));
+  await flow.refresh();
+  flow.clear();
+  flow.resumeAfterReauth();
+
+  expect(stub.state.refreshCalls).toBe(1);
+  flow.dispose();
+});
+
+test('FeedFlow does not persist a stale initial view after clear', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const deferred = Promise.withResolvers<readonly FeedSource[]>();
+
+  const platform: FeedPlatform = {
+    ...stub.platform,
+    getSources: () => deferred.promise,
+  };
+
+  const local = createLocal();
+  const flow = createFlow(platform, local.platform);
+  const opening = flow.open();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('loading');
+  });
+
+  flow.clear();
+  deferred.resolve([source]);
+  await opening;
+
+  expect(local.values()['feed.view']).toBeUndefined();
+  expect(flow).toMatchObject({ articles: [], status: 'restoring' });
   flow.dispose();
 });

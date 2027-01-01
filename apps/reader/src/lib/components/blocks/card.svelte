@@ -70,7 +70,9 @@
 
   const canDismiss = $derived(showRestore ? onrestore !== undefined : ondismiss !== undefined);
 
-  const canSwipe = $derived(canDismiss || ontoggleReadLater !== undefined);
+  const canSwipeRight = $derived(ontoggleReadLater !== undefined);
+
+  const canSwipe = $derived(canDismiss || canSwipeRight);
 
   const hasQuickActions = $derived(
     ontoggleReadLater !== undefined || (!showRestore && ondismiss !== undefined),
@@ -143,7 +145,7 @@
   };
 
   const commitSwipe = (finalX: number) => {
-    if (finalX <= -SWIPE_COMMIT_PX) {
+    if (finalX <= -SWIPE_COMMIT_PX && canDismiss) {
       if (showRestore) {
         onrestore?.();
       } else {
@@ -153,8 +155,8 @@
       return;
     }
 
-    if (finalX >= SWIPE_COMMIT_PX) {
-      ontoggleReadLater?.();
+    if (finalX >= SWIPE_COMMIT_PX && ontoggleReadLater !== undefined) {
+      ontoggleReadLater();
     }
   };
 
@@ -194,14 +196,23 @@
     beginPointer(pointerEvent);
   };
 
+  const stopPointer = (nextAxis: 'idle' | 'vertical'): void => {
+    axis = nextAxis;
+    pointerId = NO_POINTER_ID;
+  };
+
   const lockAxis = (dx: number, dy: number) => {
     if (Math.abs(dx) < SWIPE_SLOP_PX && Math.abs(dy) < SWIPE_SLOP_PX) {
       return;
     }
 
     if (Math.abs(dx) <= Math.abs(dy) * SWIPE_AXIS_RATIO) {
-      axis = 'vertical';
-      pointerId = NO_POINTER_ID;
+      stopPointer('vertical');
+      return;
+    }
+
+    if (!(dx < 0 ? canDismiss : canSwipeRight)) {
+      stopPointer('idle');
       return;
     }
 
@@ -219,7 +230,7 @@
     }
 
     suppressClick = true;
-    dragX = clamp(dx, -SWIPE_MAX_PX, SWIPE_MAX_PX);
+    dragX = clamp(dx, canDismiss ? -SWIPE_MAX_PX : 0, canSwipeRight ? SWIPE_MAX_PX : 0);
   };
 
   const handlePanMove = (gestureEvent: GestureCustomEvent) => {
@@ -306,14 +317,18 @@
       class="pointer-events-none absolute inset-0 flex items-center justify-between rounded-card bg-underlay-background px-5 font-ui text-label text-underlay-foreground"
       aria-hidden="true"
     >
-      <span class="inline-flex items-center gap-1.75">
-        <Icon name="bookmark" size="small" />
-        {swipeRightLabel}
-      </span>
-      <span class="inline-flex items-center gap-1.75">
-        <Icon name={swipeLeftIcon} size="small" />
-        {swipeLeftLabel}
-      </span>
+      {#if canSwipeRight}
+        <span class="inline-flex items-center gap-1.75">
+          <Icon name="bookmark" size="small" />
+          {swipeRightLabel}
+        </span>
+      {/if}
+      {#if canDismiss}
+        <span class={cn('inline-flex items-center gap-1.75', !canSwipeRight ? 'ml-auto' : '')}>
+          <Icon name={swipeLeftIcon} size="small" />
+          {swipeLeftLabel}
+        </span>
+      {/if}
     </div>
   {/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

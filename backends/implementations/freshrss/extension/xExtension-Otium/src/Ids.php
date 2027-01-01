@@ -4,12 +4,12 @@ declare(strict_types=1);
 namespace OtiumFreshRssBackend;
 
 final class Ids {
-	public static function sourceId(int|string $sourceId): string {
-		return 'src_' . substr(hash('sha256', 'source:' . $sourceId), 0, 32);
+	public static function sourceId(string $username, int|string $sourceId): string {
+		return 'src_' . substr(hash('sha256', 'source:' . $username . "\0" . $sourceId), 0, 32);
 	}
 
-	public static function articleId(string $articleId): string {
-		return 'art_' . substr(hash('sha256', 'article:' . $articleId), 0, 32);
+	public static function articleId(string $username, string $articleId): string {
+		return 'art_' . substr(hash('sha256', 'article:' . $username . "\0" . $articleId), 0, 32);
 	}
 
 	public static function encodeCursor(string $entryId, int $date, string $context): string {

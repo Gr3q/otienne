@@ -177,8 +177,7 @@ fn category_from_problem_code(code: &str) -> Option<AuthErrorCategory> {
         "sessionExpired" => AuthErrorCategory::SessionExpired,
         "unauthorized" => AuthErrorCategory::Unauthorized,
         "unsupported" => AuthErrorCategory::Unsupported,
-        "unreachable" => AuthErrorCategory::Unreachable,
-        "unavailable" => AuthErrorCategory::AccountUnavailable,
+        "unreachable" | "unavailable" => AuthErrorCategory::Unreachable,
         "internal" => AuthErrorCategory::Internal,
         _ => return None,
     })

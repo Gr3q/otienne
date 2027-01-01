@@ -29,12 +29,12 @@
 
 ### 1.2 Auth contract (implemented pattern to mirror)
 
-`contracts/auth/design/` contains a complete semantic contract, authored but with backend/design still a placeholder:
+`contracts/auth/design/` contains a complete semantic contract, alongside the authored `contracts/backend/design/` and `contracts/backend/openapi/` contracts:
 
 - `README.md` — boundary roles (auth provider / backend adapter / app-core / platform / backend side), status, alignment notes, local-user rules.
 - `model.md` — language-neutral records with opaque identifiers (`ConnectionId`, `OptionId`, `AttemptId`, `sessionRef`, opaque `userId`); `AuthStep` state machine (credentials/challenge/redirect/completed/failed/cancelled); **closed `ErrorCategory` enum** (unreachable, network_failure, invalid_credentials, cancelled, denied, account_unavailable, unauthorized, mfa_timeout, auth_options_changed, unsupported, session_expired, internal) that "MUST NOT carry raw backend text"; explicit invariants ("Restore ≠ validate", expiry recoverable in place, sign-out local-clear-first, isolation by `(connectionId, userId)`, auth-is-not-the-adapter incl. the private-runtime/data-only-capability pattern); variant mappings for GReader/local/self-hosted plus an informative survey table of other servers (Miniflux, TT-RSS, CommaFeed, Nextcloud News, Yarr) proving the contract flexes without new behaviors.
 - `conformance.md` — numbered cases AC-01…AC-30 + per-variant coverage (GR-01, LOC-01, …) and "research pattern checks" tying observed provider patterns to cases.
-- Implementation alignment: `apps/reader/core/src/lib.rs` already realizes this as Rust newtypes (`ConnectionId(pub String)`, …), serde-tagged enums, and an `async_trait` `AuthProvider`; the workspace has `otium-greader-{auth,runtime,adapter}` crates; runtime exposes a **data-only `DataClient` capability** to the future adapter (READMEs verified); `contracts/backend/design/README.md` and `contracts/backend/openapi/README.md` are explicit placeholders.
+- Implementation alignment: `apps/reader/core/src/lib.rs` realizes this as Rust newtypes (`ConnectionId(pub String)`, …), serde-tagged enums, and an `async_trait` `AuthProvider`; the workspace has `otium-greader-{auth,runtime,adapter}` crates; runtime exposes a **data-only `DataClient` capability** to the adapter; `contracts/backend/design/` defines the backend semantic model and conformance cases, and `contracts/backend/openapi/` defines and validates the pre-release v1 wire contract.
 
 ### 1.3 Domain vocabulary and rules the contract must serve (observed from corpus)
 
@@ -50,7 +50,7 @@ From `docs/requirements.md`, `docs/experience/content-controls.md`, `docs/glossa
 
 ### 1.4 Where the docs deliberately leave room (gaps this research targets)
 
-1. `contracts/backend/design/` and `contracts/backend/openapi/` are placeholders — no backend semantic model, no conformance cases, no wire contract.
+1. `contracts/backend/design/` and `contracts/backend/openapi/` define the backend semantic model, conformance cases, and wire contract that this research called for.
 2. Backend **error taxonomy** undefined (Auth has one; backend.md just says "structured errors for plain-language UI" + partial success).
 3. Backend **capability metadata** shape undefined ("backend exposes server-side prefs availability, …").
 4. **Identifier semantics** for the backend side: backend.md demands "stable article identity" and opaque handles, but no model defines them; auth contract shows the house style (opaque newtypes).

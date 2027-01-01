@@ -52,13 +52,13 @@ final class Api {
 		}
 		if ($path === '/v1/subscriptions') {
 			self::requireMethod($method, 'GET');
-			self::authenticate();
-			return [200, self::subscriptions()];
+			$username = self::authenticate();
+			return [200, self::subscriptions($username)];
 		}
 		if ($path === '/v1/articles') {
 			self::requireMethod($method, 'GET');
-			self::authenticate();
-			return [200, self::articles()];
+			$username = self::authenticate();
+			return [200, self::articles($username)];
 		}
 		if ($path === '/v1/changes') {
 			self::requireMethod($method, 'GET');
@@ -192,13 +192,13 @@ final class Api {
 		];
 	}
 
-	private static function subscriptions(): array {
+	private static function subscriptions(string $username): array {
 		$limit = self::parseLimit('limit', self::DEFAULT_SUBSCRIPTION_PAGE_SIZE, self::MAX_SUBSCRIPTION_PAGE_SIZE);
 		$cursorValue = self::queryValue('cursor');
 		$cursor = $cursorValue === null ? null : Ids::decodeSubscriptionCursor($cursorValue);
 		$items = [];
 		foreach (\FreshRSS_Factory::createFeedDao()->listFeeds() as $feed) {
-			$item = self::sourceItem($feed);
+			$item = self::sourceItem($username, $feed);
 			$items[] = ['title' => $item['title'], 'sourceId' => $item['sourceId'], 'item' => $item];
 		}
 		usort($items, static function (array $left, array $right): int {
@@ -225,7 +225,7 @@ final class Api {
 		return $payload;
 	}
 
-	private static function articles(): array {
+	private static function articles(string $username): array {
 		$view = self::queryValue('view') ?? 'feed';
 		if (!in_array($view, self::ARTICLE_VIEWS, true)) {
 			throw new Problem('validationFailed');
@@ -240,7 +240,7 @@ final class Api {
 				throw new Problem('validationFailed');
 			}
 			foreach (\FreshRSS_Factory::createFeedDao()->listFeeds() as $feed) {
-				if (Ids::sourceId($feed->id()) === $sourceId) {
+				if (Ids::sourceId($username, $feed->id()) === $sourceId) {
 					$rawFeedId = $feed->id();
 					break;
 				}
@@ -252,6 +252,7 @@ final class Api {
 			throw new Problem('validationFailed');
 		}
 		$context = hash('sha256', json_encode([
+			'username' => $username,
 			'view' => $view,
 			'sourceId' => $sourceId ?? '',
 			'showRead' => $showRead,
@@ -297,7 +298,7 @@ final class Api {
 		}
 		$items = [];
 		foreach ($entries as $entry) {
-			$items[] = self::articleItem($entry, $fields);
+			$items[] = self::articleItem($username, $entry, $fields);
 		}
 		$payload = ['items' => $items];
 		if ($hasMore && $entries !== []) {
@@ -370,12 +371,12 @@ final class Api {
 		$requestHash = hash('sha256', $raw);
 		$key = self::idempotencyKey();
 		if ($key === null) {
-			return [200, self::refresh(), []];
+			return [200, self::refresh($username), []];
 		}
 		$directory = Storage::subDirectory($username, 'idempotency');
 		$fileHash = hash('sha256', $key);
 		$recordPath = $directory . '/key-' . $fileHash . '.json';
-		$lockPath = $directory . '/key-' . $fileHash . '.lock';
+		$lockPath = $directory . '/refresh.lock';
 		$lock = @fopen($lockPath, 'c');
 		if ($lock === false) {
 			throw new Problem('internal');
@@ -395,7 +396,7 @@ final class Api {
 				}
 				return [200, $payload, ['Idempotency-Replayed' => 'true']];
 			}
-			$payload = self::refresh();
+			$payload = self::refresh($username);
 			Storage::writeJson($recordPath, [
 				'created' => time(),
 				'expires' => time() + self::IDEMPOTENCY_TTL_SECONDS,
@@ -403,7 +404,6 @@ final class Api {
 				'payload' => $payload,
 			]);
 			Storage::prune($directory, 'key-*.json', self::IDEMPOTENCY_TTL_SECONDS * 2);
-			Storage::prune($directory, 'key-*.lock', self::IDEMPOTENCY_TTL_SECONDS * 2);
 		} finally {
 			flock($lock, LOCK_UN);
 			fclose($lock);
@@ -422,7 +422,7 @@ final class Api {
 		return $value;
 	}
 
-	private static function refresh(): array {
+	private static function refresh(string $username): array {
 		$body = self::jsonBody();
 		$sourceIds = null;
 		if ($body !== null) {
@@ -458,7 +458,7 @@ final class Api {
 		} else {
 			$wanted = array_fill_keys($sourceIds, true);
 			foreach ($feeds as $feed) {
-				if (isset($wanted[Ids::sourceId($feed->id())])) {
+				if (isset($wanted[Ids::sourceId($username, $feed->id())])) {
 					$matched[$feed->id()] = $feed->id();
 				}
 			}
@@ -468,7 +468,7 @@ final class Api {
 			$result = \FreshRSS_feed_Controller::actualizeFeedsAndCommit($feedId);
 			if (!is_array($result) || !is_int($result[0] ?? null) || $result[0] < 1) {
 				$failures[] = [
-					'sourceId' => Ids::sourceId($feedId),
+					'sourceId' => Ids::sourceId($username, $feedId),
 					'code' => 'unavailable',
 				];
 			}
@@ -488,10 +488,10 @@ final class Api {
 		}
 	}
 
-	public static function sourceItem(\FreshRSS_Feed $feed): array {
+	public static function sourceItem(string $username, \FreshRSS_Feed $feed): array {
 		$item = [
-			'sourceId' => Ids::sourceId($feed->id()),
-			'title' => trim($feed->name()),
+			'sourceId' => Ids::sourceId($username, $feed->id()),
+			'title' => trim(html_entity_decode($feed->name(), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
 		];
 		$siteUrl = self::optionalUrl($feed->website());
 		if ($siteUrl !== null) {
@@ -508,10 +508,10 @@ final class Api {
 		return $item;
 	}
 
-	public static function articleItem(\FreshRSS_Entry $entry, ?array $fields = null): array {
+	public static function articleItem(string $username, \FreshRSS_Entry $entry, ?array $fields = null): array {
 		$item = [
-			'articleId' => Ids::articleId((string) $entry->id()),
-			'sourceId' => Ids::sourceId($entry->feedId()),
+			'articleId' => Ids::articleId($username, (string) $entry->id()),
+			'sourceId' => Ids::sourceId($username, $entry->feedId()),
 			'title' => $entry->title(),
 			'publishedAt' => gmdate('Y-m-d\TH:i:s\Z', (int) $entry->date(true)),
 		];

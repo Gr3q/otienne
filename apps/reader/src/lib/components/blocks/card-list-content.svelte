@@ -60,6 +60,7 @@
     loadMoreError?: boolean;
     initialAnchorArticleId?: string | undefined;
     initialScrollTop?: number;
+    restoreToken?: number;
     scrollToTopToken?: number;
     onloadmore?: () => void;
     onretryloadmore?: () => void;
@@ -109,6 +110,7 @@
     loadMoreError = false,
     initialAnchorArticleId,
     initialScrollTop = 0,
+    restoreToken = 0,
     scrollToTopToken = 0,
     onloadmore,
     onretryloadmore,
@@ -373,6 +375,7 @@
           {loadMoreError}
           {initialAnchorArticleId}
           {initialScrollTop}
+          {restoreToken}
           label={listTitle}
           {newArticleIds}
           {scrollToTopToken}

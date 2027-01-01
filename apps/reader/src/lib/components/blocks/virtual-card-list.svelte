@@ -34,6 +34,7 @@
     snackbarVisible?: boolean;
     initialAnchorArticleId?: string | undefined;
     initialScrollTop?: number;
+    restoreToken?: number;
     scrollToTopToken?: number;
     onloadmore?: (() => void) | undefined;
     onretryloadmore?: (() => void) | undefined;
@@ -58,6 +59,7 @@
     snackbarVisible = false,
     initialAnchorArticleId,
     initialScrollTop = 0,
+    restoreToken = 0,
     scrollToTopToken = 0,
     onloadmore,
     onretryloadmore,
@@ -108,6 +110,7 @@
   let goToTopButton = $state<HTMLButtonElement>();
   let goToTopVisible = $state(false);
   let restoredScroll = false;
+  let restoredRestoreToken = 0;
   let lastScrollToken = 0;
 
   const reducedMotion = (): boolean =>
@@ -185,9 +188,24 @@
     }),
   );
 
+  const restoreInitialScroll = (): void => {
+    if (initialAnchorArticleId === undefined && initialScrollTop <= 0) {
+      return;
+    }
+
+    restoreScrollPosition({
+      anchorArticleId: initialAnchorArticleId,
+      cardList: cards,
+      savedScrollTop: initialScrollTop,
+      virtualizer: get(virtualizer),
+    });
+  };
+
   $effect(() => {
+    const nextRestoreToken = restoreToken;
+
     if (
-      restoredScroll ||
+      (restoredScroll && nextRestoreToken === restoredRestoreToken) ||
       scrollElement === undefined ||
       cards.length === 0 ||
       $virtualizer.getTotalSize() <= 0
@@ -195,22 +213,9 @@
       return;
     }
 
-    const anchorArticleId = initialAnchorArticleId;
-    const savedScrollTop = initialScrollTop;
-
-    if (anchorArticleId === undefined && savedScrollTop <= 0) {
-      restoredScroll = true;
-      return;
-    }
-
-    restoreScrollPosition({
-      anchorArticleId,
-      cardList: cards,
-      savedScrollTop,
-      virtualizer: get(virtualizer),
-    });
-
+    restoreInitialScroll();
     restoredScroll = true;
+    restoredRestoreToken = nextRestoreToken;
   });
 
   $effect(() => {

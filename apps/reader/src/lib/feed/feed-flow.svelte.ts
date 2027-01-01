@@ -1,4 +1,6 @@
 // oxlint-disable eslint/max-lines -- FeedFlow keeps the feed view state machine together; snapshot, refresh, and view-restore transitions share one state.
+// oxlint-disable eslint/max-params -- Coupled transition inputs stay explicit alongside the state machine.
+// oxlint-disable eslint/max-statements -- FeedFlow transitions guard several async state updates per operation.
 
 import { get } from 'svelte/store';
 import type {
@@ -13,6 +15,7 @@ import type { LocalStatePlatform } from '../platform/local-state-platform';
 import { toFeedCallError } from './feed-errors';
 import type { FeedArticleSummary, FeedPlatform, FeedSource } from './feed-types';
 import { DEFAULT_FEED_VIEW_STATE, parseFeedViewState } from './feed-view-state';
+import type { FeedViewState } from './feed-view-state';
 
 interface FeedSnapshotView {
   readonly sources: readonly FeedSource[];
@@ -43,15 +46,10 @@ interface FeedFlowOptions {
   readonly onSessionExpired?: (() => void) | undefined;
 }
 
-interface SavedView {
-  readonly anchorArticleId?: string | undefined;
-  readonly loadedCount: number;
-  readonly scrollTop: number;
-}
-
 interface RefreshAttempt {
   readonly attempt: number;
-  readonly generation: number;
+  readonly contentGeneration: number;
+  readonly refreshGeneration: number;
   readonly retryWaitMs: number;
 }
 
@@ -64,6 +62,7 @@ const NEW_ARTICLE_ENTRY_MS = 320;
 const MILLISECONDS_PER_SECOND = 1000;
 const REFRESH_RETRY_CUTOFF_MS = 5000;
 const REFRESH_MAX_ATTEMPTS = 3;
+const NOT_FOUND_INDEX = -1;
 
 const refreshRetryDelayMs = (
   error: unknown,
@@ -89,6 +88,37 @@ const refreshRetryDelayMs = (
   return delayMs;
 };
 
+const nearestRemainingArticleId = (
+  previousArticles: readonly FeedArticleSummary[],
+  previousAnchor: string | undefined,
+  remainingArticleIds: readonly string[],
+): string | undefined => {
+  if (previousAnchor === undefined) {
+    return undefined;
+  }
+
+  const previousIndex = previousArticles.findIndex(
+    (article) => article.articleId === previousAnchor,
+  );
+
+  if (previousIndex === NOT_FOUND_INDEX) {
+    return undefined;
+  }
+
+  const next = previousArticles
+    .slice(previousIndex + 1)
+    .find((article) => remainingArticleIds.includes(article.articleId));
+
+  if (next !== undefined) {
+    return next.articleId;
+  }
+
+  return previousArticles
+    .slice(0, previousIndex)
+    .toReversed()
+    .find((article) => remainingArticleIds.includes(article.articleId))?.articleId;
+};
+
 class FeedFlow {
   sources = $state<readonly FeedSource[]>([]);
   articles = $state<readonly FeedArticleSummary[]>([]);
@@ -105,6 +135,7 @@ class FeedFlow {
   newArticleIds = $state<readonly string[]>([]);
   initialScrollTop = $state(0);
   initialAnchorArticleId = $state<string>();
+  restoreToken = $state(0);
 
   readonly #feed: FeedPlatform;
   readonly #local: LocalStatePlatform;
@@ -119,8 +150,10 @@ class FeedFlow {
   #newArticleTimer: ReturnType<typeof setTimeout> | undefined;
   #refreshRetryTimer: ReturnType<typeof setTimeout> | undefined;
   #refreshRetryResolve: (() => void) | undefined;
+  #generation = 0;
   #refreshGeneration = 0;
   #pendingEntryArticleIds: readonly string[] = [];
+  #resumeAfterReauth: (() => void) | undefined;
   #errorRetry: 'load' | 'refresh' = 'load';
   #viewLoaded = false;
 
@@ -140,34 +173,37 @@ class FeedFlow {
   }
 
   clear(): void {
+    this.#generation += 1;
     this.#cancelRefresh();
+    this.#cancelPersistTimer();
     this.#resetContent();
     this.#resetTransientState();
     this.#resetSavedView();
     this.#clearNewArticles();
+    this.loadingMore = false;
+    this.#resumeAfterReauth = undefined;
     this.snackbar = undefined;
     this.status = 'restoring';
     this.#viewLoaded = false;
   }
 
   dispose(): void {
+    this.#cancelPersistTimer();
     this.#cancelRefresh();
 
-    if (this.#persistTimer !== undefined) {
-      clearTimeout(this.#persistTimer);
+    if (this.#viewLoaded) {
+      this.#persistView(this.#generation);
     }
+
+    this.#generation += 1;
+    this.#viewLoaded = false;
+    this.#resumeAfterReauth = undefined;
 
     if (this.#snackbarTimer !== undefined) {
       clearTimeout(this.#snackbarTimer);
     }
 
-    if (this.#newArticleTimer !== undefined) {
-      clearTimeout(this.#newArticleTimer);
-    }
-
-    if (this.#viewLoaded) {
-      this.#persistView();
-    }
+    this.#clearNewArticles();
   }
 
   handleScroll(nextTop: number, anchorArticleId?: string): void {
@@ -178,13 +214,13 @@ class FeedFlow {
       this.#pendingEntryArticleIds = [];
     }
 
-    if (this.#persistTimer !== undefined) {
-      clearTimeout(this.#persistTimer);
-    }
+    this.#cancelPersistTimer();
+
+    const generation = this.#generation;
 
     this.#persistTimer = setTimeout(() => {
       this.#persistTimer = undefined;
-      this.#persistView();
+      this.#persistView(generation);
     }, VIEW_PERSIST_DELAY_MS);
   }
 
@@ -193,14 +229,15 @@ class FeedFlow {
       return;
     }
 
-    const generation = this.#refreshGeneration;
+    const contentGeneration = this.#beginContentOperation();
+    const refreshGeneration = this.#refreshGeneration;
 
     this.refreshing = true;
 
     try {
-      await this.#runRefresh(generation);
+      await this.#runRefresh(contentGeneration, refreshGeneration);
     } finally {
-      if (generation === this.#refreshGeneration) {
+      if (this.#isCurrent(contentGeneration) && refreshGeneration === this.#refreshGeneration) {
         this.refreshing = false;
       }
     }
@@ -211,21 +248,36 @@ class FeedFlow {
       return;
     }
 
+    const generation = this.#generation;
+
     this.loadingMore = true;
 
     try {
-      await this.#appendNextPage();
+      await this.#appendNextPage(generation);
     } catch (error) {
+      if (!this.#isCurrent(generation)) {
+        return;
+      }
+
       this.#notifySessionExpired(error);
       this.loadMoreError = true;
     } finally {
-      this.loadingMore = false;
+      if (this.#isCurrent(generation)) {
+        this.loadingMore = false;
+      }
     }
   }
 
   retryLoadMore(): void {
     this.loadMoreError = false;
     void this.loadMore();
+  }
+
+  resumeAfterReauth(): void {
+    const resume = this.#resumeAfterReauth;
+
+    this.#resumeAfterReauth = undefined;
+    resume?.();
   }
 
   showPendingRefresh(): void {
@@ -235,10 +287,15 @@ class FeedFlow {
       return;
     }
 
-    this.#applyPendingRefresh(pendingRefresh, this.#pendingRefreshHasFailures);
+    const generation = this.#beginContentOperation();
+    this.#applyPendingRefresh(pendingRefresh, this.#pendingRefreshHasFailures, generation);
   }
 
-  #applyPendingRefresh(pendingRefresh: FeedSnapshotView, hasFailures: boolean): void {
+  #applyPendingRefresh(
+    pendingRefresh: FeedSnapshotView,
+    hasFailures: boolean,
+    generation: number,
+  ): void {
     const addedArticleIds = this.#addedArticleIds(pendingRefresh);
     this.#applySnapshot(pendingRefresh);
     this.#pendingEntryArticleIds = addedArticleIds;
@@ -250,7 +307,7 @@ class FeedFlow {
       this.#showRefreshError();
     }
 
-    this.#persistView();
+    this.#persistView(generation);
   }
 
   changeShowRead(next: boolean): void {
@@ -282,6 +339,23 @@ class FeedFlow {
     void this.#loadFeed();
   }
 
+  #beginContentOperation(): number {
+    this.#generation += 1;
+    this.loadingMore = false;
+    return this.#generation;
+  }
+
+  #isCurrent(generation: number): boolean {
+    return generation === this.#generation;
+  }
+
+  #cancelPersistTimer(): void {
+    if (this.#persistTimer !== undefined) {
+      clearTimeout(this.#persistTimer);
+      this.#persistTimer = undefined;
+    }
+  }
+
   #cancelRefresh(): void {
     this.#refreshGeneration += 1;
     this.refreshing = false;
@@ -297,6 +371,13 @@ class FeedFlow {
     resolve?.();
   }
 
+  #isCurrentRefresh(refreshAttempt: Readonly<RefreshAttempt>): boolean {
+    return (
+      this.#isCurrent(refreshAttempt.contentGeneration) &&
+      refreshAttempt.refreshGeneration === this.#refreshGeneration
+    );
+  }
+
   #waitForRetry(delayMs: number): Promise<void> {
     return new Promise((resolve) => {
       this.#refreshRetryResolve = resolve;
@@ -309,24 +390,28 @@ class FeedFlow {
     });
   }
 
-  async #runRefresh(generation: number): Promise<void> {
+  async #runRefresh(contentGeneration: number, refreshGeneration: number): Promise<void> {
     this.banner = undefined;
     this.snackbar = undefined;
-    await this.#attemptRefresh({ attempt: 1, generation, retryWaitMs: 0 });
+
+    await this.#attemptRefresh({
+      attempt: 1,
+      contentGeneration,
+      refreshGeneration,
+      retryWaitMs: 0,
+    });
   }
 
   async #attemptRefresh(refreshAttempt: RefreshAttempt): Promise<void> {
-    const { generation } = refreshAttempt;
-
-    if (generation !== this.#refreshGeneration) {
+    if (!this.#isCurrentRefresh(refreshAttempt)) {
       return;
     }
 
     try {
       const outcome = await this.#feed.refresh();
 
-      if (generation === this.#refreshGeneration) {
-        await this.#finishRefresh(outcome.failures.length > 0, generation);
+      if (this.#isCurrentRefresh(refreshAttempt)) {
+        await this.#finishRefresh(outcome.failures.length > 0, refreshAttempt);
       }
     } catch (error) {
       await this.#retryRefresh(refreshAttempt, error);
@@ -334,52 +419,54 @@ class FeedFlow {
   }
 
   async #retryRefresh(refreshAttempt: RefreshAttempt, error: unknown): Promise<void> {
-    const { generation } = refreshAttempt;
-
-    if (generation !== this.#refreshGeneration) {
+    if (!this.#isCurrentRefresh(refreshAttempt)) {
       return;
     }
 
     const delayMs = this.#refreshRetryDelay(refreshAttempt, error);
 
     if (delayMs === undefined) {
-      this.#handleRefreshFailure();
+      this.#handleRefreshFailure(refreshAttempt.contentGeneration);
       return;
     }
 
     await this.#waitForRetry(delayMs);
 
     await this.#attemptRefresh({
+      ...refreshAttempt,
       attempt: refreshAttempt.attempt + 1,
-      generation,
       retryWaitMs: refreshAttempt.retryWaitMs + delayMs,
     });
   }
 
   #refreshRetryDelay(refreshAttempt: RefreshAttempt, error: unknown): number | undefined {
-    if (this.#notifySessionExpired(error)) {
+    if (this.#notifySessionExpired(error, () => void this.refresh())) {
       return undefined;
     }
 
     return refreshRetryDelayMs(error, refreshAttempt.attempt, refreshAttempt.retryWaitMs);
   }
 
-  async #finishRefresh(hasFailures: boolean, generation: number): Promise<void> {
+  async #finishRefresh(
+    hasFailures: boolean,
+    refreshAttempt: Readonly<RefreshAttempt>,
+  ): Promise<void> {
     const previousTop = this.articles[0]?.articleId;
     const targetCount = Math.max(this.articles.length, PAGE_SIZE);
     const snapshot = await this.#loadSnapshot(targetCount);
 
-    if (generation !== this.#refreshGeneration) {
+    if (!this.#isCurrentRefresh(refreshAttempt)) {
       return;
     }
 
-    this.#completeRefresh(snapshot, previousTop, hasFailures);
+    this.#completeRefresh(snapshot, previousTop, hasFailures, refreshAttempt.contentGeneration);
   }
 
   #completeRefresh(
     snapshot: FeedSnapshotView,
     previousTop: string | undefined,
     hasFailures: boolean,
+    generation: number,
   ): void {
     if (hasFailures && this.articles.length === 0 && snapshot.articles.length === 0) {
       this.#errorRetry = 'refresh';
@@ -387,15 +474,21 @@ class FeedFlow {
       return;
     }
 
-    this.#applyRefreshResult(snapshot, previousTop, hasFailures);
+    this.#applyRefreshResult(snapshot, previousTop, hasFailures, generation);
     this.status = 'ready';
   }
 
   async #loadFeed(): Promise<void> {
+    this.#cancelRefresh();
+    const generation = this.#beginContentOperation();
     this.banner = undefined;
 
     try {
-      const snapshotUsable = await this.#loadSavedContent();
+      const snapshotUsable = await this.#loadSavedContent(generation);
+
+      if (!this.#isCurrent(generation)) {
+        return;
+      }
 
       if (!snapshotUsable) {
         this.#errorRetry = 'refresh';
@@ -405,6 +498,10 @@ class FeedFlow {
 
       this.status = 'ready';
     } catch (error) {
+      if (!this.#isCurrent(generation)) {
+        return;
+      }
+
       this.#handleLoadFailure(error);
     }
   }
@@ -415,21 +512,39 @@ class FeedFlow {
     this.status = 'error';
   }
 
-  async #loadSavedContent(): Promise<boolean> {
+  async #loadSavedContent(generation: number): Promise<boolean> {
     const saved = await this.#loadSavedView();
-    this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
+
+    if (!this.#isCurrent(generation)) {
+      return false;
+    }
+
+    this.status = saved.saved ? 'restoring' : 'loading';
+
     const initialFailures = await this.#initialFailures(saved);
+
+    if (!this.#isCurrent(generation)) {
+      return false;
+    }
+
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
-    return this.#applyLoadedSnapshot(saved, snapshot, initialFailures);
+
+    if (!this.#isCurrent(generation)) {
+      return false;
+    }
+
+    return this.#applyLoadedSnapshot(saved, snapshot, initialFailures, generation);
   }
 
   #applyLoadedSnapshot(
-    saved: SavedView,
+    saved: Readonly<FeedViewState>,
     snapshot: FeedSnapshotView,
     initialFailures: number,
+    generation: number,
   ): boolean {
-    const entryArticleIds =
-      saved.loadedCount === 0 ? snapshot.articles.map((article) => article.articleId) : [];
+    const entryArticleIds = saved.saved
+      ? []
+      : snapshot.articles.map((article) => article.articleId);
 
     if (initialFailures > 0 && snapshot.articles.length === 0) {
       return false;
@@ -442,12 +557,12 @@ class FeedFlow {
       this.#showRefreshError();
     }
 
-    this.#persistView();
+    this.#persistView(generation);
     return true;
   }
 
-  async #initialFailures(saved: SavedView): Promise<number> {
-    if (saved.loadedCount !== 0) {
+  async #initialFailures(saved: Readonly<FeedViewState>): Promise<number> {
+    if (saved.saved) {
       return 0;
     }
 
@@ -455,7 +570,7 @@ class FeedFlow {
     return outcome.failures.length;
   }
 
-  async #loadSavedView(): Promise<SavedView> {
+  async #loadSavedView(): Promise<FeedViewState> {
     try {
       const preferences = await this.#local.getPreferences();
       const saved = parseFeedViewState(preferences.values[VIEW_STATE_KEY]);
@@ -463,11 +578,13 @@ class FeedFlow {
       return {
         ...(saved.anchorArticleId === undefined ? {} : { anchorArticleId: saved.anchorArticleId }),
         loadedCount: saved.loadedCount,
+        saved: saved.saved,
         scrollTop: saved.scrollTop,
       };
     } catch {
       return {
         loadedCount: DEFAULT_FEED_VIEW_STATE.loadedCount,
+        saved: DEFAULT_FEED_VIEW_STATE.saved,
         scrollTop: DEFAULT_FEED_VIEW_STATE.scrollTop,
       };
     }
@@ -597,32 +714,90 @@ class FeedFlow {
     this.banner = undefined;
   }
 
-  #persistView(): void {
+  #persistView(generation = this.#generation): void {
+    if (!this.#isCurrent(generation)) {
+      return;
+    }
+
     void this.#local
       .setPreference(VIEW_STATE_KEY, {
         ...(this.#anchorArticleId === undefined ? {} : { anchorArticleId: this.#anchorArticleId }),
         loadedCount: this.articles.length,
+        saved: true,
         scrollTop: this.#scrollTop,
       })
       .catch(() => false);
   }
 
   async #reloadVisibleFeed(): Promise<void> {
+    this.#cancelRefresh();
+    const generation = this.#beginContentOperation();
+    const previousArticles = this.articles;
+    const previousAnchor = this.#anchorArticleId;
+    const previousScrollTop = this.#scrollTop;
+
     try {
       const targetCount = Math.max(this.articles.length, PAGE_SIZE);
       const snapshot = await this.#loadSnapshot(targetCount);
+
+      if (!this.#isCurrent(generation)) {
+        return;
+      }
+
       this.#applySnapshot(snapshot);
-      this.#persistView();
+      this.#restoreReloadAnchor(snapshot, previousArticles, previousAnchor, previousScrollTop);
+      this.restoreToken += 1;
+      this.#persistView(generation);
       this.status = 'ready';
     } catch (error) {
+      if (!this.#isCurrent(generation)) {
+        return;
+      }
+
       this.#notifySessionExpired(error);
       this.banner = { onretry: () => void this.#reloadVisibleFeed(), variant: 'refresh-error' };
     }
   }
 
-  #notifySessionExpired(error: unknown): boolean {
+  #restoreReloadAnchor(
+    snapshot: FeedSnapshotView,
+    previousArticles: readonly FeedArticleSummary[],
+    previousAnchor: string | undefined,
+    previousScrollTop: number,
+  ): void {
+    if (snapshot.articles.length === 0) {
+      this.#setViewState(0);
+      return;
+    }
+
+    const remainingArticleIds = snapshot.articles.map((article) => article.articleId);
+
+    if (previousAnchor !== undefined && remainingArticleIds.includes(previousAnchor)) {
+      this.#setViewState(previousScrollTop, previousAnchor);
+      return;
+    }
+
+    const anchorArticleId = nearestRemainingArticleId(
+      previousArticles,
+      previousAnchor,
+      remainingArticleIds,
+    );
+
+    if (anchorArticleId === undefined) {
+      this.#setViewState(0);
+      return;
+    }
+
+    this.#setViewState(previousScrollTop, anchorArticleId);
+  }
+
+  #notifySessionExpired(error: unknown, resumeAfterReauth?: () => void): boolean {
     if (toFeedCallError(error).category !== 'sessionExpired') {
       return false;
+    }
+
+    if (resumeAfterReauth !== undefined) {
+      this.#resumeAfterReauth = resumeAfterReauth;
     }
 
     this.#onSessionExpired?.();
@@ -646,7 +821,11 @@ class FeedFlow {
     this.banner = { onretry: () => void this.refresh(), variant: 'refresh-error' };
   }
 
-  #handleRefreshFailure(): void {
+  #handleRefreshFailure(generation: number): void {
+    if (!this.#isCurrent(generation)) {
+      return;
+    }
+
     if (this.articles.length === 0) {
       this.#errorRetry = 'refresh';
       this.status = 'error';
@@ -660,6 +839,7 @@ class FeedFlow {
     snapshot: FeedSnapshotView,
     previousTop: string | undefined,
     hasFailures: boolean,
+    generation: number,
   ): void {
     const topChanged = snapshot.articles[0]?.articleId !== previousTop;
 
@@ -668,7 +848,7 @@ class FeedFlow {
       return;
     }
 
-    this.#finishCurrentRefresh(snapshot, topChanged, hasFailures);
+    this.#finishCurrentRefresh(snapshot, topChanged, hasFailures, generation);
   }
 
   #deferRefresh(snapshot: FeedSnapshotView, hasFailures: boolean): void {
@@ -685,8 +865,9 @@ class FeedFlow {
     snapshot: FeedSnapshotView,
     topChanged: boolean,
     hasFailures: boolean,
+    generation: number,
   ): void {
-    this.#applyCurrentRefresh(snapshot, topChanged);
+    this.#applyCurrentRefresh(snapshot, topChanged, generation);
 
     if (hasFailures) {
       this.#showRefreshError();
@@ -698,7 +879,7 @@ class FeedFlow {
     }
   }
 
-  #applyCurrentRefresh(snapshot: FeedSnapshotView, topChanged: boolean): void {
+  #applyCurrentRefresh(snapshot: FeedSnapshotView, topChanged: boolean, generation: number): void {
     const addedArticleIds = this.#addedArticleIds(snapshot);
 
     if (topChanged) {
@@ -706,7 +887,7 @@ class FeedFlow {
     }
 
     this.#applySnapshot(snapshot, addedArticleIds);
-    this.#persistView();
+    this.#persistView(generation);
   }
 
   #addedArticleIds(snapshot: FeedSnapshotView): readonly string[] {
@@ -744,17 +925,21 @@ class FeedFlow {
     return this.articles.length > 0 && topChanged && this.#scrollTop > SCROLL_TOP_THRESHOLD;
   }
 
-  async #appendNextPage(): Promise<void> {
+  async #appendNextPage(generation: number): Promise<void> {
     const page = await this.#feed.getArticles({
       ...(this.nextCursor === undefined ? {} : { cursor: this.nextCursor }),
       limit: PAGE_SIZE,
       showRead: this.#showRead.get(),
     });
 
+    if (!this.#isCurrent(generation)) {
+      return;
+    }
+
     this.articles = [...this.articles, ...page.items];
     this.nextCursor = page.nextCursor;
     this.loadMoreError = false;
-    this.#persistView();
+    this.#persistView(generation);
   }
 }
 

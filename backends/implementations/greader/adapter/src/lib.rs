@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -92,7 +92,11 @@ impl FeedBackend for GreaderBackendAdapter {
     }
 
     async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError> {
-        let snapshot = self.fetch_snapshot(scope).await?;
+        let fetched = self.fetch_snapshot(scope).await?;
+        let snapshot = match self.load_stored_snapshot(scope)? {
+            Some(previous) => merge_snapshots(&previous, fetched),
+            None => fetched,
+        };
         self.save_snapshot(scope, &snapshot)?;
         Ok(RefreshOutcome::default())
     }
@@ -165,6 +169,51 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
         initialized: true,
         ..FeedSnapshot::default()
     })
+}
+
+fn merge_snapshots(previous: &FeedSnapshot, fetched: FeedSnapshot) -> FeedSnapshot {
+    let source_ids: HashSet<String> = fetched
+        .sources
+        .iter()
+        .map(|source| source.source_id.clone())
+        .collect();
+    let previous_articles: HashMap<String, ArticleSummary> = previous
+        .articles
+        .iter()
+        .cloned()
+        .map(|article| (article.article_id.clone(), article))
+        .collect();
+    let mut articles = HashMap::new();
+    for mut article in fetched.articles {
+        if let Some(cached) = previous_articles.get(&article.article_id) {
+            article.state.read_later = cached.state.read_later;
+            article.state.dismissed = cached.state.dismissed;
+            if cached.state.reading_state == ReadingState::InProgress
+                && article.state.reading_state == ReadingState::Unread
+            {
+                article.state.reading_state = ReadingState::InProgress;
+            }
+        }
+        articles.insert(article.article_id.clone(), article);
+    }
+    for cached in previous_articles.into_values() {
+        if source_ids.contains(&cached.source_id) {
+            articles.entry(cached.article_id.clone()).or_insert(cached);
+        }
+    }
+    let mut article_list: Vec<ArticleSummary> = articles.into_values().collect();
+    article_list.sort_by(|left, right| {
+        right
+            .published_at
+            .cmp(&left.published_at)
+            .then_with(|| right.article_id.cmp(&left.article_id))
+    });
+    FeedSnapshot {
+        sources: fetched.sources,
+        articles: article_list,
+        initialized: true,
+        ..FeedSnapshot::default()
+    }
 }
 
 fn source_from_feed(feed: &models::Feed) -> Source {

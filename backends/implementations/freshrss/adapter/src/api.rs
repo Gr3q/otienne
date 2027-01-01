@@ -26,6 +26,28 @@ enum ApiOutcome<Value> {
     NotModified,
 }
 
+#[derive(Debug)]
+pub(crate) struct RefreshCallError {
+    pub(crate) error: BackendError,
+    pub(crate) clear_pending_key: bool,
+}
+
+impl RefreshCallError {
+    fn retryable(error: BackendError) -> Self {
+        Self {
+            error,
+            clear_pending_key: false,
+        }
+    }
+
+    fn terminal(error: BackendError) -> Self {
+        Self {
+            error,
+            clear_pending_key: true,
+        }
+    }
+}
+
 trait ApiFailure {
     fn into_backend_error(self, status: StatusCode) -> BackendError;
 }
@@ -301,10 +323,20 @@ impl OtiumClient {
         })
     }
 
+    #[cfg(test)]
     pub(crate) async fn refresh(
         &self,
         idempotency_key: &str,
     ) -> Result<RefreshOutcome, BackendError> {
+        self.refresh_with_outcome(idempotency_key)
+            .await
+            .map_err(|failure| failure.error)
+    }
+
+    pub(crate) async fn refresh_with_outcome(
+        &self,
+        idempotency_key: &str,
+    ) -> Result<RefreshOutcome, RefreshCallError> {
         let request = wire::StartRefreshRequest {
             header: wire::StartRefreshRequestHeader {
                 idempotency_key: Some(idempotency_key.to_string()),
@@ -315,23 +347,31 @@ impl OtiumClient {
             .inner
             .start_refresh(request)
             .await
-            .map_err(|error| map_anyhow_error(&error))?;
-        let outcome = match classify_api_response(response).await? {
-            ApiOutcome::Success(outcome) => outcome,
-            ApiOutcome::NotModified => return Err(internal()),
+            .map_err(|error| RefreshCallError::retryable(map_anyhow_error(&error)))?;
+        let outcome = match classify_api_response(response).await {
+            Ok(ApiOutcome::Success(outcome)) => outcome,
+            Ok(ApiOutcome::NotModified) => {
+                return Err(RefreshCallError::retryable(internal()));
+            }
+            Err(error) => return Err(RefreshCallError::retryable(error)),
         };
         match outcome.body {
             wire::RefreshAcceptedOrRefreshOutcome::RefreshOutcome(outcome) => {
                 Ok(refresh_outcome(outcome))
             }
             wire::RefreshAcceptedOrRefreshOutcome::RefreshAccepted(accepted) => {
-                let refresh_url = self.endpoint(&["refresh"])?;
-                let status_url = self.endpoint(&["refresh", &accepted.job_id])?;
+                let refresh_url = self
+                    .endpoint(&["refresh"])
+                    .map_err(RefreshCallError::retryable)?;
+                let status_url = self
+                    .endpoint(&["refresh", &accepted.job_id])
+                    .map_err(RefreshCallError::retryable)?;
                 validate_refresh_location(
                     &refresh_url,
                     &status_url,
                     outcome.headers.location.as_deref(),
-                )?;
+                )
+                .map_err(RefreshCallError::retryable)?;
                 let delay = retry_after_duration(outcome.headers.retry_after)
                     .unwrap_or(REFRESH_POLL_INTERVAL);
                 self.wait_for_refresh_started(&accepted.job_id, &status_url, delay)
@@ -345,14 +385,16 @@ impl OtiumClient {
         job_id: &str,
         status_url: &Url,
         initial_delay: Duration,
-    ) -> Result<RefreshOutcome, BackendError> {
+    ) -> Result<RefreshOutcome, RefreshCallError> {
         let deadline = Instant::now() + REFRESH_MAX_WAIT;
         let mut delay = initial_delay;
 
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if delay > remaining {
-                return Err(BackendError::new(BackendErrorCategory::Unavailable));
+                return Err(RefreshCallError::retryable(BackendError::new(
+                    BackendErrorCategory::Unavailable,
+                )));
             }
             if !delay.is_zero() {
                 tokio::time::sleep(delay).await;
@@ -366,10 +408,16 @@ impl OtiumClient {
                 .inner
                 .get_refresh_job(request)
                 .await
-                .map_err(|error| map_anyhow_error(&error))?;
-            let page = match classify_api_response(response).await? {
-                ApiOutcome::Success(page) => page,
-                ApiOutcome::NotModified => return Err(internal()),
+                .map_err(|error| RefreshCallError::retryable(map_anyhow_error(&error)))?;
+            let page = match classify_api_response(response).await {
+                Ok(ApiOutcome::Success(page)) => page,
+                Ok(ApiOutcome::NotModified) => {
+                    return Err(RefreshCallError::retryable(internal()));
+                }
+                Err(error) if error.category == BackendErrorCategory::NotFound => {
+                    return Err(RefreshCallError::terminal(error));
+                }
+                Err(error) => return Err(RefreshCallError::retryable(error)),
             };
             match page.body.status {
                 wire::RefreshJobStatus::Completed => {
@@ -377,13 +425,16 @@ impl OtiumClient {
                     if let Some(link) = page.body.links.and_then(|links| links.next) {
                         failures.extend(
                             self.collect_refresh_failures(job_id, status_url, link)
-                                .await?,
+                                .await
+                                .map_err(RefreshCallError::retryable)?,
                         );
                     }
                     return Ok(refresh_outcome_from_failures(failures));
                 }
                 wire::RefreshJobStatus::Failed => {
-                    return Err(BackendError::new(BackendErrorCategory::Unavailable));
+                    return Err(RefreshCallError::terminal(BackendError::new(
+                        BackendErrorCategory::Unavailable,
+                    )));
                 }
                 wire::RefreshJobStatus::Running => {
                     delay = retry_after_duration(page.headers.retry_after)

@@ -25,6 +25,7 @@
   });
 
   let loadedAccount = '';
+  let seenReauthToken = flow.reauthCompletedToken;
 
   const activeSession = $derived(flow.snapshot.activeSession);
 
@@ -76,6 +77,20 @@
     }
   });
 
+  $effect(() => {
+    const token = flow.reauthCompletedToken;
+
+    if (token === seenReauthToken) {
+      return;
+    }
+
+    seenReauthToken = token;
+
+    if (accountKey === loadedAccount) {
+      feed.resumeAfterReauth();
+    }
+  });
+
   onDestroy(() => {
     feed.dispose();
   });
@@ -115,6 +130,7 @@
         feed.handleScroll(nextTop, anchorArticleId);
       }}
       refreshing={feed.refreshing}
+      restoreToken={feed.restoreToken}
       scrollToTopToken={feed.scrollToTopToken}
       showNewArticles={feed.showNewArticles}
       {showRead}

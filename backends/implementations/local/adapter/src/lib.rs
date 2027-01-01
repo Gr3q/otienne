@@ -106,6 +106,9 @@ impl LocalBackendAdapter {
         snapshot: &FeedSnapshot,
     ) -> Result<RefreshOutcome, BackendError> {
         if snapshot.sources.is_empty() {
+            let mut initialized = snapshot.clone();
+            initialized.initialized = true;
+            self.save_snapshot(scope, &initialized)?;
             return Ok(RefreshOutcome::default());
         }
         let fetch_states = self.load_fetch_states(scope)?;
@@ -165,7 +168,10 @@ impl FeedBackend for LocalBackendAdapter {
         &self,
         scope: &BackendScope,
     ) -> Result<RefreshOutcome, BackendError> {
-        if self.load_stored_snapshot(scope)?.is_some() {
+        if self
+            .load_stored_snapshot(scope)?
+            .is_some_and(|snapshot| snapshot.initialized)
+        {
             return Ok(RefreshOutcome::default());
         }
         let snapshot = FeedSnapshot {

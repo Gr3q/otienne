@@ -2856,6 +2856,7 @@ dependencies = [
  "tauri-plugin-deep-link",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "tempfile",
  "tokio",
  "windows-native-keyring-store",
  "zbus-secret-service-keyring-store",

@@ -321,6 +321,24 @@ impl AuthCoordinator {
         Ok(Some(step))
     }
 
+    /// Discards a persisted redirect attempt, including provider-pending secrets.
+    ///
+    /// # Errors
+    ///
+    /// Returns a structured category when the provider cannot clear the pending attempt.
+    pub async fn discard_pending_redirect(
+        &mut self,
+        attempt_id: &AttemptId,
+        connection: &Connection,
+    ) -> Result<(), AuthError> {
+        self.attempts.remove(attempt_id);
+        let Some(provider) = self.providers.get_mut(&connection.backend_kind) else {
+            return Ok(());
+        };
+        provider.cancel_auth(attempt_id).await?;
+        Ok(())
+    }
+
     /// Starts a sign-in option on a described connection.
     ///
     /// # Errors

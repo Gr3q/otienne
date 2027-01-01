@@ -1,3 +1,5 @@
+use std::future::Future;
+
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
@@ -19,58 +21,61 @@ pub struct LocalNetworkBridge {
 }
 
 // The Android commands await the native plugin; other targets resolve immediately.
-#[cfg_attr(not(target_os = "android"), allow(clippy::unused_async))]
+#[cfg_attr(not(target_os = "android"), allow(clippy::unused_self))]
 impl LocalNetworkBridge {
-    #[cfg_attr(not(target_os = "android"), allow(clippy::unused_async))]
-    async fn status(&self) -> LocalNetworkPermissionStatus {
+    fn status(&self) -> impl Future<Output = LocalNetworkPermissionStatus> + '_ {
         #[cfg(target_os = "android")]
         {
-            match self
-                .handle
-                .run_mobile_plugin_async::<StatusResponse>("status", ())
-                .await
-            {
-                Ok(response) => response.status,
-                Err(_) => LocalNetworkPermissionStatus::NotRequired,
+            async move {
+                match self
+                    .handle
+                    .run_mobile_plugin_async::<StatusResponse>("status", ())
+                    .await
+                {
+                    Ok(response) => response.status,
+                    Err(_) => LocalNetworkPermissionStatus::NotRequired,
+                }
             }
         }
         #[cfg(not(target_os = "android"))]
         {
-            LocalNetworkPermissionStatus::NotRequired
+            std::future::ready(LocalNetworkPermissionStatus::NotRequired)
         }
     }
 
-    #[cfg_attr(not(target_os = "android"), allow(clippy::unused_async))]
-    async fn request_permission(&self) -> LocalNetworkPermissionStatus {
+    fn request_permission(&self) -> impl Future<Output = LocalNetworkPermissionStatus> + '_ {
         #[cfg(target_os = "android")]
         {
-            match self
-                .handle
-                .run_mobile_plugin_async::<StatusResponse>("requestPermission", ())
-                .await
-            {
-                Ok(response) => response.status,
-                Err(_) => LocalNetworkPermissionStatus::NotRequired,
+            async move {
+                match self
+                    .handle
+                    .run_mobile_plugin_async::<StatusResponse>("requestPermission", ())
+                    .await
+                {
+                    Ok(response) => response.status,
+                    Err(_) => LocalNetworkPermissionStatus::NotRequired,
+                }
             }
         }
         #[cfg(not(target_os = "android"))]
         {
-            LocalNetworkPermissionStatus::NotRequired
+            std::future::ready(LocalNetworkPermissionStatus::NotRequired)
         }
     }
 
-    #[cfg_attr(not(target_os = "android"), allow(clippy::unused_async))]
-    async fn open_settings(&self) -> Result<(), String> {
+    fn open_settings(&self) -> impl Future<Output = Result<(), String>> + '_ {
         #[cfg(target_os = "android")]
         {
-            self.handle
-                .run_mobile_plugin_async::<()>("openSettings", ())
-                .await
-                .map_err(|error| error.to_string())
+            async move {
+                self.handle
+                    .run_mobile_plugin_async::<()>("openSettings", ())
+                    .await
+                    .map_err(|error| error.to_string())
+            }
         }
         #[cfg(not(target_os = "android"))]
         {
-            Ok(())
+            std::future::ready(Ok(()))
         }
     }
 }

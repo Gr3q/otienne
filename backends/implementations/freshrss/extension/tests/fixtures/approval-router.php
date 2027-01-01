@@ -122,7 +122,7 @@ final class Minz_Url {
 
 final class FreshRSS_Context {}
 
-$extensionRoot = dirname(__DIR__);
+$extensionRoot = dirname(__DIR__, 2);
 require $extensionRoot . '/xExtension-ClientAuth/autoload.php';
 require $extensionRoot . '/xExtension-ClientAuth/Controllers/ClientAuthController.php';
 

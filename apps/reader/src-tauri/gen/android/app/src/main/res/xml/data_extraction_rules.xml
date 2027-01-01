@@ -2,8 +2,10 @@
 <data-extraction-rules>
   <cloud-backup>
     <exclude domain="sharedpref" path="keyring-default.xml" />
+    <exclude domain="sharedpref" path="otium_permissions.xml" />
   </cloud-backup>
   <device-transfer>
     <exclude domain="sharedpref" path="keyring-default.xml" />
+    <exclude domain="sharedpref" path="otium_permissions.xml" />
   </device-transfer>
 </data-extraction-rules>

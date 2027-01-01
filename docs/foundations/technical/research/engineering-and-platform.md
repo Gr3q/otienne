@@ -20,6 +20,12 @@ External sources and observed findings for implementation stack, build and signi
 
 **Observed:** Tauri's Android build generates release APKs by default, with `--debug`, `--target` (`aarch64`, `armv7`, `i686`, `x86_64`), `--apk`, `--aab`, and `--split-per-abi` options; `--ci` skips prompts. Tauri documents release signing through `src-tauri/gen/android/keystore.properties` (`keyAlias`, `password`, `storeFile`) and a Gradle `signingConfigs` `release` configuration, keeping keystore material out of source control and writing the properties file from CI secrets. `rustls-platform-verifier` requires its JVM support AAR at the version matching `rustls-platform-verifier-android` in `Cargo.lock`, the ProGuard keep rule for `org.rustls.platformverifier.**`, and `init_with_env` before any TLS verification; its documented Gradle setup resolves the version from the lockfile with a Gradle `ValueSource` and uses the published Maven archive.
 
+## Android local network permission
+
+**Sources:** Android Developers *Local network permission* (Android 17 / API level 37).
+
+**Observed:** Starting in Android 17 (API level 37), apps targeting API 37 or higher must declare and request the runtime `ACCESS_LOCAL_NETWORK` permission to discover or communicate with devices on the local network; Android 16 used the temporary opt-in `NEARBY_WIFI_DEVICES` permission, and apps targeting API 36 or lower receive implicit local network access through `INTERNET` until they target API 37. The permission is in the Nearby devices group and can be granted or revoked by the user in system settings. The Android guidance shows declaring `ACCESS_LOCAL_NETWORK` in the manifest, checking `checkSelfPermission`, and requesting it with `ActivityResultContracts.RequestPermission`.
+
 ## Client gestures and utilities
 
 **Sources:** `svelte-gestures@5.2.2` README, repository, types, and package source (MIT, zero runtime dependencies, ~3 KB gzipped); `@use-gesture/vanilla@10.3.1` docs and metadata (MIT, vanilla API documented as experimental); `lodash-es@4.18.1` metadata (MIT, ES modules); `es-toolkit@1.54.0` metadata/documentation (MIT, tree-shakable).
@@ -51,6 +57,7 @@ External sources and observed findings for implementation stack, build and signi
 - https://v2.tauri.app/start/
 - https://v2.tauri.app/develop/
 - https://v2.tauri.app/distribute/sign/android/
+- https://developer.android.com/privacy-and-security/local-network-permission
 - https://docs.rs/rustls-platform-verifier/latest/rustls_platform_verifier/
 - https://svelte.dev/docs/svelte/bind
 - https://svelte.dev/docs/svelte/transition

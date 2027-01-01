@@ -1,5 +1,5 @@
-# HTTP adapter
+# HTTP client
 
-Shared app-side adapter over the [Otium HTTP wire contract](../../contracts/backend/openapi/README.md), used by any backend that exposes it (the [self-hosted server](../implementations/self-hosted/server/README.md) and optionally the [FreshRSS extension](../implementations/freshrss/extension/README.md)). Authentication and session state follow the [Auth](../../docs/foundations/technical/design/auth.md) doc.
+Shared Rust wire client for the [Otium HTTP wire contract](../../contracts/backend/openapi/README.md), used by any backend that exposes it (the [self-hosted server](../implementations/self-hosted/server/README.md) and the [FreshRSS extension](../implementations/freshrss/extension/README.md)). Authentication and session state follow the [Auth](../../docs/foundations/technical/design/auth.md) doc.
 
-Placeholder: no adapter is implemented yet. It is planned as a Rust core crate without Tauri types; other backend implementations choose their own tooling.
+The `otium-http` crate provides the generated `OtiumWireClient` and wire models from `contracts/backend/openapi/openapi.yaml` plus shared RFC 9457 problem-response parsing. The semantic Backend adapter over this client is not implemented yet; adapters such as `otium-freshrss-adapter` compose it with their own pagination, error mapping, and storage behavior. Do not edit `src/generated/` by hand.

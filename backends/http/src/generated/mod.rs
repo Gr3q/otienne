@@ -32,5 +32,5 @@
 
 mod client;
 mod types;
-pub(crate) use client::*;
-pub(crate) use types::*;
+pub use client::*;
+pub use types::*;

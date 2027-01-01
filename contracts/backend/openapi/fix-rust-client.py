@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-ATTRIBUTE = r'    #\[serde_as\(as = "Option<oas3_gen_support::StringWithCommaSeparator>"\)\]\n    pub\(crate\) (\w+): Option<(.+)>,\n'
+ATTRIBUTE = r'    #\[serde_as\(as = "Option<oas3_gen_support::StringWithCommaSeparator>"\)\]\n    (pub(?:\(crate\))?) (\w+): Option<(.+)>,\n'
 PATTERN = re.compile(ATTRIBUTE)
 PROBLEM_PARSE = re.compile(
     r"oas3_gen_support::Diagnostics::<\s*Problem\s*,?\s*>\s*::\s*json_with_diagnostics"
@@ -24,8 +24,9 @@ def fix_types(path: Path) -> None:
 
     def replacement(match: re.Match[str]) -> str:
         nonlocal changed
-        name = match.group(1)
-        collection = match.group(2)
+        visibility = match.group(1)
+        name = match.group(2)
+        collection = match.group(3)
         item = item_type(collection)
         if item is None:
             return match.group(0)
@@ -34,7 +35,7 @@ def fix_types(path: Path) -> None:
             "    #[serde_as(as = \"Option<serde_with::StringWithSeparator<"
             "serde_with::formats::CommaSeparator, "
             f"{item}>>\")]\n"
-            f"    pub(crate) {name}: Option<{collection}>,\n"
+            f"    {visibility} {name}: Option<{collection}>,\n"
         )
 
     updated = PATTERN.sub(replacement, text)
@@ -44,14 +45,14 @@ def fix_types(path: Path) -> None:
 
 def fix_problem_parsing(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    updated = PROBLEM_PARSE.sub("crate::api::parse_problem_response(req).await?", text)
+    updated = PROBLEM_PARSE.sub("crate::parse_problem_response(req).await?", text)
     if updated != text:
         path.write_text(updated, encoding="utf-8")
 
 
 def main() -> int:
     if len(sys.argv) != 2:
-        print("usage: fix-openapi-client.py <generated-dir>", file=sys.stderr)
+        print("usage: fix-rust-client.py <generated-dir>", file=sys.stderr)
         return 2
     types_path = Path(sys.argv[1]) / "types.rs"
     fix_types(types_path)

@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use http::StatusCode;
-use indexmap::IndexMap;
+use otium_http as wire;
 use otium_reader_core::{
     ArticleState, ArticleSummary, BackendError, BackendErrorCategory, ReadingState, RefreshFailure,
     RefreshOutcome, Source,
@@ -10,7 +10,6 @@ use otium_reader_core::{
 use reqwest::Url;
 use reqwest::header::RETRY_AFTER;
 
-use crate::generated as wire;
 use crate::{
     ArticleStateChange, DeltaAccumulator, DeltaResult, RemoteCapabilities, SourceRemoval,
     SubscriptionsFetch,
@@ -619,7 +618,7 @@ fn category_from_code(code: &wire::ErrorCode) -> Option<BackendErrorCategory> {
             BackendErrorCategory::Conflict
         }
         wire::ErrorCode::Internal => BackendErrorCategory::Internal,
-        wire::ErrorCode::Other(_) => return None,
+        _ => return None,
     })
 }
 
@@ -807,31 +806,4 @@ fn map_request_error(error: &reqwest::Error) -> BackendError {
 
 fn internal() -> BackendError {
     BackendError::new(BackendErrorCategory::Internal)
-}
-
-fn invalid_problem() -> wire::Problem {
-    wire::Problem {
-        r#type: String::new(),
-        title: String::new(),
-        status: 0,
-        detail: None,
-        code: wire::ErrorCode::Other(String::new()),
-        retry_after: None,
-        fields: None,
-        additional_properties: IndexMap::new(),
-    }
-}
-
-pub(crate) async fn parse_problem_response(
-    response: reqwest::Response,
-) -> Result<wire::Problem, oas3_gen_support::DiagnosticsError> {
-    match <reqwest::Response as oas3_gen_support::Diagnostics<wire::Problem>>::json_with_diagnostics(
-        response,
-    )
-    .await
-    {
-        Ok(problem) => Ok(problem),
-        Err(oas3_gen_support::DiagnosticsError::DeserializationError { .. }) => Ok(invalid_problem()),
-        Err(error) => Err(error),
-    }
 }

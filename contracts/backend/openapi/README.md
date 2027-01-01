@@ -65,6 +65,17 @@ Optional push resources are defined now: clients explicitly opt in to event page
 - **Retry signaling:** `429` and `503` problems carry `Retry-After` and the matching `retryAfter` body member; adapters normalize the relative delay into error metadata. The Otium app retries only an explicit user-initiated refresh while the total wait stays under a sub-5-second cutoff with bounded attempts, reusing the pending `Idempotency-Key`; it never shows a user-visible countdown.
 - **Extensibility:** response schemas allow additive unknown members; capability and link maps accept unknown entries; request bodies allow `x-*` extension members where documented and reject unknown core members; vendor errors use dot-namespaced codes. Responses remain free of user-visible unread, hidden, omitted, or total counts.
 
+## Rust client generation
+
+The shared Rust wire client lives in [`backends/http`](../../../backends/http/README.md) (`otium-http`, `src/generated/`) and is generated from [openapi.yaml](openapi.yaml) with `oas3-gen 0.29.1`. Run from the repository root:
+
+```sh
+contracts/backend/openapi/generate-rust-client.sh
+contracts/backend/openapi/generate-rust-client.sh --check
+```
+
+`--check` fails when the tracked generated files are stale and CI runs it. The generator is pinned with `cargo install oas3-gen --version 0.29.1 --locked`. Its post-processor works around `oas3-gen 0.29.1` serializing enum-array query parameters through its string-only comma-list alias instead of the typed separated list and routes problem parsing through the shared RFC 9457 fallback in `otium-http`. Adapters depend on `otium-http` rather than generating or copying their own client; do not edit the generated files by hand.
+
 ## Schema validation
 
 [validate.py](validate.py) validates every inline request/response example in `openapi.yaml` and the shared fixture in [fixtures/change-removed-subscription.json](fixtures/change-removed-subscription.json), and validates a JSONL response trace recorded by the extension integration test when `OTIUM_SCHEMA_TRACE` is set. It uses JSON Schema Draft 2020-12 through the standard Python `jsonschema` package, enforces the contract's `date-time`, `uri`, and `uri-reference` formats, and pins all validator dependencies in [requirements.txt](requirements.txt). Run it from the repository root:

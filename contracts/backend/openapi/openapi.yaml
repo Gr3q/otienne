@@ -15,10 +15,10 @@ info:
     clients. Vendor error codes use a dot-namespaced identifier and unknown codes
     map to the internal Backend error category.
 servers:
-  - url: https://reader.example/api/misc.php/Otium/v1
-    description: FreshRSS extension mount example
   - url: https://otium.example/v1
     description: Standalone server mount example
+  - url: https://reader.example/api/misc.php/Otium/v1
+    description: FreshRSS extension mount example
 security:
   - bearerAuth: []
 paths:

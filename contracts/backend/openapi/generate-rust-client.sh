@@ -1,8 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
-TARGET="$ROOT/backends/implementations/freshrss/adapter/src/generated"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)
+TARGET="$ROOT/backends/http/src/generated"
 EXPECTED_VERSION="0.29.1"
 if command -v oas3-gen >/dev/null 2>&1; then
   OAS3_GEN=$(command -v oas3-gen)
@@ -27,10 +28,10 @@ generate() {
       -i contracts/backend/openapi/openapi.yaml \
       -o "$output" \
       --api-name OtiumWireClient \
-      --visibility crate \
+      --visibility public \
       --quiet
   )
-  python3 "$ROOT/backends/implementations/freshrss/adapter/scripts/fix-openapi-client.py" "$output"
+  python3 "$SCRIPT_DIR/fix-rust-client.py" "$output"
   rustfmt --edition 2024 "$output"/*.rs
 }
 
@@ -40,7 +41,7 @@ if [ "${1:-}" = "--check" ]; then
   generate "$tmp/generated"
   if ! diff -ru "$TARGET" "$tmp/generated" > "$tmp/diff"; then
     cat "$tmp/diff" >&2
-    echo "Generated FreshRSS OpenAPI client is stale. Run backends/implementations/freshrss/adapter/scripts/generate-openapi-client.sh" >&2
+    echo "Generated OpenAPI Rust client is stale. Run contracts/backend/openapi/generate-rust-client.sh" >&2
     exit 1
   fi
 else

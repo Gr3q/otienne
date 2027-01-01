@@ -24,348 +24,348 @@ pub const IDEMPOTENCY_REPLAYED: http::HeaderName =
     http::HeaderName::from_static("idempotency-replayed");
 pub const OTIUM_SIGNATURE: http::HeaderName = http::HeaderName::from_static("otium-signature");
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ServiceInfo {
-    pub(crate) service: String,
-    pub(crate) contract: ServiceInfoContract,
-    pub(crate) implementation: ServiceInfoImplementation,
-    pub(crate) limits: ServiceInfoLimits,
-    pub(crate) deprecated: Option<bool>,
+pub struct ServiceInfo {
+    pub service: String,
+    pub contract: ServiceInfoContract,
+    pub implementation: ServiceInfoImplementation,
+    pub limits: ServiceInfoLimits,
+    pub deprecated: Option<bool>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Capabilities {
-    pub(crate) capabilities: CapabilitiesItem,
+pub struct Capabilities {
+    pub capabilities: CapabilitiesItem,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Capability {
-    pub(crate) available: bool,
+pub struct Capability {
+    pub available: bool,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SubscriptionList {
-    pub(crate) items: Vec<Source>,
-    pub(crate) links: Option<PageLinks>,
+pub struct SubscriptionList {
+    pub items: Vec<Source>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Source {
+pub struct Source {
     /// Opaque, stable, user-scoped identifier.
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: String,
-    pub(crate) title: String,
+    pub source_id: String,
+    pub title: String,
     #[serde(rename = "siteUrl")]
-    pub(crate) site_url: Option<String>,
+    pub site_url: Option<String>,
     #[serde(rename = "feedUrl")]
-    pub(crate) feed_url: Option<String>,
+    pub feed_url: Option<String>,
     #[serde(rename = "iconUrl")]
-    pub(crate) icon_url: Option<String>,
-    pub(crate) push: Option<SourcePush>,
+    pub icon_url: Option<String>,
+    pub push: Option<SourcePush>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SourcePush {
-    pub(crate) mode: SourcePushMode,
+pub struct SourcePush {
+    pub mode: SourcePushMode,
     #[serde(rename = "hubUrl")]
-    pub(crate) hub_url: Option<String>,
-    pub(crate) verified: Option<bool>,
+    pub hub_url: Option<String>,
+    pub verified: Option<bool>,
     #[serde(rename = "leaseExpiresAt")]
-    pub(crate) lease_expires_at: Option<jiff::Timestamp>,
+    pub lease_expires_at: Option<jiff::Timestamp>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticlePage {
-    pub(crate) items: Vec<ArticleSummary>,
-    pub(crate) links: Option<PageLinks>,
+pub struct ArticlePage {
+    pub items: Vec<ArticleSummary>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct PageLinks {
+pub struct PageLinks {
     /// Relative URI reference for the current page.
     #[serde(rename = "self")]
-    pub(crate) self_: Option<String>,
+    pub self_: Option<String>,
     /// Relative URI reference for the next page; resolve against the URL of the response that carried the link.
-    pub(crate) next: Option<String>,
+    pub next: Option<String>,
     /// Relative URI reference for the previous page when available.
-    pub(crate) prev: Option<String>,
+    pub prev: Option<String>,
     /// Relative URI reference for the first page when available.
-    pub(crate) first: Option<String>,
+    pub first: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 /// Default responses include every listed field. When fields is supplied,
 /// only the requested fields plus articleId are returned.
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleSummary {
+pub struct ArticleSummary {
     /// Opaque, stable, user-scoped identifier.
     #[serde(rename = "articleId")]
-    pub(crate) article_id: String,
+    pub article_id: String,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
-    pub(crate) title: Option<String>,
+    pub source_id: Option<String>,
+    pub title: Option<String>,
     #[serde(rename = "publishedAt")]
-    pub(crate) published_at: Option<jiff::Timestamp>,
-    pub(crate) excerpt: Option<String>,
+    pub published_at: Option<jiff::Timestamp>,
+    pub excerpt: Option<String>,
     #[serde(rename = "originalUrl")]
-    pub(crate) original_url: Option<String>,
-    pub(crate) state: Option<ArticleState>,
+    pub original_url: Option<String>,
+    pub state: Option<ArticleState>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleState {
+pub struct ArticleState {
     #[serde(rename = "readingState")]
-    pub(crate) reading_state: ReadingState,
-    pub(crate) progress: Option<ReadingProgress>,
+    pub reading_state: ReadingState,
+    pub progress: Option<ReadingProgress>,
     #[serde(rename = "readLater")]
-    pub(crate) read_later: bool,
-    pub(crate) starred: bool,
-    pub(crate) dismissed: bool,
+    pub read_later: bool,
+    pub starred: bool,
+    pub dismissed: bool,
     #[serde(rename = "dismissedAt")]
-    pub(crate) dismissed_at: Option<jiff::Timestamp>,
+    pub dismissed_at: Option<jiff::Timestamp>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
-pub(crate) struct ReadingProgress {
+pub struct ReadingProgress {
     /// Opaque reading-position marker.
     #[validate(length(min = 1u64))]
-    pub(crate) position: String,
+    pub position: String,
     #[serde(rename = "updatedAt")]
-    pub(crate) updated_at: jiff::Timestamp,
+    pub updated_at: jiff::Timestamp,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ChangePage {
-    pub(crate) changes: ChangeSet,
+pub struct ChangePage {
+    pub changes: ChangeSet,
     /// Present on the final page; opaque token for the next delta request.
     #[serde(rename = "nextToken")]
-    pub(crate) next_token: Option<String>,
-    pub(crate) links: Option<PageLinks>,
+    pub next_token: Option<String>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ChangeSet {
-    pub(crate) subscriptions: Option<SubscriptionChanges>,
-    pub(crate) content: Option<ContentChanges>,
-    pub(crate) state: Option<Vec<ArticleStateChange>>,
+pub struct ChangeSet {
+    pub subscriptions: Option<SubscriptionChanges>,
+    pub content: Option<ContentChanges>,
+    pub state: Option<Vec<ArticleStateChange>>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SubscriptionChanges {
-    pub(crate) added: Vec<Source>,
-    pub(crate) updated: Vec<Source>,
-    pub(crate) removed: Vec<SourceRemoval>,
+pub struct SubscriptionChanges {
+    pub added: Vec<Source>,
+    pub updated: Vec<Source>,
+    pub removed: Vec<SourceRemoval>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SourceRemoval {
+pub struct SourceRemoval {
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: String,
+    pub source_id: String,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ContentChanges {
-    pub(crate) added: Vec<ArticleSummary>,
-    pub(crate) updated: Vec<ArticleSummary>,
+pub struct ContentChanges {
+    pub added: Vec<ArticleSummary>,
+    pub updated: Vec<ArticleSummary>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleStateChange {
+pub struct ArticleStateChange {
     #[serde(rename = "articleId")]
-    pub(crate) article_id: String,
-    pub(crate) state: ArticleState,
+    pub article_id: String,
+    pub state: ArticleState,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleContent {
+pub struct ArticleContent {
     #[serde(rename = "articleId")]
-    pub(crate) article_id: String,
+    pub article_id: String,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: String,
-    pub(crate) title: String,
-    pub(crate) authors: Option<Vec<String>>,
+    pub source_id: String,
+    pub title: String,
+    pub authors: Option<Vec<String>>,
     #[serde(rename = "publishedAt")]
-    pub(crate) published_at: Option<jiff::Timestamp>,
+    pub published_at: Option<jiff::Timestamp>,
     #[serde(rename = "updatedAt")]
-    pub(crate) updated_at: Option<jiff::Timestamp>,
+    pub updated_at: Option<jiff::Timestamp>,
     #[serde(rename = "originalUrl")]
-    pub(crate) original_url: Option<String>,
-    pub(crate) language: Option<String>,
-    pub(crate) content: Option<ArticleContentContent>,
-    pub(crate) enclosures: Option<Vec<ArticleEnclosure>>,
-    pub(crate) outline: Option<Vec<OutlineItem>>,
-    pub(crate) footnotes: Option<Vec<Footnote>>,
+    pub original_url: Option<String>,
+    pub language: Option<String>,
+    pub content: Option<ArticleContentContent>,
+    pub enclosures: Option<Vec<ArticleEnclosure>>,
+    pub outline: Option<Vec<OutlineItem>>,
+    pub footnotes: Option<Vec<Footnote>>,
     #[serde(rename = "wordCount")]
-    pub(crate) word_count: Option<i64>,
+    pub word_count: Option<i64>,
     #[serde(rename = "readTimeMinutes")]
-    pub(crate) read_time_minutes: Option<i64>,
+    pub read_time_minutes: Option<i64>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleEnclosure {
-    pub(crate) url: String,
+pub struct ArticleEnclosure {
+    pub url: String,
     #[serde(rename = "mediaType")]
-    pub(crate) media_type: Option<String>,
-    pub(crate) title: Option<String>,
+    pub media_type: Option<String>,
+    pub title: Option<String>,
     #[serde(rename = "lengthBytes")]
-    pub(crate) length_bytes: Option<i64>,
+    pub length_bytes: Option<i64>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct OutlineItem {
-    pub(crate) title: String,
-    pub(crate) anchor: Option<String>,
+pub struct OutlineItem {
+    pub title: String,
+    pub anchor: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Footnote {
-    pub(crate) id: String,
-    pub(crate) label: Option<String>,
-    pub(crate) url: Option<String>,
+pub struct Footnote {
+    pub id: String,
+    pub label: Option<String>,
+    pub url: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ReadingSignals {
+pub struct ReadingSignals {
     #[serde(rename = "firstOpenedAt")]
-    pub(crate) first_opened_at: Option<jiff::Timestamp>,
+    pub first_opened_at: Option<jiff::Timestamp>,
     #[serde(rename = "lastOpenedAt")]
-    pub(crate) last_opened_at: Option<jiff::Timestamp>,
+    pub last_opened_at: Option<jiff::Timestamp>,
     #[serde(rename = "progressUpdatedAt")]
-    pub(crate) progress_updated_at: Option<jiff::Timestamp>,
+    pub progress_updated_at: Option<jiff::Timestamp>,
     #[serde(rename = "completionSource")]
-    pub(crate) completion_source: Option<String>,
+    pub completion_source: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleReading {
-    pub(crate) state: ArticleState,
-    pub(crate) signals: Option<ReadingSignals>,
+pub struct ArticleReading {
+    pub state: ArticleState,
+    pub signals: Option<ReadingSignals>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ArticleStatePatch {
+pub struct ArticleStatePatch {
     #[serde(rename = "readingState")]
-    pub(crate) reading_state: Option<ReadingState>,
+    pub reading_state: Option<ReadingState>,
     #[validate(nested)]
-    pub(crate) progress: Option<ReadingProgress>,
+    pub progress: Option<ReadingProgress>,
     #[serde(rename = "readLater")]
-    pub(crate) read_later: Option<bool>,
-    pub(crate) starred: Option<bool>,
-    pub(crate) dismissed: Option<bool>,
+    pub read_later: Option<bool>,
+    pub starred: Option<bool>,
+    pub dismissed: Option<bool>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ArticleStateUpdate {
+pub struct ArticleStateUpdate {
     #[serde(rename = "articleId")]
     #[validate(length(min = 1u64))]
-    pub(crate) article_id: String,
+    pub article_id: String,
     #[validate(nested)]
-    pub(crate) patch: ArticleStatePatch,
+    pub patch: ArticleStatePatch,
     #[serde(rename = "expectedRevision")]
-    pub(crate) expected_revision: Option<String>,
+    pub expected_revision: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ArticleStateBatchRequest {
+pub struct ArticleStateBatchRequest {
     #[validate(nested)]
-    pub(crate) updates: Vec<ArticleStateUpdate>,
+    pub updates: Vec<ArticleStateUpdate>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct TargetError {
+pub struct TargetError {
     /// Closed core registry plus dot-namespaced vendor error codes; unknown codes map to internal.
-    pub(crate) code: ErrorCode,
-    pub(crate) fields: Option<Vec<String>>,
+    pub code: ErrorCode,
+    pub fields: Option<Vec<String>>,
     #[serde(rename = "retryAfter")]
-    pub(crate) retry_after: Option<i64>,
+    pub retry_after: Option<i64>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct BatchStateOutcome {
-    pub(crate) applied: Vec<String>,
-    pub(crate) rejected: Vec<BatchStateOutcomeRejected>,
+pub struct BatchStateOutcome {
+    pub applied: Vec<String>,
+    pub rejected: Vec<BatchStateOutcomeRejected>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ShowReadPreferences {
-    pub(crate) feed: Option<bool>,
-    pub(crate) later: Option<bool>,
-    pub(crate) favourites: Option<bool>,
-    pub(crate) dismissed: Option<bool>,
-    pub(crate) source: Option<bool>,
+pub struct ShowReadPreferences {
+    pub feed: Option<bool>,
+    pub later: Option<bool>,
+    pub favourites: Option<bool>,
+    pub dismissed: Option<bool>,
+    pub source: Option<bool>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(untagged)]
-pub(crate) enum FirstXSetting {
+pub enum FirstXSetting {
     #[default]
     Kind(FirstXSettingKind),
     Object(FirstXSettingObject),
 }
 impl FirstXSetting {
-    pub(crate) fn kind(kind: String) -> Self {
+    pub fn kind(kind: String) -> Self {
         Self::Kind(FirstXSettingKind {
             kind,
             ..Default::default()
         })
     }
-    pub(crate) fn object(limit: i64) -> Self {
+    pub fn object(limit: i64) -> Self {
         Self::Object(FirstXSettingObject {
             limit,
             ..Default::default()
@@ -374,13 +374,13 @@ impl FirstXSetting {
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(untagged)]
-pub(crate) enum FirstXOverride {
+pub enum FirstXOverride {
     #[default]
     Kind(FirstXOverrideKind),
     FirstXSetting(FirstXSetting),
 }
 impl FirstXOverride {
-    pub(crate) fn kind(kind: String) -> Self {
+    pub fn kind(kind: String) -> Self {
         Self::Kind(FirstXOverrideKind {
             kind,
             ..Default::default()
@@ -390,248 +390,248 @@ impl FirstXOverride {
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct FirstXPreferences {
-    pub(crate) default: Option<FirstXSetting>,
+pub struct FirstXPreferences {
+    pub default: Option<FirstXSetting>,
     #[serde(rename = "perSource")]
-    pub(crate) per_source: Option<indexmap::IndexMap<String, FirstXOverride>>,
+    pub per_source: Option<indexmap::IndexMap<String, FirstXOverride>>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct IncludeInFeedPreferences {
-    pub(crate) default: Option<bool>,
+pub struct IncludeInFeedPreferences {
+    pub default: Option<bool>,
     #[serde(rename = "perSource")]
-    pub(crate) per_source: Option<indexmap::IndexMap<String, bool>>,
+    pub per_source: Option<indexmap::IndexMap<String, bool>>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct PresentationPreferences {
+pub struct PresentationPreferences {
     #[serde(rename = "showRead")]
-    pub(crate) show_read: Option<ShowReadPreferences>,
+    pub show_read: Option<ShowReadPreferences>,
     #[serde(rename = "firstX")]
-    pub(crate) first_x: Option<FirstXPreferences>,
+    pub first_x: Option<FirstXPreferences>,
     #[serde(rename = "includeInFeed")]
-    pub(crate) include_in_feed: Option<IncludeInFeedPreferences>,
+    pub include_in_feed: Option<IncludeInFeedPreferences>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ReadingPreferences {
-    pub(crate) preset: Option<String>,
+pub struct ReadingPreferences {
+    pub preset: Option<String>,
     #[serde(rename = "textSize")]
-    pub(crate) text_size: Option<String>,
+    pub text_size: Option<String>,
     #[serde(rename = "lineSpacing")]
-    pub(crate) line_spacing: Option<String>,
+    pub line_spacing: Option<String>,
     #[serde(rename = "pageWidth")]
-    pub(crate) page_width: Option<String>,
-    pub(crate) typeface: Option<String>,
+    pub page_width: Option<String>,
+    pub typeface: Option<String>,
     #[serde(rename = "showProgress")]
-    pub(crate) show_progress: Option<bool>,
+    pub show_progress: Option<bool>,
     #[serde(rename = "immersiveMode")]
-    pub(crate) immersive_mode: Option<bool>,
+    pub immersive_mode: Option<bool>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct AccountPreferences {
+pub struct AccountPreferences {
     #[serde(rename = "gestureHintDismissed")]
-    pub(crate) gesture_hint_dismissed: Option<bool>,
+    pub gesture_hint_dismissed: Option<bool>,
     #[serde(rename = "onboardingState")]
-    pub(crate) onboarding_state: Option<AccountPreferencesOnboardingState>,
+    pub onboarding_state: Option<AccountPreferencesOnboardingState>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Preferences {
-    pub(crate) revision: Option<String>,
-    pub(crate) presentation: PresentationPreferences,
-    pub(crate) reading: ReadingPreferences,
-    pub(crate) account: AccountPreferences,
+pub struct Preferences {
+    pub revision: Option<String>,
+    pub presentation: PresentationPreferences,
+    pub reading: ReadingPreferences,
+    pub account: AccountPreferences,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct PreferencesPatch {
-    pub(crate) presentation: Option<PreferencesPatchPresentation>,
-    pub(crate) reading: Option<ReadingPreferences>,
-    pub(crate) account: Option<AccountPreferences>,
+pub struct PreferencesPatch {
+    pub presentation: Option<PreferencesPatchPresentation>,
+    pub reading: Option<ReadingPreferences>,
+    pub account: Option<AccountPreferences>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct RefreshRequest {
+pub struct RefreshRequest {
     #[serde(rename = "sourceIds")]
     #[validate(length(max = 200u64))]
-    pub(crate) source_ids: Option<Vec<String>>,
+    pub source_ids: Option<Vec<String>>,
 }
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
-pub(crate) struct RefreshAccepted {
+pub struct RefreshAccepted {
     #[serde(rename = "jobId")]
     #[validate(length(min = 1u64))]
-    pub(crate) job_id: String,
+    pub job_id: String,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RefreshFailure {
+pub struct RefreshFailure {
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
+    pub source_id: Option<String>,
     /// Closed core registry plus dot-namespaced vendor error codes; unknown codes map to internal.
-    pub(crate) code: ErrorCode,
+    pub code: ErrorCode,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RefreshOutcome {
-    pub(crate) failures: Vec<RefreshFailure>,
-    pub(crate) links: Option<PageLinks>,
+pub struct RefreshOutcome {
+    pub failures: Vec<RefreshFailure>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RefreshJob {
+pub struct RefreshJob {
     #[serde(rename = "jobId")]
-    pub(crate) job_id: String,
-    pub(crate) status: RefreshJobStatus,
-    pub(crate) failures: Option<Vec<RefreshFailure>>,
-    pub(crate) links: Option<PageLinks>,
+    pub job_id: String,
+    pub status: RefreshJobStatus,
+    pub failures: Option<Vec<RefreshFailure>>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RefreshFailurePage {
-    pub(crate) items: Vec<RefreshFailure>,
-    pub(crate) links: Option<PageLinks>,
+pub struct RefreshFailurePage {
+    pub items: Vec<RefreshFailure>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Counts {
-    pub(crate) unread: i64,
+pub struct Counts {
+    pub unread: i64,
     #[serde(rename = "bySource")]
-    pub(crate) by_source: Option<Vec<CountsBySource>>,
+    pub by_source: Option<Vec<CountsBySource>>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct MetricPoint {
-    pub(crate) name: String,
-    pub(crate) value: f64,
+pub struct MetricPoint {
+    pub name: String,
+    pub value: f64,
     #[serde(rename = "articleId")]
-    pub(crate) article_id: Option<String>,
+    pub article_id: Option<String>,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
+    pub source_id: Option<String>,
     #[serde(rename = "periodStart")]
-    pub(crate) period_start: Option<jiff::Timestamp>,
+    pub period_start: Option<jiff::Timestamp>,
     #[serde(rename = "periodEnd")]
-    pub(crate) period_end: Option<jiff::Timestamp>,
+    pub period_end: Option<jiff::Timestamp>,
     #[serde(rename = "updatedAt")]
-    pub(crate) updated_at: Option<jiff::Timestamp>,
+    pub updated_at: Option<jiff::Timestamp>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct MetricPage {
-    pub(crate) items: Vec<MetricPoint>,
-    pub(crate) links: Option<PageLinks>,
+pub struct MetricPage {
+    pub items: Vec<MetricPoint>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SharedItem {
+pub struct SharedItem {
     #[serde(rename = "sharedItemId")]
-    pub(crate) shared_item_id: String,
+    pub shared_item_id: String,
     /// Default responses include every listed field. When fields is supplied,
     /// only the requested fields plus articleId are returned.
-    pub(crate) article: ArticleSummary,
+    pub article: ArticleSummary,
     #[serde(rename = "sharedBy")]
-    pub(crate) shared_by: SharedItemBy,
+    pub shared_by: SharedItemBy,
     #[serde(rename = "sharedAt")]
-    pub(crate) shared_at: jiff::Timestamp,
-    pub(crate) note: Option<String>,
-    pub(crate) url: Option<String>,
+    pub shared_at: jiff::Timestamp,
+    pub note: Option<String>,
+    pub url: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SharedItemPage {
-    pub(crate) items: Vec<SharedItem>,
-    pub(crate) links: Option<PageLinks>,
+pub struct SharedItemPage {
+    pub items: Vec<SharedItem>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct SharedItemRequest {
+pub struct SharedItemRequest {
     #[serde(rename = "articleId")]
     #[validate(length(min = 1u64))]
-    pub(crate) article_id: String,
-    pub(crate) note: Option<String>,
+    pub article_id: String,
+    pub note: Option<String>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RecommendationItem {
+pub struct RecommendationItem {
     /// Default responses include every listed field. When fields is supplied,
     /// only the requested fields plus articleId are returned.
-    pub(crate) article: ArticleSummary,
-    pub(crate) reason: Option<String>,
-    pub(crate) score: Option<f64>,
+    pub article: ArticleSummary,
+    pub reason: Option<String>,
+    pub score: Option<f64>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RecommendationPage {
-    pub(crate) items: Vec<RecommendationItem>,
-    pub(crate) links: Option<PageLinks>,
+pub struct RecommendationPage {
+    pub items: Vec<RecommendationItem>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RankedArticleItem {
-    pub(crate) rank: i64,
-    pub(crate) score: Option<f64>,
+pub struct RankedArticleItem {
+    pub rank: i64,
+    pub score: Option<f64>,
     /// Default responses include every listed field. When fields is supplied,
     /// only the requested fields plus articleId are returned.
-    pub(crate) article: ArticleSummary,
+    pub article: ArticleSummary,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct RankedArticlePage {
-    pub(crate) items: Vec<RankedArticleItem>,
-    pub(crate) links: Option<PageLinks>,
+pub struct RankedArticlePage {
+    pub items: Vec<RankedArticleItem>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) enum EventType {
+pub enum EventType {
     #[serde(rename = "contentAdded")]
     #[default]
     ContentAdded,
@@ -684,130 +684,130 @@ impl core::str::FromStr for EventType {
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
-pub(crate) struct Event {
+pub struct Event {
     #[serde(rename = "eventId")]
     #[validate(length(min = 1u64))]
-    pub(crate) event_id: String,
+    pub event_id: String,
     #[serde(rename = "type")]
-    pub(crate) r#type: EventType,
+    pub r#type: EventType,
     #[serde(rename = "occurredAt")]
-    pub(crate) occurred_at: jiff::Timestamp,
+    pub occurred_at: jiff::Timestamp,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
+    pub source_id: Option<String>,
     #[serde(rename = "articleId")]
-    pub(crate) article_id: Option<String>,
-    pub(crate) data: Option<indexmap::IndexMap<String, serde_json::Value>>,
+    pub article_id: Option<String>,
+    pub data: Option<indexmap::IndexMap<String, serde_json::Value>>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
-pub(crate) struct EventPage {
+pub struct EventPage {
     #[validate(nested)]
-    pub(crate) events: Vec<Event>,
+    pub events: Vec<Event>,
     /// Opaque continuation token for the next events request.
     #[serde(rename = "nextToken")]
     #[validate(length(min = 1u64))]
-    pub(crate) next_token: String,
+    pub next_token: String,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct EventEnvelope {
+pub struct EventEnvelope {
     #[serde(rename = "subscriptionId")]
     #[validate(length(min = 1u64))]
-    pub(crate) subscription_id: String,
+    pub subscription_id: String,
     #[validate(nested)]
-    pub(crate) events: Vec<Event>,
+    pub events: Vec<Event>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields, default)]
-pub(crate) struct EventSubscriptionRequest {
+pub struct EventSubscriptionRequest {
     #[serde(rename = "callbackUrl")]
     #[validate(url, length(min = 1u64))]
-    pub(crate) callback_url: String,
+    pub callback_url: String,
     #[serde(rename = "eventTypes")]
-    pub(crate) event_types: Vec<EventType>,
+    pub event_types: Vec<EventType>,
     #[default(Some(true))]
-    pub(crate) active: Option<bool>,
+    pub active: Option<bool>,
     /// Shared signing secret for Otium-Signature webhook delivery.
-    pub(crate) secret: Option<String>,
+    pub secret: Option<String>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct EventSubscriptionPatch {
+pub struct EventSubscriptionPatch {
     #[serde(rename = "callbackUrl")]
     #[validate(url)]
-    pub(crate) callback_url: Option<String>,
+    pub callback_url: Option<String>,
     #[serde(rename = "eventTypes")]
-    pub(crate) event_types: Option<Vec<EventType>>,
-    pub(crate) active: Option<bool>,
-    pub(crate) secret: Option<String>,
+    pub event_types: Option<Vec<EventType>>,
+    pub active: Option<bool>,
+    pub secret: Option<String>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct EventSubscription {
+pub struct EventSubscription {
     #[serde(rename = "subscriptionId")]
-    pub(crate) subscription_id: String,
+    pub subscription_id: String,
     #[serde(rename = "callbackUrl")]
-    pub(crate) callback_url: String,
+    pub callback_url: String,
     #[serde(rename = "eventTypes")]
-    pub(crate) event_types: Vec<EventType>,
-    pub(crate) active: bool,
+    pub event_types: Vec<EventType>,
+    pub active: bool,
     #[serde(rename = "createdAt")]
-    pub(crate) created_at: jiff::Timestamp,
+    pub created_at: jiff::Timestamp,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct EventSubscriptionPage {
-    pub(crate) items: Vec<EventSubscription>,
-    pub(crate) links: Option<PageLinks>,
+pub struct EventSubscriptionPage {
+    pub items: Vec<EventSubscription>,
+    pub links: Option<PageLinks>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
-pub(crate) struct NotificationChannel {
+pub struct NotificationChannel {
     #[serde(rename = "channelId")]
     #[validate(length(min = 1u64))]
-    pub(crate) channel_id: String,
+    pub channel_id: String,
     /// Backend-defined channel kind such as webhook, email, or push.
     #[validate(length(min = 1u64))]
-    pub(crate) kind: String,
-    pub(crate) enabled: bool,
-    pub(crate) config: Option<indexmap::IndexMap<String, serde_json::Value>>,
+    pub kind: String,
+    pub enabled: bool,
+    pub config: Option<indexmap::IndexMap<String, serde_json::Value>>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[serde_with::skip_serializing_none]
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
-pub(crate) struct NotificationPreferences {
-    pub(crate) enabled: bool,
+pub struct NotificationPreferences {
+    pub enabled: bool,
     #[serde(rename = "eventTypes")]
-    pub(crate) event_types: Vec<EventType>,
+    pub event_types: Vec<EventType>,
     #[validate(nested)]
-    pub(crate) channels: Option<Vec<NotificationChannel>>,
+    pub channels: Option<Vec<NotificationChannel>>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) enum CoreErrorCode {
+pub enum CoreErrorCode {
     #[serde(rename = "unreachable")]
     #[default]
     Unreachable,
@@ -887,7 +887,7 @@ impl core::str::FromStr for CoreErrorCode {
 /// Closed core registry plus dot-namespaced vendor error codes; unknown codes map to internal.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, oas3_gen_support::Default)]
 #[non_exhaustive]
-pub(crate) enum ErrorCode {
+pub enum ErrorCode {
     #[serde(rename = "unreachable")]
     #[default]
     Unreachable,
@@ -969,26 +969,26 @@ impl From<String> for ErrorCode {
     }
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct Problem {
+pub struct Problem {
     /// Stable problem type URI.
     #[serde(rename = "type")]
-    pub(crate) r#type: String,
-    pub(crate) title: String,
-    pub(crate) status: i64,
-    pub(crate) detail: Option<String>,
+    pub r#type: String,
+    pub title: String,
+    pub status: i64,
+    pub detail: Option<String>,
     /// Closed core registry plus dot-namespaced vendor error codes; unknown codes map to internal.
-    pub(crate) code: ErrorCode,
+    pub code: ErrorCode,
     #[serde(rename = "retryAfter")]
-    pub(crate) retry_after: Option<i64>,
-    pub(crate) fields: Option<Vec<String>>,
+    pub retry_after: Option<i64>,
+    pub fields: Option<Vec<String>>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetServiceRequestHeader {
+pub struct GetServiceRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetServiceRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1009,12 +1009,12 @@ impl core::convert::TryFrom<GetServiceRequestHeader> for http::HeaderMap {
 }
 /// Read service identity, contract version, and limits.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetServiceRequest {
-    pub(crate) header: GetServiceRequestHeader,
+pub struct GetServiceRequest {
+    pub header: GetServiceRequestHeader,
 }
 impl GetServiceRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1054,7 +1054,7 @@ impl GetServiceRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1066,9 +1066,9 @@ impl GetServiceRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetCapabilitiesRequestHeader {
+pub struct GetCapabilitiesRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetCapabilitiesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1089,12 +1089,12 @@ impl core::convert::TryFrom<GetCapabilitiesRequestHeader> for http::HeaderMap {
 }
 /// Read additive capability flags.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetCapabilitiesRequest {
-    pub(crate) header: GetCapabilitiesRequestHeader,
+pub struct GetCapabilitiesRequest {
+    pub header: GetCapabilitiesRequestHeader,
 }
 impl GetCapabilitiesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1135,7 +1135,7 @@ impl GetCapabilitiesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1148,17 +1148,17 @@ impl GetCapabilitiesRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListSubscriptionsRequestQuery {
+pub struct ListSubscriptionsRequestQuery {
     /// Page size within the server-advertised subscription page limits.
     #[validate(range(min = 1i64, max = 200i64))]
-    pub(crate) limit: Option<i64>,
+    pub limit: Option<i64>,
     /// Opaque cursor from a previous links.next response.
-    pub(crate) cursor: Option<String>,
+    pub cursor: Option<String>,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct ListSubscriptionsRequestHeader {
+pub struct ListSubscriptionsRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&ListSubscriptionsRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1183,14 +1183,14 @@ impl core::convert::TryFrom<ListSubscriptionsRequestHeader> for http::HeaderMap 
 }
 /// List source feeds for the authenticated user with cursor pagination.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListSubscriptionsRequest {
+pub struct ListSubscriptionsRequest {
     #[validate(nested)]
-    pub(crate) query: ListSubscriptionsRequestQuery,
-    pub(crate) header: ListSubscriptionsRequestHeader,
+    pub query: ListSubscriptionsRequestQuery,
+    pub header: ListSubscriptionsRequestHeader,
 }
 impl ListSubscriptionsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1231,7 +1231,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1242,7 +1242,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1253,7 +1253,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1264,7 +1264,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1275,7 +1275,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1289,32 +1289,32 @@ impl ListSubscriptionsRequest {
 #[serde_with::serde_as]
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListArticlesRequestQuery {
+pub struct ListArticlesRequestQuery {
     /// Reader view whose contract-fixed filtering and ordering apply.
     #[default(Some(ListArticlesRequestQueryView::Feed))]
-    pub(crate) view: Option<ListArticlesRequestQueryView>,
+    pub view: Option<ListArticlesRequestQueryView>,
     /// Required when view is source; rejected for other views.
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
+    pub source_id: Option<String>,
     /// Include finished articles when true; hide them when false.
     #[serde(rename = "showRead")]
     #[default(Some(false))]
-    pub(crate) show_read: Option<bool>,
+    pub show_read: Option<bool>,
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
+    pub limit: Option<i64>,
     /// Opaque cursor from links.next; bound to view, sourceId, showRead, and fields.
-    pub(crate) cursor: Option<String>,
+    pub cursor: Option<String>,
     /// Comma-separated sparse field selection. articleId is always returned; omitted selects all fields.
     #[serde_as(
         as = "Option<serde_with::StringWithSeparator<serde_with::formats::CommaSeparator, ListArticlesRequestQueryField>>"
     )]
-    pub(crate) fields: Option<indexmap::IndexSet<ListArticlesRequestQueryField>>,
+    pub fields: Option<indexmap::IndexSet<ListArticlesRequestQueryField>>,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct ListArticlesRequestHeader {
+pub struct ListArticlesRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&ListArticlesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1335,14 +1335,14 @@ impl core::convert::TryFrom<ListArticlesRequestHeader> for http::HeaderMap {
 }
 /// List article summaries for one reader view with opaque cursor pagination.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListArticlesRequest {
+pub struct ListArticlesRequest {
     #[validate(nested)]
-    pub(crate) query: ListArticlesRequestQuery,
-    pub(crate) header: ListArticlesRequestHeader,
+    pub query: ListArticlesRequestQuery,
+    pub header: ListArticlesRequestHeader,
 }
 impl ListArticlesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1382,7 +1382,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1393,7 +1393,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1404,7 +1404,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1415,7 +1415,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1426,7 +1426,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1437,7 +1437,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1451,25 +1451,25 @@ impl ListArticlesRequest {
 #[serde_with::serde_as]
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetChangesRequestQuery {
+pub struct GetChangesRequestQuery {
     /// Opaque token from a previous nextToken response.
-    pub(crate) since: Option<String>,
+    pub since: Option<String>,
     /// Comma-separated change streams; omitted requests all streams.
     #[serde_as(
         as = "Option<serde_with::StringWithSeparator<serde_with::formats::CommaSeparator, GetChangesRequestQueryType>>"
     )]
-    pub(crate) types: Option<Vec<GetChangesRequestQueryType>>,
+    pub types: Option<Vec<GetChangesRequestQueryType>>,
     /// Maximum change entries in this page.
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
+    pub limit: Option<i64>,
     /// Opaque continuation cursor from links.next; other parameters must be omitted.
-    pub(crate) cursor: Option<String>,
+    pub cursor: Option<String>,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetChangesRequestHeader {
+pub struct GetChangesRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetChangesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1494,14 +1494,14 @@ impl core::convert::TryFrom<GetChangesRequestHeader> for http::HeaderMap {
 /// code syncTokenExpired, after which clients perform a full resync. When
 /// cursor is supplied, other query parameters must be omitted.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetChangesRequest {
+pub struct GetChangesRequest {
     #[validate(nested)]
-    pub(crate) query: GetChangesRequestQuery,
-    pub(crate) header: GetChangesRequestHeader,
+    pub query: GetChangesRequestQuery,
+    pub header: GetChangesRequestHeader,
 }
 impl GetChangesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1541,7 +1541,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1552,7 +1552,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1563,7 +1563,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1574,7 +1574,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1585,7 +1585,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1596,7 +1596,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1608,14 +1608,14 @@ impl GetChangesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetArticleContentRequestPath {
+pub struct GetArticleContentRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) article_id: String,
+    pub article_id: String,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetArticleContentRequestHeader {
+pub struct GetArticleContentRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetArticleContentRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1640,14 +1640,14 @@ impl core::convert::TryFrom<GetArticleContentRequestHeader> for http::HeaderMap 
 }
 /// Read full article content and metadata.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetArticleContentRequest {
+pub struct GetArticleContentRequest {
     #[validate(nested)]
-    pub(crate) path: GetArticleContentRequestPath,
-    pub(crate) header: GetArticleContentRequestHeader,
+    pub path: GetArticleContentRequestPath,
+    pub header: GetArticleContentRequestHeader,
 }
 impl GetArticleContentRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1688,7 +1688,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1699,7 +1699,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1710,7 +1710,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1721,7 +1721,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1732,7 +1732,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1744,14 +1744,14 @@ impl GetArticleContentRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetArticleStateRequestPath {
+pub struct GetArticleStateRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) article_id: String,
+    pub article_id: String,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetArticleStateRequestHeader {
+pub struct GetArticleStateRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetArticleStateRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1772,14 +1772,14 @@ impl core::convert::TryFrom<GetArticleStateRequestHeader> for http::HeaderMap {
 }
 /// Read durable reader state and reading signals for one article.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetArticleStateRequest {
+pub struct GetArticleStateRequest {
     #[validate(nested)]
-    pub(crate) path: GetArticleStateRequestPath,
-    pub(crate) header: GetArticleStateRequestHeader,
+    pub path: GetArticleStateRequestPath,
+    pub header: GetArticleStateRequestHeader,
 }
 impl GetArticleStateRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1820,7 +1820,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1831,7 +1831,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1842,7 +1842,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1853,7 +1853,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1864,7 +1864,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1876,17 +1876,17 @@ impl GetArticleStateRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PatchArticleStateRequestPath {
+pub struct PatchArticleStateRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) article_id: String,
+    pub article_id: String,
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PatchArticleStateRequestHeader {
+pub struct PatchArticleStateRequestHeader {
     /// Optional optimistic-concurrency precondition.
-    pub(crate) if_match: Option<String>,
+    pub if_match: Option<String>,
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&PatchArticleStateRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -1915,17 +1915,17 @@ impl core::convert::TryFrom<PatchArticleStateRequestHeader> for http::HeaderMap 
 }
 /// Apply a partial reader-state update to one article.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PatchArticleStateRequest {
+pub struct PatchArticleStateRequest {
     #[validate(nested)]
-    pub(crate) path: PatchArticleStateRequestPath,
+    pub path: PatchArticleStateRequestPath,
     #[validate(nested)]
-    pub(crate) header: PatchArticleStateRequestHeader,
+    pub header: PatchArticleStateRequestHeader,
     #[validate(nested)]
-    pub(crate) body: ArticleStatePatch,
+    pub body: ArticleStatePatch,
 }
 impl PatchArticleStateRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -1958,7 +1958,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -1969,7 +1969,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -1980,7 +1980,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -1991,7 +1991,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -2002,7 +2002,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2013,7 +2013,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2024,7 +2024,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2036,10 +2036,10 @@ impl PatchArticleStateRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PatchArticleStatesRequestHeader {
+pub struct PatchArticleStatesRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&PatchArticleStatesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -2064,15 +2064,15 @@ impl core::convert::TryFrom<PatchArticleStatesRequestHeader> for http::HeaderMap
 }
 /// Apply reader-state updates for multiple articles with per-target outcomes.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PatchArticleStatesRequest {
+pub struct PatchArticleStatesRequest {
     #[validate(nested)]
-    pub(crate) header: PatchArticleStatesRequestHeader,
+    pub header: PatchArticleStatesRequestHeader,
     #[validate(nested)]
-    pub(crate) body: ArticleStateBatchRequest,
+    pub body: ArticleStateBatchRequest,
 }
 impl PatchArticleStatesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2105,7 +2105,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2116,7 +2116,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2127,7 +2127,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2138,7 +2138,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2149,7 +2149,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2160,7 +2160,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2172,9 +2172,9 @@ impl PatchArticleStatesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetPreferencesRequestHeader {
+pub struct GetPreferencesRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetPreferencesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -2195,12 +2195,12 @@ impl core::convert::TryFrom<GetPreferencesRequestHeader> for http::HeaderMap {
 }
 /// Read typed per-user preferences from the active authority.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetPreferencesRequest {
-    pub(crate) header: GetPreferencesRequestHeader,
+pub struct GetPreferencesRequest {
+    pub header: GetPreferencesRequestHeader,
 }
 impl GetPreferencesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2240,7 +2240,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2251,7 +2251,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2262,7 +2262,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2273,7 +2273,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2285,12 +2285,12 @@ impl GetPreferencesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ReplacePreferencesRequestHeader {
+pub struct ReplacePreferencesRequestHeader {
     /// Optional optimistic-concurrency precondition.
-    pub(crate) if_match: Option<String>,
+    pub if_match: Option<String>,
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&ReplacePreferencesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -2319,14 +2319,14 @@ impl core::convert::TryFrom<ReplacePreferencesRequestHeader> for http::HeaderMap
 }
 /// Replace the complete preferences document idempotently.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ReplacePreferencesRequest {
+pub struct ReplacePreferencesRequest {
     #[validate(nested)]
-    pub(crate) header: ReplacePreferencesRequestHeader,
-    pub(crate) body: Preferences,
+    pub header: ReplacePreferencesRequestHeader,
+    pub body: Preferences,
 }
 impl ReplacePreferencesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2358,7 +2358,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2369,7 +2369,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2380,7 +2380,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2391,7 +2391,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2402,7 +2402,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2413,7 +2413,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2425,12 +2425,12 @@ impl ReplacePreferencesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct UpdatePreferencesRequestHeader {
+pub struct UpdatePreferencesRequestHeader {
     /// Optional optimistic-concurrency precondition.
-    pub(crate) if_match: Option<String>,
+    pub if_match: Option<String>,
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&UpdatePreferencesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -2459,14 +2459,14 @@ impl core::convert::TryFrom<UpdatePreferencesRequestHeader> for http::HeaderMap 
 }
 /// Apply a validated partial preferences update.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct UpdatePreferencesRequest {
+pub struct UpdatePreferencesRequest {
     #[validate(nested)]
-    pub(crate) header: UpdatePreferencesRequestHeader,
-    pub(crate) body: PreferencesPatch,
+    pub header: UpdatePreferencesRequestHeader,
+    pub body: PreferencesPatch,
 }
 impl UpdatePreferencesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2498,7 +2498,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2509,7 +2509,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2520,7 +2520,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2531,7 +2531,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2542,7 +2542,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2553,7 +2553,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2565,10 +2565,10 @@ impl UpdatePreferencesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ResetPresentationPreferencesRequestHeader {
+pub struct ResetPresentationPreferencesRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&ResetPresentationPreferencesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -2593,13 +2593,13 @@ impl core::convert::TryFrom<ResetPresentationPreferencesRequestHeader> for http:
 }
 /// Reset Include in Feed and First X preferences only.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ResetPresentationPreferencesRequest {
+pub struct ResetPresentationPreferencesRequest {
     #[validate(nested)]
-    pub(crate) header: ResetPresentationPreferencesRequestHeader,
+    pub header: ResetPresentationPreferencesRequestHeader,
 }
 impl ResetPresentationPreferencesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2631,7 +2631,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2642,7 +2642,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2653,7 +2653,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2664,7 +2664,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2676,10 +2676,10 @@ impl ResetPresentationPreferencesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct StartRefreshRequestHeader {
+pub struct StartRefreshRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&StartRefreshRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -2700,15 +2700,15 @@ impl core::convert::TryFrom<StartRefreshRequestHeader> for http::HeaderMap {
 }
 /// Explicitly fetch current feed content for the authenticated user.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct StartRefreshRequest {
+pub struct StartRefreshRequest {
     #[validate(nested)]
-    pub(crate) header: StartRefreshRequestHeader,
+    pub header: StartRefreshRequestHeader,
     #[validate(nested)]
-    pub(crate) body: Option<RefreshRequest>,
+    pub body: Option<RefreshRequest>,
 }
 impl StartRefreshRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2759,7 +2759,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2770,7 +2770,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2781,7 +2781,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2792,7 +2792,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2803,7 +2803,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2814,7 +2814,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2826,19 +2826,19 @@ impl StartRefreshRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetRefreshJobRequestPath {
+pub struct GetRefreshJobRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) job_id: String,
+    pub job_id: String,
 }
 /// Read transient status for an explicit refresh job.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetRefreshJobRequest {
+pub struct GetRefreshJobRequest {
     #[validate(nested)]
-    pub(crate) path: GetRefreshJobRequestPath,
+    pub path: GetRefreshJobRequestPath,
 }
 impl GetRefreshJobRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -2870,7 +2870,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2881,7 +2881,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2892,7 +2892,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -2903,7 +2903,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2914,7 +2914,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2926,29 +2926,29 @@ impl GetRefreshJobRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRefreshFailuresRequestPath {
+pub struct ListRefreshFailuresRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) job_id: String,
+    pub job_id: String,
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRefreshFailuresRequestQuery {
+pub struct ListRefreshFailuresRequestQuery {
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
-    pub(crate) cursor: Option<String>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 /// Page through refresh job failures when a job has many failed sources.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRefreshFailuresRequest {
+pub struct ListRefreshFailuresRequest {
     #[validate(nested)]
-    pub(crate) path: ListRefreshFailuresRequestPath,
+    pub path: ListRefreshFailuresRequestPath,
     #[validate(nested)]
-    pub(crate) query: ListRefreshFailuresRequestQuery,
+    pub query: ListRefreshFailuresRequestQuery,
 }
 impl ListRefreshFailuresRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<RefreshFailurePage, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -2973,7 +2973,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2984,7 +2984,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2995,7 +2995,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -3006,7 +3006,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3017,7 +3017,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3030,20 +3030,20 @@ impl ListRefreshFailuresRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, oas3_gen_support::Default)]
-pub(crate) struct GetCountsRequestQuery {
+pub struct GetCountsRequestQuery {
     #[default(Some(GetCountsRequestQueryView::Feed))]
-    pub(crate) view: Option<GetCountsRequestQueryView>,
+    pub view: Option<GetCountsRequestQueryView>,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
+    pub source_id: Option<String>,
 }
 /// Read unread and source count summaries when the unreadCounts capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetCountsRequest {
-    pub(crate) query: GetCountsRequestQuery,
+pub struct GetCountsRequest {
+    pub query: GetCountsRequestQuery,
 }
 impl GetCountsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<Counts, WithHeaders<RetryAfterHeaders, Problem>>> {
         let status = req.status();
@@ -3066,7 +3066,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3077,7 +3077,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3088,7 +3088,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3099,7 +3099,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3110,7 +3110,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3123,27 +3123,27 @@ impl GetCountsRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetMetricsRequestQuery {
+pub struct GetMetricsRequestQuery {
     #[serde(rename = "articleId")]
-    pub(crate) article_id: Option<String>,
+    pub article_id: Option<String>,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
-    pub(crate) from: Option<jiff::Timestamp>,
-    pub(crate) to: Option<jiff::Timestamp>,
+    pub source_id: Option<String>,
+    pub from: Option<jiff::Timestamp>,
+    pub to: Option<jiff::Timestamp>,
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
-    pub(crate) cursor: Option<String>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 /// Read backend-provided engagement metrics when the engagementMetrics capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetMetricsRequest {
+pub struct GetMetricsRequest {
     #[validate(nested)]
-    pub(crate) query: GetMetricsRequestQuery,
+    pub query: GetMetricsRequestQuery,
 }
 impl GetMetricsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<MetricPage, WithHeaders<RetryAfterHeaders, Problem>>> {
         let status = req.status();
@@ -3166,7 +3166,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3177,7 +3177,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3188,7 +3188,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3199,7 +3199,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3210,7 +3210,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3223,21 +3223,21 @@ impl GetMetricsRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListSharedItemsRequestQuery {
+pub struct ListSharedItemsRequestQuery {
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
-    pub(crate) cursor: Option<String>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 /// Read shared items when the socialSharing capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListSharedItemsRequest {
+pub struct ListSharedItemsRequest {
     #[validate(nested)]
-    pub(crate) query: ListSharedItemsRequestQuery,
+    pub query: ListSharedItemsRequestQuery,
 }
 impl ListSharedItemsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<SharedItemPage, WithHeaders<RetryAfterHeaders, Problem>>> {
         let status = req.status();
@@ -3261,7 +3261,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3272,7 +3272,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3283,7 +3283,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3294,7 +3294,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3305,7 +3305,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3317,10 +3317,10 @@ impl ListSharedItemsRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct CreateSharedItemRequestHeader {
+pub struct CreateSharedItemRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&CreateSharedItemRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -3343,15 +3343,15 @@ impl core::convert::TryFrom<CreateSharedItemRequestHeader> for http::HeaderMap {
 }
 /// Share an article when the socialSharing capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct CreateSharedItemRequest {
+pub struct CreateSharedItemRequest {
     #[validate(nested)]
-    pub(crate) header: CreateSharedItemRequestHeader,
+    pub header: CreateSharedItemRequestHeader,
     #[validate(nested)]
-    pub(crate) body: SharedItemRequest,
+    pub body: SharedItemRequest,
 }
 impl CreateSharedItemRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<SharedItem, WithHeaders<RetryAfterHeaders, Problem>>> {
         let status = req.status();
@@ -3374,7 +3374,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3385,7 +3385,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3396,7 +3396,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3407,7 +3407,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -3418,7 +3418,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3429,7 +3429,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3441,19 +3441,19 @@ impl CreateSharedItemRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct DeleteSharedItemRequestPath {
+pub struct DeleteSharedItemRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) shared_item_id: String,
+    pub shared_item_id: String,
 }
 /// Remove a shared item when the socialSharing capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct DeleteSharedItemRequest {
+pub struct DeleteSharedItemRequest {
     #[validate(nested)]
-    pub(crate) path: DeleteSharedItemRequestPath,
+    pub path: DeleteSharedItemRequestPath,
 }
 impl DeleteSharedItemRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<(), WithHeaders<RetryAfterHeaders, Problem>>> {
         let status = req.status();
@@ -3472,7 +3472,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3483,7 +3483,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3494,7 +3494,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -3505,7 +3505,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3516,7 +3516,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3529,21 +3529,21 @@ impl DeleteSharedItemRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRecommendationsRequestQuery {
+pub struct ListRecommendationsRequestQuery {
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
-    pub(crate) cursor: Option<String>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 /// Read recommended articles when the recommendations capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRecommendationsRequest {
+pub struct ListRecommendationsRequest {
     #[validate(nested)]
-    pub(crate) query: ListRecommendationsRequestQuery,
+    pub query: ListRecommendationsRequestQuery,
 }
 impl ListRecommendationsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<RecommendationPage, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -3568,7 +3568,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3579,7 +3579,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3590,7 +3590,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3601,7 +3601,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3612,7 +3612,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3625,25 +3625,25 @@ impl ListRecommendationsRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRankedArticlesRequestQuery {
+pub struct ListRankedArticlesRequestQuery {
     #[default(Some(GetCountsRequestQueryView::Feed))]
-    pub(crate) view: Option<GetCountsRequestQueryView>,
+    pub view: Option<GetCountsRequestQueryView>,
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: Option<String>,
+    pub source_id: Option<String>,
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
-    pub(crate) cursor: Option<String>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 /// Read ranked articles when the ranking capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListRankedArticlesRequest {
+pub struct ListRankedArticlesRequest {
     #[validate(nested)]
-    pub(crate) query: ListRankedArticlesRequestQuery,
+    pub query: ListRankedArticlesRequestQuery,
 }
 impl ListRankedArticlesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<RankedArticlePage, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -3668,7 +3668,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3679,7 +3679,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3690,7 +3690,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3701,7 +3701,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3712,7 +3712,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3726,23 +3726,23 @@ impl ListRankedArticlesRequest {
 #[serde_with::serde_as]
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetEventsRequestQuery {
+pub struct GetEventsRequestQuery {
     /// Opaque token from a previous nextToken response.
-    pub(crate) since: Option<String>,
+    pub since: Option<String>,
     /// Comma-separated event types; omitted requests all types.
     #[serde_as(
         as = "Option<serde_with::StringWithSeparator<serde_with::formats::CommaSeparator, EventType>>"
     )]
-    pub(crate) types: Option<Vec<EventType>>,
+    pub types: Option<Vec<EventType>>,
     /// Long-poll wait seconds for JSON responses.
     #[validate(range(min = 0i64, max = 60i64))]
     #[default(Some(0i64))]
-    pub(crate) wait: Option<i64>,
+    pub wait: Option<i64>,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct GetEventsRequestHeader {
+pub struct GetEventsRequestHeader {
     /// Return 304 when the supplied entity tag matches the current representation.
-    pub(crate) if_none_match: Option<String>,
+    pub if_none_match: Option<String>,
 }
 impl core::convert::TryFrom<&GetEventsRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -3766,14 +3766,14 @@ impl core::convert::TryFrom<GetEventsRequestHeader> for http::HeaderMap {
 /// as server-sent events. Explicitly opt-in for clients that want push
 /// behavior; the Otium reader never subscribes.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetEventsRequest {
+pub struct GetEventsRequest {
     #[validate(nested)]
-    pub(crate) query: GetEventsRequestQuery,
-    pub(crate) header: GetEventsRequestHeader,
+    pub query: GetEventsRequestQuery,
+    pub header: GetEventsRequestHeader,
 }
 impl GetEventsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<
         ApiResponse<
@@ -3824,7 +3824,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3835,7 +3835,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3846,7 +3846,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3857,7 +3857,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3868,7 +3868,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3881,21 +3881,21 @@ impl GetEventsRequest {
 }
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListEventSubscriptionsRequestQuery {
+pub struct ListEventSubscriptionsRequestQuery {
     #[validate(range(min = 1i64, max = 200i64))]
     #[default(Some(50i64))]
-    pub(crate) limit: Option<i64>,
-    pub(crate) cursor: Option<String>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 /// List webhook event subscriptions when the webhookSubscriptions capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ListEventSubscriptionsRequest {
+pub struct ListEventSubscriptionsRequest {
     #[validate(nested)]
-    pub(crate) query: ListEventSubscriptionsRequestQuery,
+    pub query: ListEventSubscriptionsRequestQuery,
 }
 impl ListEventSubscriptionsRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<EventSubscriptionPage, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -3922,7 +3922,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3933,7 +3933,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3944,7 +3944,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3955,7 +3955,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3966,7 +3966,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3978,10 +3978,10 @@ impl ListEventSubscriptionsRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct CreateEventSubscriptionRequestHeader {
+pub struct CreateEventSubscriptionRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&CreateEventSubscriptionRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -4006,15 +4006,15 @@ impl core::convert::TryFrom<CreateEventSubscriptionRequestHeader> for http::Head
 }
 /// Register a webhook callback when the webhookSubscriptions capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct CreateEventSubscriptionRequest {
+pub struct CreateEventSubscriptionRequest {
     #[validate(nested)]
-    pub(crate) header: CreateEventSubscriptionRequestHeader,
+    pub header: CreateEventSubscriptionRequestHeader,
     #[validate(nested)]
-    pub(crate) body: EventSubscriptionRequest,
+    pub body: EventSubscriptionRequest,
 }
 impl CreateEventSubscriptionRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<EventSubscription, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -4039,7 +4039,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4050,7 +4050,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4061,7 +4061,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4072,7 +4072,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -4083,7 +4083,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4094,7 +4094,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4106,19 +4106,19 @@ impl CreateEventSubscriptionRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetEventSubscriptionRequestPath {
+pub struct GetEventSubscriptionRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) subscription_id: String,
+    pub subscription_id: String,
 }
 /// Read one webhook subscription.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetEventSubscriptionRequest {
+pub struct GetEventSubscriptionRequest {
     #[validate(nested)]
-    pub(crate) path: GetEventSubscriptionRequestPath,
+    pub path: GetEventSubscriptionRequestPath,
 }
 impl GetEventSubscriptionRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<EventSubscription, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -4143,7 +4143,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4154,7 +4154,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4165,7 +4165,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -4176,7 +4176,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4187,7 +4187,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4199,19 +4199,19 @@ impl GetEventSubscriptionRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct DeleteEventSubscriptionRequestPath {
+pub struct DeleteEventSubscriptionRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) subscription_id: String,
+    pub subscription_id: String,
 }
 /// Remove a webhook subscription.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct DeleteEventSubscriptionRequest {
+pub struct DeleteEventSubscriptionRequest {
     #[validate(nested)]
-    pub(crate) path: DeleteEventSubscriptionRequestPath,
+    pub path: DeleteEventSubscriptionRequestPath,
 }
 impl DeleteEventSubscriptionRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<(), WithHeaders<RetryAfterHeaders, Problem>>> {
         let status = req.status();
@@ -4230,7 +4230,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4241,7 +4241,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4252,7 +4252,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -4263,7 +4263,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4274,7 +4274,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4286,15 +4286,15 @@ impl DeleteEventSubscriptionRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct UpdateEventSubscriptionRequestPath {
+pub struct UpdateEventSubscriptionRequestPath {
     #[validate(length(min = 1u64))]
-    pub(crate) subscription_id: String,
+    pub subscription_id: String,
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct UpdateEventSubscriptionRequestHeader {
+pub struct UpdateEventSubscriptionRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&UpdateEventSubscriptionRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -4319,17 +4319,17 @@ impl core::convert::TryFrom<UpdateEventSubscriptionRequestHeader> for http::Head
 }
 /// Update webhook event types, callback, or active state.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct UpdateEventSubscriptionRequest {
+pub struct UpdateEventSubscriptionRequest {
     #[validate(nested)]
-    pub(crate) path: UpdateEventSubscriptionRequestPath,
+    pub path: UpdateEventSubscriptionRequestPath,
     #[validate(nested)]
-    pub(crate) header: UpdateEventSubscriptionRequestHeader,
+    pub header: UpdateEventSubscriptionRequestHeader,
     #[validate(nested)]
-    pub(crate) body: EventSubscriptionPatch,
+    pub body: EventSubscriptionPatch,
 }
 impl UpdateEventSubscriptionRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<EventSubscription, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -4354,7 +4354,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4365,7 +4365,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4376,7 +4376,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4387,7 +4387,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -4398,7 +4398,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -4409,7 +4409,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4420,7 +4420,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4433,10 +4433,10 @@ impl UpdateEventSubscriptionRequest {
 }
 /// Read notification preferences when the notifications capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct GetNotificationPreferencesRequest {}
+pub struct GetNotificationPreferencesRequest {}
 impl GetNotificationPreferencesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<NotificationPreferences, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -4462,7 +4462,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4473,7 +4473,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4484,7 +4484,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4495,7 +4495,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4507,10 +4507,10 @@ impl GetNotificationPreferencesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ReplaceNotificationPreferencesRequestHeader {
+pub struct ReplaceNotificationPreferencesRequestHeader {
     /// Client-generated replay key; matching retries return the stored outcome.
     #[validate(length(min = 1u64, max = 255u64))]
-    pub(crate) idempotency_key: Option<String>,
+    pub idempotency_key: Option<String>,
 }
 impl core::convert::TryFrom<&ReplaceNotificationPreferencesRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -4535,15 +4535,15 @@ impl core::convert::TryFrom<ReplaceNotificationPreferencesRequestHeader> for htt
 }
 /// Replace notification preferences when the notifications capability is available.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct ReplaceNotificationPreferencesRequest {
+pub struct ReplaceNotificationPreferencesRequest {
     #[validate(nested)]
-    pub(crate) header: ReplaceNotificationPreferencesRequestHeader,
+    pub header: ReplaceNotificationPreferencesRequestHeader,
     #[validate(nested)]
-    pub(crate) body: NotificationPreferences,
+    pub body: NotificationPreferences,
 }
 impl ReplaceNotificationPreferencesRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
+    pub async fn parse_response(
         req: reqwest::Response,
     ) -> anyhow::Result<ApiResponse<NotificationPreferences, WithHeaders<RetryAfterHeaders, Problem>>>
     {
@@ -4569,7 +4569,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4580,7 +4580,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4591,7 +4591,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4602,7 +4602,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -4613,7 +4613,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4624,7 +4624,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data = crate::api::parse_problem_response(req).await?;
+                let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4636,10 +4636,10 @@ impl ReplaceNotificationPreferencesRequest {
     }
 }
 #[derive(Debug, Clone, PartialEq, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PostWebhooksEventnotificationRequestHeader {
+pub struct PostWebhooksEventnotificationRequestHeader {
     /// Hex-encoded HMAC-SHA256 of the raw request body using the subscription secret.
     #[validate(length(min = 1u64))]
-    pub(crate) otium_signature: String,
+    pub otium_signature: String,
 }
 impl core::convert::TryFrom<&PostWebhooksEventnotificationRequestHeader> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -4662,17 +4662,15 @@ impl core::convert::TryFrom<PostWebhooksEventnotificationRequestHeader> for http
 }
 /// Deliver one or more events to a registered webhook callback.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
-pub(crate) struct PostWebhooksEventnotificationRequest {
+pub struct PostWebhooksEventnotificationRequest {
     #[validate(nested)]
-    pub(crate) header: PostWebhooksEventnotificationRequestHeader,
+    pub header: PostWebhooksEventnotificationRequestHeader,
     #[validate(nested)]
-    pub(crate) body: EventEnvelope,
+    pub body: EventEnvelope,
 }
 impl PostWebhooksEventnotificationRequest {
     /// Parse the HTTP response into the response enum.
-    pub(crate) async fn parse_response(
-        req: reqwest::Response,
-    ) -> anyhow::Result<ApiResponse<(), ()>> {
+    pub async fn parse_response(req: reqwest::Response) -> anyhow::Result<ApiResponse<(), ()>> {
         let status = req.status();
         if status.is_success() {
             let _ = req.bytes().await?;
@@ -4684,80 +4682,80 @@ impl PostWebhooksEventnotificationRequest {
 #[serde_with::serde_as]
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
 #[serde(default)]
-pub(crate) struct ServiceInfoContract {
+pub struct ServiceInfoContract {
     #[default("otium-backend".to_string())]
-    pub(crate) name: String,
+    pub name: String,
     #[default(1i64)]
-    pub(crate) major: i64,
+    pub major: i64,
     #[serde_as(as = "serde_with::DefaultOnNull")]
-    pub(crate) revision: i64,
+    pub revision: i64,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ServiceInfoImplementation {
-    pub(crate) name: String,
-    pub(crate) version: String,
+pub struct ServiceInfoImplementation {
+    pub name: String,
+    pub version: String,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ServiceInfoLimits {
+pub struct ServiceInfoLimits {
     #[serde(rename = "defaultPageSize")]
-    pub(crate) default_page_size: i64,
+    pub default_page_size: i64,
     #[serde(rename = "maxPageSize")]
-    pub(crate) max_page_size: i64,
+    pub max_page_size: i64,
     #[serde(rename = "defaultSubscriptionPageSize")]
-    pub(crate) default_subscription_page_size: i64,
+    pub default_subscription_page_size: i64,
     #[serde(rename = "maxSubscriptionPageSize")]
-    pub(crate) max_subscription_page_size: i64,
+    pub max_subscription_page_size: i64,
     #[serde(rename = "defaultChangePageSize")]
-    pub(crate) default_change_page_size: i64,
+    pub default_change_page_size: i64,
     #[serde(rename = "maxChangePageSize")]
-    pub(crate) max_change_page_size: i64,
+    pub max_change_page_size: i64,
     #[serde(rename = "maxRefreshSourceIds")]
-    pub(crate) max_refresh_source_ids: i64,
+    pub max_refresh_source_ids: i64,
     #[serde(rename = "maxBatchStateItems")]
-    pub(crate) max_batch_state_items: i64,
+    pub max_batch_state_items: i64,
     #[serde(rename = "syncTokenRetentionSeconds")]
-    pub(crate) sync_token_retention_seconds: i64,
+    pub sync_token_retention_seconds: i64,
     #[serde(rename = "syncSessionRetentionSeconds")]
-    pub(crate) sync_session_retention_seconds: i64,
+    pub sync_session_retention_seconds: i64,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct CapabilitiesItem {
+pub struct CapabilitiesItem {
     #[serde(rename = "serverPreferences")]
-    pub(crate) server_preferences: Option<Capability>,
+    pub server_preferences: Option<Capability>,
     #[serde(rename = "deltaSync")]
-    pub(crate) delta_sync: Option<Capability>,
+    pub delta_sync: Option<Capability>,
     #[serde(rename = "readerViews")]
-    pub(crate) reader_views: Option<Capability>,
+    pub reader_views: Option<Capability>,
     #[serde(rename = "sparseFields")]
-    pub(crate) sparse_fields: Option<Capability>,
+    pub sparse_fields: Option<Capability>,
     #[serde(rename = "articleContent")]
-    pub(crate) article_content: Option<Capability>,
+    pub article_content: Option<Capability>,
     #[serde(rename = "readerStateWrites")]
-    pub(crate) reader_state_writes: Option<Capability>,
-    pub(crate) preferences: Option<Capability>,
+    pub reader_state_writes: Option<Capability>,
+    pub preferences: Option<Capability>,
     #[serde(rename = "batchState")]
-    pub(crate) batch_state: Option<Capability>,
+    pub batch_state: Option<Capability>,
     #[serde(rename = "unreadCounts")]
-    pub(crate) unread_counts: Option<Capability>,
+    pub unread_counts: Option<Capability>,
     #[serde(rename = "engagementMetrics")]
-    pub(crate) engagement_metrics: Option<Capability>,
+    pub engagement_metrics: Option<Capability>,
     #[serde(rename = "socialSharing")]
-    pub(crate) social_sharing: Option<Capability>,
-    pub(crate) recommendations: Option<Capability>,
-    pub(crate) ranking: Option<Capability>,
+    pub social_sharing: Option<Capability>,
+    pub recommendations: Option<Capability>,
+    pub ranking: Option<Capability>,
     #[serde(rename = "eventStream")]
-    pub(crate) event_stream: Option<Capability>,
+    pub event_stream: Option<Capability>,
     #[serde(rename = "webhookSubscriptions")]
-    pub(crate) webhook_subscriptions: Option<Capability>,
-    pub(crate) websub: Option<Capability>,
-    pub(crate) notifications: Option<Capability>,
-    pub(crate) tags: Option<Capability>,
+    pub webhook_subscriptions: Option<Capability>,
+    pub websub: Option<Capability>,
+    pub notifications: Option<Capability>,
+    pub tags: Option<Capability>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, Capability>,
+    pub additional_properties: indexmap::IndexMap<String, Capability>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, oas3_gen_support::Default)]
-pub(crate) enum SourcePushMode {
+pub enum SourcePushMode {
     #[serde(rename = "none")]
     #[default]
     None,
@@ -4790,7 +4788,7 @@ impl core::str::FromStr for SourcePushMode {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) enum ReadingState {
+pub enum ReadingState {
     #[serde(rename = "unread")]
     #[default]
     Unread,
@@ -4823,48 +4821,48 @@ impl core::str::FromStr for ReadingState {
     }
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct ArticleContentContent {
-    pub(crate) html: Option<String>,
-    pub(crate) text: Option<String>,
+pub struct ArticleContentContent {
+    pub html: Option<String>,
+    pub text: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct BatchStateOutcomeRejected {
+pub struct BatchStateOutcomeRejected {
     #[serde(rename = "articleId")]
-    pub(crate) article_id: String,
-    pub(crate) error: TargetError,
+    pub article_id: String,
+    pub error: TargetError,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields, default)]
-pub(crate) struct FirstXSettingKind {
+pub struct FirstXSettingKind {
     #[default("all".to_string())]
-    pub(crate) kind: String,
+    pub kind: String,
 }
 #[serde_with::serde_as]
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
 #[serde(deny_unknown_fields, default)]
-pub(crate) struct FirstXSettingObject {
+pub struct FirstXSettingObject {
     #[default("number".to_string())]
-    pub(crate) kind: String,
+    pub kind: String,
     #[serde_as(as = "serde_with::DefaultOnNull")]
     #[validate(range(min = 1i64))]
-    pub(crate) limit: i64,
+    pub limit: i64,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields, default)]
-pub(crate) struct FirstXOverrideKind {
+pub struct FirstXOverrideKind {
     #[default("default".to_string())]
-    pub(crate) kind: String,
+    pub kind: String,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, oas3_gen_support::Default)]
-pub(crate) enum AccountPreferencesOnboardingState {
+pub enum AccountPreferencesOnboardingState {
     #[serde(rename = "notStarted")]
     #[default]
     NotStarted,
@@ -4899,16 +4897,16 @@ impl core::str::FromStr for AccountPreferencesOnboardingState {
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct PreferencesPatchPresentation {
+pub struct PreferencesPatchPresentation {
     #[serde(rename = "showRead")]
-    pub(crate) show_read: Option<ShowReadPreferences>,
+    pub show_read: Option<ShowReadPreferences>,
     #[serde(rename = "firstX")]
-    pub(crate) first_x: Option<FirstXPreferences>,
+    pub first_x: Option<FirstXPreferences>,
     #[serde(rename = "includeInFeed")]
-    pub(crate) include_in_feed: Option<IncludeInFeedPreferences>,
+    pub include_in_feed: Option<IncludeInFeedPreferences>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, oas3_gen_support::Default)]
-pub(crate) enum RefreshJobStatus {
+pub enum RefreshJobStatus {
     #[serde(rename = "running")]
     #[default]
     Running,
@@ -4941,27 +4939,27 @@ impl core::str::FromStr for RefreshJobStatus {
     }
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct CountsBySource {
+pub struct CountsBySource {
     #[serde(rename = "sourceId")]
-    pub(crate) source_id: String,
-    pub(crate) unread: i64,
-    pub(crate) starred: Option<i64>,
-    pub(crate) dismissed: Option<i64>,
+    pub source_id: String,
+    pub unread: i64,
+    pub starred: Option<i64>,
+    pub dismissed: Option<i64>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
-pub(crate) struct SharedItemBy {
-    pub(crate) id: Option<String>,
+pub struct SharedItemBy {
+    pub id: Option<String>,
     #[serde(rename = "displayName")]
-    pub(crate) display_name: Option<String>,
+    pub display_name: Option<String>,
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
-    pub(crate) additional_properties: indexmap::IndexMap<String, serde_json::Value>,
+    pub additional_properties: indexmap::IndexMap<String, serde_json::Value>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, oas3_gen_support::Default)]
-pub(crate) enum ListArticlesRequestQueryView {
+pub enum ListArticlesRequestQueryView {
     #[serde(rename = "feed")]
     #[default]
     Feed,
@@ -5006,7 +5004,7 @@ impl core::str::FromStr for ListArticlesRequestQueryView {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, oas3_gen_support::Default)]
-pub(crate) enum ListArticlesRequestQueryField {
+pub enum ListArticlesRequestQueryField {
     #[serde(rename = "articleId")]
     #[default]
     ArticleId,
@@ -5055,7 +5053,7 @@ impl core::str::FromStr for ListArticlesRequestQueryField {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, oas3_gen_support::Default)]
-pub(crate) enum GetChangesRequestQueryType {
+pub enum GetChangesRequestQueryType {
     #[serde(rename = "subscriptions")]
     #[default]
     Subscriptions,
@@ -5088,7 +5086,7 @@ impl core::str::FromStr for GetChangesRequestQueryType {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, oas3_gen_support::Default)]
-pub(crate) enum GetCountsRequestQueryView {
+pub enum GetCountsRequestQueryView {
     #[serde(rename = "feed")]
     #[default]
     Feed,
@@ -5133,7 +5131,7 @@ impl core::str::FromStr for GetCountsRequestQueryView {
 /// `Value` is the operation's success body type and `Failure` its error body type.
 /// A status code is a unit variant when no operation gives it a body.
 #[derive(Debug)]
-pub(crate) enum ApiResponse<Value, Failure> {
+pub enum ApiResponse<Value, Failure> {
     ///200
     Ok(Value),
     ///201
@@ -5165,27 +5163,27 @@ pub(crate) enum ApiResponse<Value, Failure> {
 }
 /// A response body together with the headers its response declares.
 #[derive(Debug, Clone)]
-pub(crate) struct WithHeaders<Headers, Body> {
-    pub(crate) headers: Headers,
-    pub(crate) body: Body,
+pub struct WithHeaders<Headers, Body> {
+    pub headers: Headers,
+    pub body: Body,
 }
 /// Response bodies that share one status class in an operation.
 #[derive(Debug, Clone)]
-pub(crate) enum RefreshAcceptedOrRefreshOutcome {
+pub enum RefreshAcceptedOrRefreshOutcome {
     RefreshAccepted(RefreshAccepted),
     RefreshOutcome(RefreshOutcome),
 }
 /// Response bodies that share one status class in an operation.
 #[derive(Debug)]
-pub(crate) enum EventPageOrStringStream {
+pub enum EventPageOrStringStream {
     EventPage(EventPage),
     StringStream(oas3_gen_support::EventStream<oas3_gen_support::SseFrame<String>>),
 }
 /// Response headers that share one status class in an operation.
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct ETagHeaders {
+pub struct ETagHeaders {
     /// Strong validator for conditional GETs.
-    pub(crate) etag: Option<String>,
+    pub etag: Option<String>,
 }
 impl core::convert::TryFrom<&ETagHeaders> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -5223,11 +5221,11 @@ impl core::convert::TryFrom<http::HeaderMap> for ETagHeaders {
 }
 /// Response headers that share one status class in an operation.
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct ETagAndRetryAfterHeaders {
+pub struct ETagAndRetryAfterHeaders {
     /// Strong validator for conditional GETs.
-    pub(crate) etag: Option<String>,
+    pub etag: Option<String>,
     /// Relative delay in seconds before retrying or polling again.
-    pub(crate) retry_after: Option<i64>,
+    pub retry_after: Option<i64>,
 }
 impl core::convert::TryFrom<&ETagAndRetryAfterHeaders> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -5273,9 +5271,9 @@ impl core::convert::TryFrom<http::HeaderMap> for ETagAndRetryAfterHeaders {
 }
 /// Response headers that share one status class in an operation.
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct IdempotencyReplayedHeaders {
+pub struct IdempotencyReplayedHeaders {
     /// Present and true when a response was replayed from a saved idempotency record.
-    pub(crate) idempotency_replayed: Option<bool>,
+    pub idempotency_replayed: Option<bool>,
 }
 impl core::convert::TryFrom<&IdempotencyReplayedHeaders> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -5313,9 +5311,9 @@ impl core::convert::TryFrom<http::HeaderMap> for IdempotencyReplayedHeaders {
 }
 /// Response headers that share one status class in an operation.
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct RetryAfterHeaders {
+pub struct RetryAfterHeaders {
     /// Relative delay in seconds before retrying or polling again.
-    pub(crate) retry_after: Option<i64>,
+    pub retry_after: Option<i64>,
 }
 impl core::convert::TryFrom<&RetryAfterHeaders> for http::HeaderMap {
     type Error = http::header::InvalidHeaderValue;
@@ -5353,13 +5351,13 @@ impl core::convert::TryFrom<http::HeaderMap> for RetryAfterHeaders {
 }
 /// Response headers that share one status class in an operation.
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
-pub(crate) struct IdempotencyReplayedAndLocationAndRetryAfterHeaders {
+pub struct IdempotencyReplayedAndLocationAndRetryAfterHeaders {
     /// Present and true when a response was replayed from a saved idempotency record.
-    pub(crate) idempotency_replayed: Option<bool>,
+    pub idempotency_replayed: Option<bool>,
     /// Relative URI of the refresh job status resource.
-    pub(crate) location: Option<String>,
+    pub location: Option<String>,
     /// Relative delay in seconds before retrying or polling again.
-    pub(crate) retry_after: Option<i64>,
+    pub retry_after: Option<i64>,
 }
 impl core::convert::TryFrom<&IdempotencyReplayedAndLocationAndRetryAfterHeaders>
     for http::HeaderMap

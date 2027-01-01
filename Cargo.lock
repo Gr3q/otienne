@@ -3094,16 +3094,13 @@ dependencies = [
  "async-trait",
  "http",
  "indexmap 2.15.0",
- "jiff 1.1.1",
  "oas3-gen-support",
  "otium-freshrss-auth",
+ "otium-http",
  "otium-reader-core",
  "reqwest",
- "secrecy",
  "serde",
- "serde_html_form",
  "serde_json",
- "serde_with",
  "tempfile",
  "tokio",
  "uuid",
@@ -3169,6 +3166,24 @@ dependencies = [
  "reqwest",
  "tokio",
  "wiremock",
+]
+
+[[package]]
+name = "otium-http"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "http",
+ "indexmap 2.15.0",
+ "jiff 1.1.1",
+ "oas3-gen-support",
+ "reqwest",
+ "secrecy",
+ "serde",
+ "serde_html_form",
+ "serde_json",
+ "serde_with",
+ "validator",
 ]
 
 [[package]]

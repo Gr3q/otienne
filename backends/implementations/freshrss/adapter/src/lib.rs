@@ -13,8 +13,6 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 mod api;
-#[allow(clippy::all, clippy::pedantic)]
-mod generated;
 
 use api::OtiumClient;
 

@@ -36,17 +36,17 @@ jobs:
             libssl-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev
-      - name: Cache FreshRSS OpenAPI client generator
+      - name: Cache OpenAPI Rust client generator
         id: cache-oas3-gen
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/oas3-gen
           key: ${{ runner.os }}-oas3-gen-0.29.1
-      - name: Install FreshRSS OpenAPI client generator
+      - name: Install OpenAPI Rust client generator
         if: steps.cache-oas3-gen.outputs.cache-hit != 'true'
         run: cargo install oas3-gen --version 0.29.1 --locked
-      - name: Check generated FreshRSS OpenAPI client
-        run: backends/implementations/freshrss/adapter/scripts/generate-openapi-client.sh --check
+      - name: Check generated OpenAPI Rust client
+        run: contracts/backend/openapi/generate-rust-client.sh --check
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint

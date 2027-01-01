@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use http::StatusCode;
 use indexmap::IndexMap;
+use otium_http::{ErrorCode, Problem};
 use otium_reader_core::{
     AccountRef, ConnectionId, ReadingState, RefreshFailure, SavedAccount, Session, SessionRef,
     SqliteAppStorage, UserIdentity,
@@ -18,7 +19,6 @@ use crate::api::{
     OtiumClient, problem_backend_error, retry_after_duration, v1_base_url,
     validate_refresh_location,
 };
-use crate::generated::{ErrorCode, Problem};
 
 use super::*;
 

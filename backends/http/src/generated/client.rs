@@ -21,13 +21,13 @@ use super::types::*;
 use anyhow::Context;
 use reqwest::{Client, Url};
 use validator::Validate;
-pub(crate) const BASE_URL: &str = "https://reader.example/api/misc.php/Otium/v1";
+pub const BASE_URL: &str = "https://otium.example/v1";
 #[derive(Debug, Clone)]
-pub(crate) struct OtiumWireClient {
-    pub(crate) client: Client,
-    pub(crate) base_url: Url,
+pub struct OtiumWireClient {
+    pub client: Client,
+    pub base_url: Url,
     /// `bearerAuth` bearer token, sent in the `Authorization` header.
-    pub(crate) bearer_auth: Option<secrecy::SecretString>,
+    pub bearer_auth: Option<secrecy::SecretString>,
 }
 /// A credential the client attaches to the operations that accept it.
 #[allow(clippy::enum_variant_names)]
@@ -43,7 +43,7 @@ impl OtiumWireClient {
     /// Create a client using the OpenAPI `servers[0]` URL.
     #[must_use]
     #[track_caller]
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             client: Client::builder().build().expect("client"),
             base_url: Url::parse(BASE_URL).expect("valid base url"),
@@ -51,7 +51,7 @@ impl OtiumWireClient {
         }
     }
     /// Create a client with a custom base URL.
-    pub(crate) fn with_base_url(base_url: impl AsRef<str>) -> anyhow::Result<Self> {
+    pub fn with_base_url(base_url: impl AsRef<str>) -> anyhow::Result<Self> {
         Ok(Self {
             client: Client::builder()
                 .build()
@@ -61,7 +61,7 @@ impl OtiumWireClient {
         })
     }
     /// Create a client from an existing `reqwest::Client`.
-    pub(crate) fn with_client(base_url: impl AsRef<str>, client: Client) -> anyhow::Result<Self> {
+    pub fn with_client(base_url: impl AsRef<str>, client: Client) -> anyhow::Result<Self> {
         let url = Url::parse(base_url.as_ref()).context("parsing base url")?;
         Ok(Self {
             client,
@@ -71,7 +71,7 @@ impl OtiumWireClient {
     }
     /// Set the `bearerAuth` bearer token, sent in the `Authorization` header to operations that accept it.
     #[must_use]
-    pub(crate) fn with_bearer_auth(mut self, token: impl Into<String>) -> Self {
+    pub fn with_bearer_auth(mut self, token: impl Into<String>) -> Self {
         self.bearer_auth = Some(secrecy::SecretString::from(token.into()));
         self
     }
@@ -97,7 +97,7 @@ impl OtiumWireClient {
     /// Read service identity, contract version, and limits.
     ///
     /// * Path: `GET /service`
-    pub(crate) async fn get_service(
+    pub async fn get_service(
         &self,
         request: GetServiceRequest,
     ) -> anyhow::Result<
@@ -124,7 +124,7 @@ impl OtiumWireClient {
     /// Read additive capability flags.
     ///
     /// * Path: `GET /capabilities`
-    pub(crate) async fn get_capabilities(
+    pub async fn get_capabilities(
         &self,
         request: GetCapabilitiesRequest,
     ) -> anyhow::Result<
@@ -151,7 +151,7 @@ impl OtiumWireClient {
     /// List source feeds for the authenticated user with cursor pagination.
     ///
     /// * Path: `GET /subscriptions`
-    pub(crate) async fn list_subscriptions(
+    pub async fn list_subscriptions(
         &self,
         request: ListSubscriptionsRequest,
     ) -> anyhow::Result<
@@ -183,7 +183,7 @@ impl OtiumWireClient {
     /// List article summaries for one reader view with opaque cursor pagination.
     ///
     /// * Path: `GET /articles`
-    pub(crate) async fn list_articles(
+    pub async fn list_articles(
         &self,
         request: ListArticlesRequest,
     ) -> anyhow::Result<
@@ -221,7 +221,7 @@ impl OtiumWireClient {
     /// cursor is supplied, other query parameters must be omitted.
     ///
     /// * Path: `GET /changes`
-    pub(crate) async fn get_changes(
+    pub async fn get_changes(
         &self,
         request: GetChangesRequest,
     ) -> anyhow::Result<
@@ -253,7 +253,7 @@ impl OtiumWireClient {
     /// Read full article content and metadata.
     ///
     /// * Path: `GET /articles/{articleId}`
-    pub(crate) async fn get_article_content(
+    pub async fn get_article_content(
         &self,
         request: GetArticleContentRequest,
     ) -> anyhow::Result<
@@ -278,7 +278,7 @@ impl OtiumWireClient {
     /// Read durable reader state and reading signals for one article.
     ///
     /// * Path: `GET /articles/{articleId}/state`
-    pub(crate) async fn get_article_state(
+    pub async fn get_article_state(
         &self,
         request: GetArticleStateRequest,
     ) -> anyhow::Result<
@@ -304,7 +304,7 @@ impl OtiumWireClient {
     /// Apply a partial reader-state update to one article.
     ///
     /// * Path: `PATCH /articles/{articleId}/state`
-    pub(crate) async fn patch_article_state(
+    pub async fn patch_article_state(
         &self,
         request: PatchArticleStateRequest,
     ) -> anyhow::Result<
@@ -338,7 +338,7 @@ impl OtiumWireClient {
     /// Apply reader-state updates for multiple articles with per-target outcomes.
     ///
     /// * Path: `PATCH /article-state`
-    pub(crate) async fn patch_article_states(
+    pub async fn patch_article_states(
         &self,
         request: PatchArticleStatesRequest,
     ) -> anyhow::Result<
@@ -366,7 +366,7 @@ impl OtiumWireClient {
     /// Read typed per-user preferences from the active authority.
     ///
     /// * Path: `GET /preferences`
-    pub(crate) async fn get_preferences(
+    pub async fn get_preferences(
         &self,
         request: GetPreferencesRequest,
     ) -> anyhow::Result<
@@ -390,7 +390,7 @@ impl OtiumWireClient {
     /// Replace the complete preferences document idempotently.
     ///
     /// * Path: `PUT /preferences`
-    pub(crate) async fn replace_preferences(
+    pub async fn replace_preferences(
         &self,
         request: ReplacePreferencesRequest,
     ) -> anyhow::Result<
@@ -418,7 +418,7 @@ impl OtiumWireClient {
     /// Apply a validated partial preferences update.
     ///
     /// * Path: `PATCH /preferences`
-    pub(crate) async fn update_preferences(
+    pub async fn update_preferences(
         &self,
         request: UpdatePreferencesRequest,
     ) -> anyhow::Result<
@@ -450,7 +450,7 @@ impl OtiumWireClient {
     /// Reset Include in Feed and First X preferences only.
     ///
     /// * Path: `POST /preferences/reset-presentation`
-    pub(crate) async fn reset_presentation_preferences(
+    pub async fn reset_presentation_preferences(
         &self,
         request: ResetPresentationPreferencesRequest,
     ) -> anyhow::Result<
@@ -475,7 +475,7 @@ impl OtiumWireClient {
     /// Explicitly fetch current feed content for the authenticated user.
     ///
     /// * Path: `POST /refresh`
-    pub(crate) async fn start_refresh(
+    pub async fn start_refresh(
         &self,
         request: StartRefreshRequest,
     ) -> anyhow::Result<
@@ -505,7 +505,7 @@ impl OtiumWireClient {
     /// Read transient status for an explicit refresh job.
     ///
     /// * Path: `GET /refresh/{jobId}`
-    pub(crate) async fn get_refresh_job(
+    pub async fn get_refresh_job(
         &self,
         request: GetRefreshJobRequest,
     ) -> anyhow::Result<
@@ -528,7 +528,7 @@ impl OtiumWireClient {
     /// Page through refresh job failures when a job has many failed sources.
     ///
     /// * Path: `GET /refresh/{jobId}/failures`
-    pub(crate) async fn list_refresh_failures(
+    pub async fn list_refresh_failures(
         &self,
         request: ListRefreshFailuresRequest,
     ) -> anyhow::Result<ApiResponse<RefreshFailurePage, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -556,7 +556,7 @@ impl OtiumWireClient {
     /// Read unread and source count summaries when the unreadCounts capability is available.
     ///
     /// * Path: `GET /counts`
-    pub(crate) async fn get_counts(
+    pub async fn get_counts(
         &self,
         request: GetCountsRequest,
     ) -> anyhow::Result<ApiResponse<Counts, WithHeaders<RetryAfterHeaders, Problem>>> {
@@ -581,7 +581,7 @@ impl OtiumWireClient {
     /// Read backend-provided engagement metrics when the engagementMetrics capability is available.
     ///
     /// * Path: `GET /metrics`
-    pub(crate) async fn get_metrics(
+    pub async fn get_metrics(
         &self,
         request: GetMetricsRequest,
     ) -> anyhow::Result<ApiResponse<MetricPage, WithHeaders<RetryAfterHeaders, Problem>>> {
@@ -606,7 +606,7 @@ impl OtiumWireClient {
     /// Read shared items when the socialSharing capability is available.
     ///
     /// * Path: `GET /shared-items`
-    pub(crate) async fn list_shared_items(
+    pub async fn list_shared_items(
         &self,
         request: ListSharedItemsRequest,
     ) -> anyhow::Result<ApiResponse<SharedItemPage, WithHeaders<RetryAfterHeaders, Problem>>> {
@@ -631,7 +631,7 @@ impl OtiumWireClient {
     /// Share an article when the socialSharing capability is available.
     ///
     /// * Path: `POST /shared-items`
-    pub(crate) async fn create_shared_item(
+    pub async fn create_shared_item(
         &self,
         request: CreateSharedItemRequest,
     ) -> anyhow::Result<ApiResponse<SharedItem, WithHeaders<RetryAfterHeaders, Problem>>> {
@@ -654,7 +654,7 @@ impl OtiumWireClient {
     /// Remove a shared item when the socialSharing capability is available.
     ///
     /// * Path: `DELETE /shared-items/{sharedItemId}`
-    pub(crate) async fn delete_shared_item(
+    pub async fn delete_shared_item(
         &self,
         request: DeleteSharedItemRequest,
     ) -> anyhow::Result<ApiResponse<(), WithHeaders<RetryAfterHeaders, Problem>>> {
@@ -672,7 +672,7 @@ impl OtiumWireClient {
     /// Read recommended articles when the recommendations capability is available.
     ///
     /// * Path: `GET /recommendations`
-    pub(crate) async fn list_recommendations(
+    pub async fn list_recommendations(
         &self,
         request: ListRecommendationsRequest,
     ) -> anyhow::Result<ApiResponse<RecommendationPage, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -698,7 +698,7 @@ impl OtiumWireClient {
     /// Read ranked articles when the ranking capability is available.
     ///
     /// * Path: `GET /rankings`
-    pub(crate) async fn list_ranked_articles(
+    pub async fn list_ranked_articles(
         &self,
         request: ListRankedArticlesRequest,
     ) -> anyhow::Result<ApiResponse<RankedArticlePage, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -729,7 +729,7 @@ impl OtiumWireClient {
     /// behavior; the Otium reader never subscribes.
     ///
     /// * Path: `GET /events`
-    pub(crate) async fn get_events(
+    pub async fn get_events(
         &self,
         request: GetEventsRequest,
     ) -> anyhow::Result<
@@ -761,7 +761,7 @@ impl OtiumWireClient {
     /// List webhook event subscriptions when the webhookSubscriptions capability is available.
     ///
     /// * Path: `GET /event-subscriptions`
-    pub(crate) async fn list_event_subscriptions(
+    pub async fn list_event_subscriptions(
         &self,
         request: ListEventSubscriptionsRequest,
     ) -> anyhow::Result<ApiResponse<EventSubscriptionPage, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -787,7 +787,7 @@ impl OtiumWireClient {
     /// Register a webhook callback when the webhookSubscriptions capability is available.
     ///
     /// * Path: `POST /event-subscriptions`
-    pub(crate) async fn create_event_subscription(
+    pub async fn create_event_subscription(
         &self,
         request: CreateEventSubscriptionRequest,
     ) -> anyhow::Result<ApiResponse<EventSubscription, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -811,7 +811,7 @@ impl OtiumWireClient {
     /// Read one webhook subscription.
     ///
     /// * Path: `GET /event-subscriptions/{subscriptionId}`
-    pub(crate) async fn get_event_subscription(
+    pub async fn get_event_subscription(
         &self,
         request: GetEventSubscriptionRequest,
     ) -> anyhow::Result<ApiResponse<EventSubscription, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -830,7 +830,7 @@ impl OtiumWireClient {
     /// Remove a webhook subscription.
     ///
     /// * Path: `DELETE /event-subscriptions/{subscriptionId}`
-    pub(crate) async fn delete_event_subscription(
+    pub async fn delete_event_subscription(
         &self,
         request: DeleteEventSubscriptionRequest,
     ) -> anyhow::Result<ApiResponse<(), WithHeaders<RetryAfterHeaders, Problem>>> {
@@ -848,7 +848,7 @@ impl OtiumWireClient {
     /// Update webhook event types, callback, or active state.
     ///
     /// * Path: `PATCH /event-subscriptions/{subscriptionId}`
-    pub(crate) async fn update_event_subscription(
+    pub async fn update_event_subscription(
         &self,
         request: UpdateEventSubscriptionRequest,
     ) -> anyhow::Result<ApiResponse<EventSubscription, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -877,7 +877,7 @@ impl OtiumWireClient {
     /// Read notification preferences when the notifications capability is available.
     ///
     /// * Path: `GET /notification-preferences`
-    pub(crate) async fn get_notification_preferences(
+    pub async fn get_notification_preferences(
         &self,
         request: GetNotificationPreferencesRequest,
     ) -> anyhow::Result<ApiResponse<NotificationPreferences, WithHeaders<RetryAfterHeaders, Problem>>>
@@ -895,7 +895,7 @@ impl OtiumWireClient {
     /// Replace notification preferences when the notifications capability is available.
     ///
     /// * Path: `PUT /notification-preferences`
-    pub(crate) async fn replace_notification_preferences(
+    pub async fn replace_notification_preferences(
         &self,
         request: ReplaceNotificationPreferencesRequest,
     ) -> anyhow::Result<ApiResponse<NotificationPreferences, WithHeaders<RetryAfterHeaders, Problem>>>

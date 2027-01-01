@@ -152,7 +152,7 @@ final class Sync {
 		$sawBeyondTarget = false;
 		foreach ($entries as $entry) {
 			$id = $entry->id();
-			if (self::compareIds($id, $targetId) > 0) {
+			if (Ids::compareIds($id, $targetId) > 0) {
 				$sawBeyondTarget = true;
 				break;
 			}
@@ -190,14 +190,7 @@ final class Sync {
 		while ($remaining > 0 && !$progress['done']) {
 			$batch = max(25, $remaining);
 			$scanned = $progress['scanned'];
-			$entries = self::fetchEntries(
-				type: self::FEED_ENTRY_TYPE,
-				sort: 'lastModified',
-				order: 'DESC',
-				continuation_id: $scanned === null ? '0' : $scanned['id'],
-				continuation_values: $scanned === null ? [] : [$scanned['value']],
-				limit: $batch,
-			);
+			$entries = self::fetchScannedEntries('lastModified', $scanned, $batch);
 			if ($entries === []) {
 				$progress['done'] = true;
 				break;
@@ -213,7 +206,7 @@ final class Sync {
 					$progress['done'] = true;
 					break;
 				}
-				if (self::compareIds($entry->id(), $baselineEntryId) > 0) {
+				if (Ids::compareIds($entry->id(), $baselineEntryId) > 0) {
 					continue;
 				}
 				$changes['updated'][] = Api::articleItem($entry);
@@ -247,14 +240,7 @@ final class Sync {
 		while ($remaining > 0 && !$progress['done']) {
 			$batch = max(25, $remaining);
 			$scanned = $progress['scanned'];
-			$entries = self::fetchEntries(
-				type: self::FEED_ENTRY_TYPE,
-				sort: 'lastUserModified',
-				order: 'DESC',
-				continuation_id: $scanned === null ? '0' : $scanned['id'],
-				continuation_values: $scanned === null ? [] : [$scanned['value']],
-				limit: $batch,
-			);
+			$entries = self::fetchScannedEntries('lastUserModified', $scanned, $batch);
 			if ($entries === []) {
 				$progress['done'] = true;
 				break;
@@ -315,6 +301,29 @@ final class Sync {
 			'lastModified' => $modified === null ? null : ['value' => $modified->lastModified() ?? 0, 'id' => $modified->id()],
 			'lastUserModified' => $userModified === null ? null : ['value' => $userModified->lastUserModified() ?? 0, 'id' => $userModified->id()],
 		];
+	}
+
+	private static function fetchScannedEntries(string $sort, ?array $scanned, int $limit): array {
+		$entries = self::fetchEntries(
+			type: self::FEED_ENTRY_TYPE,
+			sort: $sort,
+			order: 'DESC',
+			continuation_id: $scanned === null ? '0' : $scanned['id'],
+			continuation_values: $scanned === null ? [] : [$scanned['value']],
+			limit: $scanned === null ? $limit : $limit + 1,
+		);
+		if ($scanned === null) {
+			return $entries;
+		}
+		return array_values(array_filter(
+			$entries,
+			static function (\FreshRSS_Entry $entry) use ($sort, $scanned): bool {
+				$value = $sort === 'lastModified'
+					? $entry->lastModified() ?? 0
+					: $entry->lastUserModified() ?? 0;
+				return self::comparePairs(['value' => $value, 'id' => $entry->id()], $scanned) < 0;
+			},
+		));
 	}
 
 	/** @return list<\FreshRSS_Entry> */
@@ -490,16 +499,7 @@ final class Sync {
 		if ($left['value'] !== $right['value']) {
 			return $left['value'] <=> $right['value'];
 		}
-		return self::compareIds($left['id'], $right['id']);
-	}
-
-	private static function compareIds(string $left, string $right): int {
-		$left = ltrim($left, '0');
-		$right = ltrim($right, '0');
-		$left = $left === '' ? '0' : $left;
-		$right = $right === '' ? '0' : $right;
-		$length = strlen($left) <=> strlen($right);
-		return $length !== 0 ? $length : strcmp($left, $right);
+		return Ids::compareIds($left['id'], $right['id']);
 	}
 
 	private static function incrementId(string $id): string {

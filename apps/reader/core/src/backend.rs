@@ -70,6 +70,10 @@ pub struct FeedSnapshot {
     pub sync_token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subscriptions_etag: Option<String>,
+    #[serde(default)]
+    pub initialized: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_refresh_idempotency_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -155,12 +159,23 @@ pub enum BackendErrorCategory {
 #[serde(rename_all = "camelCase")]
 pub struct BackendError {
     pub category: BackendErrorCategory,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry_after_seconds: Option<u64>,
 }
 
 impl BackendError {
     #[must_use]
     pub const fn new(category: BackendErrorCategory) -> Self {
-        Self { category }
+        Self {
+            category,
+            retry_after_seconds: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn with_retry_after(mut self, seconds: u64) -> Self {
+        self.retry_after_seconds = Some(seconds);
+        self
     }
 }
 

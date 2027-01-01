@@ -1,4 +1,4 @@
-import { array, boolean, literal, object, string } from 'zod';
+import { array, boolean, literal, number, object, string } from 'zod';
 import type {
   FeedArticlePage,
   FeedArticleState,
@@ -81,6 +81,7 @@ const pageSchema = object({
 
 const errorSchema = object({
   category: feedErrorCategorySchema,
+  retryAfterSeconds: number().int().min(0).nullish(),
 }).readonly();
 
 const refreshFailureSchema = object({
@@ -110,7 +111,7 @@ const parseFeedError = (value: unknown): FeedCallError => {
   const parsed = errorSchema.safeParse(value);
 
   if (parsed.success) {
-    return new FeedCallError(parsed.data.category);
+    return new FeedCallError(parsed.data.category, parsed.data.retryAfterSeconds ?? undefined);
   }
 
   return new FeedCallError('internal');

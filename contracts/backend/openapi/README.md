@@ -62,5 +62,17 @@ Optional push resources are defined now: clients explicitly opt in to event page
 - **Pagination:** subscriptions, articles, refresh-failure pages, and delta continuations use opaque cursors/tokens and relative `links.next`. Clients resolve links against the requested URL and must not parse cursors or tokens. Cursors are bound to their query (view, source, showRead, fields); mixing a cursor with another query fails validation.
 - **Delta sync:** omit `since` for a baseline token. Request streams with `types` (`subscriptions`, `content`, `state`) and page with `cursor` only; a final page returns `nextToken` instead of `links.next`. State changes never require fetching content. Expired or unknown tokens return `409` with `syncTokenExpired`, after which clients perform a full resync from list endpoints and obtain a fresh baseline. Service limits publish token and continuation retention.
 - **Refresh:** `sourceIds` batches are bounded by `maxRefreshSourceIds`. An optional `Idempotency-Key` stores the first outcome; matching retries replay it with `Idempotency-Replayed: true`, while a mismatched body returns `409 conflict`. Asynchronous servers return `202` with relative `Location` and `Retry-After`; clients reject cross-origin status links, honor `Retry-After` on `202` and running jobs, and bound polling.
-- **Retry signaling:** `429` and `503` problems carry `Retry-After` and the matching `retryAfter` body member; clients back off without automatic user-visible countdowns.
+- **Retry signaling:** `429` and `503` problems carry `Retry-After` and the matching `retryAfter` body member; adapters normalize the relative delay into error metadata. The Otium app retries only an explicit user-initiated refresh while the total wait stays under a sub-5-second cutoff with bounded attempts, reusing the pending `Idempotency-Key`; it never shows a user-visible countdown.
 - **Extensibility:** response schemas allow additive unknown members; capability and link maps accept unknown entries; request bodies allow `x-*` extension members where documented and reject unknown core members; vendor errors use dot-namespaced codes. Responses remain free of user-visible unread, hidden, omitted, or total counts.
+
+## Schema validation
+
+[validate.py](validate.py) validates every inline request/response example in `openapi.yaml` and the shared fixture in [fixtures/change-removed-subscription.json](fixtures/change-removed-subscription.json), and validates a JSONL response trace recorded by the extension integration test when `OTIUM_SCHEMA_TRACE` is set. It uses JSON Schema Draft 2020-12 through the standard Python `jsonschema` package; dependencies are pinned in [requirements.txt](requirements.txt). Run it from the repository root:
+
+```sh
+python3 contracts/backend/openapi/validate.py
+OTIUM_SCHEMA_TRACE=/tmp/otium-schema-trace.jsonl php backends/implementations/freshrss/extension/tests/OtiumTest.php
+python3 contracts/backend/openapi/validate.py --trace /tmp/otium-schema-trace.jsonl
+```
+
+CI runs the traced extension test and schema validation in the PHP extension job.

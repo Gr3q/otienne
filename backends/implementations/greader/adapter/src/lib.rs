@@ -162,6 +162,7 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
     Ok(FeedSnapshot {
         sources,
         articles,
+        initialized: true,
         ..FeedSnapshot::default()
     })
 }

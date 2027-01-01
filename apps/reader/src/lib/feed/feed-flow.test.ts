@@ -5,6 +5,7 @@ import { get } from 'svelte/store';
 import { expect, test, vi } from 'vitest';
 import { i18n } from '../i18n';
 import type { LocalStatePlatform, PreferenceValue } from '../platform/local-state-platform';
+import { FeedCallError } from './feed-errors';
 import { FeedFlow } from './feed-flow.svelte';
 import type {
   FeedArticlePage,
@@ -22,6 +23,16 @@ const RESTORED_SCROLL = 420;
 const SCROLLED_OFFSET = 100;
 const DEEP_RESTORED_COUNT = 1001;
 const RETRIED_ENSURE_CALLS = 2;
+const MILLISECONDS_PER_SECOND = 1000;
+const RETRY_DELAY_SECONDS = 2;
+const RETRY_DELAY_MS = RETRY_DELAY_SECONDS * MILLISECONDS_PER_SECOND;
+const RETRY_BEFORE_MS = RETRY_DELAY_MS - 1;
+const OUTSIDE_CUTOFF_SECONDS = 5;
+const RETRY_CUTOFF_PROBE_SECONDS = 3;
+const RETRY_CUTOFF_PROBE_MS = RETRY_CUTOFF_PROBE_SECONDS * MILLISECONDS_PER_SECOND;
+const RETRY_CUTOFF_WAIT_MS = 5000;
+const EXPECTED_RETRY_CALLS = 2;
+const INITIAL_ENSURE_WAIT_MS = RETRY_CUTOFF_WAIT_MS;
 
 interface FeedStub {
   readonly platform: FeedPlatform;
@@ -33,7 +44,9 @@ interface FeedStub {
   };
   setArticles: (articles: readonly FeedArticleSummary[]) => void;
   setArticleErrorCursor: (cursor: string | undefined) => void;
+  enqueueRefreshErrors: (...errors: readonly Readonly<Error>[]) => void;
   setEnsureError: (failing: boolean) => void;
+  setEnsureErrorValue: (error: Readonly<Error>) => void;
   setEnsureFailures: (failures: readonly FeedRefreshFailure[]) => void;
   setRefreshError: (failing: boolean) => void;
   setRefreshFailures: (failures: readonly FeedRefreshFailure[]) => void;
@@ -86,8 +99,10 @@ const createFeedStub = (
   const controls = {
     articleErrorCursor: undefined as string | undefined,
     ensureError: false,
+    ensureErrorValue: undefined as Error | undefined,
     ensureFailures: [] as readonly FeedRefreshFailure[],
     refreshError: false,
+    refreshErrors: [] as Error[],
     refreshFailures: [] as readonly FeedRefreshFailure[],
     sourcesError: false,
   };
@@ -97,6 +112,10 @@ const createFeedStub = (
   const platform: FeedPlatform = {
     ensureInitialSnapshot: () => {
       state.ensureCalls += 1;
+
+      if (controls.ensureErrorValue !== undefined) {
+        return Promise.reject(controls.ensureErrorValue);
+      }
 
       return controls.ensureError
         ? Promise.reject(new Error('initial snapshot failed'))
@@ -125,6 +144,12 @@ const createFeedStub = (
     refresh: () => {
       state.refreshCalls += 1;
 
+      const nextError = controls.refreshErrors.shift();
+
+      if (nextError !== undefined) {
+        return Promise.reject(nextError);
+      }
+
       return controls.refreshError
         ? Promise.reject(new Error('refresh failed'))
         : Promise.resolve({ failures: controls.refreshFailures });
@@ -132,6 +157,9 @@ const createFeedStub = (
   };
 
   return {
+    enqueueRefreshErrors: (...errors) => {
+      controls.refreshErrors.push(...errors);
+    },
     platform,
     setArticleErrorCursor: (cursor) => {
       controls.articleErrorCursor = cursor;
@@ -141,6 +169,9 @@ const createFeedStub = (
     },
     setEnsureError: (failing) => {
       controls.ensureError = failing;
+    },
+    setEnsureErrorValue: (error) => {
+      controls.ensureErrorValue = error;
     },
     setEnsureFailures: (failures) => {
       controls.ensureFailures = failures;
@@ -349,6 +380,93 @@ test('FeedFlow refresh failure with cached articles keeps cards and shows refres
   expect(flow.articles).toHaveLength(1);
   expect(flow.banner?.variant).toBe('refresh-error');
   flow.dispose();
+});
+
+test('FeedFlow retries an explicit refresh after Retry-After', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const stub = createFeedStub([source], [makeArticle('top')]);
+    const flow = createFlow(stub.platform, createLocal().platform);
+    await flow.open();
+
+    stub.enqueueRefreshErrors(new FeedCallError('unavailable', RETRY_DELAY_SECONDS));
+    stub.setArticles([makeArticle('fresh'), makeArticle('top')]);
+    const refreshing = flow.refresh();
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stub.state.refreshCalls).toBe(1);
+    await vi.advanceTimersByTimeAsync(RETRY_BEFORE_MS);
+    expect(stub.state.refreshCalls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await refreshing;
+
+    expect(stub.state.refreshCalls).toBe(EXPECTED_RETRY_CALLS);
+    expect(flow.articles[0]?.articleId).toBe('fresh');
+    expect(flow.banner).toBeUndefined();
+    flow.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('FeedFlow does not retry a refresh when Retry-After is outside the cutoff', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  stub.enqueueRefreshErrors(new FeedCallError('rateLimited', OUTSIDE_CUTOFF_SECONDS));
+  await flow.refresh();
+
+  expect(stub.state.refreshCalls).toBe(1);
+  expect(flow.banner?.variant).toBe('refresh-error');
+  flow.dispose();
+});
+
+test('FeedFlow stops retrying once the refresh retry cutoff would be exceeded', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const stub = createFeedStub([source], [makeArticle('top')]);
+    const flow = createFlow(stub.platform, createLocal().platform);
+    await flow.open();
+
+    stub.enqueueRefreshErrors(
+      new FeedCallError('unavailable', RETRY_CUTOFF_PROBE_SECONDS),
+      new FeedCallError('unavailable', RETRY_CUTOFF_PROBE_SECONDS),
+    );
+
+    const refreshing = flow.refresh();
+
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(RETRY_CUTOFF_PROBE_MS);
+    await refreshing;
+
+    expect(stub.state.refreshCalls).toBe(EXPECTED_RETRY_CALLS);
+    expect(flow.banner?.variant).toBe('refresh-error');
+    flow.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('FeedFlow does not auto-retry an initial snapshot ensure', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const stub = createFeedStub([source], [makeArticle('top')]);
+    stub.setEnsureErrorValue(new FeedCallError('unavailable', 1));
+    const flow = createFlow(stub.platform, createLocal().platform);
+
+    await flow.open();
+    await vi.advanceTimersByTimeAsync(INITIAL_ENSURE_WAIT_MS);
+
+    expect(stub.state.ensureCalls).toBe(1);
+    expect(flow.status).toBe('error');
+    flow.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('FeedFlow surfaces partial refresh failures without up to date feedback', async () => {

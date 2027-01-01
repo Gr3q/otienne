@@ -51,6 +51,15 @@ final class Ids {
 		return ['title' => $title, 'sourceId' => $sourceId];
 	}
 
+	public static function compareIds(string $left, string $right): int {
+		$left = ltrim($left, '0');
+		$right = ltrim($right, '0');
+		$left = $left === '' ? '0' : $left;
+		$right = $right === '' ? '0' : $right;
+		$length = strlen($left) <=> strlen($right);
+		return $length !== 0 ? $length : strcmp($left, $right);
+	}
+
 	public static function seal(array $payload): string {
 		$key = self::key();
 		$plain = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

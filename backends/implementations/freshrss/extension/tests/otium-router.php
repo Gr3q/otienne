@@ -216,8 +216,8 @@ final class FreshRSS_EntryDAO {
 					$cursorDate = (int) $continuation_values[0];
 					$date = (int) $entry->date(true);
 					$inRange = $order === 'DESC'
-						? ($date < $cursorDate || ($date === $cursorDate && compareNumericIds($entry->id(), $continuation_id) < 0))
-						: ($date > $cursorDate || ($date === $cursorDate && compareNumericIds($entry->id(), $continuation_id) > 0));
+						? ($date < $cursorDate || ($date === $cursorDate && compareNumericIds($entry->id(), $continuation_id) <= 0))
+						: ($date > $cursorDate || ($date === $cursorDate && compareNumericIds($entry->id(), $continuation_id) >= 0));
 					if (!$inRange) {
 						continue;
 					}
@@ -225,8 +225,8 @@ final class FreshRSS_EntryDAO {
 					$cursorValue = (int) $continuation_values[0];
 					$value = $sort === 'lastModified' ? $entry->lastModified() : $entry->lastUserModified();
 					$inRange = $order === 'DESC'
-						? ($value < $cursorValue || ($value === $cursorValue && compareNumericIds($entry->id(), $continuation_id) < 0))
-						: ($value > $cursorValue || ($value === $cursorValue && compareNumericIds($entry->id(), $continuation_id) > 0));
+						? ($value < $cursorValue || ($value === $cursorValue && compareNumericIds($entry->id(), $continuation_id) <= 0))
+						: ($value > $cursorValue || ($value === $cursorValue && compareNumericIds($entry->id(), $continuation_id) >= 0));
 					if (!$inRange) {
 						continue;
 					}

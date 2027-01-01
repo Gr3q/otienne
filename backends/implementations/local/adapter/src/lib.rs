@@ -125,6 +125,7 @@ impl LocalBackendAdapter {
         let updated = FeedSnapshot {
             sources: report.sources,
             articles: report.articles,
+            initialized: true,
             ..FeedSnapshot::default()
         };
         self.save_snapshot(scope, &updated)?;

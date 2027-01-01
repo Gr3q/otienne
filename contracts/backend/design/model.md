@@ -114,7 +114,7 @@ A failure carries one closed **`BackendErrorCategory`** plus only category-speci
 | `unreachable` | Target cannot be reached (DNS/connect/invalid host). Keep cached content; offer retry. |
 | `network_failure` | Transfer failed/interrupted/timed out after target was known. Keep cached content/queued intent; retry. |
 | `unavailable` | Backend temporarily unavailable or failing server-side. Show unavailable note; retry later. |
-| `rate_limited` | Backend temporarily rate-limited requests. Calm try-later; never auto-retry or show a countdown. |
+| `rate_limited` | Backend temporarily rate-limited requests. Calm try-later; never show a countdown. |
 | `session_expired` | Established session rejected. Hand off to Auth re-authentication; preserve context; adapter MUST NOT sign in. |
 | `unauthorized` | Authenticated but not permitted/access not enabled. Explain access; do not loop re-auth. |
 | `unsupported` | Operation/capability/version unsupported. Hide/explain; app may re-read capabilities. |
@@ -128,7 +128,7 @@ A failure carries one closed **`BackendErrorCategory`** plus only category-speci
 Category-specific metadata:
 
 - `validation { fields: [FieldId] }` — field ids only, no raw messages.
-- `rate_limited { retryAfter?: Duration }` — relative delay normalized by the adapter from backend `Retry-After`/equivalent; absent when unknown; never an absolute wall-clock time. The app does not auto-retry or show a timer; it may use it to avoid immediate duplicate calls.
+- `rate_limited { retryAfter?: Duration }` and `unavailable { retryAfter?: Duration }` — relative delay normalized by the adapter from backend `Retry-After`/equivalent; absent when unknown; never an absolute wall-clock time. The app uses it to avoid immediate duplicate calls and to retry an explicit user-initiated refresh only while the total wait stays under a sub-5-second cutoff with bounded attempts; it never auto-retries list reads or an initial snapshot ensure and never shows a timer or countdown.
 
 Adapters MUST NOT use Auth-flow categories (`invalid_credentials`, `mfa_timeout`, `denied`, `auth_options_changed`, etc.) from this contract.
 
@@ -191,7 +191,7 @@ All operations are asynchronous in spirit; blocking/threading/transport choices 
 - **`ensureInitialSnapshot() -> OperationOutcome`**
   - Fetches and stores the initial snapshot once when no local snapshot exists for the account; no-op when a snapshot already exists. The app invokes it only for a first Feed load with no saved snapshot, after Auth validates or renews the session, and surfaces failure as the normal error + retry. It never refreshes an existing snapshot.
 - **`refresh(sourceIds?: [SourceId]) -> OperationOutcome`**
-  - Fetches new content for an explicit reader refresh. Runs only when explicitly invoked by the app/reader; returns per-source applied/rejected outcomes. No background/scheduled/automatic refresh behavior is implied. After it returns, list/content queries reflect updated data; UI preserves scroll/calm updates.
+  - Fetches new content for an explicit reader refresh. Runs only when explicitly invoked by the app/reader; returns per-source applied/rejected outcomes. No background/scheduled/automatic refresh behavior is implied. An explicit refresh may retry retryable unavailable/rate-limited failures within its sub-5-second `retryAfter` budget while reusing the same refresh attempt key so a lost response does not repeat completed server work; an initial snapshot ensure is not automatically retried. After it returns, list/content queries reflect updated data; UI preserves scroll/calm updates.
 
 The Otium app does not consume a public delta or cross-device state-reconciliation operation in Version 0. A new device starts from clean local state and obtains data through normal backend queries, explicit `refresh`, or the one-time `ensureInitialSnapshot` when no local snapshot exists. The HTTP wire contract defines an additive read-only delta sync endpoint for other clients and future adapter use without changing app content-fetch rules. Adapters MAY internally reconcile state changes exposed by the backend, but MUST NOT insert/fetch article content except through explicit `refresh` or `ensureInitialSnapshot`; any future reconciliation capability is additive and preserves these semantics. Future operations (add/edit sources, imports/exports, filters/rules, tags) are added additively with capabilities and approved design; they do not change the semantics above.
 

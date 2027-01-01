@@ -10,6 +10,7 @@ import type {
 } from '../components/blocks/types';
 import { i18n } from '../i18n';
 import type { LocalStatePlatform } from '../platform/local-state-platform';
+import { toFeedCallError } from './feed-errors';
 import type { FeedArticleSummary, FeedPlatform, FeedSource } from './feed-types';
 import { DEFAULT_FEED_VIEW_STATE, parseFeedViewState } from './feed-view-state';
 
@@ -49,6 +50,21 @@ const SNACKBAR_DURATION_MS = 2500;
 const VIEW_PERSIST_DELAY_MS = 200;
 const VIEW_STATE_KEY = 'feed.view';
 const NEW_ARTICLE_ENTRY_MS = 320;
+const MILLISECONDS_PER_SECOND = 1000;
+const REFRESH_RETRY_CUTOFF_MS = 5000;
+const REFRESH_MAX_ATTEMPTS = 3;
+
+const refreshRetryDelayMs = (error: unknown): number | undefined => {
+  const callError = toFeedCallError(error);
+
+  if (callError.category !== 'rateLimited' && callError.category !== 'unavailable') {
+    return undefined;
+  }
+
+  return callError.retryAfterSeconds === undefined
+    ? undefined
+    : callError.retryAfterSeconds * MILLISECONDS_PER_SECOND;
+};
 
 class FeedFlow {
   sources = $state<readonly FeedSource[]>([]);
@@ -236,12 +252,30 @@ class FeedFlow {
   async #runRefresh(): Promise<void> {
     this.banner = undefined;
     this.snackbar = undefined;
+    await this.#attemptRefresh(1, 0);
+  }
 
+  async #attemptRefresh(attempt: number, retryWaitMs: number): Promise<void> {
     try {
       const outcome = await this.#feed.refresh();
       await this.#finishRefresh(outcome.failures.length > 0);
-    } catch {
-      this.#handleRefreshFailure();
+    } catch (error) {
+      const delayMs = refreshRetryDelayMs(error);
+
+      if (
+        delayMs === undefined ||
+        attempt >= REFRESH_MAX_ATTEMPTS ||
+        retryWaitMs + delayMs >= REFRESH_RETRY_CUTOFF_MS
+      ) {
+        this.#handleRefreshFailure();
+        return;
+      }
+
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, delayMs);
+      });
+
+      await this.#attemptRefresh(attempt + 1, retryWaitMs + delayMs);
     }
   }
 

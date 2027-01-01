@@ -84,8 +84,10 @@ struct RefreshAccepted {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Problem {
     code: Option<String>,
+    retry_after: Option<u64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -266,6 +268,23 @@ impl FreshRssBackendAdapter {
             .ok_or_else(|| BackendError::new(BackendErrorCategory::SessionExpired))
     }
 
+    fn prepare_refresh_key(
+        &self,
+        scope: &BackendScope,
+        previous: Option<&FeedSnapshot>,
+    ) -> Result<String, BackendError> {
+        if let Some(key) =
+            previous.and_then(|snapshot| snapshot.pending_refresh_idempotency_key.clone())
+        {
+            return Ok(key);
+        }
+        let key = Uuid::new_v4().to_string();
+        let mut pending = previous.cloned().unwrap_or_default();
+        pending.pending_refresh_idempotency_key = Some(key.clone());
+        self.save_snapshot(scope, &pending)?;
+        Ok(key)
+    }
+
     async fn fetch_capabilities(
         &self,
         base_url: &str,
@@ -340,6 +359,8 @@ impl FreshRssBackendAdapter {
             articles,
             sync_token: baseline_sync_token,
             subscriptions_etag,
+            initialized: true,
+            pending_refresh_idempotency_key: None,
         })
     }
 
@@ -427,7 +448,10 @@ impl FeedBackend for FreshRssBackendAdapter {
         &self,
         scope: &BackendScope,
     ) -> Result<RefreshOutcome, BackendError> {
-        if self.load_stored_snapshot(scope)?.is_some() {
+        if self
+            .load_stored_snapshot(scope)?
+            .is_some_and(|snapshot| snapshot.initialized)
+        {
             return Ok(RefreshOutcome::default());
         }
         self.refresh(scope).await
@@ -439,7 +463,8 @@ impl FeedBackend for FreshRssBackendAdapter {
             .fetch_capabilities(&connection.base_url, &connection.token)
             .await?;
         let refresh_url = service_url(&connection.base_url, "refresh")?;
-        let idempotency_key = Uuid::new_v4().to_string();
+        let previous = self.load_stored_snapshot(scope)?;
+        let idempotency_key = self.prepare_refresh_key(scope, previous.as_ref())?;
         let response = self
             .send_raw_options(
                 Method::POST,
@@ -466,7 +491,6 @@ impl FeedBackend for FreshRssBackendAdapter {
                     .await?
             }
         };
-        let previous = self.load_stored_snapshot(scope)?;
         let snapshot = match previous.as_ref() {
             Some(previous_snapshot) if capabilities.delta_sync => {
                 if let Some(sync_token) = previous_snapshot.sync_token.as_deref() {
@@ -744,6 +768,8 @@ fn apply_delta(
         } else {
             previous.subscriptions_etag.clone()
         },
+        initialized: true,
+        pending_refresh_idempotency_key: None,
     }
 }
 
@@ -784,7 +810,7 @@ async fn send_request_raw_options(
         return Ok(None);
     }
     if !status.is_success() {
-        return Err(problem_error(status, &body));
+        return Err(problem_error(status, &headers, &body));
     }
     Ok(Some(RawResponse {
         status,
@@ -972,12 +998,11 @@ fn map_request_error(error: &reqwest::Error) -> BackendError {
     BackendError::new(category)
 }
 
-fn problem_error(status: StatusCode, bytes: &[u8]) -> BackendError {
-    let code = serde_json::from_slice::<Problem>(bytes)
-        .ok()
-        .and_then(|problem| problem.code);
-    let category = code
-        .as_deref()
+fn problem_error(status: StatusCode, headers: &HeaderMap, bytes: &[u8]) -> BackendError {
+    let problem = serde_json::from_slice::<Problem>(bytes).ok();
+    let category = problem
+        .as_ref()
+        .and_then(|problem| problem.code.as_deref())
         .and_then(category_from_code)
         .unwrap_or(match status {
             StatusCode::UNAUTHORIZED => BackendErrorCategory::SessionExpired,
@@ -991,7 +1016,14 @@ fn problem_error(status: StatusCode, bytes: &[u8]) -> BackendError {
             StatusCode::SERVICE_UNAVAILABLE => BackendErrorCategory::Unavailable,
             _ => BackendErrorCategory::Internal,
         });
-    BackendError::new(category)
+    let error = BackendError::new(category);
+    let retry_after = problem
+        .and_then(|problem| problem.retry_after)
+        .or_else(|| parse_retry_after(headers).map(|delay| delay.as_secs()));
+    match retry_after {
+        Some(seconds) => error.with_retry_after(seconds),
+        None => error,
+    }
 }
 
 fn category_from_code(code: &str) -> Option<BackendErrorCategory> {

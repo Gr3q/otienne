@@ -82,9 +82,18 @@ jobs:
           php-version: '8.4'
           extensions: curl, json, openssl
           coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install schema validator dependencies
+        run: python3 -m pip install -r contracts/backend/openapi/requirements.txt
       - name: Lint
         run: find backends/implementations/freshrss/extension -type f \( -name '*.php' -o -name '*.phtml' \) -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
       - name: Test
         run: |
           php backends/implementations/freshrss/extension/tests/ClientAuthTest.php
-          php backends/implementations/freshrss/extension/tests/OtiumTest.php
+          OTIUM_SCHEMA_TRACE="$RUNNER_TEMP/otium-schema-trace.jsonl" php backends/implementations/freshrss/extension/tests/OtiumTest.php
+      - name: Validate OpenAPI schemas
+        run: |
+          python3 contracts/backend/openapi/validate.py
+          python3 contracts/backend/openapi/validate.py --trace "$RUNNER_TEMP/otium-schema-trace.jsonl"

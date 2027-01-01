@@ -62,8 +62,8 @@ final class Api {
 		}
 		if ($path === '/v1/changes') {
 			self::requireMethod($method, 'GET');
-			self::authenticate();
-			return [200, self::changes()];
+			$username = self::authenticate();
+			return [200, self::changes($username)];
 		}
 		if ($path === '/v1/refresh') {
 			self::requireMethod($method, 'POST');
@@ -278,11 +278,17 @@ final class Api {
 			order: 'DESC',
 			continuation_id: $cursor === null ? '0' : $cursor[0],
 			continuation_values: $cursor === null ? [] : [$cursor[1]],
-			limit: $limit + 1,
+			limit: $cursor === null ? $limit + 1 : $limit + 2,
 			secondary_sort: 'id',
 			secondary_sort_order: 'DESC',
 		);
 		foreach ($iterator as $entry) {
+			if ($cursor !== null) {
+				$date = (int) $entry->date(true);
+				if ($date > $cursor[1] || ($date === $cursor[1] && Ids::compareIds($entry->id(), $cursor[0]) >= 0)) {
+					continue;
+				}
+			}
 			$entries[] = $entry;
 		}
 		$hasMore = count($entries) > $limit;
@@ -312,11 +318,7 @@ final class Api {
 		return $payload;
 	}
 
-	private static function changes(): array {
-		$username = \FreshRSS_Context::$currentUser ?? '';
-		if ($username === '') {
-			throw new Problem('sessionExpired');
-		}
+	private static function changes(string $username): array {
 		$cursor = self::queryValue('cursor');
 		$since = self::queryValue('since');
 		$typesValue = self::queryValue('types');

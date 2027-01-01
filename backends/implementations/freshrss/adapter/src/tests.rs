@@ -1,7 +1,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use otium_reader_core::ReadingState;
+use otium_reader_core::{
+    AccountRef, ConnectionId, ReadingState, SavedAccount, Session, SessionRef, SqliteAppStorage,
+    UserIdentity,
+};
 use reqwest::header::{HeaderValue, LOCATION, RETRY_AFTER};
 use serde_json::json;
 use wiremock::matchers::method;
@@ -36,20 +39,45 @@ fn service_url_uses_versioned_extension_path() {
 
 #[test]
 fn problem_codes_map_to_backend_categories() {
+    let no_headers = HeaderMap::new();
     let error = problem_error(
         StatusCode::UNAUTHORIZED,
+        &no_headers,
         br#"{"type":"urn:otium:problem:session-expired","code":"sessionExpired"}"#,
     );
     assert_eq!(error.category, BackendErrorCategory::SessionExpired);
-    let fallback = problem_error(StatusCode::TOO_MANY_REQUESTS, b"");
+    let fallback = problem_error(
+        StatusCode::TOO_MANY_REQUESTS,
+        &headers(&[(RETRY_AFTER.as_str(), "5")]),
+        b"",
+    );
     assert_eq!(fallback.category, BackendErrorCategory::RateLimited);
+    assert_eq!(fallback.retry_after_seconds, Some(5));
     let expired = problem_error(
         StatusCode::CONFLICT,
+        &no_headers,
         br#"{"type":"urn:otium:problem:sync-token-expired","code":"syncTokenExpired"}"#,
     );
     assert_eq!(expired.category, BackendErrorCategory::Conflict);
-    let vendor = problem_error(StatusCode::CONFLICT, br#"{"code":"vendor.custom"}"#);
+    let vendor = problem_error(
+        StatusCode::CONFLICT,
+        &no_headers,
+        br#"{"code":"vendor.custom"}"#,
+    );
     assert_eq!(vendor.category, BackendErrorCategory::Conflict);
+    let body_retry = problem_error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        &no_headers,
+        br#"{"code":"unavailable","retryAfter":3}"#,
+    );
+    assert_eq!(body_retry.category, BackendErrorCategory::Unavailable);
+    assert_eq!(body_retry.retry_after_seconds, Some(3));
+    let header_retry = problem_error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        &headers(&[(RETRY_AFTER.as_str(), "0")]),
+        br#"{"code":"unavailable"}"#,
+    );
+    assert_eq!(header_retry.retry_after_seconds, Some(0));
 }
 
 #[tokio::test]
@@ -291,6 +319,8 @@ fn apply_delta_updates_snapshot_and_preserves_state() {
         ],
         sync_token: Some("st-old".to_string()),
         subscriptions_etag: Some("\"etag-1\"".to_string()),
+        initialized: true,
+        pending_refresh_idempotency_key: None,
     };
     let mut delta = DeltaAccumulator::default();
     delta
@@ -324,6 +354,8 @@ fn apply_delta_updates_snapshot_and_preserves_state() {
         },
     });
     let updated = apply_delta(&previous, delta, "st-new".to_string());
+    assert!(updated.initialized);
+    assert!(updated.pending_refresh_idempotency_key.is_none());
     assert_eq!(updated.sync_token.as_deref(), Some("st-new"));
     assert!(updated.subscriptions_etag.is_none());
     assert_eq!(updated.sources.len(), 2);
@@ -581,5 +613,75 @@ fn retry_after_parses_seconds_and_ignores_invalid_values() {
     assert_eq!(
         parse_retry_after(&headers(&[(RETRY_AFTER.as_str(), "later")])),
         None
+    );
+}
+
+#[test]
+fn pending_refresh_idempotency_key_is_persisted_until_refresh_completes() {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let storage = Arc::new(SqliteAppStorage::new(directory.path().to_path_buf()));
+    let scope = BackendScope {
+        account: AccountRef {
+            connection_id: ConnectionId("freshrss:https://reader.example".to_string()),
+            user_id: "user-1".to_string(),
+        },
+        session: Session {
+            session_ref: SessionRef("session-1".to_string()),
+            connection_id: ConnectionId("freshrss:https://reader.example".to_string()),
+            identity: UserIdentity {
+                user_id: "user-1".to_string(),
+                display_name: None,
+                username: Some("reader".to_string()),
+                avatar: None,
+            },
+        },
+    };
+    storage
+        .save_accounts(&[SavedAccount {
+            account: scope.account.clone(),
+            service_id: "freshrss-extension".to_string(),
+            backend_kind: "freshrss".to_string(),
+            display_address: "https://reader.example".to_string(),
+            identity: scope.session.identity.clone(),
+            has_stored_access: true,
+        }])
+        .expect("save account");
+    let adapter = FreshRssBackendAdapter::new(FreshRssSessionAccess::default(), storage.clone())
+        .expect("adapter");
+
+    let first = adapter
+        .prepare_refresh_key(&scope, None)
+        .expect("first key");
+    let pending = storage
+        .load_feed_snapshot(&scope.account)
+        .expect("load snapshot")
+        .expect("pending snapshot");
+    assert!(!pending.initialized);
+    assert_eq!(
+        pending.pending_refresh_idempotency_key.as_deref(),
+        Some(first.as_str())
+    );
+
+    let reused = adapter
+        .prepare_refresh_key(&scope, Some(&pending))
+        .expect("reused key");
+    assert_eq!(reused, first);
+
+    let completed = FeedSnapshot {
+        initialized: true,
+        ..FeedSnapshot::default()
+    };
+    let next = adapter
+        .prepare_refresh_key(&scope, Some(&completed))
+        .expect("next key");
+    assert_ne!(next, first);
+    let stored = storage
+        .load_feed_snapshot(&scope.account)
+        .expect("load snapshot")
+        .expect("pending snapshot");
+    assert!(stored.initialized);
+    assert_eq!(
+        stored.pending_refresh_idempotency_key.as_deref(),
+        Some(next.as_str())
     );
 }

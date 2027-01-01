@@ -105,10 +105,26 @@ function httpRequest(string $method, string $url, ?string $body = null, array $h
 		[$name, $value] = explode(':', $line, 2);
 		$responseHeaders[strtolower(trim($name))] = trim($value);
 	}
+	$body = substr($raw, $headerSize);
+	$tracePath = getenv('OTIUM_SCHEMA_TRACE');
+	if (is_string($tracePath) && $tracePath !== '') {
+		$traceRecord = [
+			'method' => $method,
+			'path' => is_string(parse_url($url, PHP_URL_PATH)) ? parse_url($url, PHP_URL_PATH) : '',
+			'status' => $status,
+			'contentType' => $responseHeaders['content-type'] ?? '',
+			'body' => $body,
+		];
+		file_put_contents(
+			$tracePath,
+			json_encode($traceRecord, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n",
+			FILE_APPEND | LOCK_EX,
+		);
+	}
 	return [
 		'status' => $status,
 		'headers' => $responseHeaders,
-		'body' => substr($raw, $headerSize),
+		'body' => $body,
 	];
 }
 
@@ -200,6 +216,10 @@ function resetCalls(string $fixtureDir): void {
 }
 
 $extensionRoot = dirname(__DIR__);
+$schemaTracePath = getenv('OTIUM_SCHEMA_TRACE');
+if (is_string($schemaTracePath) && $schemaTracePath !== '') {
+	@unlink($schemaTracePath);
+}
 $dataPath = sys_get_temp_dir() . '/otium-extension-data-' . bin2hex(random_bytes(8));
 $fixturePath = sys_get_temp_dir() . '/otium-extension-fixture-' . bin2hex(random_bytes(8));
 if (!mkdir($dataPath, 0700, true) || !mkdir($fixturePath, 0700, true)) {

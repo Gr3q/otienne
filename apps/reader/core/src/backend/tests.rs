@@ -22,6 +22,23 @@ fn state(reading_state: ReadingState) -> ArticleState {
 }
 
 #[test]
+fn backend_error_serializes_optional_retry_after_metadata() {
+    let without = BackendError::new(BackendErrorCategory::Unavailable);
+    let without_value = serde_json::to_value(&without).expect("serialize backend error");
+    assert_eq!(
+        without_value,
+        serde_json::json!({"category": "unavailable"})
+    );
+
+    let with = BackendError::new(BackendErrorCategory::RateLimited).with_retry_after(4);
+    let with_value = serde_json::to_value(&with).expect("serialize retry metadata");
+    assert_eq!(
+        with_value,
+        serde_json::json!({"category": "rateLimited", "retryAfterSeconds": 4})
+    );
+}
+
+#[test]
 fn list_feed_page_filters_and_pages_newest_first() {
     let mut read_later = state(ReadingState::Unread);
     read_later.read_later = true;

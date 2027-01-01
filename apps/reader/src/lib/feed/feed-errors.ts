@@ -19,16 +19,21 @@ const feedErrorCategorySchema = literal([
 
 class FeedCallError extends Error {
   readonly category: FeedErrorCategory;
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(category: FeedErrorCategory) {
+  constructor(category: FeedErrorCategory, retryAfterSeconds?: number) {
     super(category);
     this.name = 'FeedCallError';
     this.category = category;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
 const isFeedErrorCategory = (value: unknown): value is FeedErrorCategory =>
   feedErrorCategorySchema.safeParse(value).success;
+
+const parseRetryAfterSeconds = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
 
 const toFeedCallError = (error: unknown): FeedCallError => {
   if (error instanceof FeedCallError) {
@@ -39,11 +44,20 @@ const toFeedCallError = (error: unknown): FeedCallError => {
     const { category } = error;
 
     if (isFeedErrorCategory(category)) {
-      return new FeedCallError(category);
+      const retryAfterSeconds =
+        'retryAfterSeconds' in error ? parseRetryAfterSeconds(error.retryAfterSeconds) : undefined;
+
+      return new FeedCallError(category, retryAfterSeconds);
     }
   }
 
   return new FeedCallError('internal');
 };
 
-export { FeedCallError, feedErrorCategorySchema, isFeedErrorCategory, toFeedCallError };
+export {
+  FeedCallError,
+  feedErrorCategorySchema,
+  isFeedErrorCategory,
+  parseRetryAfterSeconds,
+  toFeedCallError,
+};

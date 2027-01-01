@@ -260,7 +260,6 @@ async fn auth_redirect_handoff(
         .open_url(parsed.as_str(), None::<&str>)
         .is_err()
     {
-        callbacks.finish_attempt(generation, &attempt_id);
         return Ok(RedirectResult::Failed {
             category: AuthErrorCategory::Unreachable,
         });

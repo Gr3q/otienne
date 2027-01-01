@@ -803,6 +803,45 @@ test('leaving redirect ignores a late submit result', async () => {
   expect(flow.message).toBeUndefined();
 });
 
+const createDelayedExchangeFlow = async () => {
+  const { fake, flow } = await createRedirectFlow();
+  const deferred = Promise.withResolvers<AuthStep>();
+
+  fake.platform.performRedirect = vi.fn(() =>
+    Promise.resolve({ result: 'callback' as const, url: REDIRECT_CALLBACK }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() => deferred.promise);
+
+  fake.platform.cancelAuth = vi.fn(() => {
+    fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+
+    deferred.resolve({ session: redirectSession, step: 'completed' });
+
+    return Promise.resolve({
+      attemptId: 'redirect-attempt-1',
+      step: 'cancelled' as const,
+    });
+  });
+
+  const pending = flow.performRedirect();
+
+  await vi.waitFor(() => {
+    expect(fake.platform.submitRedirectResult).toHaveBeenCalled();
+  });
+
+  return { flow, pending };
+};
+
+test('leaving redirect during the final exchange reflects a completed session', async () => {
+  const { flow, pending } = await createDelayedExchangeFlow();
+  const event = await flow.leaveRedirect('redirect-attempt-1');
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(await pending).toEqual({ kind: 'none' });
+  expect(flow.snapshot.activeSession).toEqual(redirectSession);
+});
+
 test('leaving redirect ignores a different current attempt', async () => {
   const { fake, flow } = await createRedirectFlow();
 

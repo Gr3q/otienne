@@ -70,7 +70,30 @@ final class Api {
 			$username = self::authenticate();
 			return self::refreshResponse($username);
 		}
+		if (self::isDeferredPath($path)) {
+			throw new Problem('unsupported');
+		}
 		throw new Problem('notFound');
+	}
+
+	private static function isDeferredPath(string $path): bool {
+		$exact = [
+			'/v1/counts',
+			'/v1/metrics',
+			'/v1/shared-items',
+			'/v1/recommendations',
+			'/v1/rankings',
+			'/v1/events',
+			'/v1/event-subscriptions',
+			'/v1/notification-preferences',
+			'/v1/preferences',
+			'/v1/preferences/reset-presentation',
+			'/v1/article-state',
+		];
+		return in_array($path, $exact, true)
+			|| str_starts_with($path, '/v1/shared-items/')
+			|| str_starts_with($path, '/v1/event-subscriptions/')
+			|| str_starts_with($path, '/v1/articles/');
 	}
 
 	private static function routeSegments(): array {
@@ -151,6 +174,15 @@ final class Api {
 				'readerStateWrites' => ['available' => false],
 				'preferences' => ['available' => false],
 				'batchState' => ['available' => false],
+				'unreadCounts' => ['available' => false],
+				'engagementMetrics' => ['available' => false],
+				'socialSharing' => ['available' => false],
+				'recommendations' => ['available' => false],
+				'ranking' => ['available' => false],
+				'eventStream' => ['available' => false],
+				'webhookSubscriptions' => ['available' => false],
+				'websub' => ['available' => false],
+				'notifications' => ['available' => false],
 			],
 		];
 	}

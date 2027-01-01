@@ -6,10 +6,14 @@ info:
   description: |
     Pre-release v1 contract revision 2. Breaking changes are allowed within /v1
     until the first formal v1 release; after that release, evolution within /v1 is
-    additive-only. Client-visible responses never expose unread, hidden, omitted,
-    or total counts. Unknown response members and unknown capability ids must be
-    ignored by clients. Vendor error codes use a dot-namespaced identifier and
-    unknown codes map to the internal Backend error category.
+    additive-only. Core reading responses never expose unread, hidden, omitted,
+    or total counts; optional capability-gated count, metric, social,
+    recommendation, ranking, event, webhook, WebSub, and notification resources
+    are available only to clients that explicitly opt in and are never required
+    for core reading. The Otium reader does not consume those optional slices.
+    Unknown response members and unknown capability ids must be ignored by
+    clients. Vendor error codes use a dot-namespaced identifier and unknown codes
+    map to the internal Backend error category.
 servers:
   - url: https://reader.example/api/misc.php/Otium/v1
     description: FreshRSS extension mount example
@@ -848,6 +852,576 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /counts:
+    get:
+      operationId: getCounts
+      summary: Read unread and source count summaries when the unreadCounts capability is available.
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [feed, later, favourites, dismissed, source]
+            default: feed
+        - name: sourceId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Count summary for the requested view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Counts'
+              example:
+                unread: 42
+                bySource:
+                  - sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                    unread: 12
+                    starred: 3
+                    dismissed: 0
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Read backend-provided engagement metrics when the engagementMetrics capability is available.
+      parameters:
+        - name: articleId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sourceId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Metric points defined by the backend; Otium does not use them for ranking or display.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricPage'
+              example:
+                items:
+                  - name: opens
+                    value: 18
+                    articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                    sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                    updatedAt: '2026-01-05T12:00:00Z'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /shared-items:
+    get:
+      operationId: listSharedItems
+      summary: Read shared items when the socialSharing capability is available.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cursor-paged shared items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedItemPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      operationId: createSharedItem
+      summary: Share an article when the socialSharing capability is available.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedItemRequest'
+            example:
+              articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+              note: Worth reading.
+      responses:
+        '201':
+          description: Created shared item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedItem'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /shared-items/{sharedItemId}:
+    delete:
+      operationId: deleteSharedItem
+      summary: Remove a shared item when the socialSharing capability is available.
+      parameters:
+        - name: sharedItemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Shared item removed.
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /recommendations:
+    get:
+      operationId: listRecommendations
+      summary: Read recommended articles when the recommendations capability is available.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recommended article entries; order and reasons are backend-defined.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationPage'
+              example:
+                items:
+                  - article:
+                      articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                      sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                      title: A quiet morning
+                      publishedAt: '2026-01-05T09:00:00Z'
+                    reason: Related to your Field Notes reading.
+                    score: 0.82
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /rankings:
+    get:
+      operationId: listRankedArticles
+      summary: Read ranked articles when the ranking capability is available.
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [feed, later, favourites, dismissed, source]
+            default: feed
+        - name: sourceId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ranked article entries; rank is server-defined and never required for core Feed ordering.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankedArticlePage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /events:
+    get:
+      operationId: getEvents
+      summary: Read or long-poll events when the eventStream capability is available.
+      description: |
+        With Accept application/json, returns a bounded event page or an empty
+        page on long-poll timeout. With Accept text/event-stream, streams events
+        as server-sent events. Explicitly opt-in for clients that want push
+        behavior; the Otium reader never subscribes.
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Opaque token from a previous nextToken response.
+        - name: types
+          in: query
+          required: false
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [contentAdded, articleUpdated, stateChanged, subscriptionsChanged, refreshCompleted, refreshFailed, sharedItemChanged]
+          description: Comma-separated event types; omitted requests all types.
+        - name: wait
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 60
+            default: 0
+          description: Long-poll wait seconds for JSON responses.
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Event page or server-sent event stream.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+              example:
+                events:
+                  - eventId: evt_1
+                    type: contentAdded
+                    occurredAt: '2026-01-05T13:00:00Z'
+                    sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
+                    articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
+                nextToken: evt_token_next
+            text/event-stream:
+              schema:
+                type: string
+              description: Server-sent event frames with id, event type, and JSON data matching Event.
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /event-subscriptions:
+    get:
+      operationId: listEventSubscriptions
+      summary: List webhook event subscriptions when the webhookSubscriptions capability is available.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cursor-paged webhook subscriptions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSubscriptionPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      operationId: createEventSubscription
+      summary: Register a webhook callback when the webhookSubscriptions capability is available.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSubscriptionRequest'
+            example:
+              callbackUrl: https://client.example/hooks/otium
+              eventTypes: [contentAdded, refreshCompleted]
+              secret: example-shared-signing-secret
+      responses:
+        '201':
+          description: Created webhook subscription; the signing secret is not returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSubscription'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /event-subscriptions/{subscriptionId}:
+    get:
+      operationId: getEventSubscription
+      summary: Read one webhook subscription.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '200':
+          description: Webhook subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSubscription'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      operationId: updateEventSubscription
+      summary: Update webhook event types, callback, or active state.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/EventSubscriptionPatch'
+      responses:
+        '200':
+          description: Updated webhook subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSubscription'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      operationId: deleteEventSubscription
+      summary: Remove a webhook subscription.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '204':
+          description: Webhook subscription removed.
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Read notification preferences when the notifications capability is available.
+      responses:
+        '200':
+          description: Notification preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: replaceNotificationPreferences
+      summary: Replace notification preferences when the notifications capability is available.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          description: Stored notification preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+webhooks:
+  eventNotification:
+    post:
+      summary: Deliver one or more events to a registered webhook callback.
+      parameters:
+        - name: Otium-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Hex-encoded HMAC-SHA256 of the raw request body using the subscription secret.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventEnvelope'
+      responses:
+        '2XX':
+          description: Callback accepted; non-2xx responses may be retried with backoff by the server.
 components:
   securitySchemes:
     bearerAuth:
@@ -886,6 +1460,12 @@ components:
         type: string
     JobId:
       name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+    SubscriptionId:
+      name: subscriptionId
       in: path
       required: true
       schema:
@@ -1037,6 +1617,24 @@ components:
               $ref: '#/components/schemas/Capability'
             batchState:
               $ref: '#/components/schemas/Capability'
+            unreadCounts:
+              $ref: '#/components/schemas/Capability'
+            engagementMetrics:
+              $ref: '#/components/schemas/Capability'
+            socialSharing:
+              $ref: '#/components/schemas/Capability'
+            recommendations:
+              $ref: '#/components/schemas/Capability'
+            ranking:
+              $ref: '#/components/schemas/Capability'
+            eventStream:
+              $ref: '#/components/schemas/Capability'
+            webhookSubscriptions:
+              $ref: '#/components/schemas/Capability'
+            websub:
+              $ref: '#/components/schemas/Capability'
+            notifications:
+              $ref: '#/components/schemas/Capability'
           additionalProperties:
             $ref: '#/components/schemas/Capability'
     Capability:
@@ -1076,6 +1674,24 @@ components:
         iconUrl:
           type: string
           format: uri
+        push:
+          $ref: '#/components/schemas/SourcePush'
+    SourcePush:
+      type: object
+      additionalProperties: true
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [none, polling, websub]
+        hubUrl:
+          type: string
+          format: uri
+        verified:
+          type: boolean
+        leaseExpiresAt:
+          type: string
+          format: date-time
     ArticlePage:
       type: object
       additionalProperties: true
@@ -1623,6 +2239,300 @@ components:
             $ref: '#/components/schemas/RefreshFailure'
         links:
           $ref: '#/components/schemas/PageLinks'
+    Counts:
+      type: object
+      additionalProperties: true
+      required: [unread]
+      properties:
+        unread:
+          type: integer
+          minimum: 0
+        bySource:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            required: [sourceId, unread]
+            properties:
+              sourceId:
+                type: string
+              unread:
+                type: integer
+                minimum: 0
+              starred:
+                type: integer
+                minimum: 0
+              dismissed:
+                type: integer
+                minimum: 0
+    MetricPoint:
+      type: object
+      additionalProperties: true
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          type: number
+        articleId:
+          type: string
+        sourceId:
+          type: string
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MetricPage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricPoint'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    SharedItem:
+      type: object
+      additionalProperties: true
+      required: [sharedItemId, article, sharedBy, sharedAt]
+      properties:
+        sharedItemId:
+          type: string
+        article:
+          $ref: '#/components/schemas/ArticleSummary'
+        sharedBy:
+          type: object
+          additionalProperties: true
+          properties:
+            id:
+              type: string
+            displayName:
+              type: string
+        sharedAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+        url:
+          type: string
+          format: uri
+    SharedItemPage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedItem'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    SharedItemRequest:
+      type: object
+      additionalProperties: false
+      required: [articleId]
+      properties:
+        articleId:
+          type: string
+        note:
+          type: string
+    RecommendationItem:
+      type: object
+      additionalProperties: true
+      required: [article]
+      properties:
+        article:
+          $ref: '#/components/schemas/ArticleSummary'
+        reason:
+          type: string
+        score:
+          type: number
+    RecommendationPage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationItem'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    RankedArticleItem:
+      type: object
+      additionalProperties: true
+      required: [rank, article]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        score:
+          type: number
+        article:
+          $ref: '#/components/schemas/ArticleSummary'
+    RankedArticlePage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RankedArticleItem'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    EventType:
+      type: string
+      enum:
+        - contentAdded
+        - articleUpdated
+        - stateChanged
+        - subscriptionsChanged
+        - refreshCompleted
+        - refreshFailed
+        - sharedItemChanged
+    Event:
+      type: object
+      additionalProperties: true
+      required: [eventId, type, occurredAt]
+      properties:
+        eventId:
+          type: string
+        type:
+          $ref: '#/components/schemas/EventType'
+        occurredAt:
+          type: string
+          format: date-time
+        sourceId:
+          type: string
+        articleId:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+    EventPage:
+      type: object
+      additionalProperties: true
+      required: [events, nextToken]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        nextToken:
+          type: string
+          description: Opaque continuation token for the next events request.
+    EventEnvelope:
+      type: object
+      additionalProperties: true
+      required: [subscriptionId, events]
+      properties:
+        subscriptionId:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+    EventSubscriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [callbackUrl, eventTypes]
+      properties:
+        callbackUrl:
+          type: string
+          format: uri
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+        active:
+          type: boolean
+          default: true
+        secret:
+          type: string
+          description: Shared signing secret for Otium-Signature webhook delivery.
+    EventSubscriptionPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        callbackUrl:
+          type: string
+          format: uri
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+        active:
+          type: boolean
+        secret:
+          type: string
+    EventSubscription:
+      type: object
+      additionalProperties: true
+      required: [subscriptionId, callbackUrl, eventTypes, active, createdAt]
+      properties:
+        subscriptionId:
+          type: string
+        callbackUrl:
+          type: string
+          format: uri
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    EventSubscriptionPage:
+      type: object
+      additionalProperties: true
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSubscription'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    NotificationChannel:
+      type: object
+      additionalProperties: true
+      required: [channelId, kind, enabled]
+      properties:
+        channelId:
+          type: string
+        kind:
+          type: string
+          description: Backend-defined channel kind such as webhook, email, or push.
+        enabled:
+          type: boolean
+        config:
+          type: object
+          additionalProperties: true
+    NotificationPreferences:
+      type: object
+      additionalProperties: true
+      required: [enabled, eventTypes]
+      properties:
+        enabled:
+          type: boolean
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationChannel'
     CoreErrorCode:
       type: string
       enum:

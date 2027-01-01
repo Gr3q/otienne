@@ -4,7 +4,7 @@ Otium's own HTTP backend wire contract, authored in OpenAPI-compatible form.
 
 It is the wire contract for backends that expose Otium's HTTP backend, such as the [self-hosted server](../../../backends/implementations/self-hosted/server/README.md) and the [FreshRSS extension](../../../backends/implementations/freshrss/extension/README.md). The app's semantic behavior remains defined by the [Auth](../../../docs/foundations/technical/design/auth.md) and [Backend](../../../docs/foundations/technical/design/backend.md) docs; OpenAPI security schemes describe only the HTTP wire, not the app's auth flow.
 
-- [openapi.yaml](openapi.yaml) — pre-release v1 contract revision 2: service and capability discovery, paginated subscriptions, view-filtered and sparse article summaries, bounded delta sync, content/state/preferences endpoints, explicit refresh (synchronous `200` outcome or asynchronous `202` job with status polling and failure paging), RFC 9457 problems, conditional ETags, and `Retry-After` signaling.
+- [openapi.yaml](openapi.yaml) — pre-release v1 contract revision 2: service and capability discovery, paginated subscriptions, view-filtered and sparse article summaries, bounded delta sync, content/state/preferences endpoints, explicit refresh (synchronous `200` outcome or asynchronous `202` job with status polling and failure paging), RFC 9457 problems, conditional ETags, and `Retry-After` signaling. Optional capability-gated slices cover counts, metrics, shared items, recommendations, rankings, event streaming/long-polling/SSE, webhook subscriptions, WebSub source metadata, and notification preferences.
 - [conformance.md](conformance.md) — wire conformance cases for clients and servers.
 
 ## Versioning
@@ -16,7 +16,8 @@ The major version lives in the URL path (`/v1/...`). Version `1` is pre-release:
 - Authentication stays separate in the [Auth contract](../../auth/design/README.md). Data endpoints use the established bearer session and never expose credentials or login flows; the authenticated session defines the per-user scope.
 - Responses carry opaque IDs and cursors, relative pagination links, and independent reader-state facets. They never carry unread, hidden, omitted, or total counts.
 - Every error response is `application/problem+json` with a stable `type` and `code`. Core codes are closed; vendors may add dot-namespaced codes (`vendor.code`), and unknown codes map to `internal` in clients. Refresh failures use the same registry per source.
-- The FreshRSS extension implements the read path: service/capabilities, paginated subscriptions, view-filtered sparse article summaries, delta sync, conditional reads, and explicit synchronous refresh with idempotency. Article content, state writes, preferences, batch state, add/edit sources, OPML import/export, tags, explicit export, and migration remain deferred or Post-Version 0; the extension advertises those capabilities unavailable. The approved Backend contract supplies content, state, and preference shapes for future implementations.
+- Core read responses (`/subscriptions`, `/articles`, `/changes`, `/refresh`) never expose unread, hidden, omitted, or total counts. Optional capability-gated resources may expose counts, metrics, shared items, recommendations, rankings, events, webhooks, WebSub metadata, or notification preferences for other clients; the Otium reader never consumes or displays them and they are never required for core reading.
+- The FreshRSS extension implements the read path: service/capabilities, paginated subscriptions, view-filtered sparse article summaries, delta sync, conditional reads, and explicit synchronous refresh with idempotency. Article content, state writes, preferences, batch state, add/edit sources, OPML import/export, tags, explicit export, and migration remain deferred or Post-Version 0; the extension advertises those capabilities unavailable, and optional count/social/recommendation/event/notification slices are contract-defined but unavailable.
 
 ## Capability registry
 
@@ -32,6 +33,28 @@ The major version lives in the URL path (`/v1/...`). Version `1` is pre-release:
 | `readerStateWrites` | `GET`/`PATCH /articles/{articleId}/state` writes are available. | `false` |
 | `preferences` | `GET`/`PUT`/`PATCH /preferences` and reset are available. | `false` |
 | `batchState` | `PATCH /article-state` bulk updates are available. | `false` |
+| `unreadCounts` | `GET /counts` unread/source count resources are available; never required for core reading. | `false` |
+| `engagementMetrics` | `GET /metrics` backend engagement metrics are available. | `false` |
+| `socialSharing` | `GET/POST/DELETE /shared-items` are available. | `false` |
+| `recommendations` | `GET /recommendations` is available. | `false` |
+| `ranking` | `GET /rankings` ranked article ordering is available. | `false` |
+| `eventStream` | `GET /events` pages, long-polling, and SSE push are available. | `false` |
+| `webhookSubscriptions` | `/event-subscriptions` CRUD and outbound signed webhooks are available. | `false` |
+| `websub` | `Source.push` WebSub mode and source push metadata are meaningful. | `false` |
+| `notifications` | `/notification-preferences` and server-side notification delivery channels are available. | `false` |
+
+## Planned independent slices
+
+These are separate additive capability-gated slices and do not change core list/read semantics:
+
+- **Search:** full-text search, saved searches, and query syntax via an independent search endpoint; RFC 10008 `QUERY` remains an option for complex queries. No core endpoint gains search parameters.
+- **Rules and filters:** feed-derived filtering/rules resources and subscription levels via separate capability-gated endpoints; existing `/articles` views stay fixed.
+- **Source management and OPML:** add/edit/remove/discover sources and OPML import/export via separate endpoints; Version 0 has no Add-source flow.
+- **Account administration, export, and migration:** deletion/export/import/migration endpoints owned jointly with the Auth contract; no core data endpoint carries account lifecycle operations. Explicit export remains an independent slice.
+
+Optional push resources are defined now: clients explicitly opt in to event pages/long-poll/SSE (`eventStream`), webhook subscriptions (`webhookSubscriptions`), WebSub source metadata (`websub`), or notification preferences (`notifications`). None implies automatic content refresh or reader-visible notifications for the Otium app by default.
+
+## HTTP behavior
 
 ## HTTP behavior
 

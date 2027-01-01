@@ -367,6 +367,15 @@ try {
 			'readerStateWrites' => ['available' => false],
 			'preferences' => ['available' => false],
 			'batchState' => ['available' => false],
+			'unreadCounts' => ['available' => false],
+			'engagementMetrics' => ['available' => false],
+			'socialSharing' => ['available' => false],
+			'recommendations' => ['available' => false],
+			'ranking' => ['available' => false],
+			'eventStream' => ['available' => false],
+			'webhookSubscriptions' => ['available' => false],
+			'websub' => ['available' => false],
+			'notifications' => ['available' => false],
 		]],
 		'capabilities payload',
 	);
@@ -374,6 +383,10 @@ try {
 	checkProblem(httpRequest('POST', $api . '/service'), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/refresh'), 405, 'unsupported');
 	checkProblem(httpRequest('GET', $api . '/unknown'), 404, 'notFound');
+	checkProblem(httpRequest('GET', $api . '/counts', null, $aliceAuth), 405, 'unsupported');
+	checkProblem(httpRequest('GET', $api . '/events', null, $aliceAuth), 405, 'unsupported');
+	checkProblem(httpRequest('GET', $api . '/preferences', null, $aliceAuth), 405, 'unsupported');
+	checkProblem(httpRequest('GET', $api . '/articles/' . articleIdFor('106'), null, $aliceAuth), 405, 'unsupported');
 
 	$legacyMetadata = httpRequest('GET', $server['base'] . '/api/misc.php?ext=Otium&action=metadata');
 	checkProblem($legacyMetadata, 404, 'notFound');

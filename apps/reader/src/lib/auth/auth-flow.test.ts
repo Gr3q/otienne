@@ -375,6 +375,31 @@ test('removing an account failure keeps the saved account and reports the error 
   expect(flow.savedAccountsError).toBeTruthy();
 });
 
+test('session expiry prompts in place and can be dismissed', async () => {
+  const { flow } = await createSignedInFlow();
+
+  flow.handleSessionExpired();
+  expect(flow.expiredSession).toEqual(savedAccount);
+
+  flow.dismissSessionExpired();
+  expect(flow.expiredSession).toBeUndefined();
+});
+
+test('reauthenticating an expired session reopens saved account sign-in', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  const selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  fake.platform.selectAccount = selectAccount;
+  flow.handleSessionExpired();
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  const event = await flow.reauthenticateExpired();
+
+  expect(selectAccount).toHaveBeenCalledWith(savedAccount.account);
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(flow.expiredSession).toBeUndefined();
+  expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
+});
+
 test('changing show read saves it for the selected page', async () => {
   const { fake, flow } = await createSignedInFlow();
 

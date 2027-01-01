@@ -403,6 +403,7 @@ final class Api {
 				'payload' => $payload,
 			]);
 			Storage::prune($directory, 'key-*.json', self::IDEMPOTENCY_TTL_SECONDS * 2);
+			Storage::prune($directory, 'key-*.lock', self::IDEMPOTENCY_TTL_SECONDS * 2);
 		} finally {
 			flock($lock, LOCK_UN);
 			fclose($lock);

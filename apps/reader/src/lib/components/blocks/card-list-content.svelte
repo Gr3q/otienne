@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { HTMLAttributes } from 'svelte/elements';
   import Card from './card.svelte';
+  import { cardActionProps } from './card-action-props';
   import VirtualCardList from './virtual-card-list.svelte';
   import {
     arrivalViewportHeight,
@@ -323,14 +324,19 @@
           {#each readLaterCards as card (card.id)}
             <Card
               {card}
-              onopen={() => onopen?.(card)}
-              onsource={() => onsource?.(card)}
-              ontoggleStar={() => ontoggleStar?.(card)}
-              ontoggleReadLater={() => ontoggleReadLater?.(card)}
-              onmarkRead={() => onmarkRead?.(card)}
-              onmarkUnread={() => onmarkUnread?.(card)}
-              ondismiss={() => ondismiss?.(card)}
-              onrestore={() => onrestore?.(card)}
+              {...cardActionProps(
+                {
+                  onopen,
+                  onsource,
+                  ontoggleStar,
+                  ontoggleReadLater,
+                  onmarkRead,
+                  onmarkUnread,
+                  ondismiss,
+                  onrestore,
+                },
+                card,
+              )}
             />
           {/each}
           {#if inProgressCards.length > 0}
@@ -343,14 +349,19 @@
           {#each inProgressCards as card (card.id)}
             <Card
               {card}
-              onopen={() => onopen?.(card)}
-              onsource={() => onsource?.(card)}
-              ontoggleStar={() => ontoggleStar?.(card)}
-              ontoggleReadLater={() => ontoggleReadLater?.(card)}
-              onmarkRead={() => onmarkRead?.(card)}
-              onmarkUnread={() => onmarkUnread?.(card)}
-              ondismiss={() => ondismiss?.(card)}
-              onrestore={() => onrestore?.(card)}
+              {...cardActionProps(
+                {
+                  onopen,
+                  onsource,
+                  ontoggleStar,
+                  ontoggleReadLater,
+                  onmarkRead,
+                  onmarkUnread,
+                  ondismiss,
+                  onrestore,
+                },
+                card,
+              )}
             />
           {/each}
         </div>
@@ -390,14 +401,19 @@
             <div class={arrivalClass(card.id)}>
               <Card
                 card={context === 'dismissed' ? { ...card, dismissed: true } : card}
-                onopen={() => onopen?.(card)}
-                onsource={() => onsource?.(card)}
-                ontoggleStar={() => ontoggleStar?.(card)}
-                ontoggleReadLater={() => ontoggleReadLater?.(card)}
-                onmarkRead={() => onmarkRead?.(card)}
-                onmarkUnread={() => onmarkUnread?.(card)}
-                ondismiss={() => ondismiss?.(card)}
-                onrestore={() => onrestore?.(card)}
+                {...cardActionProps(
+                  {
+                    onopen,
+                    onsource,
+                    ontoggleStar,
+                    ontoggleReadLater,
+                    onmarkRead,
+                    onmarkUnread,
+                    ondismiss,
+                    onrestore,
+                  },
+                  card,
+                )}
               />
             </div>
           {/each}

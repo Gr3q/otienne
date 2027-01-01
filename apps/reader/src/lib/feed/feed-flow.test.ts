@@ -206,13 +206,17 @@ const createLocal = (initial?: Readonly<Record<string, PreferenceValue>>): Local
 const createFlow = (
   feed: Readonly<FeedPlatform>,
   local: Readonly<LocalStatePlatform>,
+  onSessionExpired?: () => void,
 ): FeedFlow => {
   let showRead = false;
 
   return new FeedFlow(feed, local, {
-    get: () => showRead,
-    set: (value) => {
-      showRead = value;
+    ...(onSessionExpired === undefined ? {} : { onSessionExpired }),
+    showRead: {
+      get: () => showRead,
+      set: (value) => {
+        showRead = value;
+      },
     },
   });
 };
@@ -365,6 +369,36 @@ test('FeedFlow retryFeed retries an initial load failure', async () => {
     expect(flow.status).toBe('ready');
   });
 
+  expect(flow.articles).toHaveLength(1);
+  flow.dispose();
+});
+
+test('FeedFlow reports session expiry during initial load', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const onSessionExpired = vi.fn(() => {});
+  stub.setEnsureErrorValue(new FeedCallError('sessionExpired'));
+  const flow = createFlow(stub.platform, createLocal().platform, onSessionExpired);
+
+  await flow.open();
+
+  expect(onSessionExpired).toHaveBeenCalledOnce();
+  expect(stub.state.ensureCalls).toBe(1);
+  expect(flow.status).toBe('error');
+  flow.dispose();
+});
+
+test('FeedFlow reports session expiry during refresh without retrying', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const onSessionExpired = vi.fn(() => {});
+  const flow = createFlow(stub.platform, createLocal().platform, onSessionExpired);
+  await flow.open();
+
+  stub.enqueueRefreshErrors(new FeedCallError('sessionExpired'));
+  await flow.refresh();
+
+  expect(onSessionExpired).toHaveBeenCalledOnce();
+  expect(stub.state.refreshCalls).toBe(1);
+  expect(flow.banner?.variant).toBe('refresh-error');
   expect(flow.articles).toHaveLength(1);
   flow.dispose();
 });

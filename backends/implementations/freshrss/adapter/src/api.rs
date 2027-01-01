@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use http::StatusCode;
+use indexmap::IndexMap;
 use otium_reader_core::{
     ArticleState, ArticleSummary, BackendError, BackendErrorCategory, ReadingState, RefreshFailure,
     RefreshOutcome, Source,
@@ -333,7 +334,8 @@ impl OtiumClient {
                 )?;
                 let delay = retry_after_duration(outcome.headers.retry_after)
                     .unwrap_or(REFRESH_POLL_INTERVAL);
-                self.wait_for_refresh_started(&accepted.job_id, delay).await
+                self.wait_for_refresh_started(&accepted.job_id, &status_url, delay)
+                    .await
             }
         }
     }
@@ -341,6 +343,7 @@ impl OtiumClient {
     async fn wait_for_refresh_started(
         &self,
         job_id: &str,
+        status_url: &Url,
         initial_delay: Duration,
     ) -> Result<RefreshOutcome, BackendError> {
         let deadline = Instant::now() + REFRESH_MAX_WAIT;
@@ -372,7 +375,10 @@ impl OtiumClient {
                 wire::RefreshJobStatus::Completed => {
                     let mut failures = page.body.failures.unwrap_or_default();
                     if let Some(link) = page.body.links.and_then(|links| links.next) {
-                        failures.extend(self.collect_refresh_failures(job_id, link).await?);
+                        failures.extend(
+                            self.collect_refresh_failures(job_id, status_url, link)
+                                .await?,
+                        );
                     }
                     return Ok(refresh_outcome_from_failures(failures));
                 }
@@ -390,15 +396,16 @@ impl OtiumClient {
     async fn collect_refresh_failures(
         &self,
         job_id: &str,
+        status_url: &Url,
         first_link: String,
     ) -> Result<Vec<wire::RefreshFailure>, BackendError> {
         let endpoint = self.endpoint(&["refresh", job_id, "failures"])?;
         let mut failures = Vec::new();
-        let mut next = Some(first_link);
+        let mut next = Some((status_url.clone(), first_link));
         let mut seen_links = HashSet::new();
 
-        while let Some(link) = next.take() {
-            let next_url = resolve_next_link(&endpoint, &link)?;
+        while let Some((requested_url, link)) = next.take() {
+            let next_url = resolve_link(&requested_url, &endpoint, &link)?;
             if !seen_links.insert(next_url.clone()) {
                 return Err(internal());
             }
@@ -422,7 +429,10 @@ impl OtiumClient {
                 ApiOutcome::NotModified => return Err(internal()),
             };
             failures.extend(page.items);
-            next = page.links.and_then(|links| links.next);
+            next = page
+                .links
+                .and_then(|links| links.next)
+                .map(|link| (endpoint.clone(), link));
         }
         Ok(failures)
     }
@@ -437,9 +447,13 @@ pub(crate) fn v1_base_url(base_url: &str) -> Result<Url, BackendError> {
 }
 
 fn resolve_next_link(endpoint: &Url, link: &str) -> Result<Url, BackendError> {
-    let candidate = endpoint.join(link).map_err(|_| internal())?;
-    if candidate.origin() != endpoint.origin()
-        || candidate.path() != endpoint.path()
+    resolve_link(endpoint, endpoint, link)
+}
+
+fn resolve_link(requested_url: &Url, expected_url: &Url, link: &str) -> Result<Url, BackendError> {
+    let candidate = requested_url.join(link).map_err(|_| internal())?;
+    if candidate.origin() != expected_url.origin()
+        || candidate.path() != expected_url.path()
         || candidate.fragment().is_some()
     {
         return Err(internal());
@@ -742,4 +756,31 @@ fn map_request_error(error: &reqwest::Error) -> BackendError {
 
 fn internal() -> BackendError {
     BackendError::new(BackendErrorCategory::Internal)
+}
+
+fn invalid_problem() -> wire::Problem {
+    wire::Problem {
+        r#type: String::new(),
+        title: String::new(),
+        status: 0,
+        detail: None,
+        code: wire::ErrorCode::Other(String::new()),
+        retry_after: None,
+        fields: None,
+        additional_properties: IndexMap::new(),
+    }
+}
+
+pub(crate) async fn parse_problem_response(
+    response: reqwest::Response,
+) -> Result<wire::Problem, oas3_gen_support::DiagnosticsError> {
+    match <reqwest::Response as oas3_gen_support::Diagnostics<wire::Problem>>::json_with_diagnostics(
+        response,
+    )
+    .await
+    {
+        Ok(problem) => Ok(problem),
+        Err(oas3_gen_support::DiagnosticsError::DeserializationError { .. }) => Ok(invalid_problem()),
+        Err(error) => Err(error),
+    }
 }

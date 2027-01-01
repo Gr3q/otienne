@@ -7,6 +7,10 @@ from pathlib import Path
 
 ATTRIBUTE = r'    #\[serde_as\(as = "Option<oas3_gen_support::StringWithCommaSeparator>"\)\]\n    pub\(crate\) (\w+): Option<(.+)>,\n'
 PATTERN = re.compile(ATTRIBUTE)
+PROBLEM_PARSE = re.compile(
+    r"oas3_gen_support::Diagnostics::<\s*Problem\s*,?\s*>\s*::\s*json_with_diagnostics"
+    r"\(\s*req,?\s*\)\s*\.\s*await\?"
+)
 
 
 def item_type(collection: str) -> str | None:
@@ -38,11 +42,20 @@ def fix_types(path: Path) -> None:
         path.write_text(updated, encoding="utf-8")
 
 
+def fix_problem_parsing(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    updated = PROBLEM_PARSE.sub("crate::api::parse_problem_response(req).await?", text)
+    if updated != text:
+        path.write_text(updated, encoding="utf-8")
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("usage: fix-openapi-client.py <generated-dir>", file=sys.stderr)
         return 2
-    fix_types(Path(sys.argv[1]) / "types.rs")
+    types_path = Path(sys.argv[1]) / "types.rs"
+    fix_types(types_path)
+    fix_problem_parsing(types_path)
     return 0
 
 

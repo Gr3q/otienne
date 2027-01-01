@@ -38,6 +38,11 @@ interface ShowReadAccess {
   set: (value: boolean) => void;
 }
 
+interface FeedFlowOptions {
+  readonly showRead: Readonly<ShowReadAccess>;
+  readonly onSessionExpired?: (() => void) | undefined;
+}
+
 interface SavedView {
   readonly anchorArticleId?: string | undefined;
   readonly loadedCount: number;
@@ -104,6 +109,7 @@ class FeedFlow {
   readonly #feed: FeedPlatform;
   readonly #local: LocalStatePlatform;
   readonly #showRead: ShowReadAccess;
+  readonly #onSessionExpired: (() => void) | undefined;
   #scrollTop = 0;
   #anchorArticleId: string | undefined = undefined;
   #pendingRefresh = $state<FeedSnapshotView>();
@@ -121,11 +127,12 @@ class FeedFlow {
   constructor(
     feed: Readonly<FeedPlatform>,
     local: Readonly<LocalStatePlatform>,
-    showRead: Readonly<ShowReadAccess>,
+    options: Readonly<FeedFlowOptions>,
   ) {
     this.#feed = feed;
     this.#local = local;
-    this.#showRead = showRead;
+    this.#showRead = options.showRead;
+    this.#onSessionExpired = options.onSessionExpired;
   }
 
   async open(): Promise<void> {
@@ -208,7 +215,8 @@ class FeedFlow {
 
     try {
       await this.#appendNextPage();
-    } catch {
+    } catch (error) {
+      this.#notifySessionExpired(error);
       this.loadMoreError = true;
     } finally {
       this.loadingMore = false;
@@ -332,7 +340,7 @@ class FeedFlow {
       return;
     }
 
-    const delayMs = refreshRetryDelayMs(error, refreshAttempt.attempt, refreshAttempt.retryWaitMs);
+    const delayMs = this.#refreshRetryDelay(refreshAttempt, error);
 
     if (delayMs === undefined) {
       this.#handleRefreshFailure();
@@ -346,6 +354,14 @@ class FeedFlow {
       generation,
       retryWaitMs: refreshAttempt.retryWaitMs + delayMs,
     });
+  }
+
+  #refreshRetryDelay(refreshAttempt: RefreshAttempt, error: unknown): number | undefined {
+    if (this.#notifySessionExpired(error)) {
+      return undefined;
+    }
+
+    return refreshRetryDelayMs(error, refreshAttempt.attempt, refreshAttempt.retryWaitMs);
   }
 
   async #finishRefresh(hasFailures: boolean, generation: number): Promise<void> {
@@ -388,10 +404,15 @@ class FeedFlow {
       }
 
       this.status = 'ready';
-    } catch {
-      this.#errorRetry = 'load';
-      this.status = 'error';
+    } catch (error) {
+      this.#handleLoadFailure(error);
     }
+  }
+
+  #handleLoadFailure(error: unknown): void {
+    this.#notifySessionExpired(error);
+    this.#errorRetry = 'load';
+    this.status = 'error';
   }
 
   async #loadSavedContent(): Promise<boolean> {
@@ -593,9 +614,19 @@ class FeedFlow {
       this.#applySnapshot(snapshot);
       this.#persistView();
       this.status = 'ready';
-    } catch {
+    } catch (error) {
+      this.#notifySessionExpired(error);
       this.banner = { onretry: () => void this.#reloadVisibleFeed(), variant: 'refresh-error' };
     }
+  }
+
+  #notifySessionExpired(error: unknown): boolean {
+    if (toFeedCallError(error).category !== 'sessionExpired') {
+      return false;
+    }
+
+    this.#onSessionExpired?.();
+    return true;
   }
 
   #showSnackbar(message: string): void {
@@ -729,4 +760,4 @@ class FeedFlow {
 
 export { FeedFlow };
 
-export type { FeedSnapshotView, ShowReadAccess };
+export type { FeedFlowOptions, FeedSnapshotView, ShowReadAccess };

@@ -13,9 +13,14 @@
   const toolbar = useTabToolbar();
 
   const feed = new FeedFlow(createTauriFeedPlatform(), createTauriLocalState(), {
-    get: () => flow.showReadByTab.feed,
-    set: (next) => {
-      flow.setShowRead('feed', next);
+    onSessionExpired: () => {
+      flow.handleSessionExpired();
+    },
+    showRead: {
+      get: () => flow.showReadByTab.feed,
+      set: (next) => {
+        flow.setShowRead('feed', next);
+      },
     },
   });
 

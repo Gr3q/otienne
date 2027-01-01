@@ -796,6 +796,16 @@ try {
 	check(readCalls($fixturePath) === [], 'idempotent replay does not actualize');
 	$mismatch = httpRequest('POST', $api . '/refresh', '{"sourceIds":[]}', $idempotentHeaders);
 	checkProblem($mismatch, 409, 'conflict');
+	$idempotencyDirectory = $dataPath . '/extensions-data/Otium/users/' . hash('sha256', 'alice') . '/idempotency';
+	$oldLock = $idempotencyDirectory . '/key-' . hash('sha256', 'refresh-key-1') . '.lock';
+	check(is_file($oldLock), 'idempotency lock created');
+	check(touch($oldLock, time() - 200000), 'idempotency lock aged');
+	$pruneRefresh = httpRequest('POST', $api . '/refresh', '{}', array_merge($aliceAuth, [
+		'Content-Type: application/json',
+		'Idempotency-Key: refresh-key-prune',
+	]));
+	check($pruneRefresh['status'] === 200, 'refresh prunes stale idempotency lock');
+	check(!is_file($oldLock), 'stale idempotency lock removed');
 	$extensionBody = httpRequest('POST', $api . '/refresh', '{"x-trace":"abc"}', array_merge($aliceAuth, [
 		'Content-Type: application/json',
 	]));

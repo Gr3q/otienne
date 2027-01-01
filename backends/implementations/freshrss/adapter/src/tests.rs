@@ -291,6 +291,53 @@ async fn typed_problem_responses_preserve_status_and_retry_metadata() {
 }
 
 #[tokio::test]
+async fn malformed_problem_json_falls_back_to_status_and_retry_after() {
+    let non_problem_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "4")
+                .set_body_json(json!({"error": "slow down"})),
+        )
+        .mount(&non_problem_server)
+        .await;
+    let error = test_client(&non_problem_server)
+        .subscriptions(None)
+        .await
+        .expect_err("rate limited");
+    assert_eq!(error.category, BackendErrorCategory::RateLimited);
+    assert_eq!(error.retry_after_seconds, Some(4));
+
+    let invalid_json_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(401).set_body_raw("{not json", "application/json"))
+        .mount(&invalid_json_server)
+        .await;
+    let error = test_client(&invalid_json_server)
+        .subscriptions(None)
+        .await
+        .expect_err("session expired");
+    assert_eq!(error.category, BackendErrorCategory::SessionExpired);
+    assert_eq!(error.retry_after_seconds, None);
+
+    let unavailable_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .insert_header("retry-after", "2")
+                .set_body_json(json!({"error": "overloaded"})),
+        )
+        .mount(&unavailable_server)
+        .await;
+    let error = test_client(&unavailable_server)
+        .capabilities()
+        .await
+        .expect_err("unavailable");
+    assert_eq!(error.category, BackendErrorCategory::Unavailable);
+    assert_eq!(error.retry_after_seconds, Some(2));
+}
+
+#[tokio::test]
 async fn undeclared_problem_response_falls_back_to_status_and_retry_after() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -943,7 +990,7 @@ async fn async_refresh_follows_failure_pages() {
                     "jobId": "job-1",
                     "status": "completed",
                     "failures": [{"sourceId": "source-1", "code": "unavailable"}],
-                    "links": {"next": "?cursor=failures-page-2"}
+                    "links": {"next": "job-1/failures?cursor=failures-page-2"}
                 }))
             } else {
                 assert_eq!(
@@ -988,6 +1035,40 @@ async fn async_refresh_follows_failure_pages() {
             },
         ]
     );
+}
+
+#[tokio::test]
+async fn async_refresh_rejects_failure_link_resolved_from_job_status_url() {
+    let server = MockServer::start().await;
+    let job_calls = Arc::new(AtomicUsize::new(0));
+    let job_calls_for_response = Arc::clone(&job_calls);
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-1"})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(move |request: &Request| {
+            assert_eq!(request.url.path(), "/api/misc.php/Otium/v1/refresh/job-1");
+            job_calls_for_response.fetch_add(1, Ordering::SeqCst);
+            ResponseTemplate::new(200).set_body_json(json!({
+                "jobId": "job-1",
+                "status": "completed",
+                "failures": [],
+                "links": {"next": "?cursor=failures-page-2"}
+            }))
+        })
+        .mount(&server)
+        .await;
+    let error = test_client(&server)
+        .refresh("refresh-key")
+        .await
+        .expect_err("wrong failure base");
+    assert_eq!(error.category, BackendErrorCategory::Internal);
+    assert_eq!(job_calls.load(Ordering::SeqCst), 1);
 }
 
 #[test]

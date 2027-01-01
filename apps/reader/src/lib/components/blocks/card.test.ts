@@ -25,7 +25,7 @@ const makeCard = (overrides: Partial<ArticleCardData>): ArticleCardData => ({
 });
 
 test('Card renders article context, action labels, and unread state', () => {
-  render(Card, { card: baseCard });
+  render(Card, { card: baseCard, onsource: vi.fn(), ontoggleStar: vi.fn() });
 
   const article = screen.getByRole('article', { name: baseCard.title });
 
@@ -42,6 +42,22 @@ test('Card renders article context, action labels, and unread state', () => {
   expect(
     screen.getByRole('button', { name: `Star article: ${baseCard.title}` }),
   ).toBeInTheDocument();
+});
+
+test('Card without handlers renders no dead controls or focus target', async () => {
+  const { container } = render(Card, { card: baseCard });
+  const article = screen.getByRole('article', { name: baseCard.title });
+  const pointer = { button: 0, clientY: SWIPE_Y, pointerId: 1, pointerType: 'touch' };
+
+  expect(article).not.toHaveAttribute('tabindex');
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+  expect(container.querySelector('[role="menu"]')).toBeNull();
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_END_X });
+
+  expect(article.style.transform).toBe('translateX(0px)');
 });
 
 test('Card renders in-progress metadata without percentages', () => {
@@ -82,6 +98,8 @@ test('Card renders read, read-later, starred, and dismissed states independently
       readingState: 'read',
       starred: true,
     }),
+    onrestore: vi.fn(),
+    ontoggleStar: vi.fn(),
   });
 
   expect(screen.getByText('Read')).toBeInTheDocument();
@@ -133,6 +151,7 @@ test('Card menu reflects state, dismisses, and returns focus to its trigger', as
   render(Card, {
     card: makeCard({ readingState: 'read' }),
     ondismiss,
+    onmarkUnread: vi.fn(),
   });
 
   await user.click(screen.getByRole('button', { name: 'More actions' }));
@@ -234,7 +253,7 @@ test('Card supports right swipe to defer', async () => {
 test('Card menu renders in a portal and padding clicks stay inside it', async () => {
   const onopen = vi.fn();
 
-  render(Card, { card: baseCard, onopen });
+  render(Card, { card: baseCard, ondismiss: vi.fn(), onopen });
   await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }));
 
   const menu = screen.getByRole('menu');
@@ -261,7 +280,7 @@ test('Card desktop quick actions report read later and dismiss', async () => {
 test('Card menu closes when focus tabs out of the portaled panel', async () => {
   const user = userEvent.setup();
 
-  render(Card, { card: baseCard });
+  render(Card, { card: baseCard, ondismiss: vi.fn() });
   await user.click(screen.getByRole('button', { name: 'More actions' }));
 
   const menu = screen.getByRole('menu');

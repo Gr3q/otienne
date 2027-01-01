@@ -99,7 +99,7 @@ pub(crate) struct PageLinks {
     /// Relative URI reference for the current page.
     #[serde(rename = "self")]
     pub(crate) self_: Option<String>,
-    /// Relative URI reference for the next page; resolve against the requested page URL.
+    /// Relative URI reference for the next page; resolve against the URL of the response that carried the link.
     pub(crate) next: Option<String>,
     /// Relative URI reference for the previous page when available.
     pub(crate) prev: Option<String>,
@@ -1054,8 +1054,7 @@ impl GetServiceRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1136,8 +1135,7 @@ impl GetCapabilitiesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1233,8 +1231,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1245,8 +1242,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1257,8 +1253,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1269,8 +1264,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1281,8 +1275,7 @@ impl ListSubscriptionsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1389,8 +1382,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1401,8 +1393,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1413,8 +1404,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1425,8 +1415,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1437,8 +1426,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1449,8 +1437,7 @@ impl ListArticlesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1554,8 +1541,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1566,8 +1552,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1578,8 +1563,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1590,8 +1574,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1602,8 +1585,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1614,8 +1596,7 @@ impl GetChangesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1707,8 +1688,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1719,8 +1699,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1731,8 +1710,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1743,8 +1721,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1755,8 +1732,7 @@ impl GetArticleContentRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1844,8 +1820,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1856,8 +1831,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1868,8 +1842,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1880,8 +1853,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1892,8 +1864,7 @@ impl GetArticleStateRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -1987,8 +1958,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -1999,8 +1969,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2011,8 +1980,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2023,8 +1991,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -2035,8 +2002,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2047,8 +2013,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2059,8 +2024,7 @@ impl PatchArticleStateRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2141,8 +2105,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2153,8 +2116,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2165,8 +2127,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2177,8 +2138,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2189,8 +2149,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2201,8 +2160,7 @@ impl PatchArticleStatesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2282,8 +2240,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2294,8 +2251,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2306,8 +2262,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2318,8 +2273,7 @@ impl GetPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -2404,8 +2358,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2416,8 +2369,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2428,8 +2380,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2440,8 +2391,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2452,8 +2402,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2464,8 +2413,7 @@ impl ReplacePreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2550,8 +2498,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2562,8 +2509,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2574,8 +2520,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2586,8 +2531,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2598,8 +2542,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2610,8 +2553,7 @@ impl UpdatePreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2689,8 +2631,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2701,8 +2642,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2713,8 +2653,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2725,8 +2664,7 @@ impl ResetPresentationPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2821,8 +2759,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -2833,8 +2770,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2845,8 +2781,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2857,8 +2792,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -2869,8 +2803,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2881,8 +2814,7 @@ impl StartRefreshRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -2938,8 +2870,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -2950,8 +2881,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -2962,8 +2892,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -2974,8 +2903,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -2986,8 +2914,7 @@ impl GetRefreshJobRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3046,8 +2973,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3058,8 +2984,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3070,8 +2995,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -3082,8 +3006,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3094,8 +3017,7 @@ impl ListRefreshFailuresRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3144,8 +3066,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3156,8 +3077,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3168,8 +3088,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3180,8 +3099,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3192,8 +3110,7 @@ impl GetCountsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3249,8 +3166,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3261,8 +3177,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3273,8 +3188,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3285,8 +3199,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3297,8 +3210,7 @@ impl GetMetricsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3349,8 +3261,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3361,8 +3272,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3373,8 +3283,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3385,8 +3294,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3397,8 +3305,7 @@ impl ListSharedItemsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3467,8 +3374,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3479,8 +3385,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3491,8 +3396,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3503,8 +3407,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -3515,8 +3418,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3527,8 +3429,7 @@ impl CreateSharedItemRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3571,8 +3472,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3583,8 +3483,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3595,8 +3494,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -3607,8 +3505,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3619,8 +3516,7 @@ impl DeleteSharedItemRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3672,8 +3568,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3684,8 +3579,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3696,8 +3590,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3708,8 +3601,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3720,8 +3612,7 @@ impl ListRecommendationsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3777,8 +3668,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -3789,8 +3679,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -3801,8 +3690,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -3813,8 +3701,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -3825,8 +3712,7 @@ impl ListRankedArticlesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -3938,8 +3824,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3950,8 +3835,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3962,8 +3846,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3974,8 +3857,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: Some(data),
@@ -3986,8 +3868,7 @@ impl GetEventsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndRetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: Some(data),
@@ -4041,8 +3922,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4053,8 +3933,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4065,8 +3944,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4077,8 +3955,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4089,8 +3966,7 @@ impl ListEventSubscriptionsRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4163,8 +4039,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4175,8 +4050,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4187,8 +4061,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4199,8 +4072,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -4211,8 +4083,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4223,8 +4094,7 @@ impl CreateEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4273,8 +4143,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4285,8 +4154,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4297,8 +4165,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -4309,8 +4176,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4321,8 +4187,7 @@ impl GetEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4365,8 +4230,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4377,8 +4241,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4389,8 +4252,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -4401,8 +4263,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4413,8 +4274,7 @@ impl DeleteEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4494,8 +4354,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4506,8 +4365,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4518,8 +4376,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4530,8 +4387,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::NOT_FOUND {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::NotFound(WithHeaders {
                     headers,
                     body: data,
@@ -4542,8 +4398,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -4554,8 +4409,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4566,8 +4420,7 @@ impl UpdateEventSubscriptionRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4609,8 +4462,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4621,8 +4473,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4633,8 +4484,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4645,8 +4495,7 @@ impl GetNotificationPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,
@@ -4720,8 +4569,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::BAD_REQUEST {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::BadRequest(WithHeaders {
                     headers,
                     body: data,
@@ -4732,8 +4580,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Unauthorized(WithHeaders {
                     headers,
                     body: data,
@@ -4744,8 +4591,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::FORBIDDEN {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Forbidden(WithHeaders {
                     headers,
                     body: data,
@@ -4756,8 +4602,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::CONFLICT {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::Conflict(WithHeaders {
                     headers,
                     body: data,
@@ -4768,8 +4613,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::TOO_MANY_REQUESTS {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
                     headers,
                     body: data,
@@ -4780,8 +4624,7 @@ impl ReplaceNotificationPreferencesRequest {
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
-                let data =
-                    oas3_gen_support::Diagnostics::<Problem>::json_with_diagnostics(req).await?;
+                let data = crate::api::parse_problem_response(req).await?;
                 return Ok(ApiResponse::ServiceUnavailable(WithHeaders {
                     headers,
                     body: data,

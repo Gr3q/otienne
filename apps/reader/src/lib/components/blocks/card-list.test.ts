@@ -63,6 +63,20 @@ test('CardListContent forwards card actions with the card', async () => {
   expect(onopen).toHaveBeenCalledWith(baseCard);
 });
 
+test('CardListContent omits card actions when no handlers are provided', () => {
+  render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+    },
+  });
+
+  const article = screen.getByRole('article', { name: baseCard.title });
+
+  expect(article).not.toHaveAttribute('tabindex');
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+});
+
 test('CardListContent forwards mark read and mark unread with the card', async () => {
   const onmarkRead = vi.fn();
   const onmarkUnread = vi.fn();

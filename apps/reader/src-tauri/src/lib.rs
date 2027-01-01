@@ -417,8 +417,13 @@ fn map_auth_error(error: &AuthError) -> BackendError {
 async fn active_backend_context(
     state: &AuthState,
 ) -> Result<otium_reader_core::ActiveBackendContext, BackendError> {
-    lock_auth(state)
-        .await
+    let coordinator = lock_auth(state).await;
+
+    if coordinator.snapshot().active_session.is_none() {
+        return Err(BackendError::new(BackendErrorCategory::SessionExpired));
+    }
+
+    coordinator
         .active_backend_context()
         .map_err(|error| map_auth_error(&error))
 }

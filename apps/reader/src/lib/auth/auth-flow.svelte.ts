@@ -94,6 +94,7 @@ class AuthFlow {
   showReadByTab = $state<Record<TabDestination, boolean>>({
     ...DEFAULT_SHOW_READ_BY_TAB,
   });
+  expiredSession = $state<SavedAccount>();
 
   constructor(auth: Readonly<AuthPlatform>, local: Readonly<LocalStatePlatform>) {
     this.#auth = auth;
@@ -276,6 +277,7 @@ class AuthFlow {
   }
 
   private async completeSignOut(session: Readonly<Session>): Promise<AuthEvent> {
+    this.expiredSession = undefined;
     await this.#auth.signOut(session);
     await this.refreshSnapshot();
     this.credentials = undefined;
@@ -307,6 +309,35 @@ class AuthFlow {
     }
 
     return this.accountChangeEvent();
+  }
+
+  handleSessionExpired(): void {
+    const current = activeAccountRef(this.snapshot.activeSession);
+
+    if (current === undefined || this.expiredSession !== undefined) {
+      return;
+    }
+
+    const account = this.snapshot.accounts.find((entry) => sameAccount(entry.account, current));
+
+    if (account !== undefined) {
+      this.expiredSession = account;
+    }
+  }
+
+  dismissSessionExpired(): void {
+    this.expiredSession = undefined;
+  }
+
+  reauthenticateExpired(): Promise<AuthEvent> {
+    const account = this.expiredSession;
+
+    if (account === undefined) {
+      return Promise.resolve({ kind: 'none' });
+    }
+
+    this.expiredSession = undefined;
+    return this.selectAccount(account);
   }
 
   setShowRead(page: TabDestination, value: boolean): void {
@@ -679,6 +710,7 @@ class AuthFlow {
 
   private async completeSignIn(): Promise<AuthEvent> {
     this.snapshot = await this.refreshSnapshot();
+    this.expiredSession = undefined;
     this.credentials = undefined;
     this.redirect = undefined;
     this.authContext = undefined;

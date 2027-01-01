@@ -5,6 +5,7 @@
   import { provideAuthFlow } from '../../lib/auth/auth-flow-context';
   import { sameAccount } from '../../lib/auth/display';
   import AccountMenuSheet from '../../lib/components/auth/account-menu-sheet.svelte';
+  import SessionExpiredDialog from '../../lib/components/auth/session-expired-dialog.svelte';
   import Dialog from '../../lib/components/blocks/dialog.svelte';
   import type { DialogAction } from '../../lib/components/blocks/types';
   import { i18n } from '../../lib/i18n';
@@ -27,6 +28,7 @@
   provideAuthFlow(flow);
 
   let entered = $state(false);
+  let reauthenticating = $state(false);
 
   const overlay = $derived(currentOverlay());
   const activeSession = $derived(flow.snapshot.activeSession);
@@ -89,6 +91,27 @@
     void openOverlay('sign-out');
   };
 
+  const closeSessionExpired = (): void => {
+    if (!reauthenticating) {
+      flow.dismissSessionExpired();
+    }
+  };
+
+  const signInAfterExpiry = async (): Promise<void> => {
+    if (reauthenticating) {
+      return;
+    }
+
+    reauthenticating = true;
+
+    try {
+      const event = await flow.reauthenticateExpired();
+      await applyAuthEvent(event);
+    } finally {
+      reauthenticating = false;
+    }
+  };
+
   $effect(() => {
     void page.state;
     void page.url.pathname;
@@ -139,5 +162,13 @@
         <p>{$i18n.t('accountMenu.signOutDialog.body')}</p>
       </Dialog>
     {/if}
+    <SessionExpiredDialog
+      busy={reauthenticating}
+      onnotnow={closeSessionExpired}
+      onsignin={() => {
+        void signInAfterExpiry();
+      }}
+      open={flow.expiredSession !== undefined}
+    />
   {/if}
 </div>

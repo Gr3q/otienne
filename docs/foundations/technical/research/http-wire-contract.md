@@ -95,9 +95,9 @@ Auth doc, and app-facing semantics remain governed by the Backend doc.
   Path Items via `components.pathItems` when callbacks are ever needed.
 - **[Recommendation]** Reserve an extension namespace, e.g. `x-otium-*`, for contract-local
   metadata (capability flag lists, error-code registry) that must not confuse generic tooling.
-- **[Fact]** `webhooks` (3.1-style root map) remains available — but Otium has **no notifications
-  of any kind** (design corpus), so the contract should not define webhooks/callbacks; if a future
-  server wants server-push sync, that would be new design work (see §8 Risks).
+- **[Fact]** `webhooks` (3.1-style root map) remains available. Otium has **no notifications of
+  any kind** (design corpus); the approved pre-release contract defines optional capability-gated
+  webhook/event/notification resources for non-Otium clients only, never consumed by the reader.
 
 ### 2.3 Tooling/version support caveats [Facts]
 
@@ -383,8 +383,9 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - **State/content split**: a `type=state` delta must not carry new article content — this makes
     "quiet state reconciliation without fetching articles" expressible (corpus rule).
   - Tombstones for removed subscriptions preserve idempotent client cleanup.
-- **[Proposal]** No push/long-poll in Version 0 (no notifications, pull-only). The contract leaves
-  streaming out entirely; OpenAPI callbacks/webhooks unused.
+- **[Proposal]** No push/long-poll in Version 0 (no notifications, pull-only). The approved
+  pre-release contract defines optional capability-gated event streaming and webhook resources
+  for other clients; the reader never consumes them.
 
 ### 6.6 Preferences
 
@@ -421,7 +422,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   doc (account ownership is backend-side). **[Flag]** not yet designed in the corpus — new design
   work, listed as open question.
 - **Not in user-facing contract**: unread-count fields or screens (internal server/adapter storage/use is allowed if useful), tag resources (deferred),
-  notification/webhook surfaces, GReader-compat aliases (compatibility stays in the GReader
+  notification/webhook surfaces in reader UX (optional contract slices remain capability-gated for other clients), GReader-compat aliases (compatibility stays in the GReader
   adapter, outside this contract).
 
 ### 6.9 Errors

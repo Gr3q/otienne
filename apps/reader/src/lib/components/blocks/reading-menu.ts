@@ -16,34 +16,31 @@ interface ReadingMenuOptions {
 
 const readingMenuItems = (options: ReadingMenuOptions): ActionMenuItem[] => {
   const { readingState, labels, onmarkRead, onmarkUnread } = options;
+  const items: ActionMenuItem[] = [];
 
-  const markReadItem: ActionMenuItem = {
-    ariaLabel: labels.markReadWithTitle,
-    icon: 'check',
-    label: labels.markRead,
-    onselect: () => {
-      onmarkRead?.();
-    },
-  };
-
-  const markUnreadItem: ActionMenuItem = {
-    ariaLabel: labels.markUnreadWithTitle,
-    icon: 'check',
-    label: labels.markUnread,
-    onselect: () => {
-      onmarkUnread?.();
-    },
-  };
-
-  if (readingState === 'read') {
-    return [markUnreadItem];
+  if (readingState !== 'read' && onmarkRead !== undefined) {
+    items.push({
+      ariaLabel: labels.markReadWithTitle,
+      icon: 'check',
+      label: labels.markRead,
+      onselect: () => {
+        onmarkRead();
+      },
+    });
   }
 
-  if (readingState === 'in-progress') {
-    return [markReadItem, markUnreadItem];
+  if (readingState !== 'unread' && onmarkUnread !== undefined) {
+    items.push({
+      ariaLabel: labels.markUnreadWithTitle,
+      icon: 'check',
+      label: labels.markUnread,
+      onselect: () => {
+        onmarkUnread();
+      },
+    });
   }
 
-  return [markReadItem];
+  return items;
 };
 
 export { readingMenuItems };

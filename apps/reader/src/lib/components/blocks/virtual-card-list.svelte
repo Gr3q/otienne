@@ -14,6 +14,7 @@
   import Button from '../ui/button.svelte';
   import Icon from '../ui/icon.svelte';
   import Card from './card.svelte';
+  import { cardActionProps } from './card-action-props';
   import {
     arrivalViewportHeight,
     cardArrivalMode,
@@ -291,14 +292,19 @@
         >
           <Card
             card={item.card}
-            onopen={() => onopen?.(item.card)}
-            onsource={() => onsource?.(item.card)}
-            ontoggleStar={() => ontoggleStar?.(item.card)}
-            ontoggleReadLater={() => ontoggleReadLater?.(item.card)}
-            onmarkRead={() => onmarkRead?.(item.card)}
-            onmarkUnread={() => onmarkUnread?.(item.card)}
-            ondismiss={() => ondismiss?.(item.card)}
-            onrestore={() => onrestore?.(item.card)}
+            {...cardActionProps(
+              {
+                onopen,
+                onsource,
+                ontoggleStar,
+                ontoggleReadLater,
+                onmarkRead,
+                onmarkUnread,
+                ondismiss,
+                onrestore,
+              },
+              item.card,
+            )}
           />
         </div>
       {/each}

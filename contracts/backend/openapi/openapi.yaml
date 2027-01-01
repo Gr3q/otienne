@@ -1714,7 +1714,7 @@ components:
           description: Relative URI reference for the current page.
         next:
           type: string
-          description: Relative URI reference for the next page; resolve against the requested page URL.
+          description: Relative URI reference for the next page; resolve against the URL of the response that carried the link.
         prev:
           type: string
           description: Relative URI reference for the previous page when available.

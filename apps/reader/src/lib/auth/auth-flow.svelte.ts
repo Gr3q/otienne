@@ -12,6 +12,7 @@ import type {
   FlowContext,
   MessageAction,
   MessageState,
+  RedirectState,
   StartAuthRequest,
   TabDestination,
 } from './auth-flow-types';
@@ -84,6 +85,7 @@ class AuthFlow {
   connecting = $state(false);
   authContext = $state<FlowContext>();
   credentials = $state<CredentialsState>();
+  redirect = $state<RedirectState>();
   message = $state<MessageState>();
   savedAccountsBusyKey = $state<string>();
   savedAccountsError = $state<string>();
@@ -112,6 +114,27 @@ class AuthFlow {
 
   private async loadInitialState(): Promise<AuthEvent> {
     const next = await this.refreshSnapshot();
+    const pending = await this.#auth.getPendingRedirect?.();
+
+    if (pending !== undefined) {
+      this.authContext = {
+        connection: pending.connection,
+        optionId: pending.optionId,
+        serviceId: pending.connection.serviceId,
+        ...(pending.connection.displayAddress === ''
+          ? {}
+          : { serverAddress: pending.connection.displayAddress }),
+        resumedAfterRestart: true,
+      };
+
+      this.redirect = {
+        attemptId: pending.attemptId,
+        callbackUrl: pending.callbackUrl,
+        handoffUrl: '',
+      };
+
+      return { kind: 'redirect' };
+    }
 
     if (next.activeSession !== undefined) {
       await this.loadPreferencesForActiveAccount();
@@ -175,15 +198,45 @@ class AuthFlow {
     }
   }
 
+  performRedirect(): Promise<AuthEvent> {
+    const current = this.redirect;
+    const context = this.authContext;
+
+    if (current === undefined || context === undefined) {
+      return Promise.resolve({ kind: 'none' });
+    }
+
+    return this.completeRedirect(current, context);
+  }
+
+  private async completeRedirect(
+    state: Readonly<RedirectState>,
+    context: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
+    try {
+      const result =
+        state.callbackUrl === undefined
+          ? await this.#auth.performRedirect(state.handoffUrl)
+          : { result: 'callback' as const, url: state.callbackUrl };
+
+      const step = await this.#auth.submitRedirectResult(state.attemptId, result);
+      this.redirect = undefined;
+      return await this.handleAuthStep(step, context);
+    } catch (error) {
+      this.redirect = undefined;
+      void this.#auth.cancelAuth(state.attemptId).catch(() => false);
+      return this.showFlowError(toAuthCallError(error).category, context);
+    }
+  }
+
   changeServer(): AuthEvent {
     const context = this.authContext;
     const serverAddress = context?.serverAddress ?? this.connectContext.serverAddress;
     const serviceId = context?.serviceId ?? this.connectContext.serviceId;
-    const navigation = context?.account === undefined ? 'back' : 'replace';
 
     return this.openConnectEvent({
       fromAccounts: this.snapshot.accounts.length > 0,
-      navigation,
+      navigation: this.connectNavigation(context),
       serverAddress,
       serviceId,
     });
@@ -271,6 +324,7 @@ class AuthFlow {
   openConnect(serviceId: string, serverAddress: string, fromAccounts: boolean): void {
     this.clearCredentialAttempt();
     this.credentials = undefined;
+    this.redirect = undefined;
     this.message = undefined;
     this.savedAccountsError = undefined;
     this.savedAccountsBusyKey = undefined;
@@ -345,13 +399,22 @@ class AuthFlow {
     return { kind: 'message' };
   }
 
+  private connectNavigation(
+    context: Readonly<FlowContext> | undefined,
+  ): Extract<AuthEvent, { kind: 'connect' }>['navigation'] {
+    return context !== undefined &&
+      (context.account !== undefined || context.resumedAfterRestart === true)
+      ? 'replace'
+      : 'back';
+  }
+
   private showFlowError(category: AuthErrorCategory, context: Readonly<FlowContext>): AuthEvent {
     return this.showAuthError(category, {
       changeServer: () =>
         Promise.resolve(
           this.openConnectEvent({
             fromAccounts: this.snapshot.accounts.length > 0,
-            navigation: context.account === undefined ? 'back' : 'replace',
+            navigation: this.connectNavigation(context),
             serverAddress: context.serverAddress ?? '',
             serviceId: context.serviceId,
           }),
@@ -362,14 +425,14 @@ class AuthFlow {
 
   private async retryFlow(context: Readonly<FlowContext>): Promise<AuthEvent> {
     try {
-      return await this.startConnectionAuth(this.requestFromContext(context));
+      return await this.startConnectionAuth(this.requestFromContext(context), context);
     } catch (error) {
       return this.reportError(error, {
         changeServer: () =>
           Promise.resolve(
             this.openConnectEvent({
               fromAccounts: this.snapshot.accounts.length > 0,
-              navigation: context.account === undefined ? 'back' : 'replace',
+              navigation: this.connectNavigation(context),
               serverAddress: context.serverAddress ?? '',
               serviceId: context.serviceId,
             }),
@@ -480,7 +543,10 @@ class AuthFlow {
     });
   }
 
-  private async startConnectionAuth(request: Readonly<StartAuthRequest>): Promise<AuthEvent> {
+  private async startConnectionAuth(
+    request: Readonly<StartAuthRequest>,
+    previous?: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
     const connection = await this.#auth.describeConnection({
       serviceId: request.serviceId,
       ...(request.serverAddress === undefined ? {} : { serverAddress: request.serverAddress }),
@@ -496,7 +562,13 @@ class AuthFlow {
       throw new AuthCallError('unsupported');
     }
 
-    const context = this.flowContext(connection, option.id, request);
+    const baseContext = this.flowContext(connection, option.id, request);
+
+    const context =
+      previous?.resumedAfterRestart === true
+        ? { ...baseContext, resumedAfterRestart: true }
+        : baseContext;
+
     this.authContext = context;
     return this.handleAuthStep(await this.#auth.beginAuth(connection.id, option.id), context);
   }
@@ -540,7 +612,12 @@ class AuthFlow {
         return Promise.resolve({ kind: 'credentials' });
       }
       case 'redirectRequired': {
-        return Promise.resolve(this.showFlowError('unsupported', context));
+        this.redirect = {
+          attemptId: step.attemptId,
+          handoffUrl: step.handoffUrl,
+        };
+
+        return Promise.resolve({ kind: 'redirect' });
       }
       case 'completed': {
         return this.completeSignIn();
@@ -603,6 +680,7 @@ class AuthFlow {
   private async completeSignIn(): Promise<AuthEvent> {
     this.snapshot = await this.refreshSnapshot();
     this.credentials = undefined;
+    this.redirect = undefined;
     this.authContext = undefined;
     this.message = undefined;
     await this.loadPreferencesForActiveAccount();
@@ -647,6 +725,7 @@ class AuthFlow {
     const attemptId = this.credentials?.attemptId;
 
     this.credentials = undefined;
+    this.redirect = undefined;
     this.authContext = undefined;
 
     if (attemptId !== undefined) {

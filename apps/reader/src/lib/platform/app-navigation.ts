@@ -155,6 +155,7 @@ export {
   applyTabNavigation,
   currentOverlay,
   dismissOverlay,
+  goBackOrReplace,
   notifyPageChanged,
   openOverlay,
   pushRoute,

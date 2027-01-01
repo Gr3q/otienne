@@ -22,5 +22,18 @@
     "security": {
       "csp": null
     }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["dev.otium.reader"]
+      },
+      "mobile": [
+        {
+          "scheme": ["dev.otium.reader"],
+          "appLink": false
+        }
+      ]
+    }
   }
 }

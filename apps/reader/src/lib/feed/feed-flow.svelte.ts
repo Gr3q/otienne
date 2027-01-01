@@ -44,6 +44,12 @@ interface SavedView {
   readonly scrollTop: number;
 }
 
+interface RefreshAttempt {
+  readonly attempt: number;
+  readonly generation: number;
+  readonly retryWaitMs: number;
+}
+
 const PAGE_SIZE = 50;
 const SCROLL_TOP_THRESHOLD = 24;
 const SNACKBAR_DURATION_MS = 2500;
@@ -54,16 +60,28 @@ const MILLISECONDS_PER_SECOND = 1000;
 const REFRESH_RETRY_CUTOFF_MS = 5000;
 const REFRESH_MAX_ATTEMPTS = 3;
 
-const refreshRetryDelayMs = (error: unknown): number | undefined => {
+const refreshRetryDelayMs = (
+  error: unknown,
+  attempt: number,
+  retryWaitMs: number,
+): number | undefined => {
   const callError = toFeedCallError(error);
 
   if (callError.category !== 'rateLimited' && callError.category !== 'unavailable') {
     return undefined;
   }
 
-  return callError.retryAfterSeconds === undefined
-    ? undefined
-    : callError.retryAfterSeconds * MILLISECONDS_PER_SECOND;
+  if (callError.retryAfterSeconds === undefined) {
+    return undefined;
+  }
+
+  const delayMs = callError.retryAfterSeconds * MILLISECONDS_PER_SECOND;
+
+  if (attempt >= REFRESH_MAX_ATTEMPTS || retryWaitMs + delayMs >= REFRESH_RETRY_CUTOFF_MS) {
+    return undefined;
+  }
+
+  return delayMs;
 };
 
 class FeedFlow {
@@ -93,6 +111,9 @@ class FeedFlow {
   #persistTimer: ReturnType<typeof setTimeout> | undefined;
   #snackbarTimer: ReturnType<typeof setTimeout> | undefined;
   #newArticleTimer: ReturnType<typeof setTimeout> | undefined;
+  #refreshRetryTimer: ReturnType<typeof setTimeout> | undefined;
+  #refreshRetryResolve: (() => void) | undefined;
+  #refreshGeneration = 0;
   #pendingEntryArticleIds: readonly string[] = [];
   #errorRetry: 'load' | 'refresh' = 'load';
   #viewLoaded = false;
@@ -112,10 +133,8 @@ class FeedFlow {
   }
 
   clear(): void {
-    this.sources = [];
-    this.articles = [];
-    this.emptyKind = undefined;
-    this.nextCursor = undefined;
+    this.#cancelRefresh();
+    this.#resetContent();
     this.#resetTransientState();
     this.#resetSavedView();
     this.#clearNewArticles();
@@ -125,6 +144,8 @@ class FeedFlow {
   }
 
   dispose(): void {
+    this.#cancelRefresh();
+
     if (this.#persistTimer !== undefined) {
       clearTimeout(this.#persistTimer);
     }
@@ -165,12 +186,16 @@ class FeedFlow {
       return;
     }
 
+    const generation = this.#refreshGeneration;
+
     this.refreshing = true;
 
     try {
-      await this.#runRefresh();
+      await this.#runRefresh(generation);
     } finally {
-      this.refreshing = false;
+      if (generation === this.#refreshGeneration) {
+        this.refreshing = false;
+      }
     }
   }
 
@@ -249,41 +274,97 @@ class FeedFlow {
     void this.#loadFeed();
   }
 
-  async #runRefresh(): Promise<void> {
-    this.banner = undefined;
-    this.snackbar = undefined;
-    await this.#attemptRefresh(1, 0);
+  #cancelRefresh(): void {
+    this.#refreshGeneration += 1;
+    this.refreshing = false;
+
+    if (this.#refreshRetryTimer !== undefined) {
+      clearTimeout(this.#refreshRetryTimer);
+      this.#refreshRetryTimer = undefined;
+    }
+
+    const resolve = this.#refreshRetryResolve;
+
+    this.#refreshRetryResolve = undefined;
+    resolve?.();
   }
 
-  async #attemptRefresh(attempt: number, retryWaitMs: number): Promise<void> {
+  #waitForRetry(delayMs: number): Promise<void> {
+    return new Promise((resolve) => {
+      this.#refreshRetryResolve = resolve;
+
+      this.#refreshRetryTimer = setTimeout(() => {
+        this.#refreshRetryTimer = undefined;
+        this.#refreshRetryResolve = undefined;
+        resolve();
+      }, delayMs);
+    });
+  }
+
+  async #runRefresh(generation: number): Promise<void> {
+    this.banner = undefined;
+    this.snackbar = undefined;
+    await this.#attemptRefresh({ attempt: 1, generation, retryWaitMs: 0 });
+  }
+
+  async #attemptRefresh(refreshAttempt: RefreshAttempt): Promise<void> {
+    const { generation } = refreshAttempt;
+
+    if (generation !== this.#refreshGeneration) {
+      return;
+    }
+
     try {
       const outcome = await this.#feed.refresh();
-      await this.#finishRefresh(outcome.failures.length > 0);
-    } catch (error) {
-      const delayMs = refreshRetryDelayMs(error);
 
-      if (
-        delayMs === undefined ||
-        attempt >= REFRESH_MAX_ATTEMPTS ||
-        retryWaitMs + delayMs >= REFRESH_RETRY_CUTOFF_MS
-      ) {
-        this.#handleRefreshFailure();
-        return;
+      if (generation === this.#refreshGeneration) {
+        await this.#finishRefresh(outcome.failures.length > 0, generation);
       }
-
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, delayMs);
-      });
-
-      await this.#attemptRefresh(attempt + 1, retryWaitMs + delayMs);
+    } catch (error) {
+      await this.#retryRefresh(refreshAttempt, error);
     }
   }
 
-  async #finishRefresh(hasFailures: boolean): Promise<void> {
+  async #retryRefresh(refreshAttempt: RefreshAttempt, error: unknown): Promise<void> {
+    const { generation } = refreshAttempt;
+
+    if (generation !== this.#refreshGeneration) {
+      return;
+    }
+
+    const delayMs = refreshRetryDelayMs(error, refreshAttempt.attempt, refreshAttempt.retryWaitMs);
+
+    if (delayMs === undefined) {
+      this.#handleRefreshFailure();
+      return;
+    }
+
+    await this.#waitForRetry(delayMs);
+
+    await this.#attemptRefresh({
+      attempt: refreshAttempt.attempt + 1,
+      generation,
+      retryWaitMs: refreshAttempt.retryWaitMs + delayMs,
+    });
+  }
+
+  async #finishRefresh(hasFailures: boolean, generation: number): Promise<void> {
     const previousTop = this.articles[0]?.articleId;
     const targetCount = Math.max(this.articles.length, PAGE_SIZE);
     const snapshot = await this.#loadSnapshot(targetCount);
 
+    if (generation !== this.#refreshGeneration) {
+      return;
+    }
+
+    this.#completeRefresh(snapshot, previousTop, hasFailures);
+  }
+
+  #completeRefresh(
+    snapshot: FeedSnapshotView,
+    previousTop: string | undefined,
+    hasFailures: boolean,
+  ): void {
     if (hasFailures && this.articles.length === 0 && snapshot.articles.length === 0) {
       this.#errorRetry = 'refresh';
       this.status = 'error';
@@ -452,6 +533,13 @@ class FeedFlow {
     if (snapshot.articles.length === 0) {
       this.#setViewState(0);
     }
+  }
+
+  #resetContent(): void {
+    this.sources = [];
+    this.articles = [];
+    this.emptyKind = undefined;
+    this.nextCursor = undefined;
   }
 
   #replaceContent(snapshot: FeedSnapshotView): void {

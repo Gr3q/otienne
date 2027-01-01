@@ -17,6 +17,22 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT = Path(__file__).resolve().parent
 SPEC_PATH = ROOT / "openapi.yaml"
 FIXTURE_PATH = ROOT / "fixtures" / "change-removed-subscription.json"
+REQUIRED_FORMATS = ("date-time", "uri", "uri-reference")
+
+
+def build_format_checker() -> FormatChecker:
+    checker = FormatChecker()
+    missing = [name for name in REQUIRED_FORMATS if name not in checker.checkers]
+    if missing:
+        raise SystemExit(
+            "OpenAPI schema validation requires format checkers for "
+            + ", ".join(missing)
+            + "; install contracts/backend/openapi/requirements.txt"
+        )
+    return checker
+
+
+FORMAT_CHECKER = build_format_checker()
 
 
 class SchemaResolver:
@@ -50,7 +66,7 @@ def validate_value(
 ) -> list[str]:
     validator = Draft202012Validator(
         resolver.resolve(schema),
-        format_checker=FormatChecker(),
+        format_checker=FORMAT_CHECKER,
     )
     return [
         f"{label}: {'.'.join(str(part) for part in error.absolute_path) or '<root>'}: {error.message}"

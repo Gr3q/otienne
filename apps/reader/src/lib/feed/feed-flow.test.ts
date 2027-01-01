@@ -410,6 +410,80 @@ test('FeedFlow retries an explicit refresh after Retry-After', async () => {
   }
 });
 
+test('FeedFlow cancels a pending refresh retry when cleared', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const stub = createFeedStub([source], [makeArticle('top')]);
+    const flow = createFlow(stub.platform, createLocal().platform);
+    await flow.open();
+
+    stub.enqueueRefreshErrors(new FeedCallError('unavailable', RETRY_DELAY_SECONDS));
+    const refreshing = flow.refresh();
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stub.state.refreshCalls).toBe(1);
+    flow.clear();
+    expect(flow.refreshing).toBe(false);
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS);
+    await refreshing;
+
+    expect(stub.state.refreshCalls).toBe(1);
+    expect(flow.status).toBe('restoring');
+    flow.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('FeedFlow cancels a pending refresh retry on dispose', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const stub = createFeedStub([source], [makeArticle('top')]);
+    const flow = createFlow(stub.platform, createLocal().platform);
+    await flow.open();
+
+    stub.enqueueRefreshErrors(new FeedCallError('unavailable', RETRY_DELAY_SECONDS));
+    const refreshing = flow.refresh();
+
+    await vi.advanceTimersByTimeAsync(0);
+    flow.dispose();
+    expect(flow.refreshing).toBe(false);
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS);
+    await refreshing;
+
+    expect(stub.state.refreshCalls).toBe(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('FeedFlow ignores an in-flight refresh result after clear', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const deferred = Promise.withResolvers<FeedRefreshOutcome>();
+
+  const platform: FeedPlatform = {
+    ...stub.platform,
+    refresh: () => deferred.promise,
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  await flow.open();
+
+  const refreshing = flow.refresh();
+
+  expect(flow.refreshing).toBe(true);
+  flow.clear();
+  deferred.resolve({ failures: [] });
+  await refreshing;
+
+  expect(flow.status).toBe('restoring');
+  expect(flow.articles).toHaveLength(0);
+  expect(flow.refreshing).toBe(false);
+  flow.dispose();
+});
+
 test('FeedFlow does not retry a refresh when Retry-After is outside the cutoff', async () => {
   const stub = createFeedStub([source], [makeArticle('top')]);
   const flow = createFlow(stub.platform, createLocal().platform);

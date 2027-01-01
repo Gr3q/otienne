@@ -52,7 +52,6 @@ fn list_feed_page_filters_and_pages_newest_first() {
             article("c", "2026-01-02T00:00:00Z", read_later),
             article("d", "2026-01-04T00:00:00Z", dismissed),
         ],
-        ..FeedSnapshot::default()
     };
     let first = list_feed_page(
         &snapshot,
@@ -125,7 +124,6 @@ fn list_feed_page_supports_reader_views_and_binds_cursors() {
             article("c", "2026-01-02T00:00:00Z", favourite),
             article("d", "2026-01-01T00:00:00Z", dismissed),
         ],
-        ..FeedSnapshot::default()
     };
     let later = list_feed_page(
         &snapshot,
@@ -207,7 +205,6 @@ fn list_feed_page_binds_cursors_to_the_query() {
             article("a", "2026-01-02T00:00:00Z", first),
             article("b", "2026-01-01T00:00:00Z", second),
         ],
-        ..FeedSnapshot::default()
     };
     let first_page = list_feed_page(
         &snapshot,

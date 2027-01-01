@@ -142,6 +142,7 @@ test('VirtualCardList windows a long list and renders fewer cards than the input
   expect(screen.getAllByRole('article').length).toBeLessThan(RENDERED_LIMIT);
   expect(screen.queryByRole('button', { name: /Star article:/u })).toBeNull();
   expect(screen.getAllByRole('article')[0]).not.toHaveAttribute('tabindex');
+  expect(screen.getByRole('region')).toHaveAttribute('tabindex', '0');
 
   await vi.waitFor(() => {
     const { scrollTop } = screen.getByTestId('virtual-card-scroll');

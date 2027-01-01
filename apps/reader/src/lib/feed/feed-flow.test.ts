@@ -35,6 +35,7 @@ const EXPECTED_RETRY_CALLS = 2;
 const INITIAL_ENSURE_WAIT_MS = RETRY_CUTOFF_WAIT_MS;
 const VIEW_PERSIST_DELAY_MS = 200;
 const SECOND_REQUEST = 2;
+const THIRD_REQUEST = 3;
 const RELOADED_ARTICLES = 3;
 
 interface FeedStub {
@@ -1026,6 +1027,50 @@ test('FeedFlow anchors a Show read reload to the nearest remaining card', async 
   flow.dispose();
 });
 
+test('FeedFlow keeps an explicit refresh result when Show read changes during refresh', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const deferred = Promise.withResolvers<void>();
+  const base = stub.platform;
+  let refreshCalls = 0;
+
+  const platform: FeedPlatform = {
+    ...base,
+    refresh: async () => {
+      refreshCalls += 1;
+      await deferred.promise;
+
+      stub.setArticles([makeArticle('fresh'), makeArticle('old'), makeArticle('read', 'read')]);
+
+      return { failures: [] };
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform);
+  await flow.open();
+
+  const refreshing = flow.refresh();
+  expect(refreshCalls).toBe(1);
+  expect(flow.refreshing).toBe(true);
+
+  const { restoreToken } = flow;
+  flow.changeShowRead(true);
+
+  await vi.waitFor(() => {
+    expect(flow.restoreToken).toBe(restoreToken + 1);
+  });
+
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['old']);
+  expect(flow.refreshing).toBe(true);
+
+  deferred.resolve();
+  await refreshing;
+
+  expect(flow.refreshing).toBe(false);
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['fresh', 'old', 'read']);
+  expect(refreshCalls).toBe(1);
+  flow.dispose();
+});
+
 test('FeedFlow retries an interrupted refresh after reauthentication completes', async () => {
   const stub = createFeedStub([source], [makeArticle('old')]);
   const onSessionExpired = vi.fn(() => {});
@@ -1046,6 +1091,197 @@ test('FeedFlow retries an interrupted refresh after reauthentication completes',
 
   expect(stub.state.refreshCalls).toBe(SECOND_REQUEST);
   expect(flow.banner).toBeUndefined();
+  flow.dispose();
+});
+
+test('FeedFlow resumes an interrupted initial load after reauthentication completes', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const base = stub.platform;
+  const onSessionExpired = vi.fn(() => {});
+  let ensureAttempts = 0;
+
+  const platform: FeedPlatform = {
+    ...base,
+    ensureInitialSnapshot: () => {
+      ensureAttempts += 1;
+
+      return ensureAttempts === 1
+        ? Promise.reject(new FeedCallError('sessionExpired'))
+        : base.ensureInitialSnapshot();
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform, onSessionExpired);
+  await flow.open();
+
+  expect(onSessionExpired).toHaveBeenCalledOnce();
+  expect(flow.status).toBe('error');
+  expect(ensureAttempts).toBe(1);
+
+  flow.resumeAfterReauth();
+
+  await vi.waitFor(() => {
+    expect(flow.status).toBe('ready');
+  });
+
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['top']);
+  expect(ensureAttempts).toBe(SECOND_REQUEST);
+  flow.dispose();
+});
+
+test('FeedFlow resumes an interrupted Show read reload after reauthentication completes', async () => {
+  const stub = createFeedStub([source], [makeArticle('unread'), makeArticle('read', 'read')]);
+  const base = stub.platform;
+  const onSessionExpired = vi.fn(() => {});
+  let articleCalls = 0;
+
+  const platform: FeedPlatform = {
+    ...base,
+    getArticles: (query) => {
+      articleCalls += 1;
+
+      return articleCalls === SECOND_REQUEST
+        ? Promise.reject(new FeedCallError('sessionExpired'))
+        : base.getArticles(query);
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform, onSessionExpired);
+  await flow.open();
+
+  flow.changeShowRead(true);
+
+  await vi.waitFor(() => {
+    expect(onSessionExpired).toHaveBeenCalledOnce();
+  });
+
+  expect(articleCalls).toBe(SECOND_REQUEST);
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['unread']);
+  expect(flow.banner?.variant).toBe('refresh-error');
+
+  flow.resumeAfterReauth();
+
+  await vi.waitFor(() => {
+    expect(flow.articles).toHaveLength(SECOND_REQUEST);
+  });
+
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['unread', 'read']);
+  expect(articleCalls).toBe(THIRD_REQUEST);
+  expect(flow.banner).toBeUndefined();
+  flow.dispose();
+});
+
+test('FeedFlow resumes an interrupted load-more page after reauthentication completes', async () => {
+  const stub = createFeedStub([source], makeArticles(PAGE_SIZE + 1));
+  const base = stub.platform;
+  const onSessionExpired = vi.fn(() => {});
+  let loadMoreAttempts = 0;
+
+  const platform: FeedPlatform = {
+    ...base,
+    getArticles: (query) => {
+      if (query.cursor === String(PAGE_SIZE)) {
+        loadMoreAttempts += 1;
+
+        if (loadMoreAttempts === 1) {
+          return Promise.reject(new FeedCallError('sessionExpired'));
+        }
+      }
+
+      return base.getArticles(query);
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform, onSessionExpired);
+  await flow.open();
+
+  await flow.loadMore();
+
+  expect(onSessionExpired).toHaveBeenCalledOnce();
+  expect(flow.loadMoreError).toBe(true);
+  expect(flow.articles).toHaveLength(PAGE_SIZE);
+  expect(loadMoreAttempts).toBe(1);
+
+  flow.resumeAfterReauth();
+
+  await vi.waitFor(() => {
+    expect(flow.articles).toHaveLength(PAGE_SIZE + 1);
+  });
+
+  expect(flow.loadMoreError).toBe(false);
+  expect(loadMoreAttempts).toBe(SECOND_REQUEST);
+  flow.dispose();
+});
+
+test('FeedFlow resumes concurrent Refresh and Show read reload after reauthentication', async () => {
+  const stub = createFeedStub([source], [makeArticle('unread'), makeArticle('read', 'read')]);
+  const base = stub.platform;
+  const refreshDeferred = Promise.withResolvers<void>();
+  const onSessionExpired = vi.fn(() => {});
+  let refreshCalls = 0;
+  let articleCalls = 0;
+
+  const platform: FeedPlatform = {
+    ...base,
+    getArticles: (query) => {
+      articleCalls += 1;
+
+      return articleCalls === SECOND_REQUEST
+        ? Promise.reject(new FeedCallError('sessionExpired'))
+        : base.getArticles(query);
+    },
+    refresh: async () => {
+      refreshCalls += 1;
+
+      if (refreshCalls === 1) {
+        await refreshDeferred.promise;
+        throw new FeedCallError('sessionExpired');
+      }
+
+      stub.setArticles([makeArticle('fresh'), makeArticle('unread'), makeArticle('read', 'read')]);
+
+      return { failures: [] };
+    },
+  };
+
+  const flow = createFlow(platform, createLocal().platform, onSessionExpired);
+  await flow.open();
+
+  const refreshing = flow.refresh();
+  flow.changeShowRead(true);
+
+  await vi.waitFor(() => {
+    expect(onSessionExpired).toHaveBeenCalledOnce();
+  });
+
+  refreshDeferred.resolve();
+  await refreshing;
+
+  expect(onSessionExpired).toHaveBeenCalledTimes(SECOND_REQUEST);
+
+  flow.resumeAfterReauth();
+
+  await vi.waitFor(() => {
+    expect(flow.articles.map((article) => article.articleId)).toEqual(['fresh', 'unread', 'read']);
+  });
+
+  expect(refreshCalls).toBe(SECOND_REQUEST);
+  expect(articleCalls).toBeGreaterThanOrEqual(THIRD_REQUEST);
+  expect(flow.banner).toBeUndefined();
+  flow.dispose();
+});
+
+test('FeedFlow discards pending reauth retries when the session prompt closes', async () => {
+  const stub = createFeedStub([source], [makeArticle('old')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  stub.enqueueRefreshErrors(new FeedCallError('sessionExpired'));
+  await flow.refresh();
+  flow.discardPendingReauthResume();
+  flow.resumeAfterReauth();
+
+  expect(stub.state.refreshCalls).toBe(1);
   flow.dispose();
 });
 

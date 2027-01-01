@@ -67,7 +67,6 @@ impl LocalBackendAdapter {
             .unwrap_or_else(|| FeedSnapshot {
                 sources: self.seed_sources.clone(),
                 articles: Vec::new(),
-                ..FeedSnapshot::default()
             }))
     }
 
@@ -106,9 +105,7 @@ impl LocalBackendAdapter {
         snapshot: &FeedSnapshot,
     ) -> Result<RefreshOutcome, BackendError> {
         if snapshot.sources.is_empty() {
-            let mut initialized = snapshot.clone();
-            initialized.initialized = true;
-            self.save_snapshot(scope, &initialized)?;
+            self.save_snapshot(scope, snapshot)?;
             return Ok(RefreshOutcome::default());
         }
         let fetch_states = self.load_fetch_states(scope)?;
@@ -128,8 +125,6 @@ impl LocalBackendAdapter {
         let updated = FeedSnapshot {
             sources: report.sources,
             articles: report.articles,
-            initialized: true,
-            ..FeedSnapshot::default()
         };
         self.save_snapshot(scope, &updated)?;
         self.save_fetch_states(scope, &report.fetch_states)?;
@@ -168,16 +163,12 @@ impl FeedBackend for LocalBackendAdapter {
         &self,
         scope: &BackendScope,
     ) -> Result<RefreshOutcome, BackendError> {
-        if self
-            .load_stored_snapshot(scope)?
-            .is_some_and(|snapshot| snapshot.initialized)
-        {
+        if self.load_stored_snapshot(scope)?.is_some() {
             return Ok(RefreshOutcome::default());
         }
         let snapshot = FeedSnapshot {
             sources: self.seed_sources.clone(),
             articles: Vec::new(),
-            ..FeedSnapshot::default()
         };
         self.run_refresh(scope, &snapshot).await
     }

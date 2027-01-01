@@ -72,7 +72,7 @@ flowchart LR
 - **Card content:** shared card; source/time; reading metadata iff available in the reading footer; title max 3 lines; optional 2-line excerpt; star; overflow: Read later, Star/Unstar, Dismiss, reading actions by state (unread Mark as read only; in progress Mark as read and Mark as unread; read Mark as unread only).
 - **Snackbar** above nav: message + Undo; live region.
 - **New articles pill** below top bar only after explicit refresh while scrolled; text only/no number.
-- **Pull-to-refresh** at Feed/Source list top on touch: indicator behind dragging content reads Pull to refresh → Release to refresh → Refreshing…; top-bar Refresh remains visible.
+- **Pull-to-refresh** at Feed/Source list top on touch/pen: indicator behind dragging content reads Pull to refresh → Release to refresh → Refreshing…; top-bar Refresh remains visible.
 - **Back to top** floating labelled button lower right after scrolling about three screens; stationary, hides near top, moves above an active snackbar, focuses the named list region visibly.
 - **Refresh arrival motion** fewer than a screenful of new cards fade/settle in while existing cards shift smoothly over the standard motion duration; a screenful or more crossfade the list; reduced motion instant.
 - **Offline/refresh banner** below top bar; offline automatic + sync promise; refresh-failure has Try again and also appears when some sources fail while successful updates apply.
@@ -137,7 +137,7 @@ States:
 - Offline: banner full copy; cached cards; offline/rollback announcements; no per-item pending marker.
 - Refresh loading/result: as interaction spec.
 
-Interactions: source name/favicon → Source view; swipes as specified; star toggle; overflow; Show read; sliders → Feed controls; avatar → Account; Refresh explicit/empty-state; pull-to-refresh at top on touch; Back to top after scrolling about three screens. No Add feed entry Version 0.
+Interactions: source name/favicon → Source view; swipes as specified; star toggle; overflow; Show read; sliders → Feed controls; avatar → Account; Refresh explicit/empty-state; pull-to-refresh at top on touch/pen; Back to top after scrolling about three screens. No Add feed entry Version 0.
 Mocks: M-02 default; M-03/M-04 swipes; M-05 dismiss+toast; M-06 Show read on; M-16/M-17/M-18 empty/offline/expired; M-34 no sources; M-21 Feed controls; M-24 dark; M-27 first-list hint; M-30 in-progress; M-31 card metadata.
 
 ---
@@ -365,7 +365,7 @@ Behavior: reading state/progress/resume; Refresh source applies controls; dismis
 ## S-22 — Help
 
 Purpose durable place for gestures/refresh/shortcuts; entry Account menu/`?`; sheet/dialog focus trap/return.
-Content: gestures (left dismiss/Restore Dismissed; right read later/remove; tap read; star visible button; alternatives); reading progress states/resume/quiet line/end read/menu mark/word count metadata not countdown; Reading settings (presets, size, spacing, width, typeface, progress visibility, immersive tap-to-toggle; Contents/footnotes); Read later (bookmark/menu/right swipe; Later Read later; In progress stays Feed); Refresh (Feed/Source control, top-of-list pull on touch, `r`; new articles only explicit); full desktop shortcuts. Accessibility real headings/lists, text-only works no motion, no counts/freshness.
+Content: gestures (left dismiss/Restore Dismissed; right read later/remove; tap read; star visible button; alternatives); reading progress states/resume/quiet line/end read/menu mark/word count metadata not countdown; Reading settings (presets, size, spacing, width, typeface, progress visibility, immersive tap-to-toggle; Contents/footnotes); Read later (bookmark/menu/right swipe; Later Read later; In progress stays Feed); Refresh (Feed/Source control, top-of-list pull on touch/pen, `r`; new articles only explicit); full desktop shortcuts. Accessibility real headings/lists, text-only works no motion, no counts/freshness.
 
 ## S-24 — Reading settings
 

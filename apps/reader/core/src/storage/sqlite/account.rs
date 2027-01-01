@@ -85,6 +85,39 @@ pub(super) fn save_feed_snapshot(
     Ok(())
 }
 
+pub(super) fn load_adapter_state(
+    connection: &Connection,
+    key: &str,
+) -> Result<Option<serde_json::Value>, StorageError> {
+    let value_json = connection
+        .query_row(
+            "SELECT value_json FROM adapter_state WHERE key = ?1",
+            params![key],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()
+        .map_err(|error| map_sqlite_error(&error))?;
+    value_json
+        .map(|json| serde_json::from_str(&json).map_err(|_| StorageError::InvalidData))
+        .transpose()
+}
+
+pub(super) fn save_adapter_state(
+    connection: &Connection,
+    key: &str,
+    value: &serde_json::Value,
+) -> Result<(), StorageError> {
+    let value_json = serde_json::to_string(value).map_err(|_| StorageError::InvalidData)?;
+    connection
+        .execute(
+            "INSERT INTO adapter_state (key, value_json) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+            params![key, value_json],
+        )
+        .map_err(|error| map_sqlite_error(&error))?;
+    Ok(())
+}
+
 pub(super) fn load_source_fetch_states(
     connection: &Connection,
 ) -> Result<HashMap<String, SourceFetchState>, StorageError> {

@@ -26,6 +26,7 @@
 
   let loadedAccount = '';
   let seenReauthToken = flow.reauthCompletedToken;
+  let sawExpiredSession = flow.expiredSession !== undefined;
 
   const activeSession = $derived(flow.snapshot.activeSession);
 
@@ -79,16 +80,19 @@
 
   $effect(() => {
     const token = flow.reauthCompletedToken;
+    const expired = flow.expiredSession !== undefined;
 
-    if (token === seenReauthToken) {
-      return;
+    if (token !== seenReauthToken) {
+      seenReauthToken = token;
+
+      if (accountKey === loadedAccount) {
+        feed.resumeAfterReauth();
+      }
+    } else if (!expired && sawExpiredSession) {
+      feed.discardPendingReauthResume();
     }
 
-    seenReauthToken = token;
-
-    if (accountKey === loadedAccount) {
-      feed.resumeAfterReauth();
-    }
+    sawExpiredSession = expired;
   });
 
   onDestroy(() => {

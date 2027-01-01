@@ -163,12 +163,7 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
             .cmp(&left.published_at)
             .then_with(|| right.article_id.cmp(&left.article_id))
     });
-    Ok(FeedSnapshot {
-        sources,
-        articles,
-        initialized: true,
-        ..FeedSnapshot::default()
-    })
+    Ok(FeedSnapshot { sources, articles })
 }
 
 fn merge_snapshots(previous: &FeedSnapshot, fetched: FeedSnapshot) -> FeedSnapshot {
@@ -211,8 +206,6 @@ fn merge_snapshots(previous: &FeedSnapshot, fetched: FeedSnapshot) -> FeedSnapsh
     FeedSnapshot {
         sources: fetched.sources,
         articles: article_list,
-        initialized: true,
-        ..FeedSnapshot::default()
     }
 }
 

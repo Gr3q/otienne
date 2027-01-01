@@ -6,11 +6,12 @@
   interface Props {
     open: boolean;
     busy?: boolean;
+    returnFocus?: (() => HTMLElement | undefined) | undefined;
     onnotnow: () => void;
     onsignin: () => void;
   }
 
-  let { open, busy = false, onnotnow, onsignin }: Props = $props();
+  let { open, busy = false, returnFocus, onnotnow, onsignin }: Props = $props();
 
   const actions = $derived<readonly DialogAction[]>([
     {
@@ -32,6 +33,7 @@
 <Dialog
   {actions}
   {open}
+  {returnFocus}
   oncancel={() => {
     if (!busy) {
       onnotnow();

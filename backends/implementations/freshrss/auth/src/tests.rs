@@ -477,6 +477,23 @@ impl AppStorage for FakeAppStorage {
         Ok(())
     }
 
+    fn load_adapter_state(
+        &self,
+        _account: &AccountRef,
+        _key: &str,
+    ) -> Result<Option<serde_json::Value>, StorageError> {
+        Ok(None)
+    }
+
+    fn save_adapter_state(
+        &self,
+        _account: &AccountRef,
+        _key: &str,
+        _value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
     fn load_source_fetch_states(
         &self,
         _account: &AccountRef,
@@ -1067,15 +1084,15 @@ impl SecretStore for FailingWriteStore {
 }
 
 #[tokio::test]
-async fn disabled_freshrss_api_maps_to_unauthorized() {
+async fn service_unavailable_maps_to_unreachable() {
     let model = FakeFreshRss::start("form", false).await;
     model.set_api_disabled(true);
     let (mut provider, _) = provider();
     let error = provider
         .describe_connection(draft(&model))
         .await
-        .expect_err("disabled api");
-    assert_eq!(error.category, AuthErrorCategory::Unauthorized);
+        .expect_err("unavailable api");
+    assert_eq!(error.category, AuthErrorCategory::Unreachable);
 }
 
 #[tokio::test]

@@ -136,8 +136,6 @@ fn greader_refresh_keeps_omitted_articles_and_preserves_local_state() {
                 },
             ),
         ],
-        initialized: true,
-        ..FeedSnapshot::default()
     };
     let fetched = FeedSnapshot {
         sources: vec![snapshot_source("source-1")],
@@ -163,8 +161,6 @@ fn greader_refresh_keeps_omitted_articles_and_preserves_local_state() {
                 },
             ),
         ],
-        initialized: true,
-        ..FeedSnapshot::default()
     };
 
     let merged = merge_snapshots(&previous, fetched);

@@ -688,10 +688,6 @@ fn apply_delta_updates_snapshot_and_preserves_state() {
                 ReadingState::Unread,
             ),
         ],
-        sync_token: Some("st-old".to_string()),
-        subscriptions_etag: Some("\"etag-1\"".to_string()),
-        initialized: true,
-        pending_refresh_idempotency_key: None,
     };
     let mut delta = DeltaAccumulator::default();
     delta
@@ -724,11 +720,9 @@ fn apply_delta_updates_snapshot_and_preserves_state() {
             dismissed: false,
         },
     });
-    let updated = apply_delta(&previous, delta, "st-new".to_string());
-    assert!(updated.initialized);
-    assert!(updated.pending_refresh_idempotency_key.is_none());
-    assert_eq!(updated.sync_token.as_deref(), Some("st-new"));
-    assert!(updated.subscriptions_etag.is_none());
+    let application = apply_delta(&previous, delta);
+    assert!(application.subscriptions_changed);
+    let updated = application.snapshot;
     assert_eq!(updated.sources.len(), 2);
     assert_eq!(
         updated
@@ -1110,38 +1104,41 @@ fn pending_refresh_idempotency_key_is_persisted_until_refresh_completes() {
         .expect("save account");
     let adapter = FreshRssBackendAdapter::new(FreshRssSessionAccess::default(), storage.clone())
         .expect("adapter");
+    let mut state = FreshRssSyncState::default();
 
     let first = adapter
-        .prepare_refresh_key(&scope, None)
+        .prepare_refresh_key(&scope, &mut state)
         .expect("first key");
-    let pending = storage
-        .load_feed_snapshot(&scope.account)
-        .expect("load snapshot")
-        .expect("pending snapshot");
-    assert!(!pending.initialized);
+    assert_eq!(
+        storage
+            .load_feed_snapshot(&scope.account)
+            .expect("snapshot"),
+        None
+    );
+    let pending = adapter.load_sync_state(&scope).expect("pending state");
     assert_eq!(
         pending.pending_refresh_idempotency_key.as_deref(),
         Some(first.as_str())
     );
 
     let reused = adapter
-        .prepare_refresh_key(&scope, Some(&pending))
+        .prepare_refresh_key(&scope, &mut state)
         .expect("reused key");
     assert_eq!(reused, first);
 
-    let completed = FeedSnapshot {
-        initialized: true,
-        ..FeedSnapshot::default()
-    };
+    state.sync_token = Some("st-token".to_string());
+    state.subscriptions_etag = Some("\"etag-1\"".to_string());
+    state.pending_refresh_idempotency_key = None;
+    adapter
+        .save_sync_state(&scope, &state)
+        .expect("save completed state");
     let next = adapter
-        .prepare_refresh_key(&scope, Some(&completed))
+        .prepare_refresh_key(&scope, &mut state)
         .expect("next key");
     assert_ne!(next, first);
-    let stored = storage
-        .load_feed_snapshot(&scope.account)
-        .expect("load snapshot")
-        .expect("pending snapshot");
-    assert!(stored.initialized);
+    let stored = adapter.load_sync_state(&scope).expect("next state");
+    assert_eq!(stored.sync_token.as_deref(), Some("st-token"));
+    assert_eq!(stored.subscriptions_etag.as_deref(), Some("\"etag-1\""));
     assert_eq!(
         stored.pending_refresh_idempotency_key.as_deref(),
         Some(next.as_str())
@@ -1226,7 +1223,7 @@ async fn async_refresh_terminal_failures_request_pending_key_clear() {
 }
 
 #[test]
-fn clearing_pending_refresh_key_preserves_snapshot_and_initialization() {
+fn clearing_pending_refresh_key_preserves_snapshot_and_sync_state() {
     let directory = tempfile::tempdir().expect("temporary directory");
     let storage = Arc::new(SqliteAppStorage::new(directory.path().to_path_buf()));
     let scope = BackendScope {
@@ -1257,7 +1254,7 @@ fn clearing_pending_refresh_key_preserves_snapshot_and_initialization() {
         .expect("save account");
     let adapter = FreshRssBackendAdapter::new(FreshRssSessionAccess::default(), storage.clone())
         .expect("adapter");
-    let pending = FeedSnapshot {
+    let cached = FeedSnapshot {
         sources: vec![source("source-1", "Field Notes")],
         articles: vec![summary(
             "article-1",
@@ -1265,24 +1262,33 @@ fn clearing_pending_refresh_key_preserves_snapshot_and_initialization() {
             "Cached",
             ReadingState::Unread,
         )],
-        initialized: true,
-        pending_refresh_idempotency_key: Some("pending-key".to_string()),
-        ..FeedSnapshot::default()
     };
     storage
-        .save_feed_snapshot(&scope.account, &pending)
-        .expect("save pending snapshot");
+        .save_feed_snapshot(&scope.account, &cached)
+        .expect("save snapshot");
+    let mut state = FreshRssSyncState {
+        sync_token: Some("st-token".to_string()),
+        subscriptions_etag: Some("\"etag-1\"".to_string()),
+        pending_refresh_idempotency_key: Some("pending-key".to_string()),
+    };
+    adapter
+        .save_sync_state(&scope, &state)
+        .expect("save pending state");
 
     adapter
-        .clear_pending_refresh_key(&scope)
+        .clear_pending_refresh_key(&scope, &mut state)
         .expect("clear pending key");
 
     let stored = storage
         .load_feed_snapshot(&scope.account)
         .expect("load snapshot")
         .expect("snapshot");
-    assert!(stored.initialized);
-    assert!(stored.pending_refresh_idempotency_key.is_none());
-    assert_eq!(stored.sources, pending.sources);
-    assert_eq!(stored.articles, pending.articles);
+    assert_eq!(stored, cached);
+    let stored_state = adapter.load_sync_state(&scope).expect("sync state");
+    assert!(stored_state.pending_refresh_idempotency_key.is_none());
+    assert_eq!(stored_state.sync_token.as_deref(), Some("st-token"));
+    assert_eq!(
+        stored_state.subscriptions_etag.as_deref(),
+        Some("\"etag-1\"")
+    );
 }

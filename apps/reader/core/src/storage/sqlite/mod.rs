@@ -168,6 +168,36 @@ impl AppStorage for SqliteAppStorage {
         account::save_feed_snapshot(&connection, snapshot)
     }
 
+    fn load_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+    ) -> Result<Option<serde_json::Value>, StorageError> {
+        let _guard = self.lock()?;
+        let metadata = metadata::open(&self.root)?;
+        let Some(local_id) = metadata::find_local_id(&metadata, account)? else {
+            return Ok(None);
+        };
+        if !account::database_path(&self.root, &local_id).exists() {
+            return Ok(None);
+        }
+        let connection = account::open(&self.root, &local_id)?;
+        account::load_adapter_state(&connection, key)
+    }
+
+    fn save_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+        value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        let _guard = self.lock()?;
+        let metadata = metadata::open(&self.root)?;
+        let local_id = metadata::require_local_id(&metadata, account)?;
+        let connection = account::open(&self.root, &local_id)?;
+        account::save_adapter_state(&connection, key, value)
+    }
+
     fn load_source_fetch_states(
         &self,
         account: &AccountRef,

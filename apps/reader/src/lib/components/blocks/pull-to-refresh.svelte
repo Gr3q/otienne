@@ -1,19 +1,20 @@
-<script module lang="ts">
-  const NO_TOUCH_ID = -1;
-  const PULL_AXIS_RATIO = 1.5;
-  const PULL_HOLD_PX = 56;
-  const PULL_INDICATOR_HEIGHT_PX = 48;
-  const PULL_MAX_PX = 112;
-  const PULL_SLOP_PX = 8;
-  const PULL_THRESHOLD_PX = 64;
-</script>
-
 <script lang="ts">
+  // oxlint-disable eslint/max-statements -- Input listener setup pairs each listener with its cleanup.
   import type { Snippet } from 'svelte';
   import Icon from '../ui/icon.svelte';
   import Spinner from '../ui/spinner.svelte';
   import { i18n } from '../../i18n';
   import { cn } from '../../utils/cn';
+  import {
+    findTouch,
+    isHorizontalDrag,
+    NO_INPUT_ID,
+    PULL_HOLD_PX,
+    PULL_INDICATOR_HEIGHT_PX,
+    PULL_SLOP_PX,
+    PULL_THRESHOLD_PX,
+    pullDistanceFor,
+  } from './pull-to-refresh-mechanics';
 
   type PullPhase = 'holding' | 'idle' | 'pulling' | 'refreshing';
 
@@ -25,22 +26,15 @@
     scrollTop?: number;
   }
 
-  interface PullTouch {
-    readonly clientX: number;
-    readonly clientY: number;
-    readonly identifier: number;
-  }
-
   let { children, enabled = false, onrefresh, refreshing = false, scrollTop = 0 }: Props = $props();
-
   let root = $state<HTMLDivElement>();
   let pullOffset = $state(0);
   let pullPhase = $state<PullPhase>('idle');
-  let pullTouchId = NO_TOUCH_ID;
+  let pullInput: 'none' | 'pen' | 'touch' = 'none';
+  let pullInputId = NO_INPUT_ID;
   let pullIgnored = false;
   let pullStartX = 0;
   let pullStartY = 0;
-
   const pullArmed = $derived(pullOffset >= PULL_THRESHOLD_PX);
   const pullRefreshing = $derived(pullPhase === 'holding' || pullPhase === 'refreshing');
   const pullIndicatorOpacity = $derived(Math.min(1, pullOffset / PULL_HOLD_PX));
@@ -52,28 +46,21 @@
       : 'transition-[translate] duration-(--motion-duration-standard) ease-out motion-reduce:transition-none',
   );
 
-  const findTouch = (touches: TouchList, identifier: number): PullTouch | undefined => {
-    for (let index = 0; index < touches.length; index += 1) {
-      const touch = touches.item(index);
-
-      if (touch?.identifier === identifier) {
-        return touch;
-      }
-    }
-
-    return undefined;
-  };
-
-  const resetTouch = (): void => {
-    pullTouchId = NO_TOUCH_ID;
+  const resetInput = (): void => {
+    pullInput = 'none';
+    pullInputId = NO_INPUT_ID;
     pullIgnored = false;
   };
 
-  const isHorizontalDrag = (dx: number, dy: number): boolean =>
-    Math.abs(dx) * PULL_AXIS_RATIO >= dy;
-
-  const pullDistanceFor = (dy: number): number =>
-    PULL_MAX_PX * (1 - Math.exp(-Math.max(0, dy - PULL_SLOP_PX) / PULL_MAX_PX));
+  const beginInput = (
+    input: 'pen' | 'touch',
+    start: Readonly<{ readonly clientX: number; readonly clientY: number; readonly id: number }>,
+  ): void => {
+    pullInput = input;
+    pullInputId = start.id;
+    pullStartX = start.clientX;
+    pullStartY = start.clientY;
+  };
 
   const advancePullPhase = (dx: number, dy: number): boolean => {
     if (pullPhase === 'pulling') {
@@ -104,14 +91,17 @@
       return false;
     }
 
-    pullTouchId = touch.identifier;
-    pullStartX = touch.clientX;
-    pullStartY = touch.clientY;
+    beginInput('touch', {
+      clientX: touch.clientX,
+      clientY: touch.clientY,
+      id: touch.identifier,
+    });
+
     return true;
   };
 
   const cancelPull = (): void => {
-    resetTouch();
+    resetInput();
 
     if (pullPhase === 'pulling') {
       pullPhase = 'idle';
@@ -120,6 +110,11 @@
   };
 
   const handleTouchStart = (event: TouchEvent): void => {
+    if (pullInput === 'pen') {
+      event.preventDefault();
+      return;
+    }
+
     if (!beginTouchTracking(event)) {
       cancelPull();
       pullIgnored = true;
@@ -132,11 +127,11 @@
   const touchDelta = (
     event: TouchEvent,
   ): { readonly dx: number; readonly dy: number } | undefined => {
-    if (pullIgnored || pullTouchId === NO_TOUCH_ID) {
+    if (pullInput !== 'touch' || pullIgnored || pullInputId === NO_INPUT_ID) {
       return undefined;
     }
 
-    const touch = findTouch(event.touches, pullTouchId);
+    const touch = findTouch(event.touches, pullInputId);
 
     if (touch === undefined) {
       return undefined;
@@ -149,6 +144,11 @@
   };
 
   const handleTouchMove = (event: TouchEvent): void => {
+    if (pullInput === 'pen') {
+      event.preventDefault();
+      return;
+    }
+
     const delta = touchDelta(event);
 
     if (delta === undefined || !advancePullPhase(delta.dx, delta.dy)) {
@@ -174,14 +174,11 @@
     pullOffset = 0;
   };
 
-  const handleTouchEnd = (event: TouchEvent): void => {
-    if (pullTouchId === NO_TOUCH_ID || findTouch(event.changedTouches, pullTouchId) === undefined) {
-      return;
-    }
-
+  const finishInput = (): void => {
     const wasPulling = pullPhase === 'pulling';
     const finalOffset = pullOffset;
-    resetTouch();
+
+    resetInput();
 
     if (wasPulling) {
       finishPull(finalOffset);
@@ -189,6 +186,76 @@
   };
 
   const handleTouchCancel = (): void => {
+    if (pullInput === 'touch') {
+      cancelPull();
+    }
+  };
+
+  const handleTouchEnd = (event: TouchEvent): void => {
+    if (
+      pullInput !== 'touch' ||
+      pullInputId === NO_INPUT_ID ||
+      findTouch(event.changedTouches, pullInputId) === undefined
+    ) {
+      return;
+    }
+
+    finishInput();
+  };
+
+  const canStartPenPull = (event: PointerEvent): boolean =>
+    event.pointerType === 'pen' &&
+    event.button === 0 &&
+    pullInput === 'none' &&
+    scrollTop === 0 &&
+    pullPhase === 'idle';
+
+  const handlePointerDown = (event: PointerEvent): void => {
+    if (!canStartPenPull(event)) {
+      return;
+    }
+
+    beginInput('pen', {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      id: event.pointerId,
+    });
+
+    pullIgnored = false;
+  };
+
+  const handlePointerMove = (event: PointerEvent): void => {
+    if (pullInput !== 'pen' || pullInputId !== event.pointerId || pullIgnored) {
+      return;
+    }
+
+    const dx = event.clientX - pullStartX;
+    const dy = event.clientY - pullStartY;
+
+    if (!advancePullPhase(dx, dy)) {
+      return;
+    }
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    pullOffset = pullDistanceFor(dy);
+  };
+
+  const handlePointerUp = (event: PointerEvent): void => {
+    if (pullInput !== 'pen' || pullInputId !== event.pointerId) {
+      return;
+    }
+
+    finishInput();
+  };
+
+  const handlePointerCancel = (event: PointerEvent): void => {
+    if (pullInput !== 'pen' || pullInputId !== event.pointerId) {
+      return;
+    }
+
     cancelPull();
   };
 
@@ -210,16 +277,24 @@
       return;
     }
 
-    node.addEventListener('touchstart', handleTouchStart, { passive: true });
+    node.addEventListener('touchstart', handleTouchStart, { passive: false });
     node.addEventListener('touchmove', handleTouchMove, { passive: false });
     node.addEventListener('touchend', handleTouchEnd, { passive: true });
     node.addEventListener('touchcancel', handleTouchCancel, { passive: true });
+    node.addEventListener('pointerdown', handlePointerDown);
+    node.addEventListener('pointermove', handlePointerMove, { passive: false });
+    node.addEventListener('pointerup', handlePointerUp, { passive: true });
+    node.addEventListener('pointercancel', handlePointerCancel, { passive: true });
 
     return () => {
       node.removeEventListener('touchstart', handleTouchStart);
       node.removeEventListener('touchmove', handleTouchMove);
       node.removeEventListener('touchend', handleTouchEnd);
       node.removeEventListener('touchcancel', handleTouchCancel);
+      node.removeEventListener('pointerdown', handlePointerDown);
+      node.removeEventListener('pointermove', handlePointerMove);
+      node.removeEventListener('pointerup', handlePointerUp);
+      node.removeEventListener('pointercancel', handlePointerCancel);
     };
   });
 </script>

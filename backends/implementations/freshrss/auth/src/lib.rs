@@ -496,9 +496,8 @@ impl FreshRssAuthProvider {
                 .map(|code| category_from_extension_error(&code))
         }
         .unwrap_or_else(|| match status {
-            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN | StatusCode::SERVICE_UNAVAILABLE => {
-                AuthErrorCategory::Unauthorized
-            }
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => AuthErrorCategory::Unauthorized,
+            StatusCode::SERVICE_UNAVAILABLE => AuthErrorCategory::Unreachable,
             StatusCode::NOT_FOUND
             | StatusCode::METHOD_NOT_ALLOWED
             | StatusCode::NOT_IMPLEMENTED

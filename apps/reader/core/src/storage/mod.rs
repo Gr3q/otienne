@@ -132,6 +132,29 @@ pub trait AppStorage: Send + Sync {
         snapshot: &FeedSnapshot,
     ) -> Result<(), StorageError>;
 
+    /// Loads adapter-private state for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when stored data cannot be read or understood.
+    fn load_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+    ) -> Result<Option<serde_json::Value>, StorageError>;
+
+    /// Stores adapter-private state for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the state cannot be written.
+    fn save_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+        value: &serde_json::Value,
+    ) -> Result<(), StorageError>;
+
     /// Loads cached HTTP fetch state for one account's sources.
     ///
     /// # Errors

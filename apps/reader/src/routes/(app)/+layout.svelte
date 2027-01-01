@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { AuthFlow } from '../../lib/auth/auth-flow.svelte';
   import { provideAuthFlow } from '../../lib/auth/auth-flow-context';
   import { sameAccount } from '../../lib/auth/display';
@@ -12,9 +12,12 @@
   import CredentialsForm from '../../lib/components/auth/credentials-form.svelte';
   import SessionExpiredDialog from '../../lib/components/auth/session-expired-dialog.svelte';
   import Dialog from '../../lib/components/blocks/dialog.svelte';
+  import { focusTrap } from '../../lib/components/blocks/overlay';
   import type { DialogAction } from '../../lib/components/blocks/types';
   import { i18n } from '../../lib/i18n';
+  import { resolveFocusTarget, restoreFocus } from '../../lib/navigation/focus-return';
   import { AUTH_PATHS } from '../../lib/navigation/routes';
+  import { listenForBackButton } from '../../lib/platform/app-back';
   import {
     applyAuthEvent,
     applyInitialAuthEvent,
@@ -35,9 +38,19 @@
   let entered = $state(false);
   let reauthenticating = $state(false);
   let handledReauthRedirect = '';
+  let handledReauthReturnToken = flow.reauthCompletedToken;
+  let sawExpiredSession = false;
+  const focusReturn: { target?: HTMLElement | undefined } = {};
 
+  const reauthTitleId = $props.id();
   const overlay = $derived(currentOverlay());
   const activeSession = $derived(flow.snapshot.activeSession);
+
+  const expiredDialogOpen = $derived(
+    flow.expiredSession !== undefined && flow.reauthStep === undefined,
+  );
+
+  const modalOpen = $derived(flow.reauthStep !== undefined);
 
   const reauthMessageActions = $derived(
     flow.message === undefined
@@ -141,6 +154,74 @@
     await flow.cancelReauth();
   };
 
+  const reauthFocusTrap = focusTrap(
+    () => {
+      void cancelReauth();
+    },
+    { returnFocusOnDeactivate: false },
+  );
+
+  $effect.pre(() => {
+    const expired = flow.expiredSession !== undefined;
+
+    if (expired && !sawExpiredSession) {
+      const active = document.activeElement;
+
+      focusReturn.target =
+        active instanceof HTMLElement && active !== document.body ? active : undefined;
+    }
+
+    sawExpiredSession = expired;
+  });
+
+  $effect(() => {
+    const token = flow.reauthCompletedToken;
+
+    if (token === handledReauthReturnToken) {
+      return;
+    }
+
+    handledReauthReturnToken = token;
+    const { target } = focusReturn;
+
+    void tick().then(() => {
+      restoreFocus(target);
+    });
+  });
+
+  $effect(() => {
+    const reauthActive = flow.reauthStep !== undefined;
+    const expiredActive = flow.expiredSession !== undefined && !reauthActive;
+
+    if (!reauthActive && !expiredActive) {
+      return;
+    }
+
+    let disposed = false;
+    const listener: { cleanup?: (() => void) | undefined } = {};
+
+    void listenForBackButton(() => {
+      if (reauthActive) {
+        void cancelReauth();
+        return;
+      }
+
+      closeSessionExpired();
+    }).then((cleanup) => {
+      if (disposed) {
+        cleanup?.();
+        return;
+      }
+
+      listener.cleanup = cleanup;
+    });
+
+    return () => {
+      disposed = true;
+      listener.cleanup?.();
+    };
+  });
+
   $effect(() => {
     void page.state;
     void page.url.pathname;
@@ -182,100 +263,119 @@
   {#if !flow.ready || !entered}
     <div class="flex flex-1 items-center justify-center" aria-busy="true"></div>
   {:else}
-    {@render children()}
+    <div class="contents" inert={modalOpen}>
+      {@render children()}
 
-    {#if activeSession !== undefined}
-      <AccountMenuSheet
-        displayAddress={activeAccount?.displayAddress}
-        identity={activeSession.identity}
-        serviceId={activeAccount?.serviceId}
-        onclose={dismissOverlay}
-        onsignout={requestSignOut}
-        onswitchaccount={switchAccount}
-        open={accountMenuOpen}
-      />
-      <Dialog
-        actions={signOutDialogActions}
-        oncancel={() => {
-          if (!flow.signingOut) {
-            dismissOverlay();
-          }
-        }}
-        open={signOutConfirmOpen}
-        title={$i18n.t('accountMenu.signOutDialog.title')}
-      >
-        <p>{$i18n.t('accountMenu.signOutDialog.body')}</p>
-      </Dialog>
-    {/if}
+      {#if activeSession !== undefined}
+        <AccountMenuSheet
+          displayAddress={activeAccount?.displayAddress}
+          identity={activeSession.identity}
+          serviceId={activeAccount?.serviceId}
+          onclose={dismissOverlay}
+          onsignout={requestSignOut}
+          onswitchaccount={switchAccount}
+          open={accountMenuOpen}
+        />
+        <Dialog
+          actions={signOutDialogActions}
+          oncancel={() => {
+            if (!flow.signingOut) {
+              dismissOverlay();
+            }
+          }}
+          open={signOutConfirmOpen}
+          title={$i18n.t('accountMenu.signOutDialog.title')}
+        >
+          <p>{$i18n.t('accountMenu.signOutDialog.body')}</p>
+        </Dialog>
+      {/if}
+    </div>
     <SessionExpiredDialog
       busy={reauthenticating}
       onnotnow={closeSessionExpired}
       onsignin={() => {
         void signInAfterExpiry();
       }}
-      open={flow.expiredSession !== undefined && flow.reauthStep === undefined}
+      open={expiredDialogOpen}
+      returnFocus={() => resolveFocusTarget(focusReturn.target)}
     />
     {#if flow.reauthStep !== undefined}
-      <div class="absolute inset-0 z-50 flex flex-col overflow-y-auto bg-background-screen">
-        {#if flow.reauthStep === 'connect'}
-          <AuthScreen copy={$i18n.t('auth.connect.copy')} title={$i18n.t('auth.connect.title')}>
-            {#key flow.connectFormKey}
-              <ConnectForm
-                busy={flow.connecting}
-                initialServerAddress={flow.connectContext.serverAddress}
-                initialServiceId={flow.connectContext.serviceId}
-                onback={() => {
-                  void cancelReauth();
-                }}
-                onsubmit={(draft) => {
-                  void submitReauthConnect(draft);
-                }}
-              />
-            {/key}
-          </AuthScreen>
-        {:else if flow.reauthStep === 'credentials' && flow.credentials !== undefined}
-          <AuthScreen
-            copy={flow.credentials.help ?? $i18n.t('auth.credentials.copy')}
-            title={$i18n.t('auth.credentials.title')}
-          >
-            {#key flow.credentials.attemptId}
-              <CredentialsForm
-                backLabel={flow.authContext?.serviceId === 'local'
-                  ? $i18n.t('common.back')
-                  : undefined}
-                busy={flow.credentials.busy}
-                error={flow.credentials.error}
-                fields={flow.credentials.fields}
-                initialValues={flow.credentials.initialValues}
-                onback={() => {
-                  flow.changeServer();
-                }}
-                onsubmit={(values) => {
-                  void submitReauthCredentials(values);
-                }}
-              />
-            {/key}
-          </AuthScreen>
-        {:else if flow.reauthStep === 'redirect'}
-          <AuthScreen
-            centered
-            copy={$i18n.t('auth.redirect.copy')}
-            title={$i18n.t('auth.redirect.title')}
-          >
-            <div class="flex gap-1" aria-hidden="true">
-              <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-              <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-              <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-            </div>
-          </AuthScreen>
-        {:else if flow.reauthStep === 'message' && flow.message !== undefined}
-          <AuthMessageScreen
-            actions={reauthMessageActions}
-            copy={flow.message.copy}
-            title={flow.message.title}
-          />
-        {/if}
-      </div>
+      {#key flow.reauthStep}
+        <div
+          class="absolute inset-0 z-50 flex flex-col overflow-y-auto bg-background-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={reauthTitleId}
+          tabindex="-1"
+          {@attach reauthFocusTrap}
+        >
+          {#if flow.reauthStep === 'connect'}
+            <AuthScreen
+              copy={$i18n.t('auth.connect.copy')}
+              title={$i18n.t('auth.connect.title')}
+              titleId={reauthTitleId}
+            >
+              {#key flow.connectFormKey}
+                <ConnectForm
+                  busy={flow.connecting}
+                  initialServerAddress={flow.connectContext.serverAddress}
+                  initialServiceId={flow.connectContext.serviceId}
+                  onback={() => {
+                    void cancelReauth();
+                  }}
+                  onsubmit={(draft) => {
+                    void submitReauthConnect(draft);
+                  }}
+                />
+              {/key}
+            </AuthScreen>
+          {:else if flow.reauthStep === 'credentials' && flow.credentials !== undefined}
+            <AuthScreen
+              copy={flow.credentials.help ?? $i18n.t('auth.credentials.copy')}
+              title={$i18n.t('auth.credentials.title')}
+              titleId={reauthTitleId}
+            >
+              {#key flow.credentials.attemptId}
+                <CredentialsForm
+                  backLabel={flow.authContext?.serviceId === 'local'
+                    ? $i18n.t('common.back')
+                    : undefined}
+                  busy={flow.credentials.busy}
+                  error={flow.credentials.error}
+                  fields={flow.credentials.fields}
+                  initialValues={flow.credentials.initialValues}
+                  onback={() => {
+                    flow.changeServer();
+                  }}
+                  onsubmit={(values) => {
+                    void submitReauthCredentials(values);
+                  }}
+                />
+              {/key}
+            </AuthScreen>
+          {:else if flow.reauthStep === 'redirect'}
+            <AuthScreen
+              centered
+              copy={$i18n.t('auth.redirect.copy')}
+              title={$i18n.t('auth.redirect.title')}
+              titleId={reauthTitleId}
+            >
+              <div class="flex gap-1" aria-hidden="true">
+                <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
+                <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
+                <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
+              </div>
+            </AuthScreen>
+          {:else if flow.reauthStep === 'message' && flow.message !== undefined}
+            <AuthMessageScreen
+              actions={reauthMessageActions}
+              copy={flow.message.copy}
+              title={flow.message.title}
+              titleId={reauthTitleId}
+            />
+          {/if}
+        </div>
+      {/key}
     {/if}
   {/if}
 </div>

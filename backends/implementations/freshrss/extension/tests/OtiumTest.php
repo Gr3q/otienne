@@ -311,7 +311,7 @@ $aliceEntries = [
 	[
 		'id' => '102',
 		'feedId' => 1,
-		'title' => 'Fifth post',
+		'title' => 'Fifth &quot;post&quot; &amp; more',
 		'date' => $t2,
 		'content' => '<p>Last article</p>',
 		'link' => 'https://alpha.example/post-5',
@@ -604,6 +604,7 @@ try {
 		'showRead page 3',
 	);
 	check(!array_key_exists('links', $readPage3), 'showRead final page no links');
+	check($readPage3['items'][0]['title'] === 'Fifth "post" & more', 'article title entity decoding');
 	check($readPage3['items'][0]['state']['starred'] === true, 'starred state mapping');
 	check(
 		preg_match('/^art_[0-9a-f]{32}$/D', $readPage1['items'][0]['articleId']) === 1,

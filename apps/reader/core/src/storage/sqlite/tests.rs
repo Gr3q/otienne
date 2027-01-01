@@ -129,7 +129,6 @@ fn sqlite_storage_persists_feed_snapshot_per_account() {
             icon_url: None,
         }],
         articles: Vec::new(),
-        ..FeedSnapshot::default()
     };
     storage
         .save_feed_snapshot(&maya, &snapshot)
@@ -148,6 +147,52 @@ fn sqlite_storage_persists_feed_snapshot_per_account() {
     reopened.delete_user_data(&maya).expect("delete maya");
     assert_eq!(
         reopened.load_feed_snapshot(&maya).expect("maya removed"),
+        None
+    );
+}
+
+#[test]
+fn sqlite_storage_persists_adapter_state_per_account() {
+    let root = tempdir().expect("temporary directory");
+    let storage = SqliteAppStorage::new(root.path().to_path_buf());
+    let maya = account("maya");
+    let sam = account("sam");
+    storage
+        .save_accounts(&[saved_account("maya"), saved_account("sam")])
+        .expect("save accounts");
+    storage
+        .save_adapter_state(&maya, "sync", &serde_json::json!({"token": "one"}))
+        .expect("save state");
+
+    let reopened = SqliteAppStorage::new(root.path().to_path_buf());
+    assert_eq!(
+        reopened
+            .load_adapter_state(&maya, "sync")
+            .expect("maya state"),
+        Some(serde_json::json!({"token": "one"}))
+    );
+    assert_eq!(
+        reopened
+            .load_adapter_state(&sam, "sync")
+            .expect("sam state"),
+        None
+    );
+
+    reopened
+        .save_adapter_state(&maya, "sync", &serde_json::json!({"token": "two"}))
+        .expect("replace state");
+    assert_eq!(
+        reopened
+            .load_adapter_state(&maya, "sync")
+            .expect("replaced state"),
+        Some(serde_json::json!({"token": "two"}))
+    );
+
+    reopened.delete_user_data(&maya).expect("delete maya");
+    assert_eq!(
+        reopened
+            .load_adapter_state(&maya, "sync")
+            .expect("maya removed"),
         None
     );
 }

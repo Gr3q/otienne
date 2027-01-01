@@ -53,6 +53,11 @@ interface RefreshAttempt {
   readonly retryWaitMs: number;
 }
 
+interface ContentOperation {
+  readonly generation: number;
+  readonly sequence: number;
+}
+
 const PAGE_SIZE = 50;
 const SCROLL_TOP_THRESHOLD = 24;
 const SNACKBAR_DURATION_MS = 2500;
@@ -151,9 +156,10 @@ class FeedFlow {
   #refreshRetryTimer: ReturnType<typeof setTimeout> | undefined;
   #refreshRetryResolve: (() => void) | undefined;
   #generation = 0;
+  #snapshotSequence = 0;
   #refreshGeneration = 0;
   #pendingEntryArticleIds: readonly string[] = [];
-  #resumeAfterReauth: (() => void) | undefined;
+  #resumeAfterReauth: (() => void)[] = [];
   #errorRetry: 'load' | 'refresh' = 'load';
   #viewLoaded = false;
 
@@ -174,6 +180,7 @@ class FeedFlow {
 
   clear(): void {
     this.#generation += 1;
+    this.#snapshotSequence += 1;
     this.#cancelRefresh();
     this.#cancelPersistTimer();
     this.#resetContent();
@@ -181,7 +188,7 @@ class FeedFlow {
     this.#resetSavedView();
     this.#clearNewArticles();
     this.loadingMore = false;
-    this.#resumeAfterReauth = undefined;
+    this.#resumeAfterReauth = [];
     this.snackbar = undefined;
     this.status = 'restoring';
     this.#viewLoaded = false;
@@ -192,12 +199,13 @@ class FeedFlow {
     this.#cancelRefresh();
 
     if (this.#viewLoaded) {
-      this.#persistView(this.#generation);
+      this.#persistView();
     }
 
     this.#generation += 1;
+    this.#snapshotSequence += 1;
     this.#viewLoaded = false;
-    this.#resumeAfterReauth = undefined;
+    this.#resumeAfterReauth = [];
 
     if (this.#snackbarTimer !== undefined) {
       clearTimeout(this.#snackbarTimer);
@@ -216,11 +224,11 @@ class FeedFlow {
 
     this.#cancelPersistTimer();
 
-    const generation = this.#generation;
+    const operation = this.#currentOperation();
 
     this.#persistTimer = setTimeout(() => {
       this.#persistTimer = undefined;
-      this.#persistView(generation);
+      this.#persistView(operation);
     }, VIEW_PERSIST_DELAY_MS);
   }
 
@@ -229,7 +237,7 @@ class FeedFlow {
       return;
     }
 
-    const contentGeneration = this.#beginContentOperation();
+    const contentGeneration = this.#generation;
     const refreshGeneration = this.#refreshGeneration;
 
     this.refreshing = true;
@@ -248,21 +256,24 @@ class FeedFlow {
       return;
     }
 
-    const generation = this.#generation;
+    const operation = this.#currentOperation();
 
     this.loadingMore = true;
 
     try {
-      await this.#appendNextPage(generation);
+      await this.#appendNextPage(operation);
     } catch (error) {
-      if (!this.#isCurrent(generation)) {
+      if (!this.#isCurrentOperation(operation)) {
         return;
       }
 
-      this.#notifySessionExpired(error);
+      this.#notifySessionExpired(error, () => {
+        this.retryLoadMore();
+      });
+
       this.loadMoreError = true;
     } finally {
-      if (this.#isCurrent(generation)) {
+      if (this.#isCurrentOperation(operation)) {
         this.loadingMore = false;
       }
     }
@@ -274,10 +285,17 @@ class FeedFlow {
   }
 
   resumeAfterReauth(): void {
-    const resume = this.#resumeAfterReauth;
+    const resumes = this.#resumeAfterReauth;
 
-    this.#resumeAfterReauth = undefined;
-    resume?.();
+    this.#resumeAfterReauth = [];
+
+    for (const resume of resumes) {
+      resume();
+    }
+  }
+
+  discardPendingReauthResume(): void {
+    this.#resumeAfterReauth = [];
   }
 
   showPendingRefresh(): void {
@@ -287,14 +305,14 @@ class FeedFlow {
       return;
     }
 
-    const generation = this.#beginContentOperation();
-    this.#applyPendingRefresh(pendingRefresh, this.#pendingRefreshHasFailures, generation);
+    const operation = this.#beginSnapshotOperation();
+    this.#applyPendingRefresh(pendingRefresh, this.#pendingRefreshHasFailures, operation);
   }
 
   #applyPendingRefresh(
     pendingRefresh: FeedSnapshotView,
     hasFailures: boolean,
-    generation: number,
+    operation: Readonly<ContentOperation>,
   ): void {
     const addedArticleIds = this.#addedArticleIds(pendingRefresh);
     this.#applySnapshot(pendingRefresh);
@@ -307,7 +325,7 @@ class FeedFlow {
       this.#showRefreshError();
     }
 
-    this.#persistView(generation);
+    this.#persistView(operation);
   }
 
   changeShowRead(next: boolean): void {
@@ -339,14 +357,22 @@ class FeedFlow {
     void this.#loadFeed();
   }
 
-  #beginContentOperation(): number {
-    this.#generation += 1;
+  #beginSnapshotOperation(): ContentOperation {
+    this.#snapshotSequence += 1;
     this.loadingMore = false;
-    return this.#generation;
+    return this.#currentOperation();
+  }
+
+  #currentOperation(): ContentOperation {
+    return { generation: this.#generation, sequence: this.#snapshotSequence };
   }
 
   #isCurrent(generation: number): boolean {
     return generation === this.#generation;
+  }
+
+  #isCurrentOperation(operation: Readonly<ContentOperation>): boolean {
+    return this.#isCurrent(operation.generation) && operation.sequence === this.#snapshotSequence;
   }
 
   #cancelPersistTimer(): void {
@@ -453,20 +479,21 @@ class FeedFlow {
   ): Promise<void> {
     const previousTop = this.articles[0]?.articleId;
     const targetCount = Math.max(this.articles.length, PAGE_SIZE);
+    const operation = this.#beginSnapshotOperation();
     const snapshot = await this.#loadSnapshot(targetCount);
 
-    if (!this.#isCurrentRefresh(refreshAttempt)) {
+    if (!this.#isCurrentRefresh(refreshAttempt) || !this.#isCurrentOperation(operation)) {
       return;
     }
 
-    this.#completeRefresh(snapshot, previousTop, hasFailures, refreshAttempt.contentGeneration);
+    this.#completeRefresh(snapshot, previousTop, hasFailures, operation);
   }
 
   #completeRefresh(
     snapshot: FeedSnapshotView,
     previousTop: string | undefined,
     hasFailures: boolean,
-    generation: number,
+    operation: Readonly<ContentOperation>,
   ): void {
     if (hasFailures && this.articles.length === 0 && snapshot.articles.length === 0) {
       this.#errorRetry = 'refresh';
@@ -474,19 +501,20 @@ class FeedFlow {
       return;
     }
 
-    this.#applyRefreshResult(snapshot, previousTop, hasFailures, generation);
+    this.#applyRefreshResult(snapshot, previousTop, hasFailures, operation);
     this.status = 'ready';
   }
 
   async #loadFeed(): Promise<void> {
     this.#cancelRefresh();
-    const generation = this.#beginContentOperation();
+    this.#generation += 1;
+    const operation = this.#beginSnapshotOperation();
     this.banner = undefined;
 
     try {
-      const snapshotUsable = await this.#loadSavedContent(generation);
+      const snapshotUsable = await this.#loadSavedContent(operation);
 
-      if (!this.#isCurrent(generation)) {
+      if (!this.#isCurrentOperation(operation)) {
         return;
       }
 
@@ -498,7 +526,7 @@ class FeedFlow {
 
       this.status = 'ready';
     } catch (error) {
-      if (!this.#isCurrent(generation)) {
+      if (!this.#isCurrentOperation(operation)) {
         return;
       }
 
@@ -507,15 +535,18 @@ class FeedFlow {
   }
 
   #handleLoadFailure(error: unknown): void {
-    this.#notifySessionExpired(error);
+    this.#notifySessionExpired(error, () => {
+      void this.#loadFeed();
+    });
+
     this.#errorRetry = 'load';
     this.status = 'error';
   }
 
-  async #loadSavedContent(generation: number): Promise<boolean> {
+  async #loadSavedContent(operation: Readonly<ContentOperation>): Promise<boolean> {
     const saved = await this.#loadSavedView();
 
-    if (!this.#isCurrent(generation)) {
+    if (!this.#isCurrentOperation(operation)) {
       return false;
     }
 
@@ -523,24 +554,24 @@ class FeedFlow {
 
     const initialFailures = await this.#initialFailures(saved);
 
-    if (!this.#isCurrent(generation)) {
+    if (!this.#isCurrentOperation(operation)) {
       return false;
     }
 
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
 
-    if (!this.#isCurrent(generation)) {
+    if (!this.#isCurrentOperation(operation)) {
       return false;
     }
 
-    return this.#applyLoadedSnapshot(saved, snapshot, initialFailures, generation);
+    return this.#applyLoadedSnapshot(saved, snapshot, initialFailures, operation);
   }
 
   #applyLoadedSnapshot(
     saved: Readonly<FeedViewState>,
     snapshot: FeedSnapshotView,
     initialFailures: number,
-    generation: number,
+    operation: Readonly<ContentOperation>,
   ): boolean {
     const entryArticleIds = saved.saved
       ? []
@@ -557,7 +588,7 @@ class FeedFlow {
       this.#showRefreshError();
     }
 
-    this.#persistView(generation);
+    this.#persistView(operation);
     return true;
   }
 
@@ -663,6 +694,7 @@ class FeedFlow {
   }
 
   #applySnapshot(snapshot: FeedSnapshotView, entryArticleIds: readonly string[] = []): void {
+    this.#cancelPersistTimer();
     this.#replaceContent(snapshot);
     this.#resetTransientState();
     this.#setNewArticles(entryArticleIds);
@@ -714,8 +746,8 @@ class FeedFlow {
     this.banner = undefined;
   }
 
-  #persistView(generation = this.#generation): void {
-    if (!this.#isCurrent(generation)) {
+  #persistView(operation: Readonly<ContentOperation> = this.#currentOperation()): void {
+    if (!this.#isCurrentOperation(operation)) {
       return;
     }
 
@@ -730,8 +762,7 @@ class FeedFlow {
   }
 
   async #reloadVisibleFeed(): Promise<void> {
-    this.#cancelRefresh();
-    const generation = this.#beginContentOperation();
+    const operation = this.#beginSnapshotOperation();
     const previousArticles = this.articles;
     const previousAnchor = this.#anchorArticleId;
     const previousScrollTop = this.#scrollTop;
@@ -740,21 +771,24 @@ class FeedFlow {
       const targetCount = Math.max(this.articles.length, PAGE_SIZE);
       const snapshot = await this.#loadSnapshot(targetCount);
 
-      if (!this.#isCurrent(generation)) {
+      if (!this.#isCurrentOperation(operation)) {
         return;
       }
 
       this.#applySnapshot(snapshot);
       this.#restoreReloadAnchor(snapshot, previousArticles, previousAnchor, previousScrollTop);
       this.restoreToken += 1;
-      this.#persistView(generation);
+      this.#persistView(operation);
       this.status = 'ready';
     } catch (error) {
-      if (!this.#isCurrent(generation)) {
+      if (!this.#isCurrentOperation(operation)) {
         return;
       }
 
-      this.#notifySessionExpired(error);
+      this.#notifySessionExpired(error, () => {
+        void this.#reloadVisibleFeed();
+      });
+
       this.banner = { onretry: () => void this.#reloadVisibleFeed(), variant: 'refresh-error' };
     }
   }
@@ -797,7 +831,7 @@ class FeedFlow {
     }
 
     if (resumeAfterReauth !== undefined) {
-      this.#resumeAfterReauth = resumeAfterReauth;
+      this.#resumeAfterReauth.push(resumeAfterReauth);
     }
 
     this.#onSessionExpired?.();
@@ -839,7 +873,7 @@ class FeedFlow {
     snapshot: FeedSnapshotView,
     previousTop: string | undefined,
     hasFailures: boolean,
-    generation: number,
+    operation: Readonly<ContentOperation>,
   ): void {
     const topChanged = snapshot.articles[0]?.articleId !== previousTop;
 
@@ -848,7 +882,7 @@ class FeedFlow {
       return;
     }
 
-    this.#finishCurrentRefresh(snapshot, topChanged, hasFailures, generation);
+    this.#finishCurrentRefresh(snapshot, topChanged, hasFailures, operation);
   }
 
   #deferRefresh(snapshot: FeedSnapshotView, hasFailures: boolean): void {
@@ -865,9 +899,9 @@ class FeedFlow {
     snapshot: FeedSnapshotView,
     topChanged: boolean,
     hasFailures: boolean,
-    generation: number,
+    operation: Readonly<ContentOperation>,
   ): void {
-    this.#applyCurrentRefresh(snapshot, topChanged, generation);
+    this.#applyCurrentRefresh(snapshot, topChanged, operation);
 
     if (hasFailures) {
       this.#showRefreshError();
@@ -879,7 +913,11 @@ class FeedFlow {
     }
   }
 
-  #applyCurrentRefresh(snapshot: FeedSnapshotView, topChanged: boolean, generation: number): void {
+  #applyCurrentRefresh(
+    snapshot: FeedSnapshotView,
+    topChanged: boolean,
+    operation: Readonly<ContentOperation>,
+  ): void {
     const addedArticleIds = this.#addedArticleIds(snapshot);
 
     if (topChanged) {
@@ -887,7 +925,7 @@ class FeedFlow {
     }
 
     this.#applySnapshot(snapshot, addedArticleIds);
-    this.#persistView(generation);
+    this.#persistView(operation);
   }
 
   #addedArticleIds(snapshot: FeedSnapshotView): readonly string[] {
@@ -925,21 +963,21 @@ class FeedFlow {
     return this.articles.length > 0 && topChanged && this.#scrollTop > SCROLL_TOP_THRESHOLD;
   }
 
-  async #appendNextPage(generation: number): Promise<void> {
+  async #appendNextPage(operation: Readonly<ContentOperation>): Promise<void> {
     const page = await this.#feed.getArticles({
       ...(this.nextCursor === undefined ? {} : { cursor: this.nextCursor }),
       limit: PAGE_SIZE,
       showRead: this.#showRead.get(),
     });
 
-    if (!this.#isCurrent(generation)) {
+    if (!this.#isCurrentOperation(operation)) {
       return;
     }
 
     this.articles = [...this.articles, ...page.items];
     this.nextCursor = page.nextCursor;
     this.loadMoreError = false;
-    this.#persistView(generation);
+    this.#persistView(operation);
   }
 }
 

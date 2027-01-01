@@ -9,6 +9,7 @@ use otium_reader_core::{
     BackendScope, FeedBackend, FeedQuery, FeedSnapshot, RefreshOutcome, Source, list_feed_page,
 };
 use reqwest::Client;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 mod api;
@@ -18,7 +19,25 @@ mod generated;
 use api::OtiumClient;
 
 const BACKEND_KIND: &str = "freshrss";
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+const SYNC_STATE_KEY: &str = "freshrss-sync";
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FreshRssSyncState {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sync_token: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    subscriptions_etag: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pending_refresh_idempotency_key: Option<String>,
+}
+
+struct DeltaApplication {
+    snapshot: FeedSnapshot,
+    subscriptions_changed: bool,
+}
 
 #[derive(Clone, Copy, Debug, Default)]
 struct RemoteCapabilities {
@@ -75,6 +94,7 @@ impl FreshRssBackendAdapter {
         storage: Arc<dyn AppStorage>,
     ) -> Result<Self, BackendError> {
         let client = Client::builder()
+            .connect_timeout(CONNECT_TIMEOUT)
             .timeout(REQUEST_TIMEOUT)
             .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
             .build()
@@ -109,6 +129,32 @@ impl FreshRssBackendAdapter {
             .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
     }
 
+    fn load_sync_state(&self, scope: &BackendScope) -> Result<FreshRssSyncState, BackendError> {
+        let value = self
+            .storage
+            .load_adapter_state(&scope.account, SYNC_STATE_KEY)
+            .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))?;
+        value
+            .map(|value| {
+                serde_json::from_value(value)
+                    .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
+            })
+            .transpose()
+            .map(Option::unwrap_or_default)
+    }
+
+    fn save_sync_state(
+        &self,
+        scope: &BackendScope,
+        state: &FreshRssSyncState,
+    ) -> Result<(), BackendError> {
+        let value = serde_json::to_value(state)
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+        self.storage
+            .save_adapter_state(&scope.account, SYNC_STATE_KEY, &value)
+            .map_err(|_| BackendError::new(BackendErrorCategory::StorageUnavailable))
+    }
+
     fn connection(&self, scope: &BackendScope) -> Result<FreshRssConnectionAccess, BackendError> {
         self.sessions
             .connection(&scope.session.session_ref)
@@ -125,28 +171,26 @@ impl FreshRssBackendAdapter {
     fn prepare_refresh_key(
         &self,
         scope: &BackendScope,
-        previous: Option<&FeedSnapshot>,
+        state: &mut FreshRssSyncState,
     ) -> Result<String, BackendError> {
-        if let Some(key) =
-            previous.and_then(|snapshot| snapshot.pending_refresh_idempotency_key.clone())
-        {
+        if let Some(key) = state.pending_refresh_idempotency_key.clone() {
             return Ok(key);
         }
         let key = Uuid::new_v4().to_string();
-        let mut pending = previous.cloned().unwrap_or_default();
-        pending.pending_refresh_idempotency_key = Some(key.clone());
-        self.save_snapshot(scope, &pending)?;
+        state.pending_refresh_idempotency_key = Some(key.clone());
+        self.save_sync_state(scope, state)?;
         Ok(key)
     }
 
-    fn clear_pending_refresh_key(&self, scope: &BackendScope) -> Result<(), BackendError> {
-        let Some(mut snapshot) = self.load_stored_snapshot(scope)? else {
-            return Ok(());
-        };
-        if snapshot.pending_refresh_idempotency_key.take().is_none() {
+    fn clear_pending_refresh_key(
+        &self,
+        scope: &BackendScope,
+        state: &mut FreshRssSyncState,
+    ) -> Result<(), BackendError> {
+        if state.pending_refresh_idempotency_key.take().is_none() {
             return Ok(());
         }
-        self.save_snapshot(scope, &snapshot)
+        self.save_sync_state(scope, state)
     }
 
     async fn fetch_capabilities(
@@ -171,15 +215,16 @@ impl FreshRssBackendAdapter {
         &self,
         client: &OtiumClient,
         previous: &FeedSnapshot,
+        previous_state: &FreshRssSyncState,
         baseline_sync_token: Option<String>,
-    ) -> Result<FeedSnapshot, BackendError> {
+    ) -> Result<(FeedSnapshot, FreshRssSyncState), BackendError> {
         let subscription_fetch = client
-            .subscriptions(previous.subscriptions_etag.as_deref())
+            .subscriptions(previous_state.subscriptions_etag.as_deref())
             .await?;
         let (sources, subscriptions_etag) = match subscription_fetch {
             SubscriptionsFetch::NotModified => (
                 previous.sources.clone(),
-                previous.subscriptions_etag.clone(),
+                previous_state.subscriptions_etag.clone(),
             ),
             SubscriptionsFetch::Full { sources, etag } => (sources, etag),
         };
@@ -190,14 +235,14 @@ impl FreshRssBackendAdapter {
                 .cmp(&left.published_at)
                 .then_with(|| right.article_id.cmp(&left.article_id))
         });
-        Ok(FeedSnapshot {
-            sources,
-            articles,
-            sync_token: baseline_sync_token,
-            subscriptions_etag,
-            initialized: true,
-            pending_refresh_idempotency_key: None,
-        })
+        Ok((
+            FeedSnapshot { sources, articles },
+            FreshRssSyncState {
+                sync_token: baseline_sync_token,
+                subscriptions_etag,
+                pending_refresh_idempotency_key: None,
+            },
+        ))
     }
 
     async fn fetch_full_snapshot(
@@ -205,13 +250,15 @@ impl FreshRssBackendAdapter {
         client: &OtiumClient,
         previous: &FeedSnapshot,
         capabilities: RemoteCapabilities,
-    ) -> Result<FeedSnapshot, BackendError> {
+        previous_state: &FreshRssSyncState,
+    ) -> Result<(FeedSnapshot, FreshRssSyncState), BackendError> {
         let baseline = if capabilities.delta_sync {
             client.baseline_token().await?
         } else {
             None
         };
-        self.fetch_snapshot(client, previous, baseline).await
+        self.fetch_snapshot(client, previous, previous_state, baseline)
+            .await
     }
 }
 
@@ -237,10 +284,7 @@ impl FeedBackend for FreshRssBackendAdapter {
         &self,
         scope: &BackendScope,
     ) -> Result<RefreshOutcome, BackendError> {
-        if self
-            .load_stored_snapshot(scope)?
-            .is_some_and(|snapshot| snapshot.initialized)
-        {
+        if self.load_stored_snapshot(scope)?.is_some() {
             return Ok(RefreshOutcome::default());
         }
         self.refresh(scope).await
@@ -251,54 +295,67 @@ impl FeedBackend for FreshRssBackendAdapter {
         let client = self.otium_client(&connection)?;
         let capabilities = self.fetch_capabilities(&client).await?;
         let previous = self.load_stored_snapshot(scope)?;
-        let idempotency_key = self.prepare_refresh_key(scope, previous.as_ref())?;
+        let mut sync_state = self.load_sync_state(scope)?;
+        let idempotency_key = self.prepare_refresh_key(scope, &mut sync_state)?;
         let outcome = match client.refresh_with_outcome(&idempotency_key).await {
             Ok(outcome) => outcome,
             Err(failure) => {
                 if failure.clear_pending_key {
-                    self.clear_pending_refresh_key(scope)?;
+                    self.clear_pending_refresh_key(scope, &mut sync_state)?;
                 }
                 return Err(failure.error);
             }
         };
-        let snapshot = match previous.as_ref() {
+        let (snapshot, next_state) = match previous.as_ref() {
             Some(previous_snapshot) if capabilities.delta_sync => {
-                if let Some(sync_token) = previous_snapshot.sync_token.as_deref() {
+                if let Some(sync_token) = sync_state.sync_token.as_deref() {
                     match client.changes(sync_token).await {
                         Ok(result) => {
-                            apply_delta(previous_snapshot, result.accumulator, result.next_token)
+                            let application = apply_delta(previous_snapshot, result.accumulator);
+                            let next_state = FreshRssSyncState {
+                                sync_token: Some(result.next_token),
+                                subscriptions_etag: if application.subscriptions_changed {
+                                    None
+                                } else {
+                                    sync_state.subscriptions_etag.clone()
+                                },
+                                pending_refresh_idempotency_key: None,
+                            };
+                            (application.snapshot, next_state)
                         }
                         Err(error) if error.category == BackendErrorCategory::Conflict => {
-                            self.fetch_full_snapshot(&client, previous_snapshot, capabilities)
-                                .await?
+                            self.fetch_full_snapshot(
+                                &client,
+                                previous_snapshot,
+                                capabilities,
+                                &sync_state,
+                            )
+                            .await?
                         }
                         Err(error) => return Err(error),
                     }
                 } else {
-                    self.fetch_full_snapshot(&client, previous_snapshot, capabilities)
+                    self.fetch_full_snapshot(&client, previous_snapshot, capabilities, &sync_state)
                         .await?
                 }
             }
             Some(previous_snapshot) => {
-                self.fetch_full_snapshot(&client, previous_snapshot, capabilities)
+                self.fetch_full_snapshot(&client, previous_snapshot, capabilities, &sync_state)
                     .await?
             }
             None => {
                 let empty = FeedSnapshot::default();
-                self.fetch_full_snapshot(&client, &empty, capabilities)
+                self.fetch_full_snapshot(&client, &empty, capabilities, &sync_state)
                     .await?
             }
         };
         self.save_snapshot(scope, &snapshot)?;
+        self.save_sync_state(scope, &next_state)?;
         Ok(outcome)
     }
 }
 
-fn apply_delta(
-    previous: &FeedSnapshot,
-    delta: DeltaAccumulator,
-    next_token: String,
-) -> FeedSnapshot {
+fn apply_delta(previous: &FeedSnapshot, delta: DeltaAccumulator) -> DeltaApplication {
     let subscriptions_changed = !delta.subscriptions_added.is_empty()
         || !delta.subscriptions_updated.is_empty()
         || !delta.subscriptions_removed.is_empty();
@@ -361,17 +418,12 @@ fn apply_delta(
             .cmp(&left.published_at)
             .then_with(|| right.article_id.cmp(&left.article_id))
     });
-    FeedSnapshot {
-        sources: source_list,
-        articles: article_list,
-        sync_token: Some(next_token),
-        subscriptions_etag: if subscriptions_changed {
-            None
-        } else {
-            previous.subscriptions_etag.clone()
+    DeltaApplication {
+        snapshot: FeedSnapshot {
+            sources: source_list,
+            articles: article_list,
         },
-        initialized: true,
-        pending_refresh_idempotency_key: None,
+        subscriptions_changed,
     }
 }
 

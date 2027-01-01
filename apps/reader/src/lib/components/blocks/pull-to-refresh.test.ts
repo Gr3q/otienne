@@ -1,5 +1,7 @@
 // oxlint-disable typescript/prefer-readonly-parameter-types -- DOM events and elements are mutable platform objects in gesture tests.
 // oxlint-disable eslint/max-statements -- Gesture tests dispatch touch sequences and assert several states.
+// oxlint-disable eslint/max-lines -- Gesture tests cover touch, pen, cancellation, and visual labels.
+// oxlint-disable eslint/max-lines-per-function -- Gesture tests exercise sequential pointer and touch states.
 import { render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { expect, test, vi } from 'vitest';
@@ -20,7 +22,7 @@ interface TouchDispatch {
   readonly changedTouches?: readonly TestTouch[];
   readonly target: Element;
   readonly touches: readonly TestTouch[];
-  readonly type: 'touchend' | 'touchmove' | 'touchstart';
+  readonly type: 'touchcancel' | 'touchend' | 'touchmove' | 'touchstart';
 }
 
 interface DragOptions {
@@ -73,6 +75,59 @@ const dispatchTouch = (request: Readonly<TouchDispatch>): Event => {
 
   target.dispatchEvent(event);
   return event;
+};
+
+interface TestPointer {
+  readonly button?: number;
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly pointerId: number;
+  readonly pointerType: 'mouse' | 'pen';
+}
+
+type PointerEventType = 'pointercancel' | 'pointerdown' | 'pointermove' | 'pointerup';
+
+const dispatchPointer = (
+  type: PointerEventType,
+  target: Element,
+  pointer: Readonly<TestPointer>,
+): Event => {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+
+  Object.defineProperties(event, {
+    button: { value: pointer.button ?? 0 },
+    clientX: { value: pointer.clientX },
+    clientY: { value: pointer.clientY },
+    pointerId: { value: pointer.pointerId },
+    pointerType: { value: pointer.pointerType },
+  });
+
+  target.dispatchEvent(event);
+  return event;
+};
+
+const dragPen = (options: Readonly<DragOptions>): readonly Event[] => {
+  const { fromX = START_X, fromY, target, toX = START_X, toY } = options;
+
+  const start: TestPointer = {
+    clientX: fromX,
+    clientY: fromY,
+    pointerId: 1,
+    pointerType: 'pen',
+  };
+
+  const moved: TestPointer = {
+    clientX: toX,
+    clientY: toY,
+    pointerId: 1,
+    pointerType: 'pen',
+  };
+
+  return [
+    dispatchPointer('pointerdown', target, start),
+    dispatchPointer('pointermove', target, moved),
+    dispatchPointer('pointerup', target, moved),
+  ];
 };
 
 const drag = (options: Readonly<DragOptions>): readonly Event[] => {
@@ -214,6 +269,157 @@ test('PullToRefresh shows pull and release labels while dragging', async () => {
   });
 
   expect(onrefresh).toHaveBeenCalledOnce();
+});
+
+test('PullToRefresh refreshes after a pen drag past the threshold', async () => {
+  const onrefresh = vi.fn();
+
+  const { rerender } = render(PullToRefresh, {
+    children: contentSnippet,
+    enabled: true,
+    onrefresh,
+  });
+
+  const content = screen.getByTestId('pull-content');
+  const events = dragPen({ fromY: START_Y, target: content, toY: RELEASE_Y });
+
+  expect(events[1]?.defaultPrevented).toBe(true);
+  expect(onrefresh).toHaveBeenCalledOnce();
+
+  await vi.waitFor(() => {
+    expect(screen.getByText('Refreshing…')).toBeInTheDocument();
+  });
+
+  await rerender({ children: contentSnippet, enabled: true, onrefresh, refreshing: true });
+  await rerender({ children: contentSnippet, enabled: true, onrefresh, refreshing: false });
+
+  await vi.waitFor(() => {
+    expect(screen.queryByText('Refreshing…')).not.toBeInTheDocument();
+  });
+});
+
+test('PullToRefresh ignores mouse and horizontal pen drags', () => {
+  const onrefresh = vi.fn();
+
+  render(PullToRefresh, {
+    children: contentSnippet,
+    enabled: true,
+    onrefresh,
+  });
+
+  const content = screen.getByTestId('pull-content');
+
+  const start: TestPointer = {
+    clientX: START_X,
+    clientY: START_Y,
+    pointerId: 1,
+    pointerType: 'mouse',
+  };
+
+  const end: TestPointer = { ...start, clientY: RELEASE_Y, pointerType: 'pen' };
+
+  dispatchPointer('pointerdown', content, start);
+  dispatchPointer('pointermove', content, end);
+  dispatchPointer('pointerup', content, end);
+  expect(onrefresh).not.toHaveBeenCalled();
+
+  dragPen({
+    fromY: START_Y,
+    target: content,
+    toX: HORIZONTAL_END_X,
+    toY: HORIZONTAL_PULL_Y,
+  });
+
+  expect(onrefresh).not.toHaveBeenCalled();
+});
+
+test('PullToRefresh keeps a pen pull active with paired touch events', () => {
+  const onrefresh = vi.fn();
+
+  render(PullToRefresh, {
+    children: contentSnippet,
+    enabled: true,
+    onrefresh,
+  });
+
+  const content = screen.getByTestId('pull-content');
+
+  const start: TestPointer = {
+    clientX: START_X,
+    clientY: START_Y,
+    pointerId: 1,
+    pointerType: 'pen',
+  };
+
+  const moved: TestPointer = { ...start, clientY: RELEASE_Y };
+  const startTouch: TestTouch = { clientX: START_X, clientY: START_Y, identifier: 1 };
+  const movedTouch: TestTouch = { clientX: START_X, clientY: RELEASE_Y, identifier: 1 };
+
+  dispatchPointer('pointerdown', content, start);
+
+  const touchStart = dispatchTouch({
+    target: content,
+    touches: [startTouch],
+    type: 'touchstart',
+  });
+
+  dispatchPointer('pointermove', content, moved);
+
+  const touchMove = dispatchTouch({
+    target: content,
+    touches: [movedTouch],
+    type: 'touchmove',
+  });
+
+  dispatchTouch({
+    changedTouches: [movedTouch],
+    target: content,
+    touches: [],
+    type: 'touchcancel',
+  });
+
+  dispatchPointer('pointerup', content, moved);
+
+  dispatchTouch({
+    changedTouches: [movedTouch],
+    target: content,
+    touches: [],
+    type: 'touchend',
+  });
+
+  expect(touchStart.defaultPrevented).toBe(true);
+  expect(touchMove.defaultPrevented).toBe(true);
+  expect(onrefresh).toHaveBeenCalledOnce();
+});
+
+test('PullToRefresh cancels a pen pull', () => {
+  const onrefresh = vi.fn();
+
+  render(PullToRefresh, {
+    children: contentSnippet,
+    enabled: true,
+    onrefresh,
+  });
+
+  const content = screen.getByTestId('pull-content');
+
+  const penStart: TestPointer = {
+    clientX: START_X,
+    clientY: START_Y,
+    pointerId: 2,
+    pointerType: 'pen',
+  };
+
+  const penMoved: TestPointer = {
+    ...penStart,
+    clientY: RELEASE_Y,
+  };
+
+  dispatchPointer('pointerdown', content, penStart);
+  dispatchPointer('pointermove', content, penMoved);
+  dispatchPointer('pointercancel', content, penMoved);
+  dispatchPointer('pointerup', content, penMoved);
+  expect(onrefresh).not.toHaveBeenCalled();
 });
 
 test('PullToRefresh cancels an in-progress pull when another touch lands', async () => {

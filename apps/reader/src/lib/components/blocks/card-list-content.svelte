@@ -313,8 +313,14 @@
           </div>
         </div>
       {:else if hasLaterSections}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <!-- The named scroll region is a keyboard focus target so the list can be scrolled without a pointer. -->
         <div
-          class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3"
+          class="list-scroll-region flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3 focus:outline-none"
+          data-reauth-return-focus
+          role="region"
+          aria-label={listTitle}
+          tabindex="0"
         >
           {#if readLaterCards.length > 0}
             <h2
@@ -393,9 +399,15 @@
           {onrestore}
         />
       {:else}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <!-- The named scroll region is a keyboard focus target so the list can be scrolled without a pointer. -->
         <div
           bind:this={fallbackScrollElement}
-          class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3"
+          class="list-scroll-region flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-1 pb-3 focus:outline-none"
+          data-reauth-return-focus
+          role="region"
+          aria-label={listTitle}
+          tabindex="0"
           onscroll={(event) => {
             scrollTop = event.currentTarget.scrollTop;
           }}
@@ -446,3 +458,11 @@
     />
   {/if}
 </div>
+
+<style>
+  .list-scroll-region:focus-visible {
+    box-shadow:
+      inset 0 0 0 var(--focus-ring-width) var(--color-focus-ring),
+      inset 0 0 0 calc(var(--focus-ring-width) * 2) var(--color-background-screen);
+  }
+</style>

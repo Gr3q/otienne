@@ -105,7 +105,6 @@ async fn local_adapter_without_seed_stays_empty() {
         .load_feed_snapshot(&scope.account)
         .expect("snapshot load")
         .expect("saved snapshot");
-    assert!(snapshot.initialized);
     assert_eq!(snapshot.sources.len(), 0);
     assert_eq!(
         adapter.list_sources(&scope).await.expect("sources").len(),
@@ -311,7 +310,6 @@ async fn local_adapter_keeps_saved_snapshot_when_all_sources_fail() {
                 dismissed: false,
             },
         }],
-        ..FeedSnapshot::default()
     };
     storage
         .save_feed_snapshot(&scope.account, &snapshot)

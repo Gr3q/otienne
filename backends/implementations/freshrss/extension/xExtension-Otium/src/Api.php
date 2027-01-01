@@ -512,7 +512,7 @@ final class Api {
 		$item = [
 			'articleId' => Ids::articleId($username, (string) $entry->id()),
 			'sourceId' => Ids::sourceId($username, $entry->feedId()),
-			'title' => $entry->title(),
+			'title' => trim(html_entity_decode($entry->title(), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
 			'publishedAt' => gmdate('Y-m-d\TH:i:s\Z', (int) $entry->date(true)),
 		];
 		$excerpt = self::excerpt($entry->content(false));

@@ -131,6 +131,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, an
 
 ## License
 
-Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).
+Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE). The FreshRSS extensions in [`backends/implementations/freshrss/extension/`](backends/implementations/freshrss/extension/README.md) are MIT-licensed and each extension directory carries its own license file; their bundled third-party code keeps its own licence notices.
 
 Copyright (C) 2026 Otium contributors.

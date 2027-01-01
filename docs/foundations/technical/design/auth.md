@@ -2,7 +2,7 @@
 
 > **Status:** Approved: backend connection, authentication, session lifecycle, and ownership. Authentication is independent of any API transport or data wire format; the [Backend](backend.md) doc consumes the signed-in session it establishes. No APIs, protocols, data formats, or stack choices; those remain implementation and architecture decisions as Version 0 proceeds.
 
-Evidence and review decisions: [technical research](../research/README.md), [auth storage and device unlock](../research/auth-storage-and-device-unlock.md), and [backend, auth, and protocol research](../research/backend-and-auth.md). These are evidence and proposals, not approved design direction.
+Evidence: [technical research](../research/README.md), [auth storage and device unlock](../research/auth-storage-and-device-unlock.md), and [backend, auth, and protocol research](../research/backend-and-auth.md). These are external findings and proposals, not approved design direction; implementation decisions and known limits live in implementation READMEs.
 
 ## Purpose
 

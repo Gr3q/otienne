@@ -1,4 +1,4 @@
-> **Status:** Research report (2026-12-30) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior.
+> **Status:** Research report (2026-12-30) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior; implementation profile decisions live in [the GReader backend README](../../../../backends/implementations/greader/README.md).
 
 # GReader-compatible RSS services and backend boundary
 
@@ -18,7 +18,7 @@ Recommended boundary:
 - **Backend kind + backend profile** is what app/core resolves the representation to. The provider receives the resolved profile and backend target, not the reader-facing service id.
 - A shared GReader transport core can handle common normalization (ClientLogin header format, `T` form token, opaque continuations/ids, summary/content selection, error categories), while the profile carries the behavior that cannot be universally guessed: base path, credential/auth mode, action-token policy, endpoint support, feed/item ID conventions, timestamp/cutoff units, limits, and server-specific streams/extensions.
 - Probes are acceptable only for read-only optional feature discovery, with shape checks; they cannot determine dangerous semantics such as `mark-all-as-read` units or missing endpoints because some servers return `200 []` or silently fall back to the full reading list.
-- Adding a GReader-compatible service requires a tested profile (or separate provider if the profile is too different), matching the scoped decision to expose only `freshrss-greader` in Version 0.
+- Adding a GReader-compatible service requires a tested profile (or a separate provider if the profile is too different); an implementation exposes only profiles whose behavior has been implemented and tested.
 
 ## Classification
 

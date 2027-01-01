@@ -2,7 +2,7 @@
 
 > **Status:** Approved: ownership, capabilities, and backend variants. Backend connection, authentication, and session lifecycle are handled by the [Auth](auth.md) doc. No APIs, protocols, data formats, or stack choices; those remain implementation and architecture decisions as Version 0 proceeds.
 
-Evidence and review decisions: [technical research](../research/README.md), [backend contract architecture](../research/backend-contract-architecture.md), [GReader and FreshRSS](../research/greader-and-freshrss.md), [GReader-compatible services](../research/greader-compatible-services.md), [Reader API survey](../research/reader-api-survey.md), [feed standards and identity](../research/feed-standards-and-identity.md), [local storage architecture](../research/local-storage-architecture.md), [HTTP wire contract](../research/http-wire-contract.md), and [backend, auth, and protocol research](../research/backend-and-auth.md). These are evidence and proposals, not approved design direction.
+Evidence: [technical research](../research/README.md), [backend contract architecture](../research/backend-contract-architecture.md), [GReader and FreshRSS](../research/greader-and-freshrss.md), [GReader-compatible services](../research/greader-compatible-services.md), [Reader API survey](../research/reader-api-survey.md), [feed standards and identity](../research/feed-standards-and-identity.md), [local storage architecture](../research/local-storage-architecture.md), [HTTP wire contract](../research/http-wire-contract.md), and [backend, auth, and protocol research](../research/backend-and-auth.md). These are external findings and proposals, not approved design direction; implementation decisions and known limits live in implementation READMEs.
 
 ## Purpose
 

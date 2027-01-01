@@ -1,0 +1,234 @@
+use super::*;
+
+#[test]
+fn fallback_store_clears_earlier_platform_secrets_on_delete_all() {
+    let (_raw, typed) = mock_keyring_store();
+    let platform = KeyringSecretStore::open(typed.clone()).expect("open platform store");
+    let maya = account("maya");
+    let sam = account("sam");
+    platform
+        .write(&maya, "credentials", b"maya-credentials")
+        .expect("maya credentials");
+    platform
+        .write(&maya, "session", b"maya-session")
+        .expect("maya session");
+    platform
+        .write(&sam, "credentials", b"sam-credentials")
+        .expect("sam credentials");
+
+    fail_probe_entry(&typed);
+    let fallback = secret_store_or_session(Some(typed.clone()));
+    fail_probe_entry(&typed);
+    fallback
+        .write(&maya, "credentials", b"session-only")
+        .expect("session fallback");
+    assert!(!fallback.persists_writes());
+    fallback.delete_all(&maya).expect("fallback delete all");
+    fail_probe_entry(&typed);
+
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect_err("configured fallback credentials"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        None
+    );
+    assert_eq!(
+        platform.read(&maya, "session").expect("platform session"),
+        None
+    );
+    assert_eq!(
+        platform.read(&sam, "credentials").expect("sam credentials"),
+        Some(b"sam-credentials".to_vec())
+    );
+}
+
+#[test]
+fn fallback_store_uses_configured_modifiers_for_platform_cleanup() {
+    let inner = keyring_core::mock::Store::new().expect("mock keyring store");
+    let recording = Arc::new(RecordingModifierStore {
+        inner,
+        expected_modifiers: vec![(
+            "access-policy".to_string(),
+            "when-unlocked-this-device-only".to_string(),
+        )],
+        builds: AtomicU64::new(0),
+    });
+    let store: Arc<CredentialStore> = recording;
+    let modifiers = [("access-policy", "when-unlocked-this-device-only")];
+    let platform =
+        KeyringSecretStore::open_with_modifiers(store.clone(), &modifiers).expect("open");
+    let maya = account("maya");
+    platform
+        .write(&maya, "credentials", b"credentials")
+        .expect("write credentials");
+    platform
+        .write(&maya, "session", b"session")
+        .expect("write session");
+    fail_probe_entry_with_modifiers(&store, &modifiers);
+
+    let open_store = store.clone();
+    let fallback =
+        secret_store_or_session_with_modifiers(move || Some(open_store.clone()), &modifiers);
+    fail_probe_entry_with_modifiers(&store, &modifiers);
+    fallback
+        .write(&maya, "credentials", b"session-only")
+        .expect("session fallback");
+    assert!(!fallback.persists_writes());
+    fallback.delete_all(&maya).expect("fallback cleanup");
+
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        None
+    );
+    assert_eq!(
+        platform.read(&maya, "session").expect("platform session"),
+        None
+    );
+}
+
+#[test]
+fn fallback_store_retries_platform_cleanup_when_store_becomes_available() {
+    let (_raw, typed) = mock_keyring_store();
+    let platform = KeyringSecretStore::open(typed.clone()).expect("open platform store");
+    let maya = account("maya");
+    platform
+        .write(&maya, "credentials", b"maya-credentials")
+        .expect("maya credentials");
+    platform
+        .write(&maya, "session", b"maya-session")
+        .expect("maya session");
+    fail_probe_entry(&typed);
+
+    let fallback = secret_store_or_session(Some(typed.clone()));
+    fail_probe_entry(&typed);
+    fallback
+        .write(&maya, "credentials", b"session-only")
+        .expect("session fallback");
+    assert!(!fallback.persists_writes());
+    fail_account_entry(&typed, &maya);
+    assert_eq!(
+        fallback
+            .delete_all(&maya)
+            .expect_err("platform cleanup unavailable"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        Some(b"maya-credentials".to_vec())
+    );
+
+    fallback
+        .delete_all(&maya)
+        .expect("retried fallback cleanup");
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect("cleared fallback credentials"),
+        None
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        None
+    );
+    assert_eq!(
+        platform.read(&maya, "session").expect("platform session"),
+        None
+    );
+}
+
+#[test]
+fn unavailable_platform_open_preserves_access_and_retries_cleanup_when_available() {
+    let (_raw, typed) = mock_keyring_store();
+    let platform = KeyringSecretStore::open(typed.clone()).expect("open platform");
+    assert!(platform.persists_writes());
+    let maya = account("maya");
+    platform
+        .write(&maya, "credentials", b"old-credentials")
+        .expect("old credentials");
+    platform
+        .write(&maya, "session", b"old-session")
+        .expect("old session");
+
+    let available = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&available);
+    let open_store = typed.clone();
+    let fallback = secret_store_with_platform(
+        move || {
+            if gate.load(Ordering::SeqCst) {
+                PlatformStoreAvailability::Available(open_store.clone())
+            } else {
+                PlatformStoreAvailability::Unavailable
+            }
+        },
+        &[],
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "credentials")
+            .expect_err("missing configured access"),
+        StorageError::Unavailable
+    );
+    fallback
+        .write(&maya, "session", b"new-session")
+        .expect("session write");
+    assert_eq!(
+        fallback.read(&maya, "session").expect("session read"),
+        Some(b"new-session".to_vec())
+    );
+    assert_eq!(
+        fallback
+            .delete_persisted_all(&maya)
+            .expect_err("persistent cleanup unavailable"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        fallback.delete_all(&maya).expect_err("cleanup unavailable"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        fallback
+            .read(&maya, "session")
+            .expect_err("session cleared"),
+        StorageError::Unavailable
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        Some(b"old-credentials".to_vec())
+    );
+
+    fallback
+        .write(&maya, "session", b"new-session")
+        .expect("session write");
+    available.store(true, Ordering::SeqCst);
+    fallback
+        .delete_persisted_all(&maya)
+        .expect("recovered persistent cleanup");
+    assert_eq!(
+        fallback.read(&maya, "session").expect("session preserved"),
+        Some(b"new-session".to_vec())
+    );
+    assert_eq!(
+        platform
+            .read(&maya, "credentials")
+            .expect("platform credentials"),
+        None
+    );
+    assert_eq!(
+        platform.read(&maya, "session").expect("platform session"),
+        None
+    );
+}

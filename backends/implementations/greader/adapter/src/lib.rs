@@ -5,8 +5,8 @@ use async_trait::async_trait;
 use otium_greader_runtime::{DataClient, GReaderRuntime, RuntimeError, models};
 use otium_reader_core::{
     AppStorage, ArticlePage, ArticleState, ArticleSummary, BackendError, BackendErrorCategory,
-    BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState, Source, list_feed_page,
-    plain_excerpt,
+    BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState, RefreshOutcome, Source,
+    list_feed_page, plain_excerpt,
 };
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -79,17 +79,22 @@ impl FeedBackend for GreaderBackendAdapter {
         list_feed_page(&self.load_snapshot(scope)?, query)
     }
 
-    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
+    async fn ensure_initial_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<RefreshOutcome, BackendError> {
         if self.load_stored_snapshot(scope)?.is_some() {
-            return Ok(());
+            return Ok(RefreshOutcome::default());
         }
         let snapshot = self.fetch_snapshot(scope).await?;
-        self.save_snapshot(scope, &snapshot)
+        self.save_snapshot(scope, &snapshot)?;
+        Ok(RefreshOutcome::default())
     }
 
-    async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
+    async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError> {
         let snapshot = self.fetch_snapshot(scope).await?;
-        self.save_snapshot(scope, &snapshot)
+        self.save_snapshot(scope, &snapshot)?;
+        Ok(RefreshOutcome::default())
     }
 }
 

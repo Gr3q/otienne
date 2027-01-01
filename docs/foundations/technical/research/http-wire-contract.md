@@ -402,7 +402,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - **200** `RefreshOutcome` (`{ failures: [...] }`) when the server completes synchronously; or
   - **202** `{ jobId }` with `Location` and `Retry-After` when the server accepts asynchronous work,
     followed by `GET /v1/refresh/{jobId}` → `running`/`completed`/`failed` status with per-source
-    structured failures. Requests are validated before acceptance; failures during execution are
+    structured failures and `Retry-After` while running. Requests are validated before acceptance; failures during execution are
     represented in the job status, not by changing the already-sent `202`.
   Contract states: refresh runs **only** when invoked; no scheduled/auto behavior is expressed or
   implied. (Server-side feed *fetching* scheduling is a server implementation matter outside the

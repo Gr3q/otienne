@@ -15,8 +15,8 @@ use otium_reader_core::{
     AccountRef, AccountSelection, AppStorage, ArticlePage, AttemptId, AuthCoordinator, AuthError,
     AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep, BackendCoordinator, BackendError,
     BackendErrorCategory, BackendScope, Connection, ConnectionDraft, ConnectionId,
-    CredentialValues, FeedBackend, FeedQuery, OptionId, RedirectResult, Session, SignOutOutcome,
-    Source, SqliteAppStorage, UserPreferences,
+    CredentialValues, FeedBackend, FeedQuery, OptionId, RedirectResult, RefreshOutcome, Session,
+    SignOutOutcome, Source, SqliteAppStorage, UserPreferences,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, RunEvent, State, WindowEvent};
@@ -484,7 +484,7 @@ async fn feed_list(
 async fn feed_ensure_initial_snapshot(
     state: State<'_, AuthState>,
     backends: State<'_, BackendState>,
-) -> Result<(), BackendError> {
+) -> Result<RefreshOutcome, BackendError> {
     let context = validated_backend_context(state.inner()).await?;
     backends
         .ensure_initial_snapshot(
@@ -501,7 +501,7 @@ async fn feed_ensure_initial_snapshot(
 async fn feed_refresh(
     state: State<'_, AuthState>,
     backends: State<'_, BackendState>,
-) -> Result<(), BackendError> {
+) -> Result<RefreshOutcome, BackendError> {
     let context = validated_backend_context(state.inner()).await?;
     backends
         .refresh(

@@ -3,6 +3,8 @@ import type {
   FeedArticlePage,
   FeedArticleState,
   FeedArticleSummary,
+  FeedRefreshFailure,
+  FeedRefreshOutcome,
   FeedSource,
 } from '../feed/feed-types';
 import { FeedCallError, feedErrorCategorySchema } from '../feed/feed-errors';
@@ -81,9 +83,28 @@ const errorSchema = object({
   category: feedErrorCategorySchema,
 }).readonly();
 
+const refreshFailureSchema = object({
+  category: feedErrorCategorySchema,
+  sourceId: string().nullish(),
+})
+  .readonly()
+  .transform(({ category, sourceId }): FeedRefreshFailure => ({
+    category,
+    ...(sourceId === null || sourceId === undefined ? {} : { sourceId }),
+  }));
+
+const refreshOutcomeSchema = object({
+  failures: array(refreshFailureSchema).readonly(),
+})
+  .readonly()
+  .transform(({ failures }): FeedRefreshOutcome => ({ failures }));
+
 const parseSources = (value: unknown): readonly FeedSource[] => array(sourceSchema).parse(value);
 
 const parsePage = (value: unknown): FeedArticlePage => pageSchema.parse(value);
+
+const parseRefreshOutcome = (value: unknown): FeedRefreshOutcome =>
+  refreshOutcomeSchema.parse(value);
 
 const parseFeedError = (value: unknown): FeedCallError => {
   const parsed = errorSchema.safeParse(value);
@@ -95,4 +116,4 @@ const parseFeedError = (value: unknown): FeedCallError => {
   return new FeedCallError('internal');
 };
 
-export { parseFeedError, parsePage, parseSources };
+export { parseFeedError, parsePage, parseRefreshOutcome, parseSources };

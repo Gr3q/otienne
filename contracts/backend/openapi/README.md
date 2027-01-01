@@ -14,5 +14,5 @@ The major version lives in the URL path (`/v1/...`). Version `1` is pre-release:
 
 - Authentication stays separate in the [Auth contract](../../auth/design/README.md). Data endpoints use the established bearer session and never expose credentials or login flows; the authenticated session defines the per-user scope.
 - Responses carry opaque IDs and cursors, relative pagination links, and independent reader-state facets. They never carry unread, hidden, omitted, or total counts.
-- Every error response is `application/problem+json` with a stable `type` and a closed `code` mapped to the Backend error categories.
-- The current v1 subset is read-only for feed content plus explicit refresh (synchronous `200` outcome or asynchronous `202` job for first-load initial snapshot or explicit refresh). Article content, state mutations, preferences, and delta resources remain additive future work.
+- Every error response is `application/problem+json` with a stable `type` and a closed `code` mapped to the Backend error categories; refresh failures use the same closed code registry per source.
+- The current v1 subset is read-only for feed content plus explicit refresh (synchronous `200` outcome or asynchronous `202` job for first-load initial snapshot or explicit refresh). Refresh outcomes carry per-source failures; asynchronous jobs advertise their status address and polling delay through `Location` and `Retry-After`. Article content, state mutations, preferences, and delta resources remain additive future work.

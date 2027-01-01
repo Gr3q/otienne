@@ -81,6 +81,21 @@ pub struct SourceFetchState {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RefreshFailure {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<String>,
+    pub category: BackendErrorCategory,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefreshOutcome {
+    #[serde(default)]
+    pub failures: Vec<RefreshFailure>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ArticlePage {
     pub items: Vec<ArticleSummary>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -166,14 +181,17 @@ pub trait FeedBackend: Send + Sync {
     /// # Errors
     ///
     /// Returns a structured backend error when the backend fetch or local save fails.
-    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError>;
+    async fn ensure_initial_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<RefreshOutcome, BackendError>;
 
     /// Fetches current backend content into the local snapshot after an explicit refresh.
     ///
     /// # Errors
     ///
     /// Returns a structured backend error when the backend fetch or local save fails.
-    async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError>;
+    async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError>;
 }
 
 pub struct BackendCoordinator {
@@ -245,7 +263,7 @@ impl BackendCoordinator {
         &self,
         backend_kind: &str,
         scope: &BackendScope,
-    ) -> Result<(), BackendError> {
+    ) -> Result<RefreshOutcome, BackendError> {
         self.backend(backend_kind)?
             .ensure_initial_snapshot(scope)
             .await
@@ -260,7 +278,7 @@ impl BackendCoordinator {
         &self,
         backend_kind: &str,
         scope: &BackendScope,
-    ) -> Result<(), BackendError> {
+    ) -> Result<RefreshOutcome, BackendError> {
         self.backend(backend_kind)?.refresh(scope).await
     }
 }

@@ -263,10 +263,17 @@ final class Api {
 				}
 			}
 		}
+		$failures = [];
 		foreach ($matched as $feedId) {
-			\FreshRSS_feed_Controller::actualizeFeedsAndCommit($feedId);
+			$result = \FreshRSS_feed_Controller::actualizeFeedsAndCommit($feedId);
+			if (!is_array($result) || !is_int($result[0] ?? null) || $result[0] < 1) {
+				$failures[] = [
+					'sourceId' => Ids::sourceId($feedId),
+					'code' => 'unavailable',
+				];
+			}
 		}
-		return ['failures' => []];
+		return ['failures' => $failures];
 	}
 
 	private static function loadFeedController(): void {

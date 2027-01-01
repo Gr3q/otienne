@@ -73,6 +73,7 @@ class FeedFlow {
   #scrollTop = 0;
   #anchorArticleId: string | undefined = undefined;
   #pendingRefresh = $state<FeedSnapshotView>();
+  #pendingRefreshHasFailures = false;
   #persistTimer: ReturnType<typeof setTimeout> | undefined;
   #snackbarTimer: ReturnType<typeof setTimeout> | undefined;
   #newArticleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -185,12 +186,21 @@ class FeedFlow {
       return;
     }
 
+    this.#applyPendingRefresh(pendingRefresh, this.#pendingRefreshHasFailures);
+  }
+
+  #applyPendingRefresh(pendingRefresh: FeedSnapshotView, hasFailures: boolean): void {
     const addedArticleIds = this.#addedArticleIds(pendingRefresh);
     this.#applySnapshot(pendingRefresh);
     this.#pendingEntryArticleIds = addedArticleIds;
     this.#setViewState(0);
     this.scrollToTopToken += 1;
     this.snackbar = undefined;
+
+    if (hasFailures) {
+      this.#showRefreshError();
+    }
+
     this.#persistView();
   }
 
@@ -228,17 +238,26 @@ class FeedFlow {
     this.snackbar = undefined;
 
     try {
-      await this.#feed.refresh();
-
-      const previousTop = this.articles[0]?.articleId;
-      const targetCount = Math.max(this.articles.length, PAGE_SIZE);
-      const snapshot = await this.#loadSnapshot(targetCount);
-
-      this.#applyRefreshResult(snapshot, previousTop);
-      this.status = 'ready';
+      const outcome = await this.#feed.refresh();
+      await this.#finishRefresh(outcome.failures.length > 0);
     } catch {
       this.#handleRefreshFailure();
     }
+  }
+
+  async #finishRefresh(hasFailures: boolean): Promise<void> {
+    const previousTop = this.articles[0]?.articleId;
+    const targetCount = Math.max(this.articles.length, PAGE_SIZE);
+    const snapshot = await this.#loadSnapshot(targetCount);
+
+    if (hasFailures && this.articles.length === 0 && snapshot.articles.length === 0) {
+      this.#errorRetry = 'refresh';
+      this.status = 'error';
+      return;
+    }
+
+    this.#applyRefreshResult(snapshot, previousTop, hasFailures);
+    this.status = 'ready';
   }
 
   async #loadFeed(): Promise<void> {
@@ -256,19 +275,41 @@ class FeedFlow {
   async #loadSavedContent(): Promise<void> {
     const saved = await this.#loadSavedView();
     this.status = saved.loadedCount > 0 ? 'restoring' : 'loading';
-
-    if (saved.loadedCount === 0) {
-      await this.#feed.ensureInitialSnapshot();
-    }
-
+    const initialFailures = await this.#initialFailures(saved);
     const snapshot = await this.#loadSnapshot(Math.max(saved.loadedCount, PAGE_SIZE));
+    this.#applyLoadedSnapshot(saved, snapshot, initialFailures);
+  }
 
+  #applyLoadedSnapshot(
+    saved: SavedView,
+    snapshot: FeedSnapshotView,
+    initialFailures: number,
+  ): void {
     const entryArticleIds =
       saved.loadedCount === 0 ? snapshot.articles.map((article) => article.articleId) : [];
 
+    if (initialFailures > 0 && snapshot.articles.length === 0) {
+      this.#errorRetry = 'load';
+      throw new Error('initial snapshot failed');
+    }
+
     this.#setViewState(saved.scrollTop, saved.anchorArticleId);
     this.#applySnapshot(snapshot, entryArticleIds);
+
+    if (initialFailures > 0) {
+      this.#showRefreshError();
+    }
+
     this.#persistView();
+  }
+
+  async #initialFailures(saved: SavedView): Promise<number> {
+    if (saved.loadedCount !== 0) {
+      return 0;
+    }
+
+    const outcome = await this.#feed.ensureInitialSnapshot();
+    return outcome.failures.length;
   }
 
   async #loadSavedView(): Promise<SavedView> {
@@ -401,6 +442,7 @@ class FeedFlow {
     this.loadMoreError = false;
     this.showNewArticles = false;
     this.#pendingRefresh = undefined;
+    this.#pendingRefreshHasFailures = false;
     this.#pendingEntryArticleIds = [];
     this.banner = undefined;
   }
@@ -440,6 +482,10 @@ class FeedFlow {
     }, SNACKBAR_DURATION_MS);
   }
 
+  #showRefreshError(): void {
+    this.banner = { onretry: () => void this.refresh(), variant: 'refresh-error' };
+  }
+
   #handleRefreshFailure(): void {
     if (this.articles.length === 0) {
       this.#errorRetry = 'refresh';
@@ -447,19 +493,45 @@ class FeedFlow {
       return;
     }
 
-    this.banner = { onretry: () => void this.refresh(), variant: 'refresh-error' };
+    this.#showRefreshError();
   }
 
-  #applyRefreshResult(snapshot: FeedSnapshotView, previousTop: string | undefined): void {
+  #applyRefreshResult(
+    snapshot: FeedSnapshotView,
+    previousTop: string | undefined,
+    hasFailures: boolean,
+  ): void {
     const topChanged = snapshot.articles[0]?.articleId !== previousTop;
 
     if (this.#shouldDeferRefresh(topChanged)) {
-      this.#pendingRefresh = snapshot;
-      this.showNewArticles = true;
+      this.#deferRefresh(snapshot, hasFailures);
       return;
     }
 
+    this.#finishCurrentRefresh(snapshot, topChanged, hasFailures);
+  }
+
+  #deferRefresh(snapshot: FeedSnapshotView, hasFailures: boolean): void {
+    this.#pendingRefresh = snapshot;
+    this.#pendingRefreshHasFailures = hasFailures;
+    this.showNewArticles = true;
+
+    if (hasFailures) {
+      this.#showRefreshError();
+    }
+  }
+
+  #finishCurrentRefresh(
+    snapshot: FeedSnapshotView,
+    topChanged: boolean,
+    hasFailures: boolean,
+  ): void {
     this.#applyCurrentRefresh(snapshot, topChanged);
+
+    if (hasFailures) {
+      this.#showRefreshError();
+      return;
+    }
 
     if (!topChanged) {
       this.#showSnackbar(get(i18n).t('cardList.refresh.upToDate'));

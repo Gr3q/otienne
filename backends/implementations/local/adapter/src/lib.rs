@@ -4,7 +4,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use otium_reader_core::{
     AppStorage, ArticlePage, BackendError, BackendErrorCategory, BackendScope, FeedBackend,
-    FeedQuery, FeedSnapshot, Source, SourceFetchState, list_feed_page,
+    FeedQuery, FeedSnapshot, RefreshFailure, RefreshOutcome, Source, SourceFetchState,
+    list_feed_page,
 };
 use otium_self_hosted_core::FeedRefresher;
 use serde::Deserialize;
@@ -102,9 +103,9 @@ impl LocalBackendAdapter {
         &self,
         scope: &BackendScope,
         snapshot: &FeedSnapshot,
-    ) -> Result<(), BackendError> {
+    ) -> Result<RefreshOutcome, BackendError> {
         if snapshot.sources.is_empty() {
-            return Ok(());
+            return Ok(RefreshOutcome::default());
         }
         let fetch_states = self.load_fetch_states(scope)?;
         let report = self
@@ -125,7 +126,16 @@ impl LocalBackendAdapter {
             articles: report.articles,
         };
         self.save_snapshot(scope, &updated)?;
-        self.save_fetch_states(scope, &report.fetch_states)
+        self.save_fetch_states(scope, &report.fetch_states)?;
+        let failures = report
+            .failures
+            .into_iter()
+            .map(|failure| RefreshFailure {
+                source_id: Some(failure.source_id),
+                category: failure.category,
+            })
+            .collect();
+        Ok(RefreshOutcome { failures })
     }
 }
 
@@ -148,9 +158,12 @@ impl FeedBackend for LocalBackendAdapter {
         list_feed_page(&snapshot, query)
     }
 
-    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
+    async fn ensure_initial_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<RefreshOutcome, BackendError> {
         if self.load_stored_snapshot(scope)?.is_some() {
-            return Ok(());
+            return Ok(RefreshOutcome::default());
         }
         let snapshot = FeedSnapshot {
             sources: self.seed_sources.clone(),
@@ -159,7 +172,7 @@ impl FeedBackend for LocalBackendAdapter {
         self.run_refresh(scope, &snapshot).await
     }
 
-    async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
+    async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError> {
         let snapshot = self.load_snapshot(scope)?;
         self.run_refresh(scope, &snapshot).await
     }

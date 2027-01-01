@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { FeedListQuery, FeedPlatform } from '../feed/feed-types';
 import { toFeedCallError } from '../feed/feed-errors';
-import { parseFeedError, parsePage, parseSources } from './tauri-feed-codec';
+import { parsePage, parseRefreshOutcome, parseSources } from './tauri-feed-codec';
 
 const call = async <Parsed>(
   operation: () => Promise<unknown>,
@@ -14,16 +14,9 @@ const call = async <Parsed>(
   }
 };
 
-const callVoid = async (command: () => Promise<unknown>): Promise<void> => {
-  try {
-    await command();
-  } catch (error) {
-    throw parseFeedError(error);
-  }
-};
-
 const createTauriFeedPlatform = (): FeedPlatform => ({
-  ensureInitialSnapshot: () => callVoid(() => invoke<unknown>('feed_ensure_initial_snapshot')),
+  ensureInitialSnapshot: () =>
+    call(() => invoke<unknown>('feed_ensure_initial_snapshot'), parseRefreshOutcome),
   getArticles: (query: Readonly<FeedListQuery>) =>
     call(
       () =>
@@ -35,7 +28,7 @@ const createTauriFeedPlatform = (): FeedPlatform => ({
       parsePage,
     ),
   getSources: () => call(() => invoke<unknown>('feed_list_sources'), parseSources),
-  refresh: () => callVoid(() => invoke<unknown>('feed_refresh')),
+  refresh: () => call(() => invoke<unknown>('feed_refresh'), parseRefreshOutcome),
 });
 
 export { createTauriFeedPlatform };

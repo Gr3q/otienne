@@ -543,6 +543,21 @@ try {
 	);
 	checkProblem(httpRequest('GET', $api . '/refresh/not-a-job', null, $aliceAuth), 404, 'notFound');
 
+	writeJson($fixturePath . '/refresh-fail.json', [2]);
+	resetCalls($fixturePath);
+	$partialFailure = httpRequest('POST', $api . '/refresh', '{}', array_merge($aliceAuth, [
+		'Content-Type: application/json',
+	]));
+	check($partialFailure['status'] === 200, 'partial refresh completed');
+	check(jsonBody($partialFailure) === [
+		'failures' => [
+			['sourceId' => $betaSource, 'code' => 'unavailable'],
+		],
+	], 'partial refresh outcome includes failed source');
+	$calls = readCalls($fixturePath);
+	check(count($calls) === 2, 'partial refresh still actualizes other feeds');
+	unlink($fixturePath . '/refresh-fail.json');
+
 	resetCalls($fixturePath);
 	$selectedBody = json_encode([
 		'sourceIds' => [$betaSource, 'src_' . str_repeat('0', 32)],

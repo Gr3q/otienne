@@ -218,6 +218,11 @@ final class FreshRSS_feed_Controller {
 			json_encode(['method' => 'actualizeFeedsAndCommit', 'feedId' => $feed_id], JSON_THROW_ON_ERROR) . "\n",
 			FILE_APPEND | LOCK_EX,
 		);
+		$raw = @file_get_contents(fixturePath() . '/refresh-fail.json');
+		$failing = is_string($raw) ? json_decode($raw, true) : null;
+		if (is_array($failing) && in_array($feed_id, $failing, true)) {
+			return [0, null, 0, []];
+		}
 		return [1, null, 0, []];
 	}
 

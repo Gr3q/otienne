@@ -167,6 +167,12 @@ paths:
       responses:
         '200':
           description: Refresh job status.
+          headers:
+            Retry-After:
+              description: Suggested delay in seconds before the next poll while the job is running.
+              schema:
+                type: integer
+                minimum: 0
           content:
             application/json:
               schema:
@@ -352,7 +358,7 @@ components:
         sourceId:
           type: string
         code:
-          type: string
+          $ref: '#/components/schemas/ErrorCode'
     RefreshOutcome:
       type: object
       additionalProperties: true
@@ -376,6 +382,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RefreshFailure'
+    ErrorCode:
+      type: string
+      enum:
+        - unreachable
+        - networkFailure
+        - unavailable
+        - rateLimited
+        - sessionExpired
+        - unauthorized
+        - unsupported
+        - notFound
+        - validationFailed
+        - storageUnavailable
+        - cancelled
+        - conflict
+        - internal
     Problem:
       type: object
       additionalProperties: true
@@ -392,21 +414,7 @@ components:
         detail:
           type: string
         code:
-          type: string
-          enum:
-            - unreachable
-            - networkFailure
-            - unavailable
-            - rateLimited
-            - sessionExpired
-            - unauthorized
-            - unsupported
-            - notFound
-            - validationFailed
-            - storageUnavailable
-            - cancelled
-            - conflict
-            - internal
+          $ref: '#/components/schemas/ErrorCode'
         retryAfter:
           type: integer
           minimum: 0

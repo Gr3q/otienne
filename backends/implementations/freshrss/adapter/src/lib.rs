@@ -1,12 +1,13 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use otium_freshrss_auth::{FreshRssConnectionAccess, FreshRssSessionAccess};
 use otium_reader_core::{
     AppStorage, ArticlePage, ArticleSummary, BackendError, BackendErrorCategory, BackendScope,
-    FeedBackend, FeedQuery, FeedSnapshot, Source, list_feed_page,
+    FeedBackend, FeedQuery, FeedSnapshot, RefreshFailure, RefreshOutcome, Source, list_feed_page,
 };
+use reqwest::header::{HeaderMap, LOCATION, RETRY_AFTER};
 use reqwest::{Client, Method, StatusCode, Url};
 use serde::Deserialize;
 use serde_json::json;
@@ -15,7 +16,7 @@ const BACKEND_KIND: &str = "freshrss";
 const SERVICE_ROOT: &str = "api/misc.php/Otium/v1";
 const REFRESH_PAGE: u32 = 200;
 const REFRESH_POLL_INTERVAL: Duration = Duration::from_millis(250);
-const REFRESH_MAX_POLLS: usize = 480;
+const REFRESH_MAX_WAIT: Duration = Duration::from_secs(120);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 
 #[derive(Deserialize)]
@@ -40,8 +41,25 @@ struct PageLinks {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct RefreshFailureResponse {
+    #[serde(default)]
+    source_id: Option<String>,
+    code: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct RefreshOutcomeResponse {
+    #[serde(default)]
+    failures: Vec<RefreshFailureResponse>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct RefreshJob {
     status: String,
+    #[serde(default)]
+    failures: Vec<RefreshFailureResponse>,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +71,20 @@ struct RefreshAccepted {
 #[derive(Deserialize)]
 struct Problem {
     code: Option<String>,
+}
+
+struct RawResponse {
+    status: StatusCode,
+    headers: HeaderMap,
+    body: Vec<u8>,
+}
+
+enum RefreshStart {
+    Completed(RefreshOutcome),
+    Accepted {
+        status_url: Url,
+        retry_after: Duration,
+    },
 }
 
 pub struct FreshRssBackendAdapter {
@@ -158,28 +190,8 @@ impl FreshRssBackendAdapter {
         url: Url,
         token: &str,
         body: Option<serde_json::Value>,
-    ) -> Result<(StatusCode, Vec<u8>), BackendError> {
-        let mut request = self
-            .client
-            .request(method, url)
-            .bearer_auth(token)
-            .header("Cache-Control", "no-store");
-        if let Some(body) = body {
-            request = request.json(&body);
-        }
-        let response = request
-            .send()
-            .await
-            .map_err(|error| map_request_error(&error))?;
-        let status = response.status();
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|_| BackendError::new(BackendErrorCategory::NetworkFailure))?;
-        if !status.is_success() {
-            return Err(problem_error(status, &bytes));
-        }
-        Ok((status, bytes.to_vec()))
+    ) -> Result<RawResponse, BackendError> {
+        send_request_raw(&self.client, method, url, token, body).await
     }
 
     async fn send_json<T: for<'de> Deserialize<'de>>(
@@ -189,49 +201,9 @@ impl FreshRssBackendAdapter {
         token: &str,
         body: Option<serde_json::Value>,
     ) -> Result<T, BackendError> {
-        let (_, bytes) = self.send_raw(method, url, token, body).await?;
-        serde_json::from_slice(&bytes)
+        let response = self.send_raw(method, url, token, body).await?;
+        serde_json::from_slice(&response.body)
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))
-    }
-
-    async fn wait_for_refresh(
-        &self,
-        connection: &FreshRssConnectionAccess,
-        job_id: &str,
-    ) -> Result<(), BackendError> {
-        let url = service_url(&connection.base_url, &format!("refresh/{job_id}"))?;
-        for _ in 0..REFRESH_MAX_POLLS {
-            let job: RefreshJob = self
-                .send_json(Method::GET, url.clone(), &connection.token, None)
-                .await?;
-            match job.status.as_str() {
-                "completed" => return Ok(()),
-                "failed" => return Err(BackendError::new(BackendErrorCategory::Unavailable)),
-                "running" => tokio::time::sleep(REFRESH_POLL_INTERVAL).await,
-                _ => return Err(BackendError::new(BackendErrorCategory::Internal)),
-            }
-        }
-        Err(BackendError::new(BackendErrorCategory::Unavailable))
-    }
-}
-
-enum RefreshResponse {
-    Completed,
-    Accepted { job_id: String },
-}
-
-fn parse_refresh_response(
-    status: StatusCode,
-    bytes: &[u8],
-) -> Result<RefreshResponse, BackendError> {
-    match status {
-        StatusCode::OK => Ok(RefreshResponse::Completed),
-        StatusCode::ACCEPTED => serde_json::from_slice::<RefreshAccepted>(bytes)
-            .map(|accepted| RefreshResponse::Accepted {
-                job_id: accepted.job_id,
-            })
-            .map_err(|_| BackendError::new(BackendErrorCategory::Internal)),
-        _ => Err(BackendError::new(BackendErrorCategory::Internal)),
     }
 }
 
@@ -253,30 +225,186 @@ impl FeedBackend for FreshRssBackendAdapter {
         list_feed_page(&self.load_snapshot(scope)?, query)
     }
 
-    async fn ensure_initial_snapshot(&self, scope: &BackendScope) -> Result<(), BackendError> {
+    async fn ensure_initial_snapshot(
+        &self,
+        scope: &BackendScope,
+    ) -> Result<RefreshOutcome, BackendError> {
         if self.load_stored_snapshot(scope)?.is_some() {
-            return Ok(());
+            return Ok(RefreshOutcome::default());
         }
         self.refresh(scope).await
     }
 
-    async fn refresh(&self, scope: &BackendScope) -> Result<(), BackendError> {
+    async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError> {
         let connection = self.connection(scope)?;
         let refresh_url = service_url(&connection.base_url, "refresh")?;
-        let (status, bytes) = self
+        let response = self
             .send_raw(
                 Method::POST,
-                refresh_url,
+                refresh_url.clone(),
                 &connection.token,
                 Some(json!({})),
             )
             .await?;
-        if let RefreshResponse::Accepted { job_id } = parse_refresh_response(status, &bytes)? {
-            self.wait_for_refresh(&connection, &job_id).await?;
-        }
+        let outcome = match parse_refresh_start(
+            response.status,
+            &response.headers,
+            &response.body,
+            &refresh_url,
+        )? {
+            RefreshStart::Completed(outcome) => outcome,
+            RefreshStart::Accepted {
+                status_url,
+                retry_after,
+            } => {
+                wait_for_refresh_started(&self.client, &connection.token, status_url, retry_after)
+                    .await?
+            }
+        };
         let snapshot = self.fetch_snapshot(scope).await?;
-        self.save_snapshot(scope, &snapshot)
+        self.save_snapshot(scope, &snapshot)?;
+        Ok(outcome)
     }
+}
+
+async fn send_request_raw(
+    client: &Client,
+    method: Method,
+    url: Url,
+    token: &str,
+    body: Option<serde_json::Value>,
+) -> Result<RawResponse, BackendError> {
+    let mut request = client
+        .request(method, url)
+        .bearer_auth(token)
+        .header("Cache-Control", "no-store");
+    if let Some(body) = body {
+        request = request.json(&body);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|error| map_request_error(&error))?;
+    let status = response.status();
+    let headers = response.headers().clone();
+    let body = response
+        .bytes()
+        .await
+        .map_err(|_| BackendError::new(BackendErrorCategory::NetworkFailure))?
+        .to_vec();
+    if !status.is_success() {
+        return Err(problem_error(status, &body));
+    }
+    Ok(RawResponse {
+        status,
+        headers,
+        body,
+    })
+}
+
+fn parse_refresh_start(
+    status: StatusCode,
+    headers: &HeaderMap,
+    body: &[u8],
+    refresh_url: &Url,
+) -> Result<RefreshStart, BackendError> {
+    match status {
+        StatusCode::OK => {
+            let response: RefreshOutcomeResponse = serde_json::from_slice(body)
+                .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+            Ok(RefreshStart::Completed(outcome_from_response(response)))
+        }
+        StatusCode::ACCEPTED => {
+            let accepted: RefreshAccepted = serde_json::from_slice(body)
+                .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+            let status_url = refresh_status_url(refresh_url, headers, &accepted.job_id)?;
+            let retry_after = parse_retry_after(headers).unwrap_or(REFRESH_POLL_INTERVAL);
+            Ok(RefreshStart::Accepted {
+                status_url,
+                retry_after,
+            })
+        }
+        _ => Err(BackendError::new(BackendErrorCategory::Internal)),
+    }
+}
+
+async fn wait_for_refresh_started(
+    client: &Client,
+    token: &str,
+    status_url: Url,
+    initial_retry_after: Duration,
+) -> Result<RefreshOutcome, BackendError> {
+    let deadline = Instant::now() + REFRESH_MAX_WAIT;
+    let mut delay = initial_retry_after;
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if delay > remaining {
+            return Err(BackendError::new(BackendErrorCategory::Unavailable));
+        }
+        if !delay.is_zero() {
+            tokio::time::sleep(delay).await;
+        }
+        let response =
+            send_request_raw(client, Method::GET, status_url.clone(), token, None).await?;
+        let job: RefreshJob = serde_json::from_slice(&response.body)
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+        match job.status.as_str() {
+            "completed" => {
+                return Ok(outcome_from_response(RefreshOutcomeResponse {
+                    failures: job.failures,
+                }));
+            }
+            "failed" => return Err(BackendError::new(BackendErrorCategory::Unavailable)),
+            "running" => {
+                delay = parse_retry_after(&response.headers).unwrap_or(REFRESH_POLL_INTERVAL);
+            }
+            _ => return Err(BackendError::new(BackendErrorCategory::Internal)),
+        }
+    }
+}
+
+fn outcome_from_response(response: RefreshOutcomeResponse) -> RefreshOutcome {
+    let failures = response
+        .failures
+        .into_iter()
+        .map(|failure| RefreshFailure {
+            source_id: failure.source_id,
+            category: category_from_code(&failure.code).unwrap_or(BackendErrorCategory::Internal),
+        })
+        .collect();
+    RefreshOutcome { failures }
+}
+
+fn refresh_status_url(
+    refresh_url: &Url,
+    headers: &HeaderMap,
+    job_id: &str,
+) -> Result<Url, BackendError> {
+    let location = headers
+        .get(LOCATION)
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| !value.is_empty());
+    let candidate = if let Some(location) = location {
+        refresh_url
+            .join(location)
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?
+    } else {
+        refresh_url
+            .join(&format!("refresh/{job_id}"))
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?
+    };
+    if candidate.origin() != refresh_url.origin() {
+        return Err(BackendError::new(BackendErrorCategory::Internal));
+    }
+    Ok(candidate)
+}
+
+fn parse_retry_after(headers: &HeaderMap) -> Option<Duration> {
+    headers
+        .get(RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .map(Duration::from_secs)
 }
 
 fn service_url(base_url: &str, path: &str) -> Result<Url, BackendError> {

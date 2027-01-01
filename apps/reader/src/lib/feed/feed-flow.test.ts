@@ -6,7 +6,14 @@ import { expect, test, vi } from 'vitest';
 import { i18n } from '../i18n';
 import type { LocalStatePlatform, PreferenceValue } from '../platform/local-state-platform';
 import { FeedFlow } from './feed-flow.svelte';
-import type { FeedArticlePage, FeedArticleSummary, FeedPlatform, FeedSource } from './feed-types';
+import type {
+  FeedArticlePage,
+  FeedArticleSummary,
+  FeedPlatform,
+  FeedRefreshFailure,
+  FeedRefreshOutcome,
+  FeedSource,
+} from './feed-types';
 
 const PAGE_SIZE = 50;
 const RESTORED_COUNT = 75;
@@ -27,7 +34,9 @@ interface FeedStub {
   setArticles: (articles: readonly FeedArticleSummary[]) => void;
   setArticleErrorCursor: (cursor: string | undefined) => void;
   setEnsureError: (failing: boolean) => void;
+  setEnsureFailures: (failures: readonly FeedRefreshFailure[]) => void;
   setRefreshError: (failing: boolean) => void;
+  setRefreshFailures: (failures: readonly FeedRefreshFailure[]) => void;
   setSourcesError: (failing: boolean) => void;
 }
 
@@ -77,7 +86,9 @@ const createFeedStub = (
   const controls = {
     articleErrorCursor: undefined as string | undefined,
     ensureError: false,
+    ensureFailures: [] as readonly FeedRefreshFailure[],
     refreshError: false,
+    refreshFailures: [] as readonly FeedRefreshFailure[],
     sourcesError: false,
   };
 
@@ -89,7 +100,7 @@ const createFeedStub = (
 
       return controls.ensureError
         ? Promise.reject(new Error('initial snapshot failed'))
-        : Promise.resolve();
+        : Promise.resolve({ failures: controls.ensureFailures });
     },
     getArticles: (query) => {
       state.articleCalls += 1;
@@ -116,7 +127,7 @@ const createFeedStub = (
 
       return controls.refreshError
         ? Promise.reject(new Error('refresh failed'))
-        : Promise.resolve();
+        : Promise.resolve({ failures: controls.refreshFailures });
     },
   };
 
@@ -131,8 +142,14 @@ const createFeedStub = (
     setEnsureError: (failing) => {
       controls.ensureError = failing;
     },
+    setEnsureFailures: (failures) => {
+      controls.ensureFailures = failures;
+    },
     setRefreshError: (failing) => {
       controls.refreshError = failing;
+    },
+    setRefreshFailures: (failures) => {
+      controls.refreshFailures = failures;
     },
     setSourcesError: (failing) => {
       controls.sourcesError = failing;
@@ -334,6 +351,56 @@ test('FeedFlow refresh failure with cached articles keeps cards and shows refres
   flow.dispose();
 });
 
+test('FeedFlow surfaces partial refresh failures without up to date feedback', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  stub.setArticles([makeArticle('fresh'), makeArticle('top')]);
+  stub.setRefreshFailures([{ category: 'unavailable', sourceId: 'source-1' }]);
+
+  await flow.refresh();
+
+  expect(flow.articles.map((article) => article.articleId)).toEqual(['fresh', 'top']);
+  expect(flow.banner?.variant).toBe('refresh-error');
+  expect(flow.snackbar).toBeUndefined();
+  flow.dispose();
+});
+
+test('FeedFlow keeps partial refresh failure feedback when new articles are revealed', async () => {
+  const top = makeArticle('top');
+  const existing = makeArticle('existing');
+  const stub = createFeedStub([source], [top, existing]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+  await flow.open();
+
+  flow.handleScroll(SCROLLED_OFFSET);
+  stub.setArticles([makeArticle('fresh'), top, existing]);
+  stub.setRefreshFailures([{ category: 'networkFailure', sourceId: 'source-1' }]);
+
+  await flow.refresh();
+  expect(flow.banner?.variant).toBe('refresh-error');
+  expect(flow.showNewArticles).toBe(true);
+
+  flow.showPendingRefresh();
+  expect(flow.banner?.variant).toBe('refresh-error');
+  expect(flow.articles[0]?.articleId).toBe('fresh');
+  flow.dispose();
+});
+
+test('FeedFlow shows the refresh banner when the initial snapshot partially fails', async () => {
+  const stub = createFeedStub([source], [makeArticle('top')]);
+  stub.setEnsureFailures([{ category: 'unavailable', sourceId: 'source-1' }]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+
+  await flow.open();
+
+  expect(flow.status).toBe('ready');
+  expect(flow.banner?.variant).toBe('refresh-error');
+  expect(flow.articles).toHaveLength(1);
+  flow.dispose();
+});
+
 test('FeedFlow restores saved pages beyond one thousand cards and keeps the next cursor', async () => {
   const stub = createFeedStub([source], makeArticles(DEEP_RESTORED_COUNT + 1));
 
@@ -352,13 +419,11 @@ test('FeedFlow restores saved pages beyond one thousand cards and keeps the next
 
 test('FeedFlow restores a saved view without entering the loading skeleton state', async () => {
   const base = createFeedStub([source], [makeArticle('top')]);
-  const deferred = Promise.withResolvers<void>();
+  const deferred = Promise.withResolvers<FeedRefreshOutcome>();
 
   const platform: FeedPlatform = {
     ...base.platform,
-    ensureInitialSnapshot: async () => {
-      await deferred.promise;
-    },
+    ensureInitialSnapshot: () => deferred.promise,
     getSources: async () => {
       await deferred.promise;
       return base.platform.getSources();
@@ -377,7 +442,7 @@ test('FeedFlow restores a saved view without entering the loading skeleton state
     expect(flow.status).toBe('restoring');
   });
 
-  deferred.resolve();
+  deferred.resolve({ failures: [] });
   await opening;
   expect(flow.status).toBe('ready');
   flow.dispose();
@@ -500,15 +565,25 @@ test('FeedFlow retries the initial snapshot pull after failure', async () => {
   flow.dispose();
 });
 
+test('FeedFlow shows the error state when the initial snapshot partially fails with no articles', async () => {
+  const stub = createFeedStub([source], []);
+  stub.setEnsureFailures([{ category: 'unavailable', sourceId: 'source-1' }]);
+  const flow = createFlow(stub.platform, createLocal().platform);
+
+  await flow.open();
+
+  expect(flow.status).toBe('error');
+  expect(stub.state.sourceCalls).toBe(1);
+  flow.dispose();
+});
+
 test('FeedFlow ignores top-bar actions during the initial snapshot pull', async () => {
   const stub = createFeedStub([source], [makeArticle('top')]);
-  const deferred = Promise.withResolvers<void>();
+  const deferred = Promise.withResolvers<FeedRefreshOutcome>();
 
   const platform: FeedPlatform = {
     ...stub.platform,
-    ensureInitialSnapshot: async () => {
-      await deferred.promise;
-    },
+    ensureInitialSnapshot: () => deferred.promise,
   };
 
   const flow = createFlow(platform, createLocal().platform);
@@ -525,7 +600,7 @@ test('FeedFlow ignores top-bar actions during the initial snapshot pull', async 
   expect(stub.state.refreshCalls).toBe(0);
   expect(flow.articles).toHaveLength(0);
 
-  deferred.resolve();
+  deferred.resolve({ failures: [] });
   await opening;
 
   expect(flow.status).toBe('ready');

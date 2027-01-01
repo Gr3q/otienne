@@ -45,6 +45,15 @@ type FeedErrorCategory =
   | 'conflict'
   | 'internal';
 
+interface FeedRefreshFailure {
+  readonly sourceId?: string;
+  readonly category: FeedErrorCategory;
+}
+
+interface FeedRefreshOutcome {
+  readonly failures: readonly FeedRefreshFailure[];
+}
+
 interface FeedListQuery {
   readonly showRead: boolean;
   readonly cursor?: string;
@@ -52,10 +61,10 @@ interface FeedListQuery {
 }
 
 interface FeedPlatform {
-  ensureInitialSnapshot: () => Promise<void>;
+  ensureInitialSnapshot: () => Promise<FeedRefreshOutcome>;
   getSources: () => Promise<readonly FeedSource[]>;
   getArticles: (query: Readonly<FeedListQuery>) => Promise<FeedArticlePage>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<FeedRefreshOutcome>;
 }
 
 export type {
@@ -66,5 +75,7 @@ export type {
   FeedListQuery,
   FeedPlatform,
   FeedReadingState,
+  FeedRefreshFailure,
+  FeedRefreshOutcome,
   FeedSource,
 };

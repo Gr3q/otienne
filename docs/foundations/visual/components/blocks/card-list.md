@@ -49,7 +49,7 @@ Deferred Add feed discovery empty copy stays with the Post-Version 0 Add feed fl
 ## Error and offline states
 
 - **Load error with no cached cards:** replaces list content in the same calm structure: "Couldn't load your feed." / "Check your connection and try again." / Try again. No raw codes; optional details disclosure.
-- **Refresh error with cached cards:** inline refresh-error banner below the top bar ("Couldn't refresh. Showing saved articles." + Try again); existing cards stay; no freshness timestamps.
+- **Refresh error with cached cards:** inline refresh-error banner below the top bar ("Couldn't refresh. Showing saved articles." + Try again); existing cards stay; partial source failures still apply successful updates and use the same banner instead of "Up to date"; no freshness timestamps.
 - **Offline:** cached cards stay readable; offline banner explains that changes sync on reconnect; actions update immediately with no per-item pending marker; failed queued actions roll back with a plain message; reconnect never fetches new articles.
 - **Action feedback:** dismiss/restore/star/read-later failures revert the affected card with plain feedback; Undo snackbars handle removals; list content never silently changes.
 - No automatic refresh of a saved snapshot, skeleton on resume, or freshness cue; never counts.

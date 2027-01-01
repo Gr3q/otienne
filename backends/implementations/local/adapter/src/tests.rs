@@ -235,6 +235,63 @@ async fn local_adapter_fetches_initial_snapshot_and_refreshes_explicitly() {
 }
 
 #[tokio::test]
+async fn local_adapter_returns_partial_failures_and_keeps_successful_updates() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/ok"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(RSS_V1))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/down"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&server)
+        .await;
+    let (_directory, storage) = storage_for("maya");
+    let scope = scope("maya");
+    let sources = vec![
+        Source {
+            source_id: "source-ok".to_string(),
+            title: "OK feed".to_string(),
+            site_url: None,
+            feed_url: Some(format!("{}/ok", server.uri())),
+            icon_url: None,
+        },
+        Source {
+            source_id: "source-down".to_string(),
+            title: "Down feed".to_string(),
+            site_url: None,
+            feed_url: Some(format!("{}/down", server.uri())),
+            icon_url: None,
+        },
+    ];
+    let adapter = LocalBackendAdapter::with_seed_sources(
+        Arc::clone(&storage) as Arc<dyn AppStorage>,
+        sources,
+    )
+    .expect("adapter");
+
+    let outcome = adapter
+        .ensure_initial_snapshot(&scope)
+        .await
+        .expect("partial initial snapshot");
+    assert_eq!(
+        outcome.failures,
+        vec![RefreshFailure {
+            source_id: Some("source-down".to_string()),
+            category: BackendErrorCategory::Unavailable,
+        }]
+    );
+    let snapshot = storage
+        .load_feed_snapshot(&scope.account)
+        .expect("snapshot load")
+        .expect("saved snapshot");
+    assert_eq!(snapshot.sources.len(), 2);
+    assert_eq!(snapshot.articles.len(), 1);
+    assert_eq!(snapshot.articles[0].source_id, "source-ok");
+}
+
+#[tokio::test]
 async fn local_adapter_keeps_saved_snapshot_when_all_sources_fail() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

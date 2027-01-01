@@ -1,67 +1,6 @@
 use super::*;
 
 #[tokio::test]
-async fn session_access_follows_sign_in_refresh_and_sign_out() {
-    let model = FakeFreshRss::start("none", false).await;
-    let (mut provider, _) = provider();
-    let access = provider.session_access();
-    let first = sign_in_none(&mut provider, &model).await;
-    let initial = access
-        .connection(&first.session_ref)
-        .expect("initial session access");
-    assert_eq!(initial.base_url, model.base_url);
-    assert!(model.has_access_token(&initial.token));
-
-    let second = sign_in_none(&mut provider, &model).await;
-    assert_eq!(access.connection(&first.session_ref), None);
-
-    model.expire_access_tokens();
-    provider
-        .validate_session(&second)
-        .await
-        .expect("refresh access token");
-    let refreshed = access
-        .connection(&second.session_ref)
-        .expect("refreshed session access");
-    assert_ne!(refreshed.token, initial.token);
-    assert!(model.has_access_token(&refreshed.token));
-
-    provider.sign_out(&second).await.expect("sign out");
-    assert_eq!(access.connection(&second.session_ref), None);
-}
-
-#[tokio::test]
-async fn session_access_publishes_restored_session_and_clears_on_expiry() {
-    let model = FakeFreshRss::start("none", false).await;
-    let (mut provider, secrets) = provider();
-    let session = sign_in_none(&mut provider, &model).await;
-    let account = account_ref(&session);
-
-    let mut restarted = provider_with_secrets(secrets);
-    let access = restarted.session_access();
-    assert!(
-        restarted
-            .restore_session(&account)
-            .await
-            .expect("restore session")
-            .is_some()
-    );
-    let connection = access
-        .connection(&session.session_ref)
-        .expect("restored session access");
-    assert_eq!(connection.base_url, model.base_url);
-    assert!(model.has_access_token(&connection.token));
-
-    model.expire_tokens();
-    let error = restarted
-        .validate_session(&session)
-        .await
-        .expect_err("expired session");
-    assert_eq!(error.category, AuthErrorCategory::SessionExpired);
-    assert_eq!(access.connection(&session.session_ref), None);
-}
-
-#[tokio::test]
 async fn offline_validation_preserves_access_and_expiry_clears_it() {
     let model = FakeFreshRss::start("none", false).await;
     let (mut provider, secrets) = provider();
@@ -95,6 +34,88 @@ async fn offline_validation_preserves_access_and_expiry_clears_it() {
             .restore_session(&account)
             .await
             .expect("restore after expiry")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn temporary_outage_during_validation_preserves_restored_session() {
+    let model = FakeFreshRss::start("none", false).await;
+    let (mut provider, secrets) = provider();
+    let session = sign_in_none(&mut provider, &model).await;
+    let account = account_ref(&session);
+
+    model.set_maintenance(true);
+    let error = provider
+        .validate_session(&session)
+        .await
+        .expect_err("temporary outage");
+    assert_eq!(error.category, AuthErrorCategory::NetworkFailure);
+    assert_eq!(model.refresh_calls(), 0);
+    let mut restarted = provider_with_secrets(secrets);
+    assert!(
+        restarted
+            .restore_session(&account)
+            .await
+            .expect("restore after outage")
+            .is_some()
+    );
+
+    model.set_maintenance(false);
+    restarted
+        .validate_session(&session)
+        .await
+        .expect("validation after outage");
+}
+
+#[tokio::test]
+async fn expiry_with_unavailable_secret_store_queues_cleanup() {
+    let model = FakeFreshRss::start("none", false).await;
+    let store = Arc::new(ToggleSecretStore::new());
+    let secrets: Arc<dyn SecretStore> = store.clone();
+    let storage = Arc::new(FakeAppStorage::default());
+    let storage_trait: Arc<dyn AppStorage> = storage.clone();
+    let mut provider = provider_with_storage(secrets, storage_trait);
+    let session = sign_in_none(&mut provider, &model).await;
+    let account = account_ref(&session);
+
+    model.expire_tokens();
+    store.set_fail_deletes(true);
+    let error = provider
+        .validate_session(&session)
+        .await
+        .expect_err("expired session");
+    assert_eq!(error.category, AuthErrorCategory::SessionExpired);
+    assert_eq!(
+        storage.cleanups(),
+        vec![PendingSecretCleanup {
+            account,
+            backend_kind: BACKEND_KIND.to_string(),
+        }]
+    );
+}
+
+#[tokio::test]
+async fn sign_out_clears_local_access_when_revocation_is_unavailable() {
+    let model = FakeFreshRss::start("none", false).await;
+    let (mut provider, secrets) = provider();
+    let session = sign_in_none(&mut provider, &model).await;
+    let account = account_ref(&session);
+
+    model.set_maintenance(true);
+    let outcome = provider.sign_out(&session).await.expect("sign out");
+    assert_eq!(
+        outcome.remote,
+        RemoteSignOut::Failed {
+            category: AuthErrorCategory::NetworkFailure,
+        }
+    );
+    let mut restarted = provider_with_secrets(secrets);
+    assert!(
+        restarted
+            .restore_session(&account)
+            .await
+            .expect("restore after sign out")
             .is_none()
     );
 }

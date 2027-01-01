@@ -209,6 +209,110 @@ async fn redirect_rejects_wrong_state_and_maps_denied_and_cancelled() {
 }
 
 #[tokio::test]
+async fn expired_in_memory_redirect_attempt_is_rejected() {
+    let model = FakeFreshRss::start("http_auth", true).await;
+    let (mut provider, _) = provider();
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired {
+        attempt_id,
+        handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("begin")
+    else {
+        panic!("expected redirect");
+    };
+    let state = Url::parse(&handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    let callback = format!("{REDIRECT_URI}?code=oidc-code&state={state}");
+    provider
+        .attempts
+        .get_mut(&attempt_id)
+        .expect("attempt")
+        .created = now_nanos().saturating_sub(PENDING_REDIRECT_TTL_NANOS + 1);
+    let error = provider
+        .submit_redirect_result(&attempt_id, RedirectResult::Callback { url: callback })
+        .await
+        .expect_err("expired attempt");
+    assert_eq!(error.category, AuthErrorCategory::MfaTimeout);
+    assert!(!provider.attempts.contains_key(&attempt_id));
+}
+
+#[tokio::test]
+async fn new_redirect_replaces_previous_in_memory_attempt() {
+    let model = FakeFreshRss::start("http_auth", false).await;
+    let (mut provider, _) = provider();
+    let connection = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect("describe");
+    let option_id = connection.auth_options[0].id.clone();
+    let AuthStep::RedirectRequired {
+        attempt_id: first_attempt,
+        handoff: first_handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("first begin")
+    else {
+        panic!("expected redirect");
+    };
+    let first_state = Url::parse(&first_handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    let AuthStep::RedirectRequired {
+        attempt_id: second_attempt,
+        handoff: second_handoff,
+    } = provider
+        .begin_auth(&connection.id, &option_id)
+        .await
+        .expect("second begin")
+    else {
+        panic!("expected redirect");
+    };
+    let second_state = Url::parse(&second_handoff.url)
+        .expect("handoff url")
+        .query_pairs()
+        .find_map(|(key, value)| (key == "state").then(|| value.into_owned()))
+        .expect("state");
+    let stale_callback = format!("{REDIRECT_URI}?code=web-code&state={first_state}");
+    let error = provider
+        .submit_redirect_result(
+            &first_attempt,
+            RedirectResult::Callback {
+                url: stale_callback,
+            },
+        )
+        .await
+        .expect_err("replaced attempt");
+    assert_eq!(error.category, AuthErrorCategory::AuthOptionsChanged);
+    let valid_callback = format!("{REDIRECT_URI}?code=web-code&state={second_state}");
+    let AuthStep::Completed { session } = provider
+        .submit_redirect_result(
+            &second_attempt,
+            RedirectResult::Callback {
+                url: valid_callback,
+            },
+        )
+        .await
+        .expect("second callback")
+    else {
+        panic!("expected completed");
+    };
+    assert_eq!(session.identity.user_id, "alice");
+}
+
+#[tokio::test]
 async fn redirect_attempt_resumes_after_provider_restart() {
     let model = FakeFreshRss::start("http_auth", true).await;
     let secrets: Arc<dyn SecretStore> = Arc::new(SessionSecretStore::new());

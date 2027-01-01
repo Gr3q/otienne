@@ -22,6 +22,7 @@ struct FakeState {
     refresh_calls: AtomicU64,
     validation_unavailable: AtomicBool,
     api_disabled: AtomicBool,
+    maintenance: AtomicBool,
     otium_present: AtomicBool,
     client_auth_present: AtomicBool,
     last_oidc_exchange: Mutex<Option<BTreeMap<String, String>>>,
@@ -50,6 +51,7 @@ impl FakeFreshRss {
             refresh_calls: AtomicU64::new(0),
             validation_unavailable: AtomicBool::new(false),
             api_disabled: AtomicBool::new(false),
+            maintenance: AtomicBool::new(false),
             otium_present: AtomicBool::new(true),
             client_auth_present: AtomicBool::new(true),
             last_oidc_exchange: Mutex::new(None),
@@ -123,6 +125,10 @@ impl FakeFreshRss {
         self.state.api_disabled.store(disabled, Ordering::SeqCst);
     }
 
+    fn set_maintenance(&self, maintenance: bool) {
+        self.state.maintenance.store(maintenance, Ordering::SeqCst);
+    }
+
     fn set_otium_present(&self, present: bool) {
         self.state.otium_present.store(present, Ordering::SeqCst);
     }
@@ -172,6 +178,9 @@ fn parse_form(request: &Request) -> BTreeMap<String, String> {
 fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
     if state.api_disabled.load(Ordering::SeqCst) {
         return ResponseTemplate::new(503).set_body_string("Service Unavailable!");
+    }
+    if state.maintenance.load(Ordering::SeqCst) {
+        return ResponseTemplate::new(503).set_body_string("Temporarily unavailable");
     }
     if request.url.path() != "/api/misc.php" {
         return json_response(404, &serde_json::json!({"error": "unsupported"}));

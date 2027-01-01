@@ -142,6 +142,18 @@ async fn disabled_freshrss_api_maps_to_unauthorized() {
 }
 
 #[tokio::test]
+async fn generic_service_unavailable_during_probe_maps_to_network_failure() {
+    let model = FakeFreshRss::start("form", false).await;
+    model.set_maintenance(true);
+    let (mut provider, _) = provider();
+    let error = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect_err("maintenance");
+    assert_eq!(error.category, AuthErrorCategory::NetworkFailure);
+}
+
+#[tokio::test]
 async fn missing_otium_extension_maps_to_missing_service_extension() {
     let model = FakeFreshRss::start("none", false).await;
     model.set_otium_present(false);

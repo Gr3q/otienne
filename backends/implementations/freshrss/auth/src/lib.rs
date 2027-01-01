@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
@@ -67,6 +67,25 @@ enum AttemptState {
         verifier: String,
         handoff_url: String,
     },
+}
+
+#[derive(Clone)]
+struct PendingAttempt {
+    state: AttemptState,
+    created: u64,
+}
+
+impl PendingAttempt {
+    fn is_expired(&self, now: u64) -> bool {
+        now.saturating_sub(self.created) > PENDING_REDIRECT_TTL_NANOS
+    }
+
+    fn handoff_url(&self) -> &str {
+        match &self.state {
+            AttemptState::OidcRedirect { handoff_url, .. }
+            | AttemptState::WebRedirect { handoff_url, .. } => handoff_url,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -168,52 +187,12 @@ struct CallbackParams {
     error: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FreshRssConnectionAccess {
-    pub base_url: String,
-    pub token: String,
-}
-
-#[derive(Clone, Default)]
-pub struct FreshRssSessionAccess {
-    connections: Arc<Mutex<HashMap<SessionRef, FreshRssConnectionAccess>>>,
-}
-
-impl FreshRssSessionAccess {
-    #[must_use]
-    pub fn connection(&self, session_ref: &SessionRef) -> Option<FreshRssConnectionAccess> {
-        self.connections
-            .lock()
-            .ok()
-            .and_then(|connections| connections.get(session_ref).cloned())
-    }
-
-    fn set(&self, session_ref: &SessionRef, base_url: &str, token: &str) {
-        if let Ok(mut connections) = self.connections.lock() {
-            connections.insert(
-                session_ref.clone(),
-                FreshRssConnectionAccess {
-                    base_url: base_url.to_string(),
-                    token: token.to_string(),
-                },
-            );
-        }
-    }
-
-    fn remove(&self, session_ref: &SessionRef) {
-        if let Ok(mut connections) = self.connections.lock() {
-            connections.remove(session_ref);
-        }
-    }
-}
-
 pub struct FreshRssAuthProvider {
     client: Client,
     secrets: Arc<dyn SecretStore>,
     storage: Arc<dyn AppStorage>,
-    session_access: FreshRssSessionAccess,
     connections: HashMap<ConnectionId, ConnectionState>,
-    attempts: HashMap<AttemptId, AttemptState>,
+    attempts: HashMap<AttemptId, PendingAttempt>,
     sessions: HashMap<SessionRef, StoredSession>,
     sequence: u64,
     created: u64,
@@ -238,27 +217,12 @@ impl FreshRssAuthProvider {
             client,
             secrets,
             storage,
-            session_access: FreshRssSessionAccess::default(),
             connections: HashMap::new(),
             attempts: HashMap::new(),
             sessions: HashMap::new(),
             sequence: 0,
             created: now_nanos(),
         })
-    }
-
-    #[must_use]
-    pub fn session_access(&self) -> FreshRssSessionAccess {
-        self.session_access.clone()
-    }
-
-    fn publish_session_access(&self, session_ref: &SessionRef) {
-        if let Some(stored) = self.sessions.get(session_ref) {
-            self.session_access
-                .set(session_ref, &stored.base_url, &stored.token);
-        } else {
-            self.session_access.remove(session_ref);
-        }
     }
 
     fn next_id(&mut self, prefix: &str) -> String {
@@ -323,6 +287,22 @@ impl FreshRssAuthProvider {
         self.secrets.delete_all(account).map_err(map_secret_error)
     }
 
+    fn replace_pending_attempt(
+        &mut self,
+        attempt_id: AttemptId,
+        attempt: AttemptState,
+        created: u64,
+    ) {
+        self.attempts.clear();
+        self.attempts.insert(
+            attempt_id,
+            PendingAttempt {
+                state: attempt,
+                created,
+            },
+        );
+    }
+
     fn save_pending_redirect(&self, record: &PendingRedirectRecord) -> Result<(), AuthError> {
         let bytes =
             serde_json::to_vec(record).map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
@@ -355,14 +335,17 @@ impl FreshRssAuthProvider {
         }
     }
 
-    fn keep_pending_redirect(&self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
+    fn keep_pending_redirect(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
         let Some(attempt) = self.attempts.get(attempt_id) else {
             return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
         };
-        let handoff_url = match attempt {
-            AttemptState::OidcRedirect { handoff_url, .. }
-            | AttemptState::WebRedirect { handoff_url, .. } => handoff_url.clone(),
-        };
+        let expired = attempt.is_expired(now_nanos());
+        let handoff_url = attempt.handoff_url().to_string();
+        if expired {
+            self.attempts.remove(attempt_id);
+            self.clear_pending_redirect(attempt_id);
+            return Err(AuthError::new(AuthErrorCategory::MfaTimeout));
+        }
         Ok(AuthStep::RedirectRequired {
             attempt_id: attempt_id.clone(),
             handoff: RedirectHandoff { url: handoff_url },
@@ -437,24 +420,8 @@ impl FreshRssAuthProvider {
         let category = serde_json::from_slice::<ExtensionError>(&bytes)
             .ok()
             .and_then(|error| error.error)
-            .map_or(
-                match status {
-                    StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
-                        AuthErrorCategory::Unauthorized
-                    }
-                    StatusCode::NOT_FOUND
-                    | StatusCode::METHOD_NOT_ALLOWED
-                    | StatusCode::NOT_IMPLEMENTED
-                        if extension == OTIUM_EXTENSION =>
-                    {
-                        AuthErrorCategory::MissingServiceExtension
-                    }
-                    StatusCode::NOT_FOUND
-                    | StatusCode::METHOD_NOT_ALLOWED
-                    | StatusCode::NOT_IMPLEMENTED => AuthErrorCategory::MissingAuthExtension,
-                    StatusCode::SERVICE_UNAVAILABLE => AuthErrorCategory::Unauthorized,
-                    _ => AuthErrorCategory::Internal,
-                },
+            .map_or_else(
+                || classify_unstructured_failure(status, extension, probe, &bytes),
                 |code| category_from_extension_error(&code),
             );
         Err(AuthError::new(category))
@@ -568,7 +535,6 @@ impl FreshRssAuthProvider {
             .collect();
         for previous_session in previous_sessions {
             self.sessions.remove(&previous_session);
-            self.session_access.remove(&previous_session);
         }
         self.sessions.insert(
             session_ref.clone(),
@@ -583,7 +549,6 @@ impl FreshRssAuthProvider {
                 needs_save: false,
             },
         );
-        self.publish_session_access(&session_ref);
         let _ = self.revoke_targets(&previous).await;
         Ok(AuthStep::Completed {
             session: Session {
@@ -592,6 +557,63 @@ impl FreshRssAuthProvider {
                 identity,
             },
         })
+    }
+
+    async fn complete_redirect_exchange(
+        &mut self,
+        attempt: AttemptState,
+        code: &str,
+    ) -> Result<AuthStep, AuthError> {
+        match attempt {
+            AttemptState::OidcRedirect {
+                connection_id,
+                verifier,
+                nonce,
+                ..
+            } => {
+                let Some(connection) = self.connections.get(&connection_id).cloned() else {
+                    return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+                };
+                let token = self
+                    .request_token(
+                        &connection.base_url,
+                        &[
+                            ("grant_type", GRANT_OIDC),
+                            ("client_id", CLIENT_ID),
+                            ("code", code),
+                            ("redirect_uri", REDIRECT_URI),
+                            ("code_verifier", verifier.as_str()),
+                            ("nonce", nonce.as_str()),
+                        ],
+                    )
+                    .await?;
+                self.complete_sign_in(connection_id, connection.base_url, token)
+                    .await
+            }
+            AttemptState::WebRedirect {
+                connection_id,
+                verifier,
+                ..
+            } => {
+                let Some(connection) = self.connections.get(&connection_id).cloned() else {
+                    return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+                };
+                let token = self
+                    .request_token(
+                        &connection.base_url,
+                        &[
+                            ("grant_type", GRANT_AUTHORIZATION_CODE),
+                            ("client_id", CLIENT_ID),
+                            ("code", code),
+                            ("redirect_uri", REDIRECT_URI),
+                            ("code_verifier", verifier.as_str()),
+                        ],
+                    )
+                    .await?;
+                self.complete_sign_in(connection_id, connection.base_url, token)
+                    .await
+            }
+        }
     }
 
     async fn begin_none_auth(
@@ -638,6 +660,7 @@ impl FreshRssAuthProvider {
             .append_pair("code_challenge_method", "S256");
         let attempt_id = AttemptId(self.next_id("attempt"));
         let handoff_url = handoff.to_string();
+        let created = now_nanos();
         let attempt = AttemptState::OidcRedirect {
             connection_id: connection_id.clone(),
             state,
@@ -652,9 +675,9 @@ impl FreshRssAuthProvider {
             mode: connection.mode.clone(),
             attempt: attempt.clone(),
             handoff_url: handoff_url.clone(),
-            created: now_nanos(),
+            created,
         })?;
-        self.attempts.insert(attempt_id.clone(), attempt);
+        self.replace_pending_attempt(attempt_id.clone(), attempt, created);
         Ok(AuthStep::RedirectRequired {
             attempt_id,
             handoff: RedirectHandoff { url: handoff_url },
@@ -683,6 +706,7 @@ impl FreshRssAuthProvider {
             .append_pair("code_challenge_method", "S256");
         let attempt_id = AttemptId(self.next_id("attempt"));
         let handoff_url = handoff.to_string();
+        let created = now_nanos();
         let attempt = AttemptState::WebRedirect {
             connection_id: connection_id.clone(),
             state,
@@ -696,9 +720,9 @@ impl FreshRssAuthProvider {
             mode: connection.mode.clone(),
             attempt: attempt.clone(),
             handoff_url: handoff_url.clone(),
-            created: now_nanos(),
+            created,
         })?;
-        self.attempts.insert(attempt_id.clone(), attempt);
+        self.replace_pending_attempt(attempt_id.clone(), attempt, created);
         Ok(AuthStep::RedirectRequired {
             attempt_id,
             handoff: RedirectHandoff { url: handoff_url },
@@ -774,11 +798,20 @@ impl FreshRssAuthProvider {
 
     fn expire_session(&mut self, session_ref: &SessionRef, account: &AccountRef) -> AuthError {
         self.sessions.remove(session_ref);
-        self.session_access.remove(session_ref);
         match self.clear_account_secrets(account) {
-            Ok(()) => AuthError::new(AuthErrorCategory::SessionExpired),
-            Err(error) => error,
+            Ok(()) => {
+                let _ = self.storage.delete_pending_secret_cleanup(account);
+            }
+            Err(_) => {
+                let _ = self
+                    .storage
+                    .save_pending_secret_cleanup(&PendingSecretCleanup {
+                        account: account.clone(),
+                        backend_kind: BACKEND_KIND.to_string(),
+                    });
+            }
         }
+        AuthError::new(AuthErrorCategory::SessionExpired)
     }
 }
 
@@ -929,12 +962,24 @@ impl AuthProvider for FreshRssAuthProvider {
                 Err(_) => return self.keep_pending_redirect(attempt_id),
             },
         };
-        let state_matches = match self.attempts.get(attempt_id) {
-            Some(
-                AttemptState::OidcRedirect { state, .. } | AttemptState::WebRedirect { state, .. },
-            ) => callback.state.as_deref() == Some(state.as_str()),
+        let now = now_nanos();
+        let (state_matches, expired) = match self.attempts.get(attempt_id) {
+            Some(attempt) => {
+                let state_matches = match &attempt.state {
+                    AttemptState::OidcRedirect { state, .. }
+                    | AttemptState::WebRedirect { state, .. } => {
+                        callback.state.as_deref() == Some(state.as_str())
+                    }
+                };
+                (state_matches, attempt.is_expired(now))
+            }
             None => return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged)),
         };
+        if expired {
+            self.attempts.remove(attempt_id);
+            self.clear_pending_redirect(attempt_id);
+            return Err(AuthError::new(AuthErrorCategory::MfaTimeout));
+        }
         if !state_matches {
             return self.keep_pending_redirect(attempt_id);
         }
@@ -942,6 +987,7 @@ impl AuthProvider for FreshRssAuthProvider {
             return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
         };
         self.clear_pending_redirect(attempt_id);
+        let attempt = attempt.state;
         if let Some(error) = callback.error {
             return Err(AuthError::new(match error.as_str() {
                 "server_error" => AuthErrorCategory::Internal,
@@ -955,56 +1001,7 @@ impl AuthProvider for FreshRssAuthProvider {
         if code.is_empty() {
             return Err(AuthError::new(AuthErrorCategory::Denied));
         }
-        match attempt {
-            AttemptState::OidcRedirect {
-                connection_id,
-                verifier,
-                nonce,
-                ..
-            } => {
-                let Some(connection) = self.connections.get(&connection_id).cloned() else {
-                    return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-                };
-                let token = self
-                    .request_token(
-                        &connection.base_url,
-                        &[
-                            ("grant_type", GRANT_OIDC),
-                            ("client_id", CLIENT_ID),
-                            ("code", code.as_str()),
-                            ("redirect_uri", REDIRECT_URI),
-                            ("code_verifier", verifier.as_str()),
-                            ("nonce", nonce.as_str()),
-                        ],
-                    )
-                    .await?;
-                self.complete_sign_in(connection_id, connection.base_url, token)
-                    .await
-            }
-            AttemptState::WebRedirect {
-                connection_id,
-                verifier,
-                ..
-            } => {
-                let Some(connection) = self.connections.get(&connection_id).cloned() else {
-                    return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
-                };
-                let token = self
-                    .request_token(
-                        &connection.base_url,
-                        &[
-                            ("grant_type", GRANT_AUTHORIZATION_CODE),
-                            ("client_id", CLIENT_ID),
-                            ("code", code.as_str()),
-                            ("redirect_uri", REDIRECT_URI),
-                            ("code_verifier", verifier.as_str()),
-                        ],
-                    )
-                    .await?;
-                self.complete_sign_in(connection_id, connection.base_url, token)
-                    .await
-            }
-        }
+        self.complete_redirect_exchange(attempt, &code).await
     }
 
     async fn cancel_auth(&mut self, attempt_id: &AttemptId) -> Result<AuthStep, AuthError> {
@@ -1041,7 +1038,7 @@ impl AuthProvider for FreshRssAuthProvider {
                 mode: record.mode,
             },
         );
-        self.attempts.insert(attempt_id.clone(), record.attempt);
+        self.replace_pending_attempt(attempt_id.clone(), record.attempt, record.created);
         Ok(Some(AuthStep::RedirectRequired {
             attempt_id: attempt_id.clone(),
             handoff: RedirectHandoff {
@@ -1082,7 +1079,6 @@ impl AuthProvider for FreshRssAuthProvider {
             connection_id: record.connection_id.clone(),
             identity: record.identity.clone(),
         };
-        let restored_ref = record.session_ref.clone();
         self.sessions.insert(
             record.session_ref,
             StoredSession {
@@ -1096,7 +1092,6 @@ impl AuthProvider for FreshRssAuthProvider {
                 needs_save: false,
             },
         );
-        self.publish_session_access(&restored_ref);
         Ok(Some(session))
     }
 
@@ -1174,7 +1169,6 @@ impl AuthProvider for FreshRssAuthProvider {
             current.refresh_token = token.refresh_token;
             current.needs_save = !persisted;
         }
-        self.publish_session_access(&session.session_ref);
         let response = match self
             .fetch_userinfo(&stored.base_url, &token.access_token)
             .await
@@ -1205,7 +1199,6 @@ impl AuthProvider for FreshRssAuthProvider {
             |stored| stored.account.clone(),
         );
         let targets = self.token_targets(&account);
-        let remote = self.revoke_targets(&targets).await;
         let clear_result = self.clear_account_secrets(&account);
         let session_refs: Vec<SessionRef> = self
             .sessions
@@ -1215,18 +1208,18 @@ impl AuthProvider for FreshRssAuthProvider {
             .collect();
         for session_ref in session_refs {
             self.sessions.remove(&session_ref);
-            self.session_access.remove(&session_ref);
         }
         self.sessions.remove(&session.session_ref);
-        self.session_access.remove(&session.session_ref);
+        if clear_result.is_ok() {
+            let _ = self.storage.delete_pending_secret_cleanup(&account);
+        }
+        let remote = self.revoke_targets(&targets).await;
         clear_result?;
-        let _ = self.storage.delete_pending_secret_cleanup(&account);
         Ok(SignOutOutcome { remote })
     }
 
     async fn forget_account(&mut self, account: &AccountRef) -> Result<SignOutOutcome, AuthError> {
         let targets = self.token_targets(account);
-        let remote = self.revoke_targets(&targets).await;
         let clear_result = self.clear_account_secrets(account);
         let session_refs: Vec<SessionRef> = self
             .sessions
@@ -1236,10 +1229,12 @@ impl AuthProvider for FreshRssAuthProvider {
             .collect();
         for session_ref in session_refs {
             self.sessions.remove(&session_ref);
-            self.session_access.remove(&session_ref);
         }
+        if clear_result.is_ok() {
+            let _ = self.storage.delete_pending_secret_cleanup(account);
+        }
+        let remote = self.revoke_targets(&targets).await;
         clear_result?;
-        let _ = self.storage.delete_pending_secret_cleanup(account);
         Ok(SignOutOutcome { remote })
     }
 
@@ -1292,6 +1287,30 @@ fn map_secret_error(error: StorageError) -> AuthError {
     match error {
         StorageError::InvalidData => AuthError::new(AuthErrorCategory::SessionExpired),
         StorageError::Unavailable | StorageError::Io => AuthError::new(AuthErrorCategory::Internal),
+    }
+}
+
+fn classify_unstructured_failure(
+    status: StatusCode,
+    extension: &str,
+    probe: bool,
+    body: &[u8],
+) -> AuthErrorCategory {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => AuthErrorCategory::Unauthorized,
+        StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED | StatusCode::NOT_IMPLEMENTED
+            if extension == OTIUM_EXTENSION =>
+        {
+            AuthErrorCategory::MissingServiceExtension
+        }
+        StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED | StatusCode::NOT_IMPLEMENTED => {
+            AuthErrorCategory::MissingAuthExtension
+        }
+        StatusCode::SERVICE_UNAVAILABLE if probe && body == b"Service Unavailable!" => {
+            AuthErrorCategory::Unauthorized
+        }
+        StatusCode::SERVICE_UNAVAILABLE => AuthErrorCategory::NetworkFailure,
+        _ => AuthErrorCategory::Internal,
     }
 }
 

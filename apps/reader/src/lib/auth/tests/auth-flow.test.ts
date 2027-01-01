@@ -1,0 +1,493 @@
+// oxlint-disable eslint/max-lines -- Auth flow scenarios share one fixture set.
+
+import { expect, test, vi } from 'vitest';
+import type { AuthPlatform } from '../../platform/auth-platform';
+import type { LocalStatePlatform, ReaderPreferences } from '../../platform/local-state-platform';
+import { AuthFlow } from '../auth-flow.svelte';
+import { AuthCallError } from '../errors';
+import type {
+  AuthSnapshot,
+  AuthStep,
+  Connection,
+  CredentialField,
+  SavedAccount,
+  Session,
+} from '../types';
+
+const EXPECTED_ATTEMPTS = 2;
+const EXPECTED_SIGN_OUT_CALLS = 2;
+const SERVER_ADDRESS = 'https://reader.example';
+const GREADER_DRAFT = { serverAddress: SERVER_ADDRESS, serviceId: 'freshrss-greader' } as const;
+
+const usernameField: CredentialField = { id: 'username', label: 'Username', secret: false };
+
+const credentialFields: readonly CredentialField[] = [
+  usernameField,
+  { id: 'api_password', label: 'API password', secret: true },
+];
+
+const freshrssCredentialFields: readonly CredentialField[] = [
+  usernameField,
+  {
+    help: 'Enable API access in your FreshRSS profile and use its API password.',
+    id: 'api_password',
+    label: 'API password',
+    secret: true,
+  },
+];
+
+const connection: Connection = {
+  authOptions: [
+    {
+      credentialFields,
+      help: "Use your reader's username and API password.",
+      id: 'greader-api-password',
+      kind: 'credentials',
+      label: 'Sign in with API password',
+    },
+  ],
+  backendKind: 'greader',
+  displayAddress: SERVER_ADDRESS,
+  id: 'greader:https://reader.example/api/greader.php',
+  serviceId: 'freshrss-greader',
+};
+
+const localConnection: Connection = {
+  authOptions: [
+    {
+      credentialFields: [usernameField],
+      help: 'Enter a username. New usernames create a local user on this device.',
+      id: 'local-username',
+      kind: 'credentials',
+      label: 'Use a username',
+    },
+  ],
+  backendKind: 'local',
+  displayAddress: '',
+  id: 'local',
+  serviceId: 'local',
+};
+
+const localSession: Session = {
+  connectionId: 'local',
+  identity: { displayName: 'alice', userId: 'alice', username: 'alice' },
+  sessionRef: 'local-session-1',
+};
+
+const localSavedAccount: SavedAccount = {
+  account: { connectionId: 'local', userId: 'alice' },
+  backendKind: 'local',
+  displayAddress: '',
+  hasStoredAccess: false,
+  identity: localSession.identity,
+  serviceId: 'local',
+};
+
+const session: Session = {
+  connectionId: connection.id,
+  identity: { displayName: 'Maya Reader', userId: 'maya', username: 'maya' },
+  sessionRef: 'session-1',
+};
+
+const savedAccount: SavedAccount = {
+  account: { connectionId: connection.id, userId: 'maya' },
+  backendKind: 'greader',
+  displayAddress: SERVER_ADDRESS,
+  hasStoredAccess: true,
+  identity: session.identity,
+  serviceId: 'freshrss-greader',
+};
+
+const signedOutAccount: SavedAccount = { ...savedAccount, hasStoredAccess: false };
+const notSupported = () => Promise.resolve({ remote: { status: 'notSupported' as const } });
+
+const credentialStep: AuthStep = {
+  attemptId: 'attempt-1',
+  fields: credentialFields,
+  step: 'credentialsRequired',
+};
+
+const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) => {
+  let current = initial;
+  const storedPreferences = preferences ?? { values: {} };
+
+  const platform: AuthPlatform = {
+    beginAuth: vi.fn(() => Promise.resolve(credentialStep)),
+    cancelAuth: vi.fn(() =>
+      Promise.resolve({ attemptId: 'attempt-1', step: 'cancelled' as const }),
+    ),
+    describeConnection: vi.fn(() => Promise.resolve(connection)),
+    forgetAccount: vi.fn(notSupported),
+    getSnapshot: vi.fn(() => Promise.resolve(current)),
+    selectAccount: vi.fn(() => Promise.resolve({ result: 'signInRequired' as const })),
+    signOut: vi.fn(notSupported),
+    submitCredentials: vi.fn(() => Promise.resolve({ session, step: 'completed' as const })),
+    validateSession: vi.fn(() => Promise.resolve(session)),
+  };
+
+  const local: LocalStatePlatform = {
+    getPreferences: vi.fn(() => Promise.resolve(storedPreferences)),
+    setPreference: vi.fn(() => Promise.resolve()),
+  };
+
+  return {
+    local,
+    platform,
+    setSnapshot: (next: AuthSnapshot) => {
+      current = next;
+    },
+  };
+};
+
+const createLocalAuthFake = (accounts: readonly SavedAccount[] = []) => {
+  const fake = createFakeAuth({ accounts: [...accounts] });
+  fake.platform.describeConnection = vi.fn(() => Promise.resolve(localConnection));
+
+  fake.platform.beginAuth = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'local-attempt-1',
+      fields: [usernameField],
+      step: 'credentialsRequired' as const,
+    }),
+  );
+
+  return fake;
+};
+
+const reachCredentials = async (flow: Readonly<AuthFlow>): Promise<void> => {
+  await flow.initialize();
+  await flow.submitConnect(GREADER_DRAFT);
+};
+
+const createSavedAccountFlow = async (account: SavedAccount) => {
+  const fake = createFakeAuth({ accounts: [account] });
+  const flow = new AuthFlow(fake.platform, fake.local);
+  const event = await flow.initialize();
+  return { event, fake, flow };
+};
+
+const createSignedInFlow = async () => {
+  const fake = createFakeAuth({ accounts: [savedAccount], activeSession: session });
+  const flow = new AuthFlow(fake.platform, fake.local);
+  const event = await flow.initialize();
+  return { event, fake, flow };
+};
+
+const createInvalidCredentialsFlow = () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  const beginAuth = vi
+    .fn()
+    .mockResolvedValueOnce(credentialStep)
+    .mockResolvedValueOnce({
+      attemptId: 'attempt-2',
+      fields: credentialFields,
+      step: 'credentialsRequired' as const,
+    });
+
+  fake.platform.beginAuth = beginAuth;
+
+  fake.platform.submitCredentials = vi.fn(() =>
+    Promise.reject(new AuthCallError('invalidCredentials')),
+  );
+
+  return { beginAuth, flow: new AuthFlow(fake.platform, fake.local) };
+};
+
+test('empty snapshot lands on connect', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  const event = await flow.initialize();
+
+  expect(event).toEqual({ kind: 'connect', navigation: 'reset' });
+  expect(flow.ready).toBe(true);
+});
+
+test('saved accounts land on the saved-accounts screen', async () => {
+  const { event, flow } = await createSavedAccountFlow(signedOutAccount);
+
+  expect(event).toEqual({ kind: 'accounts', navigation: 'reset' });
+  expect(flow.ready).toBe(true);
+});
+
+test('signed-in snapshot opens the shell and loads stored show-read preferences', async () => {
+  const fake = createFakeAuth(
+    { accounts: [savedAccount], activeSession: session },
+    { values: { 'show_read.feed': true, 'show_read.later': false } },
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  const event = await flow.initialize();
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(fake.local.getPreferences).toHaveBeenCalledWith();
+  expect(flow.showReadByTab).toEqual({ favourites: true, feed: true, later: false });
+});
+
+test('connecting probes the server and shows provider credential fields', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const describeConnection = vi.fn(() => Promise.resolve(connection));
+  fake.platform.describeConnection = describeConnection;
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await reachCredentials(flow);
+
+  expect(describeConnection).toHaveBeenCalledWith({
+    serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-greader',
+  });
+
+  expect(flow.credentials?.fields).toEqual(freshrssCredentialFields);
+  expect(flow.credentials?.help).toBe("Use your reader's username and API password.");
+});
+
+test('submitting credentials saves the account and signs in', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  const submitCredentials = vi.fn(() => {
+    fake.setSnapshot({ accounts: [savedAccount], activeSession: session });
+    return Promise.resolve({ session, step: 'completed' as const });
+  });
+
+  fake.platform.submitCredentials = submitCredentials;
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await reachCredentials(flow);
+  const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+
+  expect(submitCredentials).toHaveBeenCalledWith('attempt-1', {
+    api_password: 'secret',
+    username: 'maya',
+  });
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(flow.snapshot).toEqual({ accounts: [savedAccount], activeSession: session });
+  expect(flow.credentials).toBeUndefined();
+});
+
+test('invalid credentials stay in the form with a fresh attempt and plain error copy', async () => {
+  const { beginAuth, flow } = createInvalidCredentialsFlow();
+
+  await reachCredentials(flow);
+  const event = await flow.submitCredentials({ api_password: 'wrong', username: 'maya' });
+
+  expect(beginAuth).toHaveBeenCalledTimes(EXPECTED_ATTEMPTS);
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(flow.credentials?.attemptId).toBe('attempt-2');
+  expect(flow.credentials?.busy).toBe(false);
+  expect(flow.credentials?.initialValues).toEqual({ api_password: 'wrong', username: 'maya' });
+
+  expect(flow.credentials?.error).toBe(
+    "That username or password didn't work. Check your details and try again.",
+  );
+});
+
+test('a signed-out saved account opens sign-in with its username prefilled', async () => {
+  const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
+  const selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  fake.platform.selectAccount = selectAccount;
+
+  const event = await flow.selectAccount(signedOutAccount);
+
+  expect(selectAccount).toHaveBeenCalledWith(signedOutAccount.account);
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(flow.credentials?.initialValues).toEqual({ username: 'maya' });
+  expect(flow.savedAccountsBusyKey).toBeUndefined();
+});
+
+test('selecting a stored account preserves selection validation status', async () => {
+  const { fake, flow } = await createSavedAccountFlow(savedAccount);
+  fake.setSnapshot({ accounts: [savedAccount], activeSession: session });
+
+  fake.platform.selectAccount = vi.fn(() =>
+    Promise.resolve({ result: 'active', session, validation: 'deferred' } as const),
+  );
+
+  const event = await flow.selectAccount(savedAccount);
+
+  expect(event).toEqual({ kind: 'signed-in', validation: 'deferred' });
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
+test('sign out keeps the account without stored access and returns to saved accounts', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  const signOut = vi.fn(notSupported);
+  fake.platform.signOut = signOut;
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  const event = await flow.signOut();
+
+  expect(signOut).toHaveBeenCalledWith(session);
+  expect(event).toEqual({ destination: 'accounts', kind: 'signed-out' });
+  expect(flow.snapshot).toEqual({ accounts: [signedOutAccount] });
+  expect(flow.signingOut).toBe(false);
+});
+
+test('sign-out failure shows a retryable error screen', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  fake.platform.signOut = vi.fn(() => Promise.reject(new AuthCallError('networkFailure')));
+
+  const event = await flow.signOut();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.message?.actions.map((action) => action.variant)).toEqual(['primary']);
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
+test('removing the last saved account returns to the connect screen', async () => {
+  const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
+  const forgetAccount = vi.fn(notSupported);
+  fake.platform.forgetAccount = forgetAccount;
+  fake.setSnapshot({ accounts: [] });
+
+  const event = await flow.removeAccount(signedOutAccount);
+
+  expect(forgetAccount).toHaveBeenCalledWith(signedOutAccount.account);
+  expect(flow.snapshot.accounts).toEqual([]);
+  expect(event).toEqual({ destination: 'connect', kind: 'signed-out' });
+});
+
+test('removing another account while signed in returns to the shell', async () => {
+  const { fake, flow } = await createSignedInFlow();
+  const forgetAccount = vi.fn(notSupported);
+  fake.platform.forgetAccount = forgetAccount;
+
+  const event = await flow.removeAccount(signedOutAccount);
+
+  expect(forgetAccount).toHaveBeenCalledWith(signedOutAccount.account);
+  expect(event).toEqual({ kind: 'shell' });
+});
+
+test('removing an account failure keeps the saved account and reports the error inline', async () => {
+  const { fake, flow } = await createSavedAccountFlow(signedOutAccount);
+  fake.platform.forgetAccount = vi.fn(() => Promise.reject(new AuthCallError('networkFailure')));
+
+  const event = await flow.removeAccount(signedOutAccount);
+
+  expect(event).toBeUndefined();
+  expect(flow.snapshot.accounts).toEqual([signedOutAccount]);
+  expect(flow.savedAccountsError).toBeTruthy();
+});
+
+test('changing show read saves it for the selected page', async () => {
+  const { fake, flow } = await createSignedInFlow();
+
+  flow.setShowRead('later', false);
+
+  expect(flow.showReadByTab.later).toBe(false);
+
+  expect(fake.local.setPreference).toHaveBeenCalledWith('show_read.later', false);
+});
+
+test('changing server from credentials cancels the attempt and returns to connect', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await reachCredentials(flow);
+
+  const event = flow.changeServer();
+
+  expect(event).toEqual({ kind: 'connect', navigation: 'back' });
+  expect(flow.credentials).toBeUndefined();
+  expect(flow.connectContext.serverAddress).toBe(SERVER_ADDRESS);
+
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('attempt-1');
+});
+
+test('message actions run retries and report the next auth event', async () => {
+  const { fake, flow } = await createSignedInFlow();
+
+  const signOut = vi
+    .fn()
+    .mockRejectedValueOnce(new AuthCallError('networkFailure'))
+    .mockResolvedValue(await notSupported());
+
+  fake.platform.signOut = signOut;
+  fake.setSnapshot({ accounts: [signedOutAccount] });
+
+  const firstEvent = await flow.signOut();
+  expect(firstEvent).toEqual({ kind: 'message' });
+  expect(signOut).toHaveBeenCalledTimes(1);
+
+  const nextEvent = await flow.message?.actions[0]?.run();
+
+  expect(signOut).toHaveBeenCalledTimes(EXPECTED_SIGN_OUT_CALLS);
+  expect(nextEvent).toEqual({ destination: 'accounts', kind: 'signed-out' });
+});
+
+test('connecting to the local service omits the server address and uses its option help', async () => {
+  const fake = createLocalAuthFake();
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+  const event = await flow.submitConnect({ serviceId: 'local' });
+
+  expect(fake.platform.describeConnection).toHaveBeenCalledWith({ serviceId: 'local' });
+  expect(event).toEqual({ kind: 'credentials' });
+
+  expect(flow.connectContext).toEqual({
+    fromAccounts: false,
+    serverAddress: '',
+    serviceId: 'local',
+  });
+
+  expect(flow.credentials?.fields).toEqual([usernameField]);
+
+  expect(flow.credentials?.help).toBe(
+    'Enter a username. New usernames create a local user on this device.',
+  );
+});
+
+test('signing in with a local username completes and saves the local account', async () => {
+  const fake = createLocalAuthFake();
+
+  fake.platform.submitCredentials = vi.fn(() => {
+    fake.setSnapshot({ accounts: [localSavedAccount], activeSession: localSession });
+    return Promise.resolve({ session: localSession, step: 'completed' as const });
+  });
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+  await flow.submitConnect({ serviceId: 'local' });
+  const event = await flow.submitCredentials({ username: 'alice' });
+
+  expect(fake.platform.submitCredentials).toHaveBeenCalledWith('local-attempt-1', {
+    username: 'alice',
+  });
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(flow.snapshot).toEqual({ accounts: [localSavedAccount], activeSession: localSession });
+});
+
+test('a signed-out local account opens username sign-in without a server address', async () => {
+  const fake = createLocalAuthFake([localSavedAccount]);
+  fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+  const event = await flow.selectAccount(localSavedAccount);
+
+  expect(fake.platform.describeConnection).toHaveBeenCalledWith({ serviceId: 'local' });
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(flow.credentials?.initialValues).toEqual({ username: 'alice' });
+});
+
+test('blank local usernames show the local username error copy', async () => {
+  const fake = createLocalAuthFake();
+
+  fake.platform.submitCredentials = vi.fn(() =>
+    Promise.reject(new AuthCallError('invalidCredentials')),
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+  await flow.submitConnect({ serviceId: 'local' });
+  const event = await flow.submitCredentials({ username: '   ' });
+
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(flow.credentials?.error).toBe('Enter a username to continue.');
+});

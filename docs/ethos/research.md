@@ -6,7 +6,7 @@ Sources, implications, and separation of observed evidence from proposals for pr
 
 Evidence levels used: **Normative/platform** (WCAG 2.2, COGA, Apple HIG, Material); **peer-reviewed empirical** (quality varies; some small/lab/abstract-only); **HCI/UX guidance** (NN/g, Baymard; recurring findings, not controlled); **vendor/self-selected RSS surveys** (Feeder; relevant but tech-skewed); **essays/community** (Dynomight, Lobsters, The Verge; framing not proof); **our proposals** (design choices, not findings).
 
-Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (email overload, news avoidance, notifications, social attention), not proof of effects in Otium. No user testing of Otium yet: no unread counts, no notifications, explicit Later + three-state reading, manual-only refresh, Dismiss as distinct state, deferred tags remain unvalidated with real readers.
+Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (email overload, news avoidance, notifications, social attention), not proof of effects in Otium. These proposals remain unvalidated with real readers: no unread counts, no notifications, explicit Later + three-state reading, manual-only refresh, Dismiss as distinct state, deferred tags.
 
 ## Calm feed-reader principles
 
@@ -36,7 +36,7 @@ Direct RSS research is thin/old/self-selected; stronger evidence is adjacent (em
 
 User-facing observations, not technology choices.
 
-### FreshRSS (current server context)
+### FreshRSS
 Labels/tags, filter actions (auto mark read/favourite/label), user queries, categories, feed visibility/priority, OPML import/export, extensive per-feed settings, "Phantom Obligation" hide unread badges (1.30). Implication: readers expect power/control; make common path calm/beautiful while advanced feed options reachable via progressive disclosure (Add feed → More options); FreshRSS tags/labels unexposed in the initial design.
 
 ### Capy Reader
@@ -57,11 +57,11 @@ Mute/keyword filters remove unwanted topics; popular. Implication: demand exists
 ### Feed reader extensions and community patterns (observed product behaviors)
 In-context filtering from article (author/title/keyword/tag) into per-feed rules recurring desire; existing "hide" typically means mark as read not separate hidden state. Automatic tagging incoming (rules/LLM/embedding) emerging; often per-feed/tag-only/limited cross-feed management. Calm UI tweaks/compact themes/tag sidebars popular but incremental; none reimagines core reading/triage. Implication: distinct Dismiss/Later/reading model addresses gaps; tags/auto-tagging deferred pending research-backed presentation/editing.
 
-## Settled value choices
+## Value choices: proposals and evidence
 
-Deliberate choices, not empirical claims; canonical rules live in the design docs and requirements.
+Deliberate proposals, not empirical claims; canonical rules live in the design docs and requirements.
 
-| Choice | What research says | What Otium does |
+| Choice | What research says | Proposed direction |
 | --- | --- | --- |
 | No unread counts | Many RSS users value counts (Feeder self-selected); no direct harm evidence; badge evidence mixed; dots vs numbers untested; audience cost | No counts anywhere; test awareness/pressure |
 | No notifications | Interruptions/unpredictable alerts cost attention; batching helps; notification-off trials mixed/FOMO | No notifications; no wellbeing-cure claim |
@@ -70,11 +70,11 @@ Deliberate choices, not empirical claims; canonical rules live in the design doc
 | Warm low-chroma visuals | Low chroma/complexity calm; warm backgrounds help reading; warm hues high-arousal; monochrome preference varies | Warm low-chroma; warmth=comfort/brand; verify contrast/dark |
 | Word count & read time | Utility metadata; estimates can pressure; no direct Otium test | Quiet card/Reader metadata; no countdown/time-left/stats; user-requested |
 | Reading settings | Research supports presets + accessible spacing/font + progress visibility | Account Reading settings live preview/presets/accessible options/progress/immersive |
-| Automatic tags | Tags confuse; algorithmic tags subjective/biased; cross-feed coherence unsupported | Removed from Version 0; Post-Version 0 research-first |
+| Automatic tags | Tags confuse; algorithmic tags subjective/biased; cross-feed coherence unsupported | Out of initial scope; later research-first |
 
-## Synthesis: what we adopt, adapt, and reject
+## Synthesis: proposals to adopt, adapt, and reject
 
-| Pattern | Decision |
+| Pattern | Proposal |
 | --- | --- |
 | No unread counts | Adopt fully as value choice — no counts anywhere, subtle read state; acknowledge audience cost; test pressure/awareness |
 | Flat river of all posts | Adapt — newest-first Feed, user-chosen First X + source inclusion, Source view |

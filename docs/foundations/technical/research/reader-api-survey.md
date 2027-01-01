@@ -1,4 +1,4 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior. Where a proposal conflicts with approved docs, the docs win.
 
 # Writable / self-hosted and hosted feed-reader API survey
 
@@ -171,7 +171,7 @@ Format per API: base protocol & auth · session/pagination/sync · domain model 
 
 ### 2.11 Google Reader-compatible lineage (cross-cutting standard)
 
-**Sources:** Miniflux `internal/googlereader/README.md`; The Old Reader API README; Inoreader developer portal (all above). FreshRSS's GReader API is the Version-0 Otium backend and is documented separately elsewhere.
+**Sources:** Miniflux `internal/googlereader/README.md`; The Old Reader API README; Inoreader developer portal (all above). FreshRSS's GReader API is documented separately elsewhere.
 
 Shared grammar observed across Miniflux-GR, The Old Reader, and Inoreader: `ClientLogin` token auth (`GoogleLogin auth=` header / `T=` form field); stream IDs `user/-/state/com.google/{reading-list,read,starred,kept-unread,broadcast,like,broadcast-friends}`, `user/-/label/<name>`, `feed/<id-or-url>`; item IDs in long (`tag:google.com,2005:reader/item/<hex16>`), short-hex, and decimal forms; `stream/items/ids|contents` with `n`, `r=o`, `ot`/`nt`, `xt` (exclude), `it` (include), `c` continuation; `edit-tag` with `a=`/`r=` state adds/removes (this is how read/unread/star are set); `mark-all-as-read` with a timestamp bound; `subscription/quickadd|edit|unsubscribe`; `unread-count`; `tag/list`; `preference/*` stubs. Semantics worth noting: **`kept-unread`** is a distinct state stream (reunread-from-read marker) — the closest surveyed concept to "reopened/in progress"; continuation tokens are sometimes opaque, sometimes raw offsets (Miniflux documents its `c` as a numeric offset).
 
@@ -179,7 +179,7 @@ Shared grammar observed across Miniflux-GR, The Old Reader, and Inoreader: `Clie
 
 - **BazQux** — hosted; supports Google Reader-style API endpoints used by third-party clients, but no public official API documentation was found (closed/undocumented; not deep-dived per scope). `unverified`.
 - **wallabag** (self-hosted read-later) and Instapaper expose write APIs for saved-article state; out of scope for feed reading but relevant if Otium ever federates read-later externally. Not surveyed in depth here.
-- **FreshRSS** — Version 0 target; its GReader web API (+ Fever/GReader compat) is covered by separate research; not repeated here.
+- **FreshRSS** — covered by separate research for its GReader/Fever web APIs; not repeated here.
 
 ---
 
@@ -252,7 +252,7 @@ Unread counts (Feedbin absent; Feedly capped) · folders (Feedbin) · entry-leve
 
 **P10. Refresh must be an explicit, adapter-translatable operation.** Miniflux (feed/category/all, sync or queued 202), TT-RSS `updateFeed`, NC admin updater, CommaFeed `refreshAll`, NewsBlur `refresh_feeds` (≤1/min guideline) all support explicit refresh; hosted backends (Feedly, Feedbin, Inoreader) manage fetching server-side and expose none. Contract: `requestRefresh(scope)` optional capability + server-managed fallback — consistent with the approved "no automatic content refresh" rule (the app only ever refreshes on explicit reader action regardless).
 
-**P11. OPML as optional import/export capability** (present in ~half the surveyed APIs, with wildly different fidelity — Miniflux exports per-feed settings namespaces, Feedbin reports per-item import status). Post-Version 0 add-feed flows should treat OPML as bulk transport only, never as the canonical subscription model.
+**P11. OPML as optional import/export capability** (present in ~half the surveyed APIs, with wildly different fidelity — Miniflux exports per-feed settings namespaces, Feedbin reports per-item import status). Future add-source flows should treat OPML as bulk transport only, never as the canonical subscription model.
 
 **P12. Avoid importing surveyed misfeatures into the canonical model:** no engagement ranking as a list mode (Feedly `ranked=engagement`); no guilt-mechanic counts (all count-centric APIs); no notification-capable rules (Feedbin notifier actions) even though rules as *reader-declared filters* (Feedbin Actions, NewsBlur classifiers, Miniflux per-feed rules) are a reasonable future capability flag — matching the approved "future rules" capability mention.
 
@@ -260,7 +260,7 @@ Unread counts (Feedbin absent; Feedly capped) · folders (Feedbin) · entry-leve
 
 ## 5. Open questions
 
-- **OQ-A.** Should the future fully self-hosted Otium backend store reading progress/dismissed as first-class server state (no surveyed API does; only history analogs exist), or mirror the adapter-mapping approach used for GReader? (Affects whether adapters to Otium-backend can be symmetrical with GReader adapters.)
+- **OQ-A.** Should a future fully self-hosted Otium backend store reading progress/dismissed as first-class server state (no surveyed API does; only history analogs exist), or mirror the adapter-mapping approach used for split-store backends such as GReader? (Affects whether adapters to a self-hosted backend can be symmetrical with GReader adapters.)
 - **OQ-B.** Canonical entry identity: which composite is primary — (feed, guid-hash) as in NC/CommaFeed, or content fingerprint as in NC `fingerprint`/Miniflux `hash`? Publisher edits and re-publications (Feedbin `updated_entries`, Miniflux `changed_at`) argue for keeping both.
 - **OQ-C.** If a target backend has entry-level tags (Feedly, Inoreader, CommaFeed, NewsBlur-saved), should read-later/dismissed ever be *mapped onto* reserved tags for cross-device sync, or does that violate "state is durable… not browser-only/app-only" less than risking server-coupled semantics? (Feedly documents untag/delete as irreversible; Fever/TT-RSS show tags can be server-opinionated.)
 - **OQ-D.** Does the contract need an explicit "kept-unread"-like transition (GReader's distinct re-unread marker) to implement unread→in-progress→unread reversals cleanly on GReader-family adapters?
@@ -270,7 +270,7 @@ Unread counts (Feedbin absent; Feedly capped) · folders (Feedbin) · entry-leve
 
 ## 6. Sources
 
-All accessed 2026-12-29. Raw documents cached during research under `/tmp/opencode/rssapi-cache/`.
+All accessed 2026-12-29.
 
 **Miniflux**
 - API reference (website, points to in-repo reference): https://miniflux.app/docs/api.html

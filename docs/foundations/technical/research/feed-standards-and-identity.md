@@ -1,11 +1,11 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior. Where a proposal conflicts with approved docs, the docs win.
 
 # Feed formats, article identity, and HTTP fetching — standards research
 
 - **Date:** 2026-12-29
 - **Purpose:** cited findings on feed formats, stable article identity, content fields, and HTTP feed-fetching standards, to inform Otium's canonical article/feed domain model and the backend contract.
 - **Method:** every primary source below was fetched on 2026-12-29 (RFCs from rfc-editor.org as plain text; RSS Advisory Board, JSON Feed, W3C, opml.org, IANA pages over HTTPS). Quotes are verbatim from the fetched texts; section numbers refer to the cited document. Items marked **[R]** are recommendations (not from specs); items marked **[U]** are unverified or ambiguous.
-- **Scope note:** this report does not modify any repository file; it is input material for a future canonical model discussion. Product wording (calm, no user-visible unread counts, explicit refresh only) is assumed per the Otium design corpus; internal storage/use of counts is allowed.
+- **Scope note:** this report is input material for canonical model discussion. Proposals below assume calm reader semantics (no user-visible unread counts, explicit refresh only); internal storage/use of counts is allowed.
 
 ---
 
@@ -18,7 +18,7 @@
 5. **Media types:** `application/atom+xml` is IANA-registered ([RFC 4287 §7]); **`application/rss+xml` and `application/feed+json` are NOT in the IANA media-types registry** (verified against the full registry page on 2026-12-29), even though JSON Feed 1.1 recommends `application/feed+json`.
 6. **Discovery is HTML-link based, not well-known-URI based.** RSS Advisory Board autodiscovery = `<link rel="alternate" type="application/rss+xml">` in `<head>`; JSON Feed defines the same pattern with `application/feed+json`; WebSub (W3C Rec, updated 2 June 2026) adds `rel="hub"`/`rel="self"` via HTTP Link headers or embedded `<link>` elements. No feed-related suffix exists in the IANA well-known URI registry (verified).
 7. **OPML 2.0** is the de-facto subscription interchange (folder tree of `<outline>`; feeds use `type="rss"`, `xmlUrl`, `htmlUrl`, plus `title`/`text`). The canonical opml.org/spec2 page is JS-rendered; semantics here were verified from the official OPML-site subscription-list example — full normative text **[U]** partially verified (see §8).
-8. **Otium fit:** because the app only fetches on explicit refresh, polling-hint elements (`ttl`, `skipHours`) are mostly irrelevant; conditional GET remains valuable on each explicit refresh. WebSub requires an always-on callback URL and is Post-Version-0 material at best.
+8. **Fit for an explicit-refresh reader:** because the app only fetches on explicit refresh, polling-hint elements (`ttl`, `skipHours`) are mostly irrelevant; conditional GET remains valuable on each explicit refresh. WebSub requires an always-on callback URL and is future service-backend material at best.
 
 ---
 
@@ -112,7 +112,7 @@ Facts:
 
 1. **Identity tuple:** article key = `(feed account/feed id, native id string stored verbatim)`. Store `native_id` exactly as parsed; do not trim, case-fold, percent-decode, or resolve relative IRIs for the id (RSS guids may even be non-URL junk; Atom comparison is char-by-char).
 2. **Never key durable state (dismissed / read / in-progress / starred / position) on URLs.** URLs change (redirects, publisher CMS migrations); `isPermaLink="true"` guids *are* URLs but even then only "may be assumed" to be permalinks. Keep URL columns as display/fallback data, updated on refresh.
-3. **Fallback chain when a format gives no id** (RSS item without guid — allowed): derive a deterministic local id, e.g. hash of (feed id + normalized link, falling back to title+pubDate). Mark such articles as "weak identity" so a later publisher-added guid can promote/merge them. This is a design decision to record (see OQ-2).
+3. **Fallback chain when a format gives no id** (RSS item without guid — allowed): derive a deterministic local id, e.g. hash of (feed id + normalized link, falling back to title+pubDate). Mark such articles as "weak identity" so a later publisher-added guid can promote/merge them. This is a design decision to record.
 4. **Cross-feed dedupe is optional product behavior, not identity:** match on permalink equality after URL normalization (scheme/host case, fragment drop) and only merge *presentation*, never merge state of two distinct native ids without an explicit rule. Mind RFC 4287 §8.4 spoofing: same id in two feeds is an attack vector, so id-sharing alone must not merge anything.
 5. **Updated entries keep identity:** re-parse on refresh matches by native id; if `updated`/`date_modified`/content changed, update content fields but never create a new article row (this preserves reading progress per the corpus rule "restore as you left it").
 
@@ -164,7 +164,7 @@ Facts:
 - JSON Feed: item `image` ("main image… a hint to the feed reader that this is the main, featured image"), `banner_image`, feed `icon`/`favicon` — explicitly "Feed readers should not have to search and scrape to guess at these things".
 - Attachment parity mapping (official mapping doc): RSS `enclosure` ↔ JF `attachments` ↔ Atom `rel="enclosure"`; JF adds `title` and `duration_in_seconds`.
 
-**[R]** Canonical attachments: `{url, mime_type, size_bytes?, duration_s?, kind?, is_primary?, thumbnails[]}`; canonical preview image slot fed by (priority): JF `image`/`banner_image`, first `media:thumbnail`/`media:content medium="image"`, first `<img>` in content HTML. First-enclosure auto-download behavior belongs to podcast use cases, not Version 0 reading.
+**[R]** Canonical attachments: `{url, mime_type, size_bytes?, duration_s?, kind?, is_primary?, thumbnails[]}`; canonical preview image slot fed by (priority): JF `image`/`banner_image`, first `media:thumbnail`/`media:content medium="image"`, first `<img>` in content HTML. First-enclosure auto-download behavior belongs to podcast use cases, not article reading.
 
 ### 4.4 Dates
 
@@ -186,7 +186,7 @@ Facts:
 - Atom Person construct (§3.2): `atom:name` (required content), `atom:uri`, `atom:email`; feed-level authors apply to entries lacking their own (§4.1.1 rule: feed MUST have an author unless every entry has one).
 - JF: `authors[] {name,url,avatar}`; "Feed readers should always prefer `authors` if present."
 - Language: RSS channel `language`; Atom `xml:lang` per element; JF RFC 5646 `language` at feed and item level.
-- Categories: RSS `category[@domain]` (slash-delimited taxonomy strings), Atom `category[@term/@scheme/@label]`, JF free-form `tags`. Atom §4.2.2: "This specification assigns no meaning to the content" — categories are informational only. (Otium: tags are out of initial scope; store-raw-or-drop is a product decision.)
+- Categories: RSS `category[@domain]` (slash-delimited taxonomy strings), Atom `category[@term/@scheme/@label]`, JF free-form `tags`. Atom §4.2.2: "This specification assigns no meaning to the content" — categories are informational only. (Design proposal: tags are out of initial scope; store-raw-or-drop is a product decision.)
 
 ### 4.6 Relative URL resolution and base URIs
 
@@ -207,7 +207,7 @@ Facts:
 - RSS/Atom/JSON all permit attacker-controlled URLs and markup; JSON Feed confines HTML to `content_html`.
 - WebSub §8 (2026 update) added XSS mitigations for its callback surfaces — general reminder that feed *transport* channels are also content sources.
 
-**[R]** Sanitize feed HTML on ingest or at render with an allowlist (drop script/iframe/object/embed/form; whitelist benign attributes; rewrite relative URLs per §4.6). OWASP XSS Prevention Cheat Sheet is the appropriate practice reference (not fetched this session **[U]**). Otium privacy promise implies gating remote image loads (feed images reveal reader IP/timestamps to publishers) — quiet, deterministic setting, not engagement logic.
+**[R]** Sanitize feed HTML on ingest or at render with an allowlist (drop script/iframe/object/embed/form; whitelist benign attributes; rewrite relative URLs per §4.6). OWASP XSS Prevention Cheat Sheet is the appropriate practice reference (not fetched this session **[U]**). A privacy-respecting reader implies gating remote image loads (feed images reveal reader IP/timestamps to publishers) — quiet, deterministic setting, not engagement logic.
 
 ### 4.8 Truncation, link-only posts, word count / read time
 
@@ -259,7 +259,7 @@ Facts:
 - RFC 5861 defines `stale-while-revalidate` (cache MAY serve stale then revalidate in background) and `stale-if-error` (serve stale on upstream error) — **independent of RFC 9111** (verified: 0 occurrences in 9111 text).
 - Publisher-side: RSS Profile §4.1.1.18 on `ttl` — "most aggregators check an RSS feed for updates once an hour"; TTL support is sparse/inconsistent; "aggregators that support this element should treat it as a publisher's suggestion… not a hard rule". `skipHours`/`skipDays`: "An aggregator should not request the feed on the hours identified" (recommendation-level).
 
-Fit with Otium: fetching happens only on explicit reader action (refresh/pull-to-refresh), so: **[R]** no timed polling loop in the app; `ttl`/`skipHours` are irrelevant except as informational metadata; caches between app and publisher (CDNs honoring swr/sie) are fine — they serve the explicit request faster but never originate fetches. If a future backend service fetches server-side, *that* component must also obey no-autonomous-refresh semantics (fetch only to serve an explicit sync), which is stricter than typical aggregator polling practice.
+Fit with an explicit-refresh design: fetching happens only on explicit reader action (refresh/pull-to-refresh), so: **[R]** no timed polling loop in the app; `ttl`/`skipHours` are irrelevant except as informational metadata; caches between app and publisher (CDNs honoring swr/sie) are fine — they serve the explicit request faster but never originate fetches. If a future backend service fetches server-side, *that* component must also obey no-autonomous-refresh semantics (fetch only to serve an explicit sync), which is stricter than typical aggregator polling practice.
 
 ### 5.4 Errors, timeouts, user-agent
 
@@ -267,7 +267,7 @@ Facts:
 
 - Retry-After semantics above; 410 Gone exists in HTTP (§15.5.5, cited via §15 status classes — registry text not extracted this session **[U]**); JSON Feed's `expired:true` is the format-level "this feed is finished" signal.
 - §10.1.5 User-Agent: "A user agent SHOULD send a User-Agent header field…" (identification purpose).
-- JSON Feed suggestion: web-based readers "add a substring of the form `(n subscribers)`… to the user-agent header" — optional, privacy-relevant (subscription-count leakage; Otium would not do this).
+- JSON Feed suggestion: web-based readers "add a substring of the form `(n subscribers)`… to the user-agent header" — optional, privacy-relevant (subscription-count leakage; a privacy-respecting reader would not do this).
 
 **[R]** (no RFC prescribes these for feeds): descriptive UA string without subscriber counts; sane connect/read timeouts (tens of seconds); bounded redirect chains; exponential backoff only *within* a single explicit session (e.g., retry a flaky mirror), never as background re-polling; treat repeated 4xx as "feed appears broken" quiet state, 410/archive signals as "feed ended" state. These are engineering conventions, to be validated against the Rust HTTP client's documented behavior at implementation time.
 
@@ -298,7 +298,7 @@ Facts (RFC 8615 fetched; IANA registry fetched):
 
 - RFC 8615 defines the `/.well-known/` mechanism and IANA registry ("Well-Known URIs").
 - The registry (full suffix list extracted 2026-12-29) contains **no feed-discovery suffix** (no "feed" anywhere). So "well-known feed discovery" is not a standard today; discovery is `<link>`-based, plus WebSub headers.
-- Nearby facts from the same registry: `host-meta` (WebSub's host-meta discovery was dropped as at-risk), `nodeinfo`, `webfinger` etc. exist — useful context if a future backend wants its own discovery endpoint, but that would be Otium-namespace, not feed-standard.
+- Nearby facts from the same registry: `host-meta` (WebSub's host-meta discovery was dropped as at-risk), `nodeinfo`, `webfinger` etc. exist — useful context if a future backend wants its own discovery endpoint, but that would be application-namespace, not feed-standard.
 
 ### 6.3 WebSub (W3C Recommendation, fetched — 2 June 2026 version)
 
@@ -309,7 +309,7 @@ Facts:
 - Distribution: hub POSTs the **full contents** of the topic URL to the callback ("MUST contain the full contents"; for Atom/RSS the hub MAY strip already-delivered entries); subscriber answers 2xx; 410 = delete subscription.
 - "Earlier versions of this protocol were called PubSubHubbub." JSON Feed `hubs[].type` explicitly names "WebSub".
 
-Fit: WebSub *pushes* updates — inherently at odds with "no automatic content refresh… no fetching… in the background" unless a backend owns the subscription and only surfaces changes on the reader's explicit sync. **[R]** Post-Version-0 consideration for backends that run as services; never in the client-only app. Ambiguity to revisit: hub payload is the full feed, so a receiving backend would still dedupe by native ids.
+Fit: WebSub *pushes* updates — inherently at odds with "no automatic content refresh… no fetching… in the background" unless a backend owns the subscription and only surfaces changes on the reader's explicit sync. **[R]** Future consideration for backends that run as services; never in the client-only app. Ambiguity to revisit: hub payload is the full feed, so a receiving backend would still dedupe by native ids.
 
 ### 6.4 RFC 5005 paging/archiving (fetched)
 
@@ -330,7 +330,7 @@ Facts (verified this session):
 
 ## 7. Implications for the canonical article/feed model and backend contract
 
-Everything in this section is **[R]** (engineering synthesis of the facts above), aligned with Otium's rules: explicit refresh only; durable, per-user, sync-aware state; dismissed/read/starred/progress independent.
+Everything in this section is **[R]** (engineering synthesis of the facts above), aligned with calm reader rules: explicit refresh only; durable, per-user, sync-aware state; dismissed/read/starred/progress independent.
 
 ### 7.1 Canonical feed record
 
@@ -347,9 +347,9 @@ Everything in this section is **[R]** (engineering synthesis of the facts above)
 ### 7.3 Backend adapters (local raw feeds vs server APIs)
 
 - Ingest boundary: adapters parse RSS/Atom/JF (+ media/dc/content namespaces) into the canonical model. Parsing differences stop at the adapter; the domain model and storage are format-agnostic.
-- For **local-fetching backends** (Otium fetches raw feeds): the adapter owns identity per §3.7 (native id verbatim + feed record) and fetch state per §5.1.
+- For **local-fetching backends** (the app fetches raw feeds): the adapter owns identity per §3.7 (native id verbatim + feed record) and fetch state per §5.1.
 - For **server-API backends** (server assigns item ids, e.g. FreshRSS-style APIs): the server's item id becomes the primary native id for that backend, and *any* exposed publisher guid/link should still be captured when available for cross-backend migration and dedupe. Contract rule: an article's identity within one backend is (backend feed id, backend item id); migrations between backends map through permalink/native-guid when the exporting side exposes them — and accept lossy migration (state carries over per-article where matchable; unmatched items keep state keyed to the new backend's ids). **[U]** Exact FreshRSS API id semantics were not verified in this session; verify against the FreshRSS API docs before contract work.
-- Sync-awareness: refreshed content updates content columns; new native ids insert; vanished ids are *not* deleted eagerly (feeds are rolling windows — RFC 5005 paged-feed lossiness is the norm); retention/expiry is a separate explicit policy (OQ-6).
+- Sync-awareness: refreshed content updates content columns; new native ids insert; vanished ids are *not* deleted eagerly (feeds are rolling windows — RFC 5005 paged-feed lossiness is the norm); retention/expiry is a separate explicit policy.
 
 ### 7.4 Fetch pipeline sketch (explicit refresh only)
 
@@ -359,7 +359,7 @@ Everything in this section is **[R]** (engineering synthesis of the facts above)
 
 ---
 
-## 8. Open questions (candidates for docs/decisions.md)
+## 8. Open questions
 
 - **OQ-A (identity fallback):** exact weak-id recipe for guid-less RSS items (hash inputs: normalized link? title+date? both, with precedence?) and whether weak-identity rows may later merge into a strong id. Recommended: link-hash first, title+date fallback, merge allowed weak→strong only.
 - **OQ-B (cross-feed duplicates):** whether identical permalinks appearing in two subscribed feeds display as one card (which feed wins for state) or as separate articles. Recommendation: separate articles (state isolation), optional quiet duplicate marker; avoids RFC 4287 §8.4-style spoof merges.
@@ -367,7 +367,7 @@ Everything in this section is **[R]** (engineering synthesis of the facts above)
 - **OQ-D (read-time WPM constant + truncation disclosure):** WPM evidence is cited in §4.8 and [Reading state and external content](../../../experience/research/reading-state-and-external-content.md) §3 (Brysbaert 2019: 238 wpm non-fiction / 260 fiction); truncation/excerpt disclosure and whether/when estimates are shown remain design/validation work under OQ-42.
 - **OQ-E (remote images / privacy):** default-gate remote images (privacy promise) vs. render inline; and whether gating is global or per-feed.
 - **OQ-F (item retention):** how long articles stay listed after dropping out of the feed window (feeds don't signal deletion); interacts with Later/Favourites/Dismissed longevity.
-- **OQ-G (WebSub timing):** confirm Post-Version-0; only meaningful for service-style backends.
+- **OQ-G (WebSub timing):** defer future evaluation; only meaningful for service-style backends.
 - **OQ-H (OPML edge semantics):** folder preservation guarantees and non-`type="rss"` outlines; full normative OPML text should be verified from an archival copy before shipping import/export.
 
 ---

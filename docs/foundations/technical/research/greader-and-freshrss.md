@@ -1,9 +1,8 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior; implementation notes and recommendations derived from these findings live in [the GReader backend README](../../../../backends/implementations/greader/README.md#research-implementation-notes). Where a proposal conflicts with approved docs, the docs win.
 
 # FreshRSS Google Reader API & the GReader ecosystem — research for the Otium Backend contract
 
 - **Date:** 2026-12-29
-- **Worktree context:** Otium auth work (`otium-auth`); this file is the only artifact produced (no repository files modified).
 - **Primary sources inspected (versions pinned):**
   - FreshRSS `edge` branch, `FRESHRSS_VERSION = '1.31.2-dev'` (`constants.php`; 1.31.1 released 2026-12-24, 1.31.2 unreleased at research date). Files: `p/api/greader.php` (1438 lines, heavily modified through 2026-12-28), `app/Models/Entry.php`, `app/Models/EntryDAO.php`, `app/Models/Feed.php`, `app/Models/TagDAO.php`, `app/Models/Search.php`, `app/Controllers/feedController.php`, `lib/lib_rss.php`, `CHANGELOG.md`.
   - `greader_api` 0.8.0 crate source at `~/.cargo/registry/src/index.crates.io-…/greader_api-0.8.0` (published to crates.io 2026-11-21; GitLab `news-flash/greader_api`; GPL-3.0-or-later; edition 2024, MSRV 1.88).
@@ -153,67 +152,6 @@ Crate: `greader_api 0.8.0` (GitLab `news-flash/greader_api`, published 2026-11-2
   - `check_status`: 401/403 → `AccessDenied`, 400 → `BadRequest`, 429 → `ApiLimit`, else try GReader JSON error (`TokenExpired` if a message starts with "token expired"), else `UnexpectedStatus{status, body}`.
   - Tests exist (`src/tests.rs`, wiremock) covering FreshRSS-shaped payloads.
 
-### Gaps relative to Otium's needs
-
-1. **Token-only expiry handling is moot; credential lifetime is unbounded. [F]** FreshRSS tokens never expire, so the crate's re-login path only triggers on 401 after e.g. a password reset or API disable. The crate cannot distinguish *wrong credentials* from *revoked/invalid token* (both → `AccessDenied`), and `503` (API disabled) surfaces as `UnexpectedStatus`. **[R]** Otium's contract needs an explicit `AuthFailure::{BadCredentials, ApiDisabled, ServerConfig}` taxonomy and a cheap "verify" probe (`user-info` or `check/compatibility`).
-2. **Credentials must be retained in memory forever. [F]** Because tokens don't expire but *can* be invalidated out-of-band, transparent recovery requires the raw API password. **[R]** The contract should treat (username, API password) as the persistent secret (in the OS keychain, per Otium's auth doc), with tokens as disposable derived cache.
-3. **Endpoints that 400/501 on FreshRSS are still exposed. [F]** `preference_stream_list`, `subscribed`, `items_count` would fail at runtime; `unread_count` works but is product-forbidden. **[R]** Capability flags must come from *server kind*, not from "method exists".
-4. **Richer item fields are unreachable. [F]** `canonical`, feed `guid`, `frss:priority`, enclosure thumbnails/medium, and full (>500 KB) content cannot be obtained *because FreshRSS doesn't send them* — not a crate defect. **[R]** The contract must not require guid-level identity or full-content guarantees from GReader backends; content truncation at 500 KB/`summary` is the FreshRSS reality.
-5. **No logout, no session invalidation, no multi-account token isolation.** **[F]** Protocol property. **[R]** Contract: sign-out is local; re-connect requires credentials.
-6. **No retry/backoff/timeout policy, no conditional requests. [F]** Sync strategy must be client-driven with explicit refresh only (matches Otium's "no automatic refresh" rule anyway).
-7. **License: GPL-3.0-or-later. [F]** If Otium vendored or linked this crate as a dependency, that constrains licensing of the combined work. **[R]** Either keep it as an optional, isolated integration dependency per the approved docs, or implement the (small, well-understood) wire layer natively in the `otium-freshrss-adapter` crate; decide with the user.
-8. **No expose of the raw response** for forward-compat fields (typed-only). **[R]** An Otium-owned adapter should keep raw JSON around for `frss:*` evolution.
-
----
-
-## Contract implications (recommendations for the Backend contract & storage)
-
-**[R]** All points below are proposals, grounded in the [F] findings above.
-
-1. **Model three credential tiers, not "a session".** (a) account record (server base URL + username), (b) API password (persistent secret, OS keychain, per Auth doc's session-ownership rules), (c) derived token pair (auth token + POST token; pure cache, rebuildable, never persisted as authority). Sign-in = `ClientLogin` + `token` + `user-info` verification; sign-out = local secret destruction; "session expired" as a *UI state* should not exist for FreshRSS — only "credentials rejected" and "API disabled".
-2. **Capability flags (proposed set):** `item_states: {read, starred}` (always for GReader), `labels` (user labels incl. auto-create/rename/delete), `folders` (single-folder-per-feed semantics!), `feed_management` (subscribe/unsubscribe/rename/move/quickadd), `opml_import/export`, `mark_all_as_read` (with `older_than`), `unread_counts` (**must be false/unused in Otium**), `preferences_api` (false for FreshRSS), `stream_kinds: {main, important}` (FreshRSS-specific), `per_item_delete` (absent), `search` (absent). Flags are per-backend, declared by the adapter, not probed at runtime.
-3. **Identity & storage.** Local article PK = `(account_id, backend_item_id)` where `backend_item_id` is the opaque decimal id string (store the long form only for display parity). Store alongside: feed id, reception timestamp (derivable from id, but store it — ids are µs timestamps and `ot` needs seconds→µs padding `<sec>000000`), publication time, and a locally-generated stable UUID for cross-backend migration of *user state* (dismissal/progress must survive feed refetches and, ideally, backend migration — impossible via GReader ids alone).
-4. **State mapping.** read ↔ `com.google/read`; starred ↔ `com.google/starred`; **dismissed and reading progress have no server state** — recommended mapping: Otium-local only (private, per-user, syncable through Otium's own preference channel when the Backend docs provide one), *not* through a pseudo-label, because labels are visible/deletable in the FreshRSS UI and would leak product state into another app's namespace. Flag this as an explicit design decision (OQ).
-5. **Sync/refresh architecture.** Explicit refresh only. Incremental pull per stream: `stream/contents` (or `items/ids` + `items/contents` for batching) with `r=o` ascending + continuation for backfill, and `ot=<last_seen_sec>` watermarks (verified to compare against insertion-id µs, OR-ed with `lastModified`); deletion detection needs full re-listing or tolerance of ghost items (no tombstones in the protocol). Restore-as-you-left is purely local-cache-driven.
-6. **Pagination rule.** Continuation is an item id; a page request must resend identical filter params; on filter-changing mutations mid-pagination (mark-as-read while walking an unread list), rely on the post-#9727 semantics (no lost rows) but re-verify per server version (conformance test).
-7. **Counts policy.** Lists are windows/cursors and never expose counts to the UI. Internal count storage/use is allowed if useful, but counts are not required; never make new-item detection depend on `unread-count.newestItemTimestampUsec` (counts come bundled) when local max-id watermarks suffice.
-8. **Error taxonomy.** Map: 401 → `AuthRejected` (Google-Bad-Token header optional), 400 → `Rejected` (unsupported op / bad ref), 501 → `UnsupportedOutput`, 503 → `ApiDisabled`, text-`OK` → success, JSON-with-`errors` → server message (The Old Reader style), non-2xx HTML → `ProxyConfigError` (fits FreshRSS's #1 support issue). All mutations idempotent by design; retries safe.
-9. **Conformance material.** Because `contracts/` holds the OpenAPI-compatible wire contract: encode the GReader profile FreshRSS implements (paths, params, response shapes incl. `frss:priority`, `summary`-not-`content`, category-vs-label `type` discriminator, µs `ts`) as the FreshRSS adapter's conformance suite, with the version-pinned quirks from §9 as explicit cases.
-
----
-
-## Edge cases / conformance-test ideas
-
-1. Long-form ↔ short-form id round-trip (`tag:google.com,2005:reader/item/<hex>` in, decimal out; leading-zero decimal guarded).
-2. Continuation stability when the continuation item leaves the filter mid-walk (post-#9727) and when it is *star*-unstarred mid-walk of a starred list.
-3. `ot` semantics: verify items are filtered by **reception µs id** (`<sec>000000`) OR `lastModified`, not publication date; construct an item with publication date far in the past.
-4. `mark-all-as-read` with `ts` in µs equals id-space; assert nothing newer than watermark is touched; assert idempotent second call affects 0 rows.
-5. Re-subscribe existing feed URL → 400; subscribe by numeric id → silent `OK` no-op; unsubscribe unknown → 400.
-6. Label with `/`, `+`, `&`, fullwidth-lookalikes (`＆`) in name: path-form listing, query-form `?s=`, and raw tag names in item categories (post-#9968/#9998).
-7. `user/<username>/label/<name>` accepted in `edit-tag` `a=`/`r=` and `subscription/edit` `a=`/`r=`, rejected (silently, `OK`) in `rename-tag`/`disable-tag`/`mark-all-as-read` on ≤1.31.1.
-8. `summary` truncation at exactly 500,000 chars; enclosure `type` fallback to `medium`/`image`.
-9. Compat-mode read-state inference: unread items have no `unread` category; a bare feed-tag string in `categories` must not be confused with a label.
-10. 401 carries `Google-Bad-Token: true` (not `X-Reader-Google-Bad-Token`) — clients keying on Google's header name behave differently.
-11. Empty/`x` POST token accepted by FreshRSS (FeedMe/Reeder compat) — decide whether Otium always sends a real token (recommended) regardless.
-12. Hidden/muted feeds: absent from `subscription/list` and reading-list streams; their items must not resurface via `mark-all-as-read` on `reading-list`.
-13. API-disabled server → 503 *before* auth (unauthenticated probe must not misreport as auth failure).
-14. Deleted-then-recrawled entry: new id for same GUID — assert dismissal/progress keyed on old id does **not** silently transfer (or define explicit re-link heuristics as out of scope).
-15. `stream/items/contents` with a mix of valid, deleted, and malformed ids: valid ones returned, no error.
-16. OPML import with existing feeds/duplicates; response bare `OK` (no count) vs The Old Reader's `OK: <count>`.
-
----
-
-## Open questions (for `docs/decisions.md` as OQs, per repo convention)
-
-1. **Dismissal & reading-progress server mapping:** local-only vs reserved-label (e.g. `user/-/label/Otium/dismissed`) — UI-visibility and deletion-by-user risks vs multi-device sync benefits. Needs the Auth/Backend docs' preference-sync answer. *(Recommendation: local-only for v0, revisit when preference sync exists.)*
-2. **greader_api dependency vs native adapter:** GPL-3.0 licensing and the unusable-on-FreshRSS endpoints push toward a small native Rust client in `otium-freshrss-adapter`; confirm direction with the user.
-3. **Retention-driven identity churn:** should Otium warn/query when a locally-known item id vanishes from the server (ghost cleanup policy)?
-4. **`ts` unit pinning:** confirm µs with a live FreshRSS instance and, if the nanosecond comment is wrong, propose an upstream doc fix.
-5. **Reserved-label UI exposure on FreshRSS:** unverified whether FreshRSS plans protected labels; watch upstream before relying on any label-based extended state.
-6. **Watermark choice:** raw `ot` seconds vs storing full µs ids and issuing `ot = id_sec` (lossy) — decide precision policy for incremental sync.
-
----
-
 ## Sources
 
 All URLs accessed 2026-12-29 unless noted.
@@ -245,7 +183,7 @@ All URLs accessed 2026-12-29 unless noted.
 - BazQux API — <https://github.com/bazqux/bazqux-api> (`?s=` stream form)
 
 **Rust crate (installed source inspected):**
-- `greader_api 0.8.0`: `README.md`, `Cargo.toml.orig`, `src/lib.rs`, `src/error.rs`, `src/models/{mod,item,stream,stream_query,enums,unread,feed,tag,user,streamprefs,enclosure,items_count,post_token,flavor,error}.rs`, `src/deserialize.rs`, `src/tests.rs` — local registry copy; canonical repo <https://gitlab.com/news-flash/greader_api/>
+- `greader_api 0.8.0`: `README.md`, `Cargo.toml.orig`, `src/lib.rs`, `src/error.rs`, `src/models/{mod,item,stream,stream_query,enums,unread,feed,tag,user,streamprefs,enclosure,items_count,post_token,flavor,error}.rs`, `src/deserialize.rs`, `src/tests.rs` — crate source inspected; canonical repo <https://gitlab.com/news-flash/greader_api/>
 - crates.io release dates — <https://crates.io/crates/greader_api> (0.8.0: 2026-11-21; 0.7.0: 2026-10-10)
 - NewsFlash context (FreshRSS/Inoreader via `greader_api`; offline action queue; maintainer structure) — <https://gitlab.com/news-flash/news_flash_gtk> and <https://docs.rs/crate/news-flash/latest/source/docs/integrate_new_service.md>
 

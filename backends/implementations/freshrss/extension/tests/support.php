@@ -3,7 +3,12 @@ declare(strict_types=1);
 
 const TEST_CLIENT_ID = 'otium';
 const TEST_REDIRECT_URI = 'dev.otium.reader://auth/callback';
-const TEST_CLIENT_AUTH_CLIENTS = '{"otium":{"name":"Otium","redirectUris":["dev.otium.reader://auth/callback"]}}';
+const TEST_ALT_REDIRECT_URI = 'https://otium.example/callback';
+const TEST_SHARED_REDIRECT_URI = 'https://shared.example/callback';
+const TEST_QUERY_REDIRECT_URI = 'https://otium.example/callback?existing=1';
+const TEST_SECOND_CLIENT_ID = 'other';
+const TEST_SECOND_REDIRECT_URI = 'https://other.example/callback';
+const TEST_CLIENT_AUTH_CLIENTS = '{"otium":{"name":"Otium","redirectUris":["dev.otium.reader://auth/callback","https://otium.example/callback","https://shared.example/callback","https://otium.example/callback?existing=1"]},"other":{"name":"Other App","redirectUris":["https://other.example/callback","https://shared.example/callback"]}}';
 
 set_exception_handler(static function (Throwable $error): void {
 	fwrite(STDERR, 'Failed: ' . $error->getMessage() . "\n");
@@ -154,6 +159,105 @@ function jsonBody(array $response): array {
 		throw new RuntimeException('Expected JSON object response');
 	}
 	return $decoded;
+}
+
+function responseSummary(array $response): string {
+	$body = is_string($response['body'] ?? null) ? $response['body'] : '';
+	return 'HTTP ' . (int) $response['status'] . ' body=' . substr($body, 0, 300);
+}
+
+function checkJsonResponse(array $response, int $status, string $label): array {
+	check(
+		$response['status'] === $status,
+		"{$label}: expected HTTP {$status}, got " . responseSummary($response),
+	);
+	check(
+		($response['headers']['content-type'] ?? '') === 'application/json; charset=UTF-8',
+		"{$label}: expected JSON content type, got " . ($response['headers']['content-type'] ?? 'missing'),
+	);
+	check(
+		($response['headers']['cache-control'] ?? '') === 'no-store',
+		"{$label}: expected Cache-Control: no-store",
+	);
+	check(
+		($response['headers']['x-content-type-options'] ?? '') === 'nosniff',
+		"{$label}: expected X-Content-Type-Options: nosniff",
+	);
+	return jsonBody($response);
+}
+
+function checkJsonError(array $response, int $status, string $error, string $label): void {
+	$body = checkJsonResponse($response, $status, $label);
+	check($body === ['error' => $error], "{$label}: expected error {$error}, got " . $response['body']);
+}
+
+function checkPlainResponse(array $response, int $status, string $expectedBody, string $label): void {
+	check(
+		$response['status'] === $status,
+		"{$label}: expected HTTP {$status}, got " . responseSummary($response),
+	);
+	check(
+		($response['headers']['content-type'] ?? '') === 'text/plain; charset=UTF-8',
+		"{$label}: expected text/plain content type, got " . ($response['headers']['content-type'] ?? 'missing'),
+	);
+	check($response['body'] === $expectedBody, "{$label}: expected body {$expectedBody}, got {$response['body']}");
+}
+
+function checkRedirectResponse(array $response, string $label, bool $expectNoStore = true): string {
+	check(
+		$response['status'] === 302,
+		"{$label}: expected HTTP 302, got " . responseSummary($response),
+	);
+	check($response['body'] === '', "{$label}: expected empty redirect body");
+	if ($expectNoStore) {
+		check(
+			($response['headers']['cache-control'] ?? '') === 'no-store',
+			"{$label}: expected Cache-Control: no-store",
+		);
+	}
+	$location = $response['headers']['location'] ?? '';
+	check(is_string($location) && $location !== '', "{$label}: expected Location header");
+	return $location;
+}
+
+function checkNoContentResponse(array $response, string $label): void {
+	check(
+		$response['status'] === 204,
+		"{$label}: expected HTTP 204, got " . responseSummary($response),
+	);
+	check($response['body'] === '', "{$label}: expected empty response body");
+	check(
+		($response['headers']['cache-control'] ?? '') === 'no-store',
+		"{$label}: expected Cache-Control: no-store",
+	);
+	check(
+		($response['headers']['x-content-type-options'] ?? '') === 'nosniff',
+		"{$label}: expected X-Content-Type-Options: nosniff",
+	);
+}
+
+function checkTokenResponse(array $response, string $label): array {
+	$body = checkJsonResponse($response, 200, $label);
+	$keys = array_keys($body);
+	sort($keys);
+	check(
+		$keys === ['access_token', 'expires_in', 'refresh_token', 'token_type'],
+		"{$label}: unexpected token response fields " . json_encode($keys),
+	);
+	check(is_string($body['access_token']) && $body['access_token'] !== '', "{$label}: missing access token");
+	check($body['token_type'] === 'Bearer', "{$label}: expected Bearer token type");
+	check($body['expires_in'] === 3600, "{$label}: expected 3600-second access token lifetime");
+	check(is_string($body['refresh_token']) && $body['refresh_token'] !== '', "{$label}: missing refresh token");
+	check($body['access_token'] !== $body['refresh_token'], "{$label}: access and refresh tokens must differ");
+	return $body;
+}
+
+function checkUserinfoResponse(array $response, string $username, string $label): void {
+	$body = checkJsonResponse($response, 200, $label);
+	check(
+		$body === ['sub' => $username, 'preferred_username' => $username, 'name' => $username],
+		"{$label}: unexpected userinfo body " . $response['body'],
+	);
 }
 
 function parseHiddenInputs(string $html): array {

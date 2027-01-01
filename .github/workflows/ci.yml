@@ -102,4 +102,8 @@ jobs:
           extensions: curl, json, openssl
           coverage: none
       - name: Test
-        run: php backends/implementations/freshrss/extension/tests/integration/FreshRSSExtensionIntegrationTest.php
+        run: |
+          for test in backends/implementations/freshrss/extension/tests/integration/*Test.php; do
+            echo "Running $test"
+            php "$test"
+          done

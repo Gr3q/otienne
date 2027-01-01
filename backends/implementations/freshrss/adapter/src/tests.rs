@@ -138,6 +138,18 @@ async fn subscriptions_single_page_captures_etag() {
 }
 
 #[test]
+fn contract_changes_fixture_deserializes_removed_subscription() {
+    let page: ChangePageResponse = serde_json::from_str(include_str!(
+        "../../../../../contracts/backend/openapi/fixtures/change-removed-subscription.json"
+    ))
+    .expect("contract fixture");
+    let subscriptions = page.changes.subscriptions.expect("subscriptions changes");
+    assert_eq!(subscriptions.removed.len(), 1);
+    assert_eq!(subscriptions.removed[0].source_id, "src_example");
+    assert_eq!(page.next_token.as_deref(), Some("st_example"));
+}
+
+#[test]
 fn capabilities_parse_delta_sync_and_ignore_unknown_flags() {
     let enabled = parse_capabilities(
         br#"{"capabilities":{"deltaSync":{"available":true},"tags":{"available":false}}}"#,
@@ -497,6 +509,66 @@ async fn async_refresh_polls_until_completed_and_maps_failures() {
             source_id: Some("source-2".to_string()),
             category: BackendErrorCategory::RateLimited,
         }]
+    );
+}
+
+#[tokio::test]
+async fn async_refresh_follows_failure_pages() {
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_for_response = Arc::clone(&calls);
+    Mock::given(method("GET"))
+        .respond_with(move |request: &wiremock::Request| {
+            if calls_for_response.fetch_add(1, Ordering::SeqCst) == 0 {
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "jobId": "job-1",
+                    "status": "completed",
+                    "failures": [{"sourceId": "source-1", "code": "unavailable"}],
+                    "links": {"next": "?cursor=failures-page-2"}
+                }))
+            } else {
+                assert!(
+                    request
+                        .url
+                        .query_pairs()
+                        .any(|(key, value)| key == "cursor" && value == "failures-page-2")
+                );
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "items": [
+                        {"sourceId": "source-2", "code": "rateLimited"},
+                        {"sourceId": "source-3", "code": "vendor.custom"}
+                    ]
+                }))
+            }
+        })
+        .mount(&server)
+        .await;
+    let client = Client::builder().build().expect("client");
+    let status_url = Url::parse(&format!(
+        "{}/api/misc.php/Otium/v1/refresh/job-1",
+        server.uri()
+    ))
+    .expect("url");
+    let outcome = wait_for_refresh_started(&client, "token", status_url, Duration::ZERO)
+        .await
+        .expect("completed");
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        outcome.failures,
+        vec![
+            RefreshFailure {
+                source_id: Some("source-1".to_string()),
+                category: BackendErrorCategory::Unavailable,
+            },
+            RefreshFailure {
+                source_id: Some("source-2".to_string()),
+                category: BackendErrorCategory::RateLimited,
+            },
+            RefreshFailure {
+                source_id: Some("source-3".to_string()),
+                category: BackendErrorCategory::Internal,
+            },
+        ]
     );
 }
 

@@ -59,12 +59,22 @@ struct RefreshOutcomeResponse {
     failures: Vec<RefreshFailureResponse>,
 }
 
+#[derive(Deserialize, Default)]
+struct RefreshFailurePageResponse {
+    #[serde(default)]
+    items: Vec<RefreshFailureResponse>,
+    #[serde(default)]
+    links: PageLinks,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RefreshJob {
     status: String,
     #[serde(default)]
     failures: Vec<RefreshFailureResponse>,
+    #[serde(default)]
+    links: PageLinks,
 }
 
 #[derive(Deserialize)]
@@ -839,13 +849,23 @@ async fn wait_for_refresh_started(
         }
         let response =
             send_request_raw(client, Method::GET, status_url.clone(), token, None).await?;
-        let job: RefreshJob = serde_json::from_slice(&response.body)
+        let RefreshJob {
+            status,
+            failures,
+            links,
+        } = serde_json::from_slice(&response.body)
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
-        match job.status.as_str() {
+        match status.as_str() {
             "completed" => {
-                return Ok(outcome_from_response(RefreshOutcomeResponse {
-                    failures: job.failures,
-                }));
+                let failures = collect_refresh_failures(
+                    client,
+                    token,
+                    status_url.clone(),
+                    failures,
+                    links.next,
+                )
+                .await?;
+                return Ok(outcome_from_failures(failures));
             }
             "failed" => return Err(BackendError::new(BackendErrorCategory::Unavailable)),
             "running" => {
@@ -856,9 +876,43 @@ async fn wait_for_refresh_started(
     }
 }
 
+async fn collect_refresh_failures(
+    client: &Client,
+    token: &str,
+    job_url: Url,
+    mut failures: Vec<RefreshFailureResponse>,
+    first_link: Option<String>,
+) -> Result<Vec<RefreshFailureResponse>, BackendError> {
+    let mut seen_links = Vec::new();
+    let mut next = first_link
+        .map(|link| job_url.join(&link))
+        .transpose()
+        .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+    while let Some(url) = next.take() {
+        if seen_links.contains(&url) {
+            return Err(BackendError::new(BackendErrorCategory::Internal));
+        }
+        seen_links.push(url.clone());
+        let response = send_request_raw(client, Method::GET, url.clone(), token, None).await?;
+        let page: RefreshFailurePageResponse = serde_json::from_slice(&response.body)
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+        failures.extend(page.items);
+        next = page
+            .links
+            .next
+            .map(|link| url.join(&link))
+            .transpose()
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+    }
+    Ok(failures)
+}
+
 fn outcome_from_response(response: RefreshOutcomeResponse) -> RefreshOutcome {
-    let failures = response
-        .failures
+    outcome_from_failures(response.failures)
+}
+
+fn outcome_from_failures(failures: Vec<RefreshFailureResponse>) -> RefreshOutcome {
+    let failures = failures
         .into_iter()
         .map(|failure| RefreshFailure {
             source_id: failure.source_id,

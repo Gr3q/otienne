@@ -821,6 +821,7 @@ try {
 		'isRead' => false,
 		'isFavorite' => false,
 		'lastModified' => $t6,
+		'lastUserModified' => $t6,
 	];
 	writeJson($fixturePath . '/entries-alice.json', $updatedEntries);
 
@@ -831,9 +832,10 @@ try {
 		$aliceAuth,
 	));
 	check(array_keys($stateOnly['changes']) === ['state'], 'state only delta section');
-	check(count($stateOnly['changes']['state']) === 1, 'state only delta count');
-	check($stateOnly['changes']['state'][0]['articleId'] === articleIdFor('106'), 'state delta article');
-	check($stateOnly['changes']['state'][0]['state']['readingState'] === 'read', 'state delta reading state');
+	check(count($stateOnly['changes']['state']) === 2, 'state only delta count');
+	check($stateOnly['changes']['state'][0]['articleId'] === articleIdFor('107'), 'new article state delta article');
+	check($stateOnly['changes']['state'][1]['articleId'] === articleIdFor('106'), 'state delta article');
+	check($stateOnly['changes']['state'][1]['state']['readingState'] === 'read', 'state delta reading state');
 	$stateToken = $stateOnly['nextToken'];
 	$contentAfterState = jsonBody(httpRequest(
 		'GET',
@@ -879,7 +881,7 @@ try {
 	check($pages > 1 && $pages <= 10, 'changes paginates');
 	check($collected['added'] === [articleIdFor('107')], 'changes content added');
 	check($collected['updated'] === [articleIdFor('106')], 'changes content updated');
-	check($collected['state'] === [articleIdFor('106')], 'changes state changed');
+	check($collected['state'] === [articleIdFor('107'), articleIdFor('106')], 'changes state changed');
 	check(is_string($nextToken) && $nextToken !== $baselineToken, 'changes next token');
 	$afterChanges = jsonBody(httpRequest(
 		'GET',
@@ -926,8 +928,18 @@ try {
 		'subscription delta updated',
 	);
 	check(
-		$subsDelta['changes']['subscriptions']['removed'] === [$alphaSource],
+		$subsDelta['changes']['subscriptions']['removed'] === [['sourceId' => $alphaSource]],
 		'subscription delta removed',
+	);
+	$contractFixture = json_decode(
+		(string) file_get_contents(dirname(__DIR__, 5) . '/contracts/backend/openapi/fixtures/change-removed-subscription.json'),
+		true,
+		32,
+		JSON_THROW_ON_ERROR,
+	);
+	check(
+		array_keys($subsDelta['changes']['subscriptions']['removed'][0]) === array_keys($contractFixture['changes']['subscriptions']['removed'][0]),
+		'removed subscription matches contract fixture shape',
 	);
 	$afterSubs = jsonBody(httpRequest(
 		'GET',

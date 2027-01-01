@@ -7,6 +7,7 @@ final class Sync {
 	public const TOKEN_RETENTION_SECONDS = 604_800;
 	public const SESSION_RETENTION_SECONDS = 3_600;
 	private const ALL_TYPES = ['subscriptions', 'content', 'state'];
+	private const FEED_ENTRY_TYPE = 'a';
 
 	/** @param list<string> $types */
 	public static function changes(string $username, ?string $since, array $types, ?string $cursor, int $limit): array {
@@ -137,7 +138,7 @@ final class Sync {
 		$needed = $remaining;
 		$minId = self::incrementId($progress['afterId']);
 		$entries = self::fetchEntries(
-			type: 'Z',
+			type: self::FEED_ENTRY_TYPE,
 			sort: 'id',
 			order: 'ASC',
 			id_min: $minId,
@@ -190,7 +191,7 @@ final class Sync {
 			$batch = max(25, $remaining);
 			$scanned = $progress['scanned'];
 			$entries = self::fetchEntries(
-				type: 'Z',
+				type: self::FEED_ENTRY_TYPE,
 				sort: 'lastModified',
 				order: 'DESC',
 				continuation_id: $scanned === null ? '0' : $scanned['id'],
@@ -201,6 +202,7 @@ final class Sync {
 				$progress['done'] = true;
 				break;
 			}
+			$filled = false;
 			foreach ($entries as $entry) {
 				$pair = ['value' => $entry->lastModified() ?? 0, 'id' => $entry->id()];
 				$progress['scanned'] = $pair;
@@ -217,10 +219,11 @@ final class Sync {
 				$changes['updated'][] = Api::articleItem($entry);
 				$remaining--;
 				if ($remaining === 0) {
+					$filled = true;
 					break;
 				}
 			}
-			if (!$progress['done'] && count($entries) < $batch) {
+			if (!$progress['done'] && !$filled && count($entries) < $batch) {
 				$progress['done'] = true;
 			}
 		}
@@ -241,12 +244,11 @@ final class Sync {
 			$progress['done'] = true;
 			return;
 		}
-		$baselineEntryId = $session['baseline']['entryId'];
 		while ($remaining > 0 && !$progress['done']) {
 			$batch = max(25, $remaining);
 			$scanned = $progress['scanned'];
 			$entries = self::fetchEntries(
-				type: 'Z',
+				type: self::FEED_ENTRY_TYPE,
 				sort: 'lastUserModified',
 				order: 'DESC',
 				continuation_id: $scanned === null ? '0' : $scanned['id'],
@@ -257,6 +259,7 @@ final class Sync {
 				$progress['done'] = true;
 				break;
 			}
+			$filled = false;
 			foreach ($entries as $entry) {
 				$pair = ['value' => $entry->lastUserModified() ?? 0, 'id' => $entry->id()];
 				$progress['scanned'] = $pair;
@@ -267,16 +270,14 @@ final class Sync {
 					$progress['done'] = true;
 					break;
 				}
-				if (self::compareIds($entry->id(), $baselineEntryId) > 0) {
-					continue;
-				}
 				$changes[] = ['articleId' => Ids::articleId($entry->id()), 'state' => Api::stateItem($entry)];
 				$remaining--;
 				if ($remaining === 0) {
+					$filled = true;
 					break;
 				}
 			}
-			if (!$progress['done'] && count($entries) < $batch) {
+			if (!$progress['done'] && !$filled && count($entries) < $batch) {
 				$progress['done'] = true;
 			}
 		}
@@ -303,9 +304,9 @@ final class Sync {
 	}
 
 	private static function currentBounds(): array {
-		$topId = self::fetchEntries(type: 'Z', sort: 'id', order: 'DESC', limit: 1);
-		$topModified = self::fetchEntries(type: 'Z', sort: 'lastModified', order: 'DESC', limit: 1);
-		$topUserModified = self::fetchEntries(type: 'Z', sort: 'lastUserModified', order: 'DESC', limit: 1);
+		$topId = self::fetchEntries(type: self::FEED_ENTRY_TYPE, sort: 'id', order: 'DESC', limit: 1);
+		$topModified = self::fetchEntries(type: self::FEED_ENTRY_TYPE, sort: 'lastModified', order: 'DESC', limit: 1);
+		$topUserModified = self::fetchEntries(type: self::FEED_ENTRY_TYPE, sort: 'lastUserModified', order: 'DESC', limit: 1);
 		$entry = $topId[0] ?? null;
 		$modified = $topModified[0] ?? null;
 		$userModified = $topUserModified[0] ?? null;
@@ -318,7 +319,7 @@ final class Sync {
 
 	/** @return list<\FreshRSS_Entry> */
 	private static function fetchEntries(
-		string $type = 'Z',
+		string $type = self::FEED_ENTRY_TYPE,
 		int $id = 0,
 		int $state = \FreshRSS_Entry::STATE_ALL,
 		string $sort = 'id',
@@ -379,12 +380,12 @@ final class Sync {
 		}
 		foreach (array_keys($baseline) as $sourceId) {
 			if (!array_key_exists($sourceId, $current['hashes'])) {
-				$removed[] = $sourceId;
+				$removed[] = ['sourceId' => $sourceId];
 			}
 		}
 		usort($added, static fn (array $left, array $right): int => strcmp($left['sourceId'], $right['sourceId']));
 		usort($updated, static fn (array $left, array $right): int => strcmp($left['sourceId'], $right['sourceId']));
-		sort($removed);
+		usort($removed, static fn (array $left, array $right): int => strcmp($left['sourceId'], $right['sourceId']));
 		return ['added' => $added, 'updated' => $updated, 'removed' => $removed];
 	}
 

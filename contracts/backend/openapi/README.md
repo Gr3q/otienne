@@ -58,8 +58,6 @@ Optional push resources are defined now: clients explicitly opt in to event page
 
 ## HTTP behavior
 
-## HTTP behavior
-
 - **Conditional reads:** GET collection and stable-resource responses carry a strong `ETag`; matching `If-None-Match` returns `304` with no body. Per-user responses remain `Cache-Control: no-store` and are not shared-cacheable.
 - **Pagination:** subscriptions, articles, refresh-failure pages, and delta continuations use opaque cursors/tokens and relative `links.next`. Clients resolve links against the requested URL and must not parse cursors or tokens. Cursors are bound to their query (view, source, showRead, fields); mixing a cursor with another query fails validation.
 - **Delta sync:** omit `since` for a baseline token. Request streams with `types` (`subscriptions`, `content`, `state`) and page with `cursor` only; a final page returns `nextToken` instead of `links.next`. State changes never require fetching content. Expired or unknown tokens return `409` with `syncTokenExpired`, after which clients perform a full resync from list endpoints and obtain a fresh baseline. Service limits publish token and continuation retention.

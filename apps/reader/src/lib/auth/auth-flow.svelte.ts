@@ -223,15 +223,35 @@ class AuthFlow {
     return this.completeRedirect(run, current, context);
   }
 
-  async leaveRedirect(attemptId: string): Promise<void> {
+  async leaveRedirect(attemptId: string): Promise<AuthEvent | undefined> {
     if (this.redirect?.attemptId !== attemptId) {
-      return;
+      return undefined;
     }
+
+    const previousSession = this.snapshot.activeSession?.sessionRef;
 
     this.invalidateRedirect(attemptId);
     this.redirect = undefined;
     this.authContext = undefined;
     await this.#auth.cancelAuth(attemptId).catch(() => false);
+    return this.refreshAfterRedirectLeave(previousSession);
+  }
+
+  private async refreshAfterRedirectLeave(
+    previousSession: string | undefined,
+  ): Promise<AuthEvent | undefined> {
+    try {
+      const { activeSession } = await this.refreshSnapshot();
+
+      if (activeSession === undefined || activeSession.sessionRef === previousSession) {
+        return undefined;
+      }
+
+      await this.loadPreferencesForActiveAccount();
+      return { kind: 'signed-in' };
+    } catch {
+      return undefined;
+    }
   }
 
   private invalidateRedirect(attemptId: string): void {

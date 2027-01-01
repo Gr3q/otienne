@@ -30,7 +30,14 @@
 
     return () => {
       mounted = false;
-      void flow.leaveRedirect(state.attemptId);
+
+      void (async () => {
+        const event = await flow.leaveRedirect(state.attemptId);
+
+        if (event !== undefined) {
+          await applyAuthEvent(event);
+        }
+      })();
     };
   });
 </script>

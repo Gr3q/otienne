@@ -237,7 +237,7 @@ Key microcopy table:
 | Connect to reader | "Connect to your reader" / "Choose your reader service." · "Continue" |
 | Local sign-in | "Sign in to your reader" / "Enter a username. New usernames create a local user on this device." · "Sign in" · "Back" |
 | Invalid local username | "Enter a username to continue." |
-| Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." |
+| Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." · "Open browser" · "Cancel" |
 | Sign-in credentials | "Sign in to your reader" · "Sign in" |
 | Invalid credentials | "That username or password didn't work. Check your details and try again." |
 | Reader unreachable | "Couldn't reach your reader. Check the server address and your connection, then try again." |

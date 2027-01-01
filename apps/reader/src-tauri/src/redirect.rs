@@ -26,8 +26,24 @@ pub(crate) struct PendingRedirectInfo {
     pub attempt_id: String,
     pub connection: Connection,
     pub option_id: String,
+    pub handoff_url: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub callback_url: Option<String>,
+}
+
+/// Parses a redirect handoff URL that the system browser may open.
+///
+/// # Errors
+///
+/// Returns `Unsupported` when the URL is malformed or does not use HTTP(S).
+pub(crate) fn parse_handoff_url(raw: &str) -> Result<tauri::Url, AuthError> {
+    let parsed =
+        tauri::Url::parse(raw).map_err(|_| AuthError::new(AuthErrorCategory::Unsupported))?;
+    if matches!(parsed.scheme(), "http" | "https") {
+        Ok(parsed)
+    } else {
+        Err(AuthError::new(AuthErrorCategory::Unsupported))
+    }
 }
 
 #[must_use]
@@ -167,6 +183,20 @@ impl RedirectCallbacks {
         if let Ok(mut state) = self.inner.state.lock() {
             state.current_attempt = Some(attempt_id.to_string());
         }
+    }
+
+    pub(crate) fn is_current_attempt(&self, attempt_id: &str) -> bool {
+        self.inner.state.lock().is_ok_and(|state| {
+            state.current_attempt.as_deref() == Some(attempt_id)
+                && state
+                    .active_wait
+                    .as_deref()
+                    .is_none_or(|active| active == attempt_id)
+                && state
+                    .deadline
+                    .as_ref()
+                    .is_none_or(|deadline| deadline.attempt_id == attempt_id)
+        })
     }
 
     pub(crate) fn reset(&self) {

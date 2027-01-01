@@ -161,7 +161,8 @@ class AuthFlow {
     this.redirect = {
       attemptId: pending.attemptId,
       ...(pending.callbackUrl === undefined ? {} : { callbackUrl: pending.callbackUrl }),
-      handoffUrl: '',
+      handoffUrl: pending.handoffUrl,
+      waitOnly: true,
     };
 
     return { kind: 'redirect' };
@@ -237,6 +238,76 @@ class AuthFlow {
     return this.completeRedirect(run, current, context);
   }
 
+  async openRedirect(): Promise<AuthEvent | undefined> {
+    const current = this.redirect;
+    const context = this.authContext;
+
+    if (current === undefined || context === undefined || current.handoffUrl.length === 0) {
+      return undefined;
+    }
+
+    try {
+      await this.#auth.openRedirect(current.attemptId, current.handoffUrl);
+      return undefined;
+    } catch (error) {
+      return this.handleOpenRedirectFailure(current, context, error);
+    }
+  }
+
+  private handleOpenRedirectFailure(
+    current: Readonly<RedirectState>,
+    context: Readonly<FlowContext>,
+    error: unknown,
+  ): AuthEvent {
+    const run = this.#redirectRun;
+
+    if (run !== undefined && run.attemptId === current.attemptId) {
+      return this.handleRedirectFailure({
+        attemptId: current.attemptId,
+        context,
+        error,
+        run,
+      });
+    }
+
+    this.invalidateRedirect(current.attemptId);
+    this.redirect = undefined;
+    void this.#auth.cancelAuth(current.attemptId).catch(() => false);
+    return this.showFlowError(toAuthCallError(error).category, context);
+  }
+
+  async cancelRedirect(attemptId: string): Promise<AuthEvent | undefined> {
+    if (this.redirect?.attemptId !== attemptId) {
+      return undefined;
+    }
+
+    const context = this.authContext;
+    const event = await this.leaveRedirect(attemptId);
+
+    if (event !== undefined) {
+      return event;
+    }
+
+    if (
+      this.snapshot.accounts.length > 0 &&
+      (context?.account !== undefined || context?.resumedAfterRestart === true)
+    ) {
+      this.openSavedAccounts();
+
+      return {
+        kind: 'accounts',
+        navigation: 'back',
+      };
+    }
+
+    return this.openConnectEvent({
+      fromAccounts: this.snapshot.accounts.length > 0,
+      navigation: 'back',
+      serverAddress: context?.serverAddress ?? '',
+      serviceId: context?.serviceId ?? this.connectContext.serviceId,
+    });
+  }
+
   async leaveRedirect(attemptId: string): Promise<AuthEvent | undefined> {
     if (this.redirect?.attemptId !== attemptId) {
       return undefined;
@@ -292,11 +363,11 @@ class AuthFlow {
       return Promise.resolve({ result: 'callback', url: state.callbackUrl });
     }
 
-    if (state.handoffUrl !== '') {
-      return this.#auth.performRedirect(state.attemptId, state.handoffUrl);
+    if (state.waitOnly) {
+      return this.#auth.waitForRedirect(state.attemptId);
     }
 
-    return this.#auth.waitForRedirect(state.attemptId);
+    return this.#auth.performRedirect(state.attemptId, state.handoffUrl);
   }
 
   private async completeRedirect(
@@ -751,6 +822,7 @@ class AuthFlow {
         this.redirect = {
           attemptId: step.attemptId,
           handoffUrl: step.handoffUrl,
+          waitOnly: false,
         };
 
         return Promise.resolve({ kind: 'redirect' });

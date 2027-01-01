@@ -4,7 +4,7 @@ use otium_reader_core::{AuthErrorCategory, RedirectResult};
 use tokio::time::Instant;
 
 use super::CALLBACK_URL;
-use crate::redirect::RedirectCallbacks;
+use crate::redirect::{RedirectCallbacks, parse_handoff_url};
 
 const ATTEMPT_ONE: &str = "attempt-1";
 const ATTEMPT_TWO: &str = "attempt-2";
@@ -171,6 +171,54 @@ async fn reset_invalidates_generation_and_clears_stored_callback() {
         .expect("reset wakes old wait")
         .expect("join");
     assert_eq!(result, RedirectResult::Cancelled);
+}
+
+#[test]
+fn reopening_current_attempt_preserves_deadline_and_generation() {
+    let callbacks = RedirectCallbacks::new();
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    let generation = callbacks.current_generation();
+    let deadline = callbacks
+        .ensure_deadline(generation, ATTEMPT_ONE)
+        .expect("deadline");
+
+    assert!(callbacks.is_current_attempt(ATTEMPT_ONE));
+    assert_eq!(callbacks.current_generation(), generation);
+    assert_eq!(
+        callbacks.ensure_deadline(generation, ATTEMPT_ONE),
+        Some(deadline)
+    );
+}
+
+#[test]
+fn reopening_rejects_stale_or_non_current_attempts() {
+    let callbacks = RedirectCallbacks::new();
+    assert!(!callbacks.is_current_attempt(ATTEMPT_ONE));
+
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    assert!(callbacks.is_current_attempt(ATTEMPT_ONE));
+    assert!(!callbacks.is_current_attempt(ATTEMPT_TWO));
+
+    callbacks.begin_attempt(ATTEMPT_TWO);
+    assert!(!callbacks.is_current_attempt(ATTEMPT_ONE));
+    assert!(callbacks.is_current_attempt(ATTEMPT_TWO));
+
+    callbacks.cancel_attempt(ATTEMPT_TWO);
+    assert!(!callbacks.is_current_attempt(ATTEMPT_TWO));
+    assert!(!callbacks.is_current_attempt(ATTEMPT_ONE));
+
+    callbacks.begin_attempt(ATTEMPT_ONE);
+    callbacks.reset();
+    assert!(!callbacks.is_current_attempt(ATTEMPT_ONE));
+}
+
+#[test]
+fn handoff_urls_require_http_or_https() {
+    assert!(parse_handoff_url("https://reader.example/login?state=1").is_ok());
+    assert!(parse_handoff_url("http://reader.example/login?state=1").is_ok());
+    assert!(parse_handoff_url("dev.otium.reader://auth/callback?code=1").is_err());
+    assert!(parse_handoff_url("javascript:alert(1)").is_err());
+    assert!(parse_handoff_url("not a url").is_err());
 }
 
 #[test]

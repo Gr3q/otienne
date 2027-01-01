@@ -121,7 +121,9 @@ export const en = {
       },
     },
     redirect: {
+      cancel: 'Cancel',
       copy: "Taking you to your reader's sign-in. You'll come straight back here.",
+      openBrowser: 'Open browser',
       title: 'Signing you in…',
     },
     removeAccount: {

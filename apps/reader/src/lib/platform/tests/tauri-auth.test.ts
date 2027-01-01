@@ -81,11 +81,33 @@ test('loads a pending redirect attempt for restart recovery', async () => {
       id: 'freshrss:https://reader.example',
       serviceId: 'freshrss-extension',
     },
+    handoffUrl: 'https://idp.example/authorize?state=state-1',
     optionId: 'freshrss-oidc',
   };
 
   invoke.mockResolvedValueOnce(pending);
   expect(await platform.getPendingRedirect?.()).toEqual(pending);
+});
+
+test('opens the pending handoff URL without waiting for a callback', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce(JSON.parse('null'));
+
+  await expect(
+    platform.openRedirect('attempt-1', 'https://idp.example/authorize?state=state-1'),
+  ).resolves.toBeUndefined();
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_open_redirect', {
+    attemptId: 'attempt-1',
+    url: 'https://idp.example/authorize?state=state-1',
+  });
+
+  invoke.mockRejectedValueOnce({ category: 'unreachable' });
+
+  await expect(
+    platform.openRedirect('attempt-1', 'https://idp.example/authorize?state=state-1'),
+  ).rejects.toMatchObject({ category: 'unreachable' });
 });
 
 test('runs redirect handoff and submits its callback outcome', async () => {
@@ -165,7 +187,7 @@ test('preserves selection validation status', async () => {
   });
 });
 
-test('parsePendingRedirect maps connection and callback details', () => {
+test('parsePendingRedirect maps connection, handoff, and callback details', () => {
   expect(
     parsePendingRedirect({
       attemptId: 'attempt-1',
@@ -177,6 +199,7 @@ test('parsePendingRedirect maps connection and callback details', () => {
         id: 'freshrss:https://reader.example',
         serviceId: 'freshrss-extension',
       },
+      handoffUrl: 'https://idp.example/authorize?state=state-1',
       optionId: 'freshrss-oidc',
     }),
   ).toStrictEqual({
@@ -189,11 +212,12 @@ test('parsePendingRedirect maps connection and callback details', () => {
       id: 'freshrss:https://reader.example',
       serviceId: 'freshrss-extension',
     },
+    handoffUrl: 'https://idp.example/authorize?state=state-1',
     optionId: 'freshrss-oidc',
   });
 });
 
-test('parsePendingRedirect omits an absent callback URL', () => {
+test('parsePendingRedirect omits an absent callback URL and requires a handoff URL', () => {
   const parsed = parsePendingRedirect({
     attemptId: 'attempt-1',
     connection: {
@@ -203,6 +227,7 @@ test('parsePendingRedirect omits an absent callback URL', () => {
       id: 'freshrss:https://reader.example',
       serviceId: 'freshrss-extension',
     },
+    handoffUrl: 'https://idp.example/authorize?state=state-1',
     optionId: 'freshrss-oidc',
   });
 
@@ -215,8 +240,23 @@ test('parsePendingRedirect omits an absent callback URL', () => {
       id: 'freshrss:https://reader.example',
       serviceId: 'freshrss-extension',
     },
+    handoffUrl: 'https://idp.example/authorize?state=state-1',
     optionId: 'freshrss-oidc',
   });
 
   expect('callbackUrl' in parsed).toBe(false);
+
+  expect(() =>
+    parsePendingRedirect({
+      attemptId: 'attempt-1',
+      connection: {
+        authOptions: [],
+        backendKind: 'freshrss',
+        displayAddress: 'https://reader.example',
+        id: 'freshrss:https://reader.example',
+        serviceId: 'freshrss-extension',
+      },
+      optionId: 'freshrss-oidc',
+    }),
+  ).toThrow();
 });

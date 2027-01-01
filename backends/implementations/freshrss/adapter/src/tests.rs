@@ -1,81 +1,96 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
+use http::StatusCode;
+use indexmap::IndexMap;
 use otium_reader_core::{
-    AccountRef, ConnectionId, ReadingState, SavedAccount, Session, SessionRef, SqliteAppStorage,
-    UserIdentity,
+    AccountRef, ConnectionId, ReadingState, RefreshFailure, SavedAccount, Session, SessionRef,
+    SqliteAppStorage, UserIdentity,
 };
-use reqwest::header::{HeaderValue, LOCATION, RETRY_AFTER};
+use reqwest::{Client, Url};
 use serde_json::json;
 use wiremock::matchers::method;
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::{Mock, MockServer, Request, ResponseTemplate};
+
+use crate::api::{
+    OtiumClient, problem_backend_error, retry_after_duration, v1_base_url,
+    validate_refresh_location,
+};
+use crate::generated::{ErrorCode, Problem};
 
 use super::*;
 
-fn headers(pairs: &[(&str, &str)]) -> HeaderMap {
-    let mut map = HeaderMap::new();
-    for (name, value) in pairs {
-        if *name == LOCATION.as_str() {
-            map.insert(LOCATION, HeaderValue::from_str(value).expect("location"));
-        } else if *name == RETRY_AFTER.as_str() {
-            map.insert(
-                RETRY_AFTER,
-                HeaderValue::from_str(value).expect("retry after"),
-            );
-        }
+fn test_client(server: &MockServer) -> OtiumClient {
+    OtiumClient::new(
+        &server.uri(),
+        "token",
+        Client::builder().build().expect("client"),
+    )
+    .expect("client")
+}
+
+fn problem(code: ErrorCode, retry_after: Option<i64>) -> Problem {
+    Problem {
+        r#type: "urn:otium:problem:test".to_string(),
+        title: "test".to_string(),
+        status: 0,
+        detail: None,
+        code,
+        retry_after,
+        fields: None,
+        additional_properties: IndexMap::new(),
     }
-    map
 }
 
 #[test]
 fn service_url_uses_versioned_extension_path() {
     assert_eq!(
-        service_url("https://reader.example", "subscriptions")
+        v1_base_url("https://reader.example/")
             .expect("url")
             .as_str(),
-        "https://reader.example/api/misc.php/Otium/v1/subscriptions"
+        "https://reader.example/api/misc.php/Otium/v1"
     );
 }
 
 #[test]
 fn problem_codes_map_to_backend_categories() {
-    let no_headers = HeaderMap::new();
-    let error = problem_error(
+    let error = problem_backend_error(
         StatusCode::UNAUTHORIZED,
-        &no_headers,
-        br#"{"type":"urn:otium:problem:session-expired","code":"sessionExpired"}"#,
+        None,
+        Some(&problem(ErrorCode::SessionExpired, None)),
     );
     assert_eq!(error.category, BackendErrorCategory::SessionExpired);
-    let fallback = problem_error(
-        StatusCode::TOO_MANY_REQUESTS,
-        &headers(&[(RETRY_AFTER.as_str(), "5")]),
-        b"",
-    );
+    let fallback = problem_backend_error(StatusCode::TOO_MANY_REQUESTS, Some(5), None);
     assert_eq!(fallback.category, BackendErrorCategory::RateLimited);
     assert_eq!(fallback.retry_after_seconds, Some(5));
-    let expired = problem_error(
+    let expired = problem_backend_error(
         StatusCode::CONFLICT,
-        &no_headers,
-        br#"{"type":"urn:otium:problem:sync-token-expired","code":"syncTokenExpired"}"#,
+        None,
+        Some(&problem(ErrorCode::SyncTokenExpired, None)),
     );
     assert_eq!(expired.category, BackendErrorCategory::Conflict);
-    let vendor = problem_error(
+    let vendor = problem_backend_error(
         StatusCode::CONFLICT,
-        &no_headers,
-        br#"{"code":"vendor.custom"}"#,
+        None,
+        Some(&problem(
+            ErrorCode::Other("vendor.custom".to_string()),
+            None,
+        )),
     );
     assert_eq!(vendor.category, BackendErrorCategory::Conflict);
-    let body_retry = problem_error(
+    let body_retry = problem_backend_error(
         StatusCode::SERVICE_UNAVAILABLE,
-        &no_headers,
-        br#"{"code":"unavailable","retryAfter":3}"#,
+        None,
+        Some(&problem(ErrorCode::Unavailable, Some(3))),
     );
     assert_eq!(body_retry.category, BackendErrorCategory::Unavailable);
     assert_eq!(body_retry.retry_after_seconds, Some(3));
-    let header_retry = problem_error(
+    let header_retry = problem_backend_error(
         StatusCode::SERVICE_UNAVAILABLE,
-        &headers(&[(RETRY_AFTER.as_str(), "0")]),
-        br#"{"code":"unavailable"}"#,
+        Some(0),
+        Some(&problem(ErrorCode::Unavailable, None)),
     );
     assert_eq!(header_retry.retry_after_seconds, Some(0));
 }
@@ -86,22 +101,34 @@ async fn subscriptions_follow_pagination_links() {
     let calls = Arc::new(AtomicUsize::new(0));
     let calls_for_response = Arc::clone(&calls);
     Mock::given(method("GET"))
-        .respond_with(move |request: &wiremock::Request| {
+        .respond_with(move |request: &Request| {
             if calls_for_response.fetch_add(1, Ordering::SeqCst) == 0 {
-                assert!(request.url.query_pairs().any(|(key, value)| key == "limit" && value == "200"));
-                ResponseTemplate::new(200).set_body_string(
-                    r#"{"items":[{"sourceId":"source-1","title":"One"}],"links":{"next":"?limit=200&cursor=next-page"}}"#,
-                )
+                assert!(
+                    request
+                        .url
+                        .query_pairs()
+                        .any(|(key, value)| key == "limit" && value == "200")
+                );
+                assert_eq!(request.url.path(), "/api/misc.php/Otium/v1/subscriptions");
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "items": [{"sourceId": "source-1", "title": "One"}],
+                    "links": {"next": "?limit=200&cursor=next-page"}
+                }))
             } else {
-                assert!(request.url.query_pairs().any(|(key, value)| key == "cursor" && value == "next-page"));
+                assert!(
+                    request
+                        .url
+                        .query_pairs()
+                        .any(|(key, value)| key == "cursor" && value == "next-page")
+                );
                 ResponseTemplate::new(200)
-                    .set_body_string(r#"{"items":[{"sourceId":"source-2","title":"Two"}]}"#)
+                    .set_body_json(json!({"items": [{"sourceId": "source-2", "title": "Two"}]}))
             }
         })
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let fetched = fetch_subscriptions(&client, &server.uri(), "token", None)
+    let fetched = test_client(&server)
+        .subscriptions(None)
         .await
         .expect("subscriptions");
     let SubscriptionsFetch::Full { sources, etag } = fetched else {
@@ -120,7 +147,7 @@ async fn subscriptions_conditional_request_uses_etag_and_returns_not_modified() 
     let saw_conditional = Arc::new(AtomicUsize::new(0));
     let saw_conditional_for_response = Arc::clone(&saw_conditional);
     Mock::given(method("GET"))
-        .respond_with(move |request: &wiremock::Request| {
+        .respond_with(move |request: &Request| {
             if request
                 .headers
                 .get("if-none-match")
@@ -135,8 +162,8 @@ async fn subscriptions_conditional_request_uses_etag_and_returns_not_modified() 
         })
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let fetched = fetch_subscriptions(&client, &server.uri(), "token", Some("\"etag-1\""))
+    let fetched = test_client(&server)
+        .subscriptions(Some("\"etag-1\""))
         .await
         .expect("subscriptions");
     assert!(matches!(fetched, SubscriptionsFetch::NotModified));
@@ -154,8 +181,8 @@ async fn subscriptions_single_page_captures_etag() {
         )
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let fetched = fetch_subscriptions(&client, &server.uri(), "token", None)
+    let fetched = test_client(&server)
+        .subscriptions(None)
         .await
         .expect("subscriptions");
     let SubscriptionsFetch::Full { sources, etag } = fetched else {
@@ -165,26 +192,315 @@ async fn subscriptions_single_page_captures_etag() {
     assert_eq!(etag.as_deref(), Some("\"etag-2\""));
 }
 
-#[test]
-fn contract_changes_fixture_deserializes_removed_subscription() {
-    let page: ChangePageResponse = serde_json::from_str(include_str!(
-        "../../../../../contracts/backend/openapi/fixtures/change-removed-subscription.json"
-    ))
-    .expect("contract fixture");
-    let subscriptions = page.changes.subscriptions.expect("subscriptions changes");
-    assert_eq!(subscriptions.removed.len(), 1);
-    assert_eq!(subscriptions.removed[0].source_id, "src_example");
-    assert_eq!(page.next_token.as_deref(), Some("st_example"));
+#[tokio::test]
+async fn refresh_sends_bearer_idempotency_key_and_empty_body() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(|request: &Request| {
+            assert_eq!(
+                request
+                    .headers
+                    .get("authorization")
+                    .and_then(|value| value.to_str().ok()),
+                Some("Bearer token")
+            );
+            assert_eq!(
+                request
+                    .headers
+                    .get("idempotency-key")
+                    .and_then(|value| value.to_str().ok()),
+                Some("refresh-key")
+            );
+            assert_eq!(
+                serde_json::from_slice::<serde_json::Value>(&request.body).expect("request body"),
+                json!({})
+            );
+            ResponseTemplate::new(200).set_body_json(json!({"failures": []}))
+        })
+        .mount(&server)
+        .await;
+    let outcome = test_client(&server)
+        .refresh("refresh-key")
+        .await
+        .expect("refresh");
+    assert_eq!(outcome.failures, Vec::new());
 }
 
-#[test]
-fn capabilities_parse_delta_sync_and_ignore_unknown_flags() {
-    let enabled = parse_capabilities(
-        br#"{"capabilities":{"deltaSync":{"available":true},"tags":{"available":false}}}"#,
-    )
-    .expect("capabilities");
+#[tokio::test]
+async fn typed_problem_responses_preserve_status_and_retry_metadata() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "5")
+                .set_body_json(json!({
+                    "type": "urn:otium:problem:rate-limited",
+                    "title": "Rate limited",
+                    "status": 429,
+                    "code": "rateLimited",
+                    "retryAfter": 5
+                })),
+        )
+        .mount(&server)
+        .await;
+    let error = test_client(&server)
+        .subscriptions(None)
+        .await
+        .expect_err("rate limited");
+    assert_eq!(error.category, BackendErrorCategory::RateLimited);
+    assert_eq!(error.retry_after_seconds, Some(5));
+
+    let unavailable_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .insert_header("retry-after", "3")
+                .set_body_json(json!({
+                    "type": "urn:otium:problem:unavailable",
+                    "title": "Unavailable",
+                    "status": 503,
+                    "code": "unavailable",
+                    "retryAfter": 3
+                })),
+        )
+        .mount(&unavailable_server)
+        .await;
+    let error = test_client(&unavailable_server)
+        .capabilities()
+        .await
+        .expect_err("unavailable");
+    assert_eq!(error.category, BackendErrorCategory::Unavailable);
+    assert_eq!(error.retry_after_seconds, Some(3));
+
+    let session_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+            "type": "urn:otium:problem:session-expired",
+            "title": "Session expired",
+            "status": 401,
+            "code": "sessionExpired"
+        })))
+        .mount(&session_server)
+        .await;
+    let error = test_client(&session_server)
+        .subscriptions(None)
+        .await
+        .expect_err("session expired");
+    assert_eq!(error.category, BackendErrorCategory::SessionExpired);
+    assert_eq!(error.retry_after_seconds, None);
+}
+
+#[tokio::test]
+async fn undeclared_problem_response_falls_back_to_status_and_retry_after() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .insert_header("retry-after", "2")
+                .set_body_string("unavailable"),
+        )
+        .mount(&server)
+        .await;
+    let error = test_client(&server)
+        .capabilities()
+        .await
+        .expect_err("unavailable");
+    assert_eq!(error.category, BackendErrorCategory::Unavailable);
+    assert_eq!(error.retry_after_seconds, Some(2));
+}
+
+#[tokio::test]
+async fn pagination_links_must_resolve_to_the_same_endpoint() {
+    let cross_origin_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "items": [],
+            "links": {"next": "https://evil.example/api/misc.php/Otium/v1/subscriptions?cursor=next"}
+        })))
+        .mount(&cross_origin_server)
+        .await;
+    let error = test_client(&cross_origin_server)
+        .subscriptions(None)
+        .await
+        .expect_err("cross-origin link");
+    assert_eq!(error.category, BackendErrorCategory::Internal);
+
+    let other_path_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "items": [],
+            "links": {"next": "/api/misc.php/Otium/v1/other?cursor=next"}
+        })))
+        .mount(&other_path_server)
+        .await;
+    let error = test_client(&other_path_server)
+        .articles()
+        .await
+        .expect_err("wrong path link");
+    assert_eq!(error.category, BackendErrorCategory::Internal);
+
+    let missing_cursor_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "items": [],
+            "links": {"next": "?limit=200"}
+        })))
+        .mount(&missing_cursor_server)
+        .await;
+    let error = test_client(&missing_cursor_server)
+        .subscriptions(None)
+        .await
+        .expect_err("missing cursor");
+    assert_eq!(error.category, BackendErrorCategory::Internal);
+}
+
+#[tokio::test]
+async fn articles_follow_pagination_and_map_summaries() {
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_for_response = Arc::clone(&calls);
+    Mock::given(method("GET"))
+        .respond_with(move |request: &Request| {
+            if calls_for_response.fetch_add(1, Ordering::SeqCst) == 0 {
+                assert_eq!(request.url.path(), "/api/misc.php/Otium/v1/articles");
+                assert!(
+                    request
+                        .url
+                        .query_pairs()
+                        .any(|(key, value)| key == "showRead" && value == "true")
+                );
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "items": [{
+                        "articleId": "art-1",
+                        "sourceId": "source-1",
+                        "title": "First",
+                        "publishedAt": "2026-01-05T09:00:00Z",
+                        "excerpt": "Summary",
+                        "originalUrl": "https://example.com/1",
+                        "state": {
+                            "readingState": "inProgress",
+                            "readLater": true,
+                            "starred": true,
+                            "dismissed": false
+                        }
+                    }],
+                    "links": {"next": "?view=feed&showRead=true&limit=200&cursor=next-page"}
+                }))
+            } else {
+                assert!(
+                    request
+                        .url
+                        .query_pairs()
+                        .any(|(key, value)| key == "cursor" && value == "next-page")
+                );
+                ResponseTemplate::new(200).set_body_json(json!({"items": []}))
+            }
+        })
+        .mount(&server)
+        .await;
+    let articles = test_client(&server).articles().await.expect("articles");
+    assert_eq!(articles.len(), 1);
+    let article = &articles[0];
+    assert_eq!(article.article_id, "art-1");
+    assert_eq!(article.source_id, "source-1");
+    assert_eq!(article.title, "First");
+    assert_eq!(article.published_at, "2026-01-05T09:00:00Z");
+    assert_eq!(article.excerpt.as_deref(), Some("Summary"));
+    assert_eq!(
+        article.original_url.as_deref(),
+        Some("https://example.com/1")
+    );
+    assert_eq!(article.state.reading_state, ReadingState::InProgress);
+    assert!(article.state.read_later);
+    assert!(article.state.starred);
+    assert!(!article.state.dismissed);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn contract_changes_fixture_deserializes_removed_subscription_through_client() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(
+            serde_json::from_str::<serde_json::Value>(include_str!(
+                "../../../../../contracts/backend/openapi/fixtures/change-removed-subscription.json"
+            ))
+            .expect("fixture json"),
+        ))
+        .mount(&server)
+        .await;
+    let result = test_client(&server)
+        .changes("st_old")
+        .await
+        .expect("changes");
+    assert_eq!(result.accumulator.subscriptions_removed.len(), 1);
+    assert_eq!(
+        result.accumulator.subscriptions_removed[0].source_id,
+        "src_example"
+    );
+    assert_eq!(result.next_token, "st_example");
+}
+
+#[tokio::test]
+async fn baseline_token_missing_or_expired_returns_none() {
+    let missing_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "type": "urn:otium:problem:not-found",
+            "title": "Not found",
+            "status": 404,
+            "code": "notFound"
+        })))
+        .mount(&missing_server)
+        .await;
+    let missing = test_client(&missing_server)
+        .baseline_token()
+        .await
+        .expect("missing baseline");
+    assert!(missing.is_none());
+
+    let expired_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(409).set_body_json(json!({
+            "type": "urn:otium:problem:sync-token-expired",
+            "title": "Sync token expired",
+            "status": 409,
+            "code": "syncTokenExpired"
+        })))
+        .mount(&expired_server)
+        .await;
+    let expired = test_client(&expired_server)
+        .baseline_token()
+        .await
+        .expect("expired baseline");
+    assert!(expired.is_none());
+}
+
+#[tokio::test]
+async fn capabilities_parse_delta_sync_and_ignore_unknown_flags() {
+    let enabled_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "capabilities": {"deltaSync": {"available": true}, "tags": {"available": false}}
+        })))
+        .mount(&enabled_server)
+        .await;
+    let enabled = test_client(&enabled_server)
+        .capabilities()
+        .await
+        .expect("capabilities");
     assert!(enabled.delta_sync);
-    let old = parse_capabilities(br#"{"capabilities":{"serverPreferences":{"available":false}}}"#)
+
+    let old_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "capabilities": {"serverPreferences": {"available": false}}
+        })))
+        .mount(&old_server)
+        .await;
+    let old = test_client(&old_server)
+        .capabilities()
+        .await
         .expect("old capabilities");
     assert!(!old.delta_sync);
 }
@@ -195,7 +511,7 @@ async fn fetch_changes_follows_pagination_links() {
     let calls = Arc::new(AtomicUsize::new(0));
     let calls_for_response = Arc::clone(&calls);
     Mock::given(method("GET"))
-        .respond_with(move |request: &wiremock::Request| {
+        .respond_with(move |request: &Request| {
             let call = calls_for_response.fetch_add(1, Ordering::SeqCst);
             if call == 0 {
                 let query: HashMap<String, String> = request
@@ -223,6 +539,14 @@ async fn fetch_changes_follows_pagination_links() {
                     "links": {"next": "?cursor=page-2"}
                 }))
             } else {
+                let query: HashMap<String, String> = request
+                    .url
+                    .query_pairs()
+                    .map(|(key, value)| (key.to_string(), value.to_string()))
+                    .collect();
+                assert_eq!(query.get("cursor").map(String::as_str), Some("page-2"));
+                assert!(!query.contains_key("since"));
+                assert!(!query.contains_key("types"));
                 ResponseTemplate::new(200).set_body_json(json!({
                     "changes": {
                         "subscriptions": {
@@ -252,8 +576,8 @@ async fn fetch_changes_follows_pagination_links() {
         })
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let result = fetch_changes(&client, &server.uri(), "token", "st-old")
+    let result = test_client(&server)
+        .changes("st-old")
         .await
         .expect("changes");
     assert_eq!(result.next_token, "st-new");
@@ -344,7 +668,7 @@ fn apply_delta_updates_snapshot_and_preserves_state() {
         "Updated title",
         ReadingState::Unread,
     ));
-    delta.state_changed.push(ArticleStateChangeResponse {
+    delta.state_changed.push(ArticleStateChange {
         article_id: "existing".to_string(),
         state: ArticleState {
             reading_state: ReadingState::Read,
@@ -406,104 +730,153 @@ async fn baseline_token_reads_empty_changes_response() {
         })))
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let token = fetch_baseline_token(&client, &server.uri(), "token")
+    let token = test_client(&server)
+        .baseline_token()
         .await
         .expect("baseline");
     assert_eq!(token.as_deref(), Some("st-baseline"));
 }
 
-#[test]
-fn refresh_outcome_parses_sync_failures() {
-    let outcome = parse_refresh_start(
-        StatusCode::OK,
-        &HeaderMap::new(),
-        br#"{"failures":[{"sourceId":"source-1","code":"unavailable"}]}"#,
-        &Url::parse("https://reader.example/api/misc.php/Otium/v1/refresh").expect("url"),
-    )
-    .expect("outcome");
-    match outcome {
-        RefreshStart::Completed(outcome) => {
-            assert_eq!(
-                outcome.failures,
-                vec![RefreshFailure {
-                    source_id: Some("source-1".to_string()),
-                    category: BackendErrorCategory::Unavailable,
-                }]
-            );
-        }
-        RefreshStart::Accepted { .. } => panic!("expected completed refresh"),
-    }
+#[tokio::test]
+async fn refresh_outcome_parses_sync_failures() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "failures": [{"sourceId": "source-1", "code": "unavailable"}]
+        })))
+        .mount(&server)
+        .await;
+    let outcome = test_client(&server)
+        .refresh("refresh-key")
+        .await
+        .expect("outcome");
+    assert_eq!(
+        outcome.failures,
+        vec![RefreshFailure {
+            source_id: Some("source-1".to_string()),
+            category: BackendErrorCategory::Unavailable,
+        }]
+    );
 }
 
-#[test]
-fn accepted_refresh_uses_location_and_retry_after_headers() {
-    let refresh_url =
-        Url::parse("https://reader.example/api/misc.php/Otium/v1/refresh").expect("url");
-    let outcome = parse_refresh_start(
-        StatusCode::ACCEPTED,
-        &headers(&[
-            (LOCATION.as_str(), "/api/misc.php/Otium/v1/refresh/job-1"),
-            (RETRY_AFTER.as_str(), "3"),
-        ]),
-        br#"{"jobId":"job-1"}"#,
-        &refresh_url,
-    )
-    .expect("accepted");
-    match outcome {
-        RefreshStart::Accepted {
-            status_url,
-            retry_after,
-        } => {
-            assert_eq!(
-                status_url.as_str(),
-                "https://reader.example/api/misc.php/Otium/v1/refresh/job-1"
-            );
-            assert_eq!(retry_after, Duration::from_secs(3));
-        }
-        RefreshStart::Completed(_) => panic!("expected accepted refresh"),
-    }
+#[tokio::test]
+async fn accepted_refresh_follows_job_and_retry_after() {
+    let server = MockServer::start().await;
+    let job_calls = Arc::new(AtomicUsize::new(0));
+    let job_calls_for_response = Arc::clone(&job_calls);
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("location", "/api/misc.php/Otium/v1/refresh/job-1")
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-1"})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(move |request: &Request| {
+            assert_eq!(request.url.path(), "/api/misc.php/Otium/v1/refresh/job-1");
+            job_calls_for_response.fetch_add(1, Ordering::SeqCst);
+            ResponseTemplate::new(200).set_body_json(json!({
+                "jobId": "job-1",
+                "status": "completed",
+                "failures": []
+            }))
+        })
+        .mount(&server)
+        .await;
+    let outcome = test_client(&server)
+        .refresh("refresh-key")
+        .await
+        .expect("accepted");
+    assert_eq!(outcome.failures, Vec::new());
+    assert_eq!(job_calls.load(Ordering::SeqCst), 1);
 }
 
-#[test]
-fn accepted_refresh_falls_back_to_job_path_and_default_delay() {
-    let refresh_url =
-        Url::parse("https://reader.example/api/misc.php/Otium/v1/refresh").expect("url");
-    let outcome = parse_refresh_start(
-        StatusCode::ACCEPTED,
-        &HeaderMap::new(),
-        br#"{"jobId":"job-2"}"#,
-        &refresh_url,
-    )
-    .expect("accepted");
-    match outcome {
-        RefreshStart::Accepted {
-            status_url,
-            retry_after,
-        } => {
-            assert_eq!(
-                status_url.as_str(),
-                "https://reader.example/api/misc.php/Otium/v1/refresh/job-2"
-            );
-            assert_eq!(retry_after, REFRESH_POLL_INTERVAL);
-        }
-        RefreshStart::Completed(_) => panic!("expected accepted refresh"),
-    }
+#[tokio::test]
+async fn accepted_refresh_falls_back_to_job_path_without_location() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-2"})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "jobId": "job-2",
+            "status": "completed",
+            "failures": []
+        })))
+        .mount(&server)
+        .await;
+    let outcome = test_client(&server)
+        .refresh("refresh-key")
+        .await
+        .expect("accepted");
+    assert_eq!(outcome.failures, Vec::new());
 }
 
-#[test]
-fn accepted_refresh_rejects_cross_origin_status_location() {
-    let refresh_url =
-        Url::parse("https://reader.example/api/misc.php/Otium/v1/refresh").expect("url");
-    let error = parse_refresh_start(
-        StatusCode::ACCEPTED,
-        &headers(&[(LOCATION.as_str(), "https://evil.example/refresh/job-1")]),
-        br#"{"jobId":"job-1"}"#,
-        &refresh_url,
-    )
-    .err()
-    .expect("cross-origin rejected");
+#[tokio::test]
+async fn accepted_refresh_rejects_cross_origin_status_location() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("location", "https://evil.example/refresh/job-1")
+                .set_body_json(json!({"jobId": "job-1"})),
+        )
+        .mount(&server)
+        .await;
+    let error = test_client(&server)
+        .refresh("refresh-key")
+        .await
+        .expect_err("cross-origin rejected");
     assert_eq!(error.category, BackendErrorCategory::Internal);
+}
+
+#[test]
+fn refresh_location_validation_accepts_same_origin_and_rejects_other_targets() {
+    let refresh_url =
+        Url::parse("https://reader.example/api/misc.php/Otium/v1/refresh").expect("refresh url");
+    let status_url = Url::parse("https://reader.example/api/misc.php/Otium/v1/refresh/job-1")
+        .expect("status url");
+    assert!(
+        validate_refresh_location(
+            &refresh_url,
+            &status_url,
+            Some("/api/misc.php/Otium/v1/refresh/job-1")
+        )
+        .is_ok()
+    );
+    assert!(validate_refresh_location(&refresh_url, &status_url, Some("refresh/job-1")).is_ok());
+    assert!(validate_refresh_location(&refresh_url, &status_url, None).is_ok());
+    assert!(
+        validate_refresh_location(
+            &refresh_url,
+            &status_url,
+            Some("https://evil.example/refresh/job-1")
+        )
+        .is_err()
+    );
+    assert!(
+        validate_refresh_location(
+            &refresh_url,
+            &status_url,
+            Some("/api/misc.php/Otium/v1/refresh/job-2")
+        )
+        .is_err()
+    );
+    assert!(
+        validate_refresh_location(
+            &refresh_url,
+            &status_url,
+            Some("/api/misc.php/Otium/v1/refresh/job-1?x=1")
+        )
+        .is_err()
+    );
 }
 
 #[tokio::test]
@@ -511,27 +884,32 @@ async fn async_refresh_polls_until_completed_and_maps_failures() {
     let server = MockServer::start().await;
     let calls = Arc::new(AtomicUsize::new(0));
     let calls_for_response = Arc::clone(&calls);
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-1"})),
+        )
+        .mount(&server)
+        .await;
     Mock::given(method("GET"))
-        .respond_with(move |_request: &wiremock::Request| {
+        .respond_with(move |_request: &Request| {
             if calls_for_response.fetch_add(1, Ordering::SeqCst) == 0 {
                 ResponseTemplate::new(200)
                     .insert_header("retry-after", "0")
-                    .set_body_string(r#"{"jobId":"job-1","status":"running","failures":[]}"#)
+                    .set_body_json(json!({"jobId": "job-1", "status": "running", "failures": []}))
             } else {
-                ResponseTemplate::new(200).set_body_string(
-                    r#"{"jobId":"job-1","status":"completed","failures":[{"sourceId":"source-2","code":"rateLimited"}]}"#,
-                )
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "jobId": "job-1",
+                    "status": "completed",
+                    "failures": [{"sourceId": "source-2", "code": "rateLimited"}]
+                }))
             }
         })
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let status_url = Url::parse(&format!(
-        "{}/api/misc.php/Otium/v1/refresh/job-1",
-        server.uri()
-    ))
-    .expect("url");
-    let outcome = wait_for_refresh_started(&client, "token", status_url, Duration::ZERO)
+    let outcome = test_client(&server)
+        .refresh("refresh-key")
         .await
         .expect("completed");
     assert_eq!(calls.load(Ordering::SeqCst), 2);
@@ -549,9 +927,18 @@ async fn async_refresh_follows_failure_pages() {
     let server = MockServer::start().await;
     let calls = Arc::new(AtomicUsize::new(0));
     let calls_for_response = Arc::clone(&calls);
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(202)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"jobId": "job-1"})),
+        )
+        .mount(&server)
+        .await;
     Mock::given(method("GET"))
-        .respond_with(move |request: &wiremock::Request| {
+        .respond_with(move |request: &Request| {
             if calls_for_response.fetch_add(1, Ordering::SeqCst) == 0 {
+                assert_eq!(request.url.path(), "/api/misc.php/Otium/v1/refresh/job-1");
                 ResponseTemplate::new(200).set_body_json(json!({
                     "jobId": "job-1",
                     "status": "completed",
@@ -559,6 +946,10 @@ async fn async_refresh_follows_failure_pages() {
                     "links": {"next": "?cursor=failures-page-2"}
                 }))
             } else {
+                assert_eq!(
+                    request.url.path(),
+                    "/api/misc.php/Otium/v1/refresh/job-1/failures"
+                );
                 assert!(
                     request
                         .url
@@ -575,13 +966,8 @@ async fn async_refresh_follows_failure_pages() {
         })
         .mount(&server)
         .await;
-    let client = Client::builder().build().expect("client");
-    let status_url = Url::parse(&format!(
-        "{}/api/misc.php/Otium/v1/refresh/job-1",
-        server.uri()
-    ))
-    .expect("url");
-    let outcome = wait_for_refresh_started(&client, "token", status_url, Duration::ZERO)
+    let outcome = test_client(&server)
+        .refresh("refresh-key")
         .await
         .expect("completed");
     assert_eq!(calls.load(Ordering::SeqCst), 2);
@@ -605,15 +991,10 @@ async fn async_refresh_follows_failure_pages() {
 }
 
 #[test]
-fn retry_after_parses_seconds_and_ignores_invalid_values() {
-    assert_eq!(
-        parse_retry_after(&headers(&[(RETRY_AFTER.as_str(), "5")])),
-        Some(Duration::from_secs(5))
-    );
-    assert_eq!(
-        parse_retry_after(&headers(&[(RETRY_AFTER.as_str(), "later")])),
-        None
-    );
+fn retry_after_duration_parses_seconds_and_ignores_invalid_values() {
+    assert_eq!(retry_after_duration(Some(5)), Some(Duration::from_secs(5)));
+    assert_eq!(retry_after_duration(None), None);
+    assert_eq!(retry_after_duration(Some(-1)), None);
 }
 
 #[test]

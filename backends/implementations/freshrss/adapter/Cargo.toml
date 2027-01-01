@@ -6,14 +6,23 @@ license.workspace = true
 publish = false
 
 [dependencies]
+anyhow = "1.0"
 async-trait = "0.1"
+http = "1.5"
+indexmap = { version = "2.14", features = ["serde"] }
+jiff = { version = "1.0", features = ["serde"] }
+oas3-gen-support = "0.29.1"
 otium-freshrss-auth = { path = "../auth" }
 otium-reader-core = { path = "../../../../apps/reader/core" }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls", "stream"] }
+secrecy = "0.10"
 serde = { version = "1", features = ["derive"] }
+serde_html_form = { version = "0.4", default-features = false, features = ["ser", "std"] }
 serde_json = "1"
+serde_with = { version = "3.25", default-features = false, features = ["base64", "macros", "std", "indexmap_2", "jiff_1"] }
 tokio = { version = "1", features = ["time"] }
 uuid = { version = "1", features = ["v4"] }
+validator = { version = "0.21", features = ["derive", "indexmap"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

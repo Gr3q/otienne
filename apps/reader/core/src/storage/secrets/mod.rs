@@ -2,7 +2,7 @@ mod fallback;
 mod keyring;
 mod session;
 #[cfg(test)]
-mod test_support;
+mod tests;
 
 pub use fallback::{
     PlatformStoreAvailability, secret_store_or_session, secret_store_or_session_with,

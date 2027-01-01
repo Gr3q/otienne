@@ -150,6 +150,18 @@ const planInitialConnect = (currentPath: string): NavigationAction => {
   return { type: 'none' };
 };
 
+const planInitialRedirect = (currentPath: string): NavigationAction => {
+  if (currentPath === AUTH_PATHS.redirect) {
+    return { type: 'none' };
+  }
+
+  if (currentPath === AUTH_PATHS.connect || currentPath === AUTH_PATHS.accounts) {
+    return { path: AUTH_PATHS.redirect, type: 'push' };
+  }
+
+  return { path: AUTH_PATHS.redirect, type: 'replace' };
+};
+
 const planInitialAuthNavigation = (event: AuthEvent, currentPath: string): NavigationAction => {
   switch (event.kind) {
     case 'signed-in': {
@@ -167,9 +179,7 @@ const planInitialAuthNavigation = (event: AuthEvent, currentPath: string): Navig
         : { path: AUTH_PATHS.message, type: 'replace' };
     }
     case 'redirect': {
-      return currentPath === AUTH_PATHS.redirect
-        ? { type: 'none' }
-        : { path: AUTH_PATHS.redirect, type: 'replace' };
+      return planInitialRedirect(currentPath);
     }
     case 'none':
     case 'credentials':

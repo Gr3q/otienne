@@ -11,7 +11,7 @@ test('ConnectForm shows the FreshRSS service, data-location help, address helper
 
   expect(
     screen.getByText(
-      'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.',
+      'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported. Works without FreshRSS extensions.',
     ),
   ).toBeInTheDocument();
 

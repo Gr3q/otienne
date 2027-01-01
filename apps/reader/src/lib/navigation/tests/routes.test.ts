@@ -13,7 +13,9 @@ test('maps reader paths to tabs', () => {
   expect(readerTabForPath(READER_TAB_PATHS.later)).toBe('later');
   expect(readerTabForPath(READER_TAB_PATHS.favourites)).toBe('favourites');
   expect(readerTabForPath(AUTH_PATHS.accounts)).toBeUndefined();
+  expect(readerTabForPath(AUTH_PATHS.redirect)).toBeUndefined();
   expect(isReaderPath(AUTH_PATHS.accounts)).toBe(false);
+  expect(isReaderPath(AUTH_PATHS.redirect)).toBe(false);
 });
 
 test('chooses the signed-out landing screen from saved accounts', () => {

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { parsePendingRedirect } from '../tauri-auth-codec';
 import { createTauriAuthPlatform } from '../tauri-auth';
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -63,6 +64,59 @@ test('sends camelCase connection draft arguments', async () => {
   });
 });
 
+test('loads a pending redirect attempt for restart recovery', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce(JSON.parse('null'));
+  expect(await platform.getPendingRedirect?.()).toBeUndefined();
+  expect(invoke).toHaveBeenLastCalledWith('auth_pending_redirect');
+
+  const pending = {
+    attemptId: 'attempt-1',
+    callbackUrl: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
+    connection: {
+      authOptions: [],
+      backendKind: 'freshrss',
+      displayAddress: 'https://reader.example',
+      id: 'freshrss:https://reader.example',
+      serviceId: 'freshrss-extension',
+    },
+    optionId: 'freshrss-oidc',
+  };
+
+  invoke.mockResolvedValueOnce(pending);
+  expect(await platform.getPendingRedirect?.()).toEqual(pending);
+});
+
+test('runs redirect handoff and submits its callback outcome', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce({
+    result: 'callback',
+    url: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
+  });
+
+  const redirect = await platform.performRedirect('https://idp.example/authorize?state=state-1');
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_redirect_handoff', {
+    url: 'https://idp.example/authorize?state=state-1',
+  });
+
+  expect(redirect).toEqual({
+    result: 'callback',
+    url: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
+  });
+
+  invoke.mockResolvedValueOnce({ attemptId: 'attempt-1', step: 'cancelled' });
+
+  await platform.submitRedirectResult('attempt-1', redirect);
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_submit_redirect_result', {
+    attemptId: 'attempt-1',
+    result: redirect,
+  });
+});
+
 test('preserves selection validation status', async () => {
   const platform = createTauriAuthPlatform();
 
@@ -84,5 +138,33 @@ test('preserves selection validation status', async () => {
     result: 'active',
     session: rawSession,
     validation: 'deferred',
+  });
+});
+
+test('parsePendingRedirect maps connection and callback details', () => {
+  expect(
+    parsePendingRedirect({
+      attemptId: 'attempt-1',
+      callbackUrl: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
+      connection: {
+        authOptions: [],
+        backendKind: 'freshrss',
+        displayAddress: 'https://reader.example',
+        id: 'freshrss:https://reader.example',
+        serviceId: 'freshrss-extension',
+      },
+      optionId: 'freshrss-oidc',
+    }),
+  ).toStrictEqual({
+    attemptId: 'attempt-1',
+    callbackUrl: 'dev.calmcolumn.reader://auth/callback?code=code-1&state=state-1',
+    connection: {
+      authOptions: [],
+      backendKind: 'freshrss',
+      displayAddress: 'https://reader.example',
+      id: 'freshrss:https://reader.example',
+      serviceId: 'freshrss-extension',
+    },
+    optionId: 'freshrss-oidc',
   });
 });

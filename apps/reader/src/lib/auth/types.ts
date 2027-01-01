@@ -57,6 +57,13 @@ interface SavedAccount {
   readonly hasStoredAccess: boolean;
 }
 
+interface PendingRedirect {
+  readonly attemptId: string;
+  readonly connection: Connection;
+  readonly optionId: string;
+  readonly callbackUrl: string;
+}
+
 interface AuthSnapshot {
   readonly accounts: readonly SavedAccount[];
   readonly activeSession?: Session;
@@ -73,6 +80,8 @@ type AuthErrorCategory =
   | 'mfaTimeout'
   | 'authOptionsChanged'
   | 'unsupported'
+  | 'missingServiceExtension'
+  | 'missingAuthExtension'
   | 'sessionExpired'
   | 'internal';
 
@@ -100,6 +109,19 @@ type AuthStep =
   | {
       readonly step: 'cancelled';
       readonly attemptId: string;
+    };
+
+type RedirectResult =
+  | {
+      readonly result: 'callback';
+      readonly url: string;
+    }
+  | {
+      readonly result: 'cancelled';
+    }
+  | {
+      readonly result: 'failed';
+      readonly category: AuthErrorCategory;
     };
 
 type ValidationStatus = 'validated' | 'deferred';
@@ -133,6 +155,8 @@ export type {
   ConnectionDraft,
   CredentialField,
   CredentialValues,
+  PendingRedirect,
+  RedirectResult,
   RemoteSignOut,
   SavedAccount,
   Session,

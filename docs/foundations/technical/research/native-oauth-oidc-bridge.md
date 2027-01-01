@@ -36,6 +36,7 @@
 - **[F]** CSRF and mix-up: use a high-entropy `state` and reject callbacks whose `state` does not match a pending request ([RFC 8252 §8.9](https://www.rfc-editor.org/rfc/rfc8252)); use a unique redirect URI per authorization server or validate the issuer (`iss` per RFC 9207 / ID-token `iss`) and reject responses that do not match the pending redirect URI ([RFC 8252 §8.10](https://www.rfc-editor.org/rfc/rfc8252), [RFC 9700 §2.1](https://www.rfc-editor.org/rfc/rfc9700)). PKCE and nonce values MUST be transaction-specific and bound to the client/user agent ([RFC 9700 §2.1.1](https://www.rfc-editor.org/rfc/rfc9700)).
 - **[F]** Client impersonation: authorization servers SHOULD NOT process requests automatically without user consent or interaction unless client identity can be assured; claimed HTTPS redirects may serve as identity proof, while shared custom schemes may be registered by multiple apps ([RFC 8252 §8.6, §8.1](https://www.rfc-editor.org/rfc/rfc8252), [RFC 9700 §4.1.1](https://www.rfc-editor.org/rfc/rfc9700)).
 - **[U]/[R]** Platform details (e.g. whether a given IdP accepts a custom scheme redirect on a confidential web client) vary by IdP; verify with real providers before documenting the FreshRSS setup.
+- **[F] Desktop and mobile callback delivery (Tauri 2):** custom URI schemes are declared under `plugins.deep-link` in `tauri.conf.json`; apps call `get_current()` at startup to read a URL that launched the app and `on_open_url` to receive callbacks while running. On Windows and Linux the OS starts a new app instance with the URL as a CLI argument unless the single-instance plugin's `deep-link` feature is enabled, which forwards those arguments to the deep-link plugin; on macOS, iOS, and Android the deep-link plugin emits the callback event directly ([Tauri deep-link plugin docs](https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/deep-link/README.md), [deep-link source](https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/deep-link/src/lib.rs), [single-instance source](https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/single-instance/src/lib.rs)).
 
 ### 1.2 OpenID Connect Authorization Code flow, discovery, and ID-token validation
 
@@ -157,3 +158,6 @@
 - https://github.com/FreshRSS/FreshRSS/blob/edge/app/Models/Auth.php
 - https://github.com/FreshRSS/FreshRSS/blob/edge/app/Models/FormAuth.php
 - https://github.com/FreshRSS/FreshRSS/blob/edge/lib/Minz/Request.php
+- https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/deep-link/README.md
+- https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/deep-link/src/lib.rs
+- https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/single-instance/src/lib.rs

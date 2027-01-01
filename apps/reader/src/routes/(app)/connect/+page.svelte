@@ -4,7 +4,8 @@
   import AuthScreen from '../../../lib/components/auth/auth-screen.svelte';
   import ConnectForm from '../../../lib/components/auth/connect-form.svelte';
   import { i18n } from '../../../lib/i18n';
-  import { applyAuthEvent } from '../../../lib/platform/app-navigation';
+  import { AUTH_PATHS } from '../../../lib/navigation/routes';
+  import { applyAuthEvent, goBackOrReplace } from '../../../lib/platform/app-navigation';
 
   const flow = useAuthFlow();
 
@@ -24,7 +25,7 @@
       initialServiceId={flow.connectContext.serviceId}
       onback={flow.connectContext.fromAccounts
         ? () => {
-            globalThis.history.back();
+            void goBackOrReplace(AUTH_PATHS.accounts);
           }
         : undefined}
       onsubmit={submit}

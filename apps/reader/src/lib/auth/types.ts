@@ -61,6 +61,7 @@ interface PendingRedirect {
   readonly attemptId: string;
   readonly callbackUrl?: string;
   readonly connection: Connection;
+  readonly handoffUrl: string;
   readonly optionId: string;
 }
 

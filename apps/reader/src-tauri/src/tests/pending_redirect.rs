@@ -45,14 +45,20 @@ fn pending_redirect_file_round_trips_camel_case_metadata() {
 }
 
 #[test]
-fn pending_redirect_info_omits_absent_callback_url() {
+fn pending_redirect_info_serializes_handoff_url_and_omits_absent_callback_url() {
+    let handoff_url = "https://idp.example/authorize?state=state-1".to_string();
     let without_callback = PendingRedirectInfo {
         attempt_id: "attempt-1".to_string(),
         connection: sample_connection(),
         option_id: "freshrss-oidc".to_string(),
+        handoff_url: handoff_url.clone(),
         callback_url: None,
     };
     let value = serde_json::to_value(&without_callback).expect("json");
+    assert_eq!(
+        value.get("handoffUrl"),
+        Some(&serde_json::Value::String(handoff_url))
+    );
     assert!(value.get("callbackUrl").is_none());
 
     let with_callback = PendingRedirectInfo {

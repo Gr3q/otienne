@@ -60,13 +60,15 @@ const pendingRedirectSchema = object({
   attemptId: string(),
   callbackUrl: string().nullish(),
   connection: connectionSchema,
+  handoffUrl: string(),
   optionId: string(),
 })
   .readonly()
-  .transform(({ attemptId, callbackUrl, connection, optionId }): PendingRedirect => ({
+  .transform(({ attemptId, callbackUrl, connection, handoffUrl, optionId }): PendingRedirect => ({
     attemptId,
     ...(callbackUrl === null || callbackUrl === undefined ? {} : { callbackUrl }),
     connection,
+    handoffUrl,
     optionId,
   }));
 

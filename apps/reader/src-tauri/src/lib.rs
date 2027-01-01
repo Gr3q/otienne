@@ -26,7 +26,8 @@ mod tests;
 
 use redirect::{
     PendingRedirectInfo, PendingRedirectRecord, RedirectCallbacks, is_auth_callback,
-    pending_redirect_path, read_pending_redirect, remove_pending_redirect, write_pending_redirect,
+    parse_handoff_url, pending_redirect_path, read_pending_redirect, remove_pending_redirect,
+    write_pending_redirect,
 };
 
 type AuthState = Arc<Mutex<AuthCoordinator>>;
@@ -124,13 +125,14 @@ async fn auth_pending_redirect(
         .await
         .restore_redirect_attempt(&AttemptId(record.attempt_id.clone()), &record.connection)
         .await?;
-    if matches!(step, Some(AuthStep::RedirectRequired { .. })) {
+    if let Some(AuthStep::RedirectRequired { handoff, .. }) = step {
         callbacks.begin_attempt(&record.attempt_id);
         let callback_url = callbacks.take_callback();
         Ok(Some(PendingRedirectInfo {
             attempt_id: record.attempt_id,
             connection: record.connection,
             option_id: record.option_id,
+            handoff_url: handoff.url,
             callback_url,
         }))
     } else {
@@ -240,16 +242,11 @@ async fn auth_redirect_handoff(
     attempt_id: String,
     url: String,
 ) -> Result<RedirectResult, AuthError> {
-    let Ok(parsed) = tauri::Url::parse(&url) else {
+    let Ok(parsed) = parse_handoff_url(&url) else {
         return Ok(RedirectResult::Failed {
             category: AuthErrorCategory::Unsupported,
         });
     };
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Ok(RedirectResult::Failed {
-            category: AuthErrorCategory::Unsupported,
-        });
-    }
     let callbacks = callbacks.inner().clone();
     let generation = callbacks.current_generation();
     let Some(deadline) = callbacks.ensure_deadline(generation, &attempt_id) else {
@@ -267,6 +264,23 @@ async fn auth_redirect_handoff(
     Ok(callbacks
         .wait_for_callback(generation, &attempt_id, deadline)
         .await)
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command]
+fn auth_open_redirect(
+    app: tauri::AppHandle,
+    callbacks: State<'_, RedirectCallbacks>,
+    attempt_id: String,
+    url: String,
+) -> Result<(), AuthError> {
+    let parsed = parse_handoff_url(&url)?;
+    if !callbacks.is_current_attempt(&attempt_id) {
+        return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+    }
+    app.opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))
 }
 
 #[tauri::command]
@@ -415,6 +429,7 @@ pub fn run() {
             auth_submit_redirect_result,
             auth_cancel,
             auth_redirect_handoff,
+            auth_open_redirect,
             auth_wait_redirect,
             auth_select_account,
             auth_validate_session,

@@ -1,12 +1,49 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
-  import AuthScreen from '../../../lib/components/auth/auth-screen.svelte';
-  import { i18n } from '../../../lib/i18n';
+  import RedirectScreen from '../../../lib/components/auth/redirect-screen.svelte';
   import { authLandingPath } from '../../../lib/navigation/routes';
   import { applyAuthEvent, replaceRoute } from '../../../lib/platform/app-navigation';
 
   const flow = useAuthFlow();
+  let opening = $state(false);
+  let cancelling = $state(false);
+
+  const openBrowser = (): void => {
+    if (opening || cancelling) {
+      return;
+    }
+
+    opening = true;
+
+    void (async () => {
+      const event = await flow.openRedirect();
+      opening = false;
+
+      if (event !== undefined) {
+        await applyAuthEvent(event);
+      }
+    })();
+  };
+
+  const cancel = (): void => {
+    const state = flow.redirect;
+
+    if (state === undefined || opening || cancelling) {
+      return;
+    }
+
+    cancelling = true;
+
+    void (async () => {
+      const event = await flow.cancelRedirect(state.attemptId);
+      cancelling = false;
+
+      if (event !== undefined) {
+        await applyAuthEvent(event);
+      }
+    })();
+  };
 
   onMount(() => {
     const state = flow.redirect;
@@ -42,10 +79,4 @@
   });
 </script>
 
-<AuthScreen centered copy={$i18n.t('auth.redirect.copy')} title={$i18n.t('auth.redirect.title')}>
-  <div class="flex gap-1" aria-hidden="true">
-    <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-    <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-    <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-  </div>
-</AuthScreen>
+<RedirectScreen {cancelling} {opening} oncancel={cancel} onopen={openBrowser} />

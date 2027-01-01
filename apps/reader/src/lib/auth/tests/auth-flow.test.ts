@@ -797,7 +797,7 @@ test('cancelling a waiting redirect returns to connect and cancels the attempt',
 
   const event = await flow.cancelRedirect('redirect-attempt-1');
 
-  expect(event).toEqual({ kind: 'connect', navigation: 'back' });
+  expect(event).toEqual({ kind: 'connect', navigation: 'replace' });
   expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1');
   expect(flow.redirect).toBeUndefined();
   expect(flow.authContext).toBeUndefined();
@@ -808,7 +808,7 @@ test('cancelling a resumed redirect with saved accounts returns to saved account
 
   const event = await flow.cancelRedirect('redirect-attempt-1');
 
-  expect(event).toEqual({ kind: 'accounts', navigation: 'back' });
+  expect(event).toEqual({ kind: 'accounts', navigation: 'reset' });
   expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1');
   expect(flow.redirect).toBeUndefined();
 });

@@ -3,6 +3,7 @@
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
   import RedirectScreen from '../../../lib/components/auth/redirect-screen.svelte';
   import { authLandingPath } from '../../../lib/navigation/routes';
+  import { listenForBackButton } from '../../../lib/platform/app-back';
   import { applyAuthEvent, replaceRoute } from '../../../lib/platform/app-navigation';
 
   const flow = useAuthFlow();
@@ -54,6 +55,7 @@
     }
 
     let mounted = true;
+    const listenerCleanup: { stop?: () => void } = {};
 
     void (async () => {
       const event = await flow.performRedirect();
@@ -65,8 +67,20 @@
       await applyAuthEvent(event);
     })();
 
+    void listenForBackButton(cancel).then((cleanup) => {
+      if (!mounted) {
+        cleanup?.();
+        return;
+      }
+
+      if (cleanup !== undefined) {
+        listenerCleanup.stop = cleanup;
+      }
+    });
+
     return () => {
       mounted = false;
+      listenerCleanup.stop?.();
 
       void (async () => {
         const event = await flow.leaveRedirect(state.attemptId);

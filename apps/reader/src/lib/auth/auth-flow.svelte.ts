@@ -296,13 +296,13 @@ class AuthFlow {
 
       return {
         kind: 'accounts',
-        navigation: 'back',
+        navigation: 'reset',
       };
     }
 
     return this.openConnectEvent({
       fromAccounts: this.snapshot.accounts.length > 0,
-      navigation: 'back',
+      navigation: 'replace',
       serverAddress: context?.serverAddress ?? '',
       serviceId: context?.serviceId ?? this.connectContext.serviceId,
     });

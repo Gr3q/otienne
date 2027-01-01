@@ -67,6 +67,7 @@ impl LocalBackendAdapter {
             .unwrap_or_else(|| FeedSnapshot {
                 sources: self.seed_sources.clone(),
                 articles: Vec::new(),
+                ..FeedSnapshot::default()
             }))
     }
 
@@ -124,6 +125,7 @@ impl LocalBackendAdapter {
         let updated = FeedSnapshot {
             sources: report.sources,
             articles: report.articles,
+            ..FeedSnapshot::default()
         };
         self.save_snapshot(scope, &updated)?;
         self.save_fetch_states(scope, &report.fetch_states)?;
@@ -168,6 +170,7 @@ impl FeedBackend for LocalBackendAdapter {
         let snapshot = FeedSnapshot {
             sources: self.seed_sources.clone(),
             articles: Vec::new(),
+            ..FeedSnapshot::default()
         };
         self.run_refresh(scope, &snapshot).await
     }

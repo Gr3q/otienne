@@ -129,6 +129,7 @@ fn sqlite_storage_persists_feed_snapshot_per_account() {
             icon_url: None,
         }],
         articles: Vec::new(),
+        ..FeedSnapshot::default()
     };
     storage
         .save_feed_snapshot(&maya, &snapshot)

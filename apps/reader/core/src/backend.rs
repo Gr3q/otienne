@@ -66,6 +66,10 @@ pub struct FeedSnapshot {
     pub sources: Vec<Source>,
     #[serde(default)]
     pub articles: Vec<ArticleSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sync_token: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscriptions_etag: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

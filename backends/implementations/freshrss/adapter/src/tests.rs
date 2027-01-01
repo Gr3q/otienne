@@ -1,7 +1,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use otium_reader_core::ReadingState;
 use reqwest::header::{HeaderValue, LOCATION, RETRY_AFTER};
+use serde_json::json;
 use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -71,13 +73,300 @@ async fn subscriptions_follow_pagination_links() {
         .mount(&server)
         .await;
     let client = Client::builder().build().expect("client");
-    let sources = fetch_subscriptions(&client, &server.uri(), "token")
+    let fetched = fetch_subscriptions(&client, &server.uri(), "token", None)
         .await
         .expect("subscriptions");
+    let SubscriptionsFetch::Full { sources, etag } = fetched else {
+        panic!("expected full subscriptions");
+    };
     assert_eq!(sources.len(), 2);
     assert_eq!(sources[0].source_id, "source-1");
     assert_eq!(sources[1].source_id, "source-2");
+    assert!(etag.is_none());
     assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn subscriptions_conditional_request_uses_etag_and_returns_not_modified() {
+    let server = MockServer::start().await;
+    let saw_conditional = Arc::new(AtomicUsize::new(0));
+    let saw_conditional_for_response = Arc::clone(&saw_conditional);
+    Mock::given(method("GET"))
+        .respond_with(move |request: &wiremock::Request| {
+            if request
+                .headers
+                .get("if-none-match")
+                .and_then(|value| value.to_str().ok())
+                == Some("\"etag-1\"")
+            {
+                saw_conditional_for_response.fetch_add(1, Ordering::SeqCst);
+                ResponseTemplate::new(304)
+            } else {
+                ResponseTemplate::new(200).set_body_json(json!({"items": []}))
+            }
+        })
+        .mount(&server)
+        .await;
+    let client = Client::builder().build().expect("client");
+    let fetched = fetch_subscriptions(&client, &server.uri(), "token", Some("\"etag-1\""))
+        .await
+        .expect("subscriptions");
+    assert!(matches!(fetched, SubscriptionsFetch::NotModified));
+    assert_eq!(saw_conditional.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn subscriptions_single_page_captures_etag() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("etag", "\"etag-2\"")
+                .set_body_json(json!({"items": [{"sourceId": "source-1", "title": "One"}]})),
+        )
+        .mount(&server)
+        .await;
+    let client = Client::builder().build().expect("client");
+    let fetched = fetch_subscriptions(&client, &server.uri(), "token", None)
+        .await
+        .expect("subscriptions");
+    let SubscriptionsFetch::Full { sources, etag } = fetched else {
+        panic!("expected full subscriptions");
+    };
+    assert_eq!(sources.len(), 1);
+    assert_eq!(etag.as_deref(), Some("\"etag-2\""));
+}
+
+#[test]
+fn capabilities_parse_delta_sync_and_ignore_unknown_flags() {
+    let enabled = parse_capabilities(
+        br#"{"capabilities":{"deltaSync":{"available":true},"tags":{"available":false}}}"#,
+    )
+    .expect("capabilities");
+    assert!(enabled.delta_sync);
+    let old = parse_capabilities(br#"{"capabilities":{"serverPreferences":{"available":false}}}"#)
+        .expect("old capabilities");
+    assert!(!old.delta_sync);
+}
+
+#[tokio::test]
+async fn fetch_changes_follows_pagination_links() {
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_for_response = Arc::clone(&calls);
+    Mock::given(method("GET"))
+        .respond_with(move |request: &wiremock::Request| {
+            let call = calls_for_response.fetch_add(1, Ordering::SeqCst);
+            if call == 0 {
+                let query: HashMap<String, String> = request
+                    .url
+                    .query_pairs()
+                    .map(|(key, value)| (key.to_string(), value.to_string()))
+                    .collect();
+                assert_eq!(query.get("since").map(String::as_str), Some("st-old"));
+                assert_eq!(
+                    query.get("types").map(String::as_str),
+                    Some("subscriptions,content,state")
+                );
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "changes": {
+                        "state": [{
+                            "articleId": "existing",
+                            "state": {
+                                "readingState": "read",
+                                "readLater": false,
+                                "starred": true,
+                                "dismissed": false
+                            }
+                        }]
+                    },
+                    "links": {"next": "?cursor=page-2"}
+                }))
+            } else {
+                ResponseTemplate::new(200).set_body_json(json!({
+                    "changes": {
+                        "subscriptions": {
+                            "added": [{"sourceId": "source-2", "title": "New Feed"}],
+                            "updated": [],
+                            "removed": [{"sourceId": "source-removed"}]
+                        },
+                        "content": {
+                            "added": [],
+                            "updated": [{
+                                "articleId": "existing",
+                                "sourceId": "source-1",
+                                "title": "Updated title",
+                                "publishedAt": "2026-01-02T00:00:00Z",
+                                "state": {
+                                    "readingState": "unread",
+                                    "readLater": false,
+                                    "starred": false,
+                                    "dismissed": false
+                                }
+                            }]
+                        }
+                    },
+                    "nextToken": "st-new"
+                }))
+            }
+        })
+        .mount(&server)
+        .await;
+    let client = Client::builder().build().expect("client");
+    let result = fetch_changes(&client, &server.uri(), "token", "st-old")
+        .await
+        .expect("changes");
+    assert_eq!(result.next_token, "st-new");
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(result.accumulator.state_changed.len(), 1);
+    assert_eq!(result.accumulator.subscriptions_added.len(), 1);
+    assert_eq!(result.accumulator.subscriptions_removed.len(), 1);
+    assert_eq!(result.accumulator.content_updated.len(), 1);
+}
+
+fn source(source_id: &str, title: &str) -> Source {
+    Source {
+        source_id: source_id.to_string(),
+        title: title.to_string(),
+        site_url: None,
+        feed_url: None,
+        icon_url: None,
+    }
+}
+
+fn summary(
+    article_id: &str,
+    source_id: &str,
+    title: &str,
+    reading_state: ReadingState,
+) -> ArticleSummary {
+    ArticleSummary {
+        article_id: article_id.to_string(),
+        source_id: source_id.to_string(),
+        title: title.to_string(),
+        published_at: "2026-01-02T00:00:00Z".to_string(),
+        excerpt: None,
+        original_url: None,
+        state: ArticleState {
+            reading_state,
+            read_later: false,
+            starred: false,
+            dismissed: false,
+        },
+    }
+}
+
+#[test]
+fn apply_delta_updates_snapshot_and_preserves_state() {
+    let previous = FeedSnapshot {
+        sources: vec![
+            source("source-1", "Field Notes"),
+            source("source-removed", "Old Feed"),
+        ],
+        articles: vec![
+            summary(
+                "existing",
+                "source-1",
+                "Old title",
+                ReadingState::InProgress,
+            ),
+            summary(
+                "removed",
+                "source-removed",
+                "Removed article",
+                ReadingState::Unread,
+            ),
+        ],
+        sync_token: Some("st-old".to_string()),
+        subscriptions_etag: Some("\"etag-1\"".to_string()),
+    };
+    let mut delta = DeltaAccumulator::default();
+    delta
+        .subscriptions_added
+        .push(source("source-2", "New Feed"));
+    delta
+        .subscriptions_updated
+        .push(source("source-1", "Updated Feed"));
+    delta.subscriptions_removed.push(SourceRemoval {
+        source_id: "source-removed".to_string(),
+    });
+    delta.content_added.push(summary(
+        "new",
+        "source-2",
+        "New article",
+        ReadingState::Unread,
+    ));
+    delta.content_updated.push(summary(
+        "existing",
+        "source-1",
+        "Updated title",
+        ReadingState::Unread,
+    ));
+    delta.state_changed.push(ArticleStateChangeResponse {
+        article_id: "existing".to_string(),
+        state: ArticleState {
+            reading_state: ReadingState::Read,
+            read_later: false,
+            starred: true,
+            dismissed: false,
+        },
+    });
+    let updated = apply_delta(&previous, delta, "st-new".to_string());
+    assert_eq!(updated.sync_token.as_deref(), Some("st-new"));
+    assert!(updated.subscriptions_etag.is_none());
+    assert_eq!(updated.sources.len(), 2);
+    assert_eq!(
+        updated
+            .sources
+            .iter()
+            .find(|entry| entry.source_id == "source-1")
+            .map(|entry| entry.title.as_str()),
+        Some("Updated Feed")
+    );
+    assert!(
+        updated
+            .sources
+            .iter()
+            .any(|entry| entry.source_id == "source-2")
+    );
+    assert_eq!(updated.articles.len(), 2);
+    let existing = updated
+        .articles
+        .iter()
+        .find(|article| article.article_id == "existing")
+        .expect("existing article");
+    assert_eq!(existing.title, "Updated title");
+    assert_eq!(existing.state.reading_state, ReadingState::Read);
+    assert!(existing.state.starred);
+    assert!(
+        updated
+            .articles
+            .iter()
+            .any(|article| article.article_id == "new")
+    );
+    assert!(
+        !updated
+            .articles
+            .iter()
+            .any(|article| article.article_id == "removed")
+    );
+}
+
+#[tokio::test]
+async fn baseline_token_reads_empty_changes_response() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "changes": {},
+            "nextToken": "st-baseline"
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::builder().build().expect("client");
+    let token = fetch_baseline_token(&client, &server.uri(), "token")
+        .await
+        .expect("baseline");
+    assert_eq!(token.as_deref(), Some("st-baseline"));
 }
 
 #[test]

@@ -304,6 +304,7 @@ async fn local_adapter_keeps_saved_snapshot_when_all_sources_fail() {
                 dismissed: false,
             },
         }],
+        ..FeedSnapshot::default()
     };
     storage
         .save_feed_snapshot(&scope.account, &snapshot)

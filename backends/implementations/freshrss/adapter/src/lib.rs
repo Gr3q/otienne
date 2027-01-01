@@ -1,16 +1,19 @@
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use otium_freshrss_auth::{FreshRssConnectionAccess, FreshRssSessionAccess};
 use otium_reader_core::{
-    AppStorage, ArticlePage, ArticleSummary, BackendError, BackendErrorCategory, BackendScope,
-    FeedBackend, FeedQuery, FeedSnapshot, RefreshFailure, RefreshOutcome, Source, list_feed_page,
+    AppStorage, ArticlePage, ArticleState, ArticleSummary, BackendError, BackendErrorCategory,
+    BackendScope, FeedBackend, FeedQuery, FeedSnapshot, RefreshFailure, RefreshOutcome, Source,
+    list_feed_page,
 };
-use reqwest::header::{HeaderMap, LOCATION, RETRY_AFTER};
+use reqwest::header::{ETAG, HeaderMap, IF_NONE_MATCH, LOCATION, RETRY_AFTER};
 use reqwest::{Client, Method, StatusCode, Url};
 use serde::Deserialize;
 use serde_json::json;
+use uuid::Uuid;
 
 const BACKEND_KIND: &str = "freshrss";
 const SERVICE_ROOT: &str = "api/misc.php/Otium/v1";
@@ -73,6 +76,113 @@ struct RefreshAccepted {
 #[derive(Deserialize)]
 struct Problem {
     code: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+struct CapabilitiesResponse {
+    #[serde(default)]
+    capabilities: HashMap<String, CapabilityAvailability>,
+}
+
+#[derive(Deserialize, Default)]
+struct CapabilityAvailability {
+    #[serde(default)]
+    available: bool,
+}
+
+#[derive(Clone, Copy, Default)]
+struct RemoteCapabilities {
+    delta_sync: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SourceRemoval {
+    source_id: String,
+}
+
+#[derive(Deserialize, Default)]
+struct SubscriptionChangesResponse {
+    #[serde(default)]
+    added: Vec<Source>,
+    #[serde(default)]
+    updated: Vec<Source>,
+    #[serde(default)]
+    removed: Vec<SourceRemoval>,
+}
+
+#[derive(Deserialize, Default)]
+struct ContentChangesResponse {
+    #[serde(default)]
+    added: Vec<ArticleSummary>,
+    #[serde(default)]
+    updated: Vec<ArticleSummary>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ArticleStateChangeResponse {
+    article_id: String,
+    state: ArticleState,
+}
+
+#[derive(Deserialize, Default)]
+struct ChangeSetResponse {
+    #[serde(default)]
+    subscriptions: Option<SubscriptionChangesResponse>,
+    #[serde(default)]
+    content: Option<ContentChangesResponse>,
+    #[serde(default)]
+    state: Vec<ArticleStateChangeResponse>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChangePageResponse {
+    #[serde(default)]
+    changes: ChangeSetResponse,
+    #[serde(default)]
+    links: PageLinks,
+    #[serde(default)]
+    next_token: Option<String>,
+}
+
+#[derive(Default)]
+struct DeltaAccumulator {
+    subscriptions_added: Vec<Source>,
+    subscriptions_updated: Vec<Source>,
+    subscriptions_removed: Vec<SourceRemoval>,
+    content_added: Vec<ArticleSummary>,
+    content_updated: Vec<ArticleSummary>,
+    state_changed: Vec<ArticleStateChangeResponse>,
+}
+
+impl DeltaAccumulator {
+    fn extend(&mut self, changes: ChangeSetResponse) {
+        if let Some(subscriptions) = changes.subscriptions {
+            self.subscriptions_added.extend(subscriptions.added);
+            self.subscriptions_updated.extend(subscriptions.updated);
+            self.subscriptions_removed.extend(subscriptions.removed);
+        }
+        if let Some(content) = changes.content {
+            self.content_added.extend(content.added);
+            self.content_updated.extend(content.updated);
+        }
+        self.state_changed.extend(changes.state);
+    }
+}
+
+struct DeltaResult {
+    accumulator: DeltaAccumulator,
+    next_token: String,
+}
+
+enum SubscriptionsFetch {
+    NotModified,
+    Full {
+        sources: Vec<Source>,
+        etag: Option<String>,
+    },
 }
 
 struct RawResponse {
@@ -146,14 +256,51 @@ impl FreshRssBackendAdapter {
             .ok_or_else(|| BackendError::new(BackendErrorCategory::SessionExpired))
     }
 
-    async fn fetch_snapshot(&self, scope: &BackendScope) -> Result<FeedSnapshot, BackendError> {
-        let connection = self.connection(scope)?;
-        let sources =
-            fetch_subscriptions(&self.client, &connection.base_url, &connection.token).await?;
+    async fn fetch_capabilities(
+        &self,
+        base_url: &str,
+        token: &str,
+    ) -> Result<RemoteCapabilities, BackendError> {
+        let url = service_url(base_url, "capabilities")?;
+        match self.send_raw(Method::GET, url, token, None).await {
+            Ok(response) => parse_capabilities(&response.body),
+            Err(error)
+                if matches!(
+                    error.category,
+                    BackendErrorCategory::NotFound | BackendErrorCategory::Unsupported
+                ) =>
+            {
+                Ok(RemoteCapabilities::default())
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn fetch_snapshot(
+        &self,
+        base_url: &str,
+        token: &str,
+        previous: &FeedSnapshot,
+        baseline_sync_token: Option<String>,
+    ) -> Result<FeedSnapshot, BackendError> {
+        let subscription_fetch = fetch_subscriptions(
+            &self.client,
+            base_url,
+            token,
+            previous.subscriptions_etag.as_deref(),
+        )
+        .await?;
+        let (sources, subscriptions_etag) = match subscription_fetch {
+            SubscriptionsFetch::NotModified => (
+                previous.sources.clone(),
+                previous.subscriptions_etag.clone(),
+            ),
+            SubscriptionsFetch::Full { sources, etag } => (sources, etag),
+        };
         let mut articles = Vec::new();
         let mut seen_links = Vec::new();
         let mut next = Some(service_url(
-            &connection.base_url,
+            base_url,
             &format!("articles?view=feed&showRead=true&limit={REFRESH_PAGE}"),
         )?);
         while let Some(url) = next.take() {
@@ -162,7 +309,7 @@ impl FreshRssBackendAdapter {
             }
             seen_links.push(url.clone());
             let page: ArticlesResponse = self
-                .send_json(Method::GET, url.clone(), &connection.token, None)
+                .send_json(Method::GET, url.clone(), token, None)
                 .await?;
             articles.extend(page.items);
             next = page
@@ -178,7 +325,49 @@ impl FreshRssBackendAdapter {
                 .cmp(&left.published_at)
                 .then_with(|| right.article_id.cmp(&left.article_id))
         });
-        Ok(FeedSnapshot { sources, articles })
+        Ok(FeedSnapshot {
+            sources,
+            articles,
+            sync_token: baseline_sync_token,
+            subscriptions_etag,
+        })
+    }
+
+    async fn fetch_full_snapshot(
+        &self,
+        base_url: &str,
+        token: &str,
+        previous: &FeedSnapshot,
+        capabilities: RemoteCapabilities,
+    ) -> Result<FeedSnapshot, BackendError> {
+        let baseline = if capabilities.delta_sync {
+            fetch_baseline_token(&self.client, base_url, token).await?
+        } else {
+            None
+        };
+        self.fetch_snapshot(base_url, token, previous, baseline)
+            .await
+    }
+
+    async fn send_raw_options(
+        &self,
+        method: Method,
+        url: Url,
+        token: &str,
+        body: Option<serde_json::Value>,
+        if_none_match: Option<&str>,
+        idempotency_key: Option<&str>,
+    ) -> Result<Option<RawResponse>, BackendError> {
+        send_request_raw_options(
+            &self.client,
+            method,
+            url,
+            token,
+            body,
+            if_none_match,
+            idempotency_key,
+        )
+        .await
     }
 
     async fn send_raw(
@@ -188,7 +377,9 @@ impl FreshRssBackendAdapter {
         token: &str,
         body: Option<serde_json::Value>,
     ) -> Result<RawResponse, BackendError> {
-        send_request_raw(&self.client, method, url, token, body).await
+        self.send_raw_options(method, url, token, body, None, None)
+            .await?
+            .ok_or_else(|| BackendError::new(BackendErrorCategory::Internal))
     }
 
     async fn send_json<T: for<'de> Deserialize<'de>>(
@@ -234,15 +425,22 @@ impl FeedBackend for FreshRssBackendAdapter {
 
     async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError> {
         let connection = self.connection(scope)?;
+        let capabilities = self
+            .fetch_capabilities(&connection.base_url, &connection.token)
+            .await?;
         let refresh_url = service_url(&connection.base_url, "refresh")?;
+        let idempotency_key = Uuid::new_v4().to_string();
         let response = self
-            .send_raw(
+            .send_raw_options(
                 Method::POST,
                 refresh_url.clone(),
                 &connection.token,
                 Some(json!({})),
+                None,
+                Some(&idempotency_key),
             )
-            .await?;
+            .await?
+            .ok_or_else(|| BackendError::new(BackendErrorCategory::Internal))?;
         let outcome = match parse_refresh_start(
             response.status,
             &response.headers,
@@ -258,7 +456,62 @@ impl FeedBackend for FreshRssBackendAdapter {
                     .await?
             }
         };
-        let snapshot = self.fetch_snapshot(scope).await?;
+        let previous = self.load_stored_snapshot(scope)?;
+        let snapshot = match previous.as_ref() {
+            Some(previous_snapshot) if capabilities.delta_sync => {
+                if let Some(sync_token) = previous_snapshot.sync_token.as_deref() {
+                    match fetch_changes(
+                        &self.client,
+                        &connection.base_url,
+                        &connection.token,
+                        sync_token,
+                    )
+                    .await
+                    {
+                        Ok(result) => {
+                            apply_delta(previous_snapshot, result.accumulator, result.next_token)
+                        }
+                        Err(error) if error.category == BackendErrorCategory::Conflict => {
+                            self.fetch_full_snapshot(
+                                &connection.base_url,
+                                &connection.token,
+                                previous_snapshot,
+                                capabilities,
+                            )
+                            .await?
+                        }
+                        Err(error) => return Err(error),
+                    }
+                } else {
+                    self.fetch_full_snapshot(
+                        &connection.base_url,
+                        &connection.token,
+                        previous_snapshot,
+                        capabilities,
+                    )
+                    .await?
+                }
+            }
+            Some(previous_snapshot) => {
+                self.fetch_full_snapshot(
+                    &connection.base_url,
+                    &connection.token,
+                    previous_snapshot,
+                    capabilities,
+                )
+                .await?
+            }
+            None => {
+                let empty = FeedSnapshot::default();
+                self.fetch_full_snapshot(
+                    &connection.base_url,
+                    &connection.token,
+                    &empty,
+                    capabilities,
+                )
+                .await?
+            }
+        };
         self.save_snapshot(scope, &snapshot)?;
         Ok(outcome)
     }
@@ -268,43 +521,241 @@ async fn fetch_subscriptions(
     client: &Client,
     base_url: &str,
     token: &str,
-) -> Result<Vec<Source>, BackendError> {
+    if_none_match: Option<&str>,
+) -> Result<SubscriptionsFetch, BackendError> {
     let mut sources = Vec::new();
     let mut seen_links = Vec::new();
     let mut next = Some(service_url(
         base_url,
         &format!("subscriptions?limit={REFRESH_PAGE}"),
     )?);
+    let mut first = true;
+    let mut page_count = 0_usize;
+    let mut had_next = false;
+    let mut response_etag = None;
     while let Some(url) = next.take() {
         if seen_links.contains(&url) {
             break;
         }
         seen_links.push(url.clone());
-        let response = send_request_raw(client, Method::GET, url.clone(), token, None).await?;
+        let conditional = if first { if_none_match } else { None };
+        let response = send_request_raw_options(
+            client,
+            Method::GET,
+            url.clone(),
+            token,
+            None,
+            conditional,
+            None,
+        )
+        .await?;
+        let Some(response) = response else {
+            if first && if_none_match.is_some() {
+                return Ok(SubscriptionsFetch::NotModified);
+            }
+            return Err(BackendError::new(BackendErrorCategory::Internal));
+        };
+        if first {
+            response_etag = response
+                .headers
+                .get(ETAG)
+                .and_then(|value| value.to_str().ok())
+                .map(ToString::to_string);
+        }
         let page: SubscriptionsResponse = serde_json::from_slice(&response.body)
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
         sources.extend(page.items);
+        had_next = page.links.next.is_some();
         next = page
             .links
             .next
             .map(|link| url.join(&link))
             .transpose()
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+        page_count += 1;
+        first = false;
     }
-    Ok(sources)
+    let etag = if page_count == 1 && !had_next {
+        response_etag
+    } else {
+        None
+    };
+    Ok(SubscriptionsFetch::Full { sources, etag })
 }
 
-async fn send_request_raw(
+async fn fetch_baseline_token(
+    client: &Client,
+    base_url: &str,
+    token: &str,
+) -> Result<Option<String>, BackendError> {
+    let url = service_url(base_url, "changes")?;
+    match send_request_raw_options(client, Method::GET, url, token, None, None, None).await {
+        Ok(Some(response)) => {
+            let page: ChangePageResponse = serde_json::from_slice(&response.body)
+                .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+            Ok(page.next_token)
+        }
+        Ok(None) => Err(BackendError::new(BackendErrorCategory::Internal)),
+        Err(error)
+            if matches!(
+                error.category,
+                BackendErrorCategory::NotFound
+                    | BackendErrorCategory::Unsupported
+                    | BackendErrorCategory::Conflict
+            ) =>
+        {
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+async fn fetch_changes(
+    client: &Client,
+    base_url: &str,
+    token: &str,
+    since: &str,
+) -> Result<DeltaResult, BackendError> {
+    let mut url = service_url(base_url, "changes")?;
+    url.query_pairs_mut()
+        .append_pair("since", since)
+        .append_pair("types", "subscriptions,content,state")
+        .append_pair("limit", &REFRESH_PAGE.to_string());
+    let mut seen_links = Vec::new();
+    let mut accumulator = DeltaAccumulator::default();
+    let next_token = loop {
+        if seen_links.contains(&url) {
+            return Err(BackendError::new(BackendErrorCategory::Internal));
+        }
+        seen_links.push(url.clone());
+        let response = send_request_raw(client, Method::GET, url.clone(), token, None).await?;
+        let page: ChangePageResponse = serde_json::from_slice(&response.body)
+            .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+        accumulator.extend(page.changes);
+        if let Some(next) = page.links.next {
+            url = url
+                .join(&next)
+                .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+            continue;
+        }
+        break page.next_token;
+    };
+    let next_token = next_token.ok_or_else(|| BackendError::new(BackendErrorCategory::Internal))?;
+    Ok(DeltaResult {
+        accumulator,
+        next_token,
+    })
+}
+
+fn parse_capabilities(body: &[u8]) -> Result<RemoteCapabilities, BackendError> {
+    let response: CapabilitiesResponse = serde_json::from_slice(body)
+        .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
+    Ok(RemoteCapabilities {
+        delta_sync: response
+            .capabilities
+            .get("deltaSync")
+            .is_some_and(|capability| capability.available),
+    })
+}
+
+fn apply_delta(
+    previous: &FeedSnapshot,
+    delta: DeltaAccumulator,
+    next_token: String,
+) -> FeedSnapshot {
+    let subscriptions_changed = !delta.subscriptions_added.is_empty()
+        || !delta.subscriptions_updated.is_empty()
+        || !delta.subscriptions_removed.is_empty();
+    let mut sources: HashMap<String, Source> = previous
+        .sources
+        .iter()
+        .cloned()
+        .map(|source| (source.source_id.clone(), source))
+        .collect();
+    let mut articles: HashMap<String, ArticleSummary> = previous
+        .articles
+        .iter()
+        .cloned()
+        .map(|article| (article.article_id.clone(), article))
+        .collect();
+    let removed_sources: HashSet<String> = delta
+        .subscriptions_removed
+        .into_iter()
+        .map(|removed| removed.source_id)
+        .collect();
+    for source_id in &removed_sources {
+        sources.remove(source_id);
+    }
+    articles.retain(|_, article| !removed_sources.contains(&article.source_id));
+    for source in delta
+        .subscriptions_updated
+        .into_iter()
+        .chain(delta.subscriptions_added)
+    {
+        sources.insert(source.source_id.clone(), source);
+    }
+    for mut item in delta.content_added {
+        if let Some(existing) = articles.get(&item.article_id) {
+            item.state = existing.state.clone();
+        }
+        articles.insert(item.article_id.clone(), item);
+    }
+    for mut item in delta.content_updated {
+        if let Some(existing) = articles.get(&item.article_id) {
+            item.state = existing.state.clone();
+        }
+        articles.insert(item.article_id.clone(), item);
+    }
+    for change in delta.state_changed {
+        if let Some(article) = articles.get_mut(&change.article_id) {
+            article.state = change.state;
+        }
+    }
+    articles.retain(|_, article| sources.contains_key(&article.source_id));
+    let mut source_list: Vec<Source> = sources.into_values().collect();
+    source_list.sort_by(|left, right| {
+        left.title
+            .cmp(&right.title)
+            .then_with(|| left.source_id.cmp(&right.source_id))
+    });
+    let mut article_list: Vec<ArticleSummary> = articles.into_values().collect();
+    article_list.sort_by(|left, right| {
+        right
+            .published_at
+            .cmp(&left.published_at)
+            .then_with(|| right.article_id.cmp(&left.article_id))
+    });
+    FeedSnapshot {
+        sources: source_list,
+        articles: article_list,
+        sync_token: Some(next_token),
+        subscriptions_etag: if subscriptions_changed {
+            None
+        } else {
+            previous.subscriptions_etag.clone()
+        },
+    }
+}
+
+async fn send_request_raw_options(
     client: &Client,
     method: Method,
     url: Url,
     token: &str,
     body: Option<serde_json::Value>,
-) -> Result<RawResponse, BackendError> {
+    if_none_match: Option<&str>,
+    idempotency_key: Option<&str>,
+) -> Result<Option<RawResponse>, BackendError> {
     let mut request = client
         .request(method, url)
         .bearer_auth(token)
         .header("Cache-Control", "no-store");
+    if let Some(value) = if_none_match {
+        request = request.header(IF_NONE_MATCH, value);
+    }
+    if let Some(value) = idempotency_key {
+        request = request.header("Idempotency-Key", value);
+    }
     if let Some(body) = body {
         request = request.json(&body);
     }
@@ -319,14 +770,29 @@ async fn send_request_raw(
         .await
         .map_err(|_| BackendError::new(BackendErrorCategory::NetworkFailure))?
         .to_vec();
+    if status == StatusCode::NOT_MODIFIED {
+        return Ok(None);
+    }
     if !status.is_success() {
         return Err(problem_error(status, &body));
     }
-    Ok(RawResponse {
+    Ok(Some(RawResponse {
         status,
         headers,
         body,
-    })
+    }))
+}
+
+async fn send_request_raw(
+    client: &Client,
+    method: Method,
+    url: Url,
+    token: &str,
+    body: Option<serde_json::Value>,
+) -> Result<RawResponse, BackendError> {
+    send_request_raw_options(client, method, url, token, body, None, None)
+        .await?
+        .ok_or_else(|| BackendError::new(BackendErrorCategory::Internal))
 }
 
 fn parse_refresh_start(

@@ -159,7 +159,11 @@ async fn fetch_snapshot(client: &DataClient) -> Result<FeedSnapshot, BackendErro
             .cmp(&left.published_at)
             .then_with(|| right.article_id.cmp(&left.article_id))
     });
-    Ok(FeedSnapshot { sources, articles })
+    Ok(FeedSnapshot {
+        sources,
+        articles,
+        ..FeedSnapshot::default()
+    })
 }
 
 fn source_from_feed(feed: &models::Feed) -> Source {

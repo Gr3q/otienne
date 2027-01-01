@@ -20,10 +20,10 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Success moment:** dismisses noisy "weekly roundup"; gone and never returns.
 
 ### Jonas — the heavy self-hoster
-- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; FreshRSS extension/SSO is later.
+- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; the FreshRSS ClientAuth bridge extension supports native Form/HTTP auth and direct OIDC/SSO, while the FreshRSS (extension) service requires both the ClientAuth bridge and the Otium FreshRSS extension (full Otium HTTP backend: reader data, server-side state/preferences), currently an installable metadata stub whose reader API is not implemented yet.
 - **Goal:** Keep setup powerful/accurate; configure feeds without hunting; trust state consistent across devices.
 - **Frustrations:** Feed settings powerful but buried; alternatives slow/bloated/give up control.
-- **Needs:** GReader API-password sign-in that works with plain FreshRSS regardless of its web access mode; fast reader; full feed settings behind progressive disclosure; durable synced state; FreshRSS-specific SSO/redirect later through the extension backend or self-hosted backend.
+- **Needs:** GReader API-password sign-in that works with plain FreshRSS regardless of its web access mode; fast reader; full feed settings behind progressive disclosure; durable synced state; FreshRSS-specific SSO/redirect through the FreshRSS ClientAuth bridge extension or self-hosted backend.
 - **Success moment (Post-Version 0):** pastes blog URL, sees right candidate, More options credentials/content selector, tests, adds without old FreshRSS UI.
 
 ### Sam — the occasional reader
@@ -49,7 +49,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 
 | Use case | Journeys | Flows | Mocks |
 | --- | --- | --- | --- |
-| [UC-01](sign-in/use-case.md) Connect to a reader and sign in | — | [F-01](sign-in/flows/app-launch-and-sign-in.md) | [M-01](sign-in/mocks.html#M-01), [M-92](sign-in/mocks.html#M-92), [M-93](sign-in/mocks.html#M-93), [M-94](sign-in/mocks.html#M-94), [M-109](sign-in/mocks.html#M-109), [M-164](sign-in/mocks.html#M-164), [M-165](sign-in/mocks.html#M-165) |
+| [UC-01](sign-in/use-case.md) Connect to a reader and sign in | — | [F-01](sign-in/flows/app-launch-and-sign-in.md) | [M-01](sign-in/mocks.html#M-01), [M-92](sign-in/mocks.html#M-92), [M-93](sign-in/mocks.html#M-93), [M-94](sign-in/mocks.html#M-94), [M-109](sign-in/mocks.html#M-109), [M-164](sign-in/mocks.html#M-164), [M-165](sign-in/mocks.html#M-165), [M-166](sign-in/mocks.html#M-166) |
 | [UC-02](sign-out/use-case.md) Sign out on a shared device | — | [F-02](sign-out/flows/sign-out.md) | [M-91](sign-out/mocks.html#M-91) |
 | [UC-03](browse-feed/use-case.md) Browse the Feed calmly | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-03](browse-feed/flows/browse-and-refresh.md) | [M-02](browse-feed/mocks.html#M-02), [M-16](browse-feed/mocks.html#M-16), [M-24](browse-feed/mocks.html#M-24), [M-34](browse-feed/mocks.html#M-34); related [M-03](dismiss-article/mocks.html#M-03), [M-04](read-later/mocks.html#M-04), [M-05](undo-dismissal/mocks.html#M-05), [M-06](show-read/mocks.html#M-06), [M-17](offline-reading/mocks.html#M-17), [M-18](session-expiry/mocks.html#M-18), [M-27](onboarding/mocks.html#M-27), [M-30](read-later/mocks.html#M-30), [M-31](reading-display/mocks.html#M-31) |
 | [UC-04](show-read/use-case.md) Show or hide read articles | J1, J2, J12, J14 | [F-04](show-read/flows/show-hide-read.md) | [M-06](show-read/mocks.html#M-06) |

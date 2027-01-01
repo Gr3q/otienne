@@ -4,7 +4,7 @@ External sources, observed evidence, and clearly marked explorations for backend
 
 ## Backend authentication and FreshRSS access modes
 
-**Sources:** FreshRSS Admin manual *Access control* (form, HTTP, external/reverse-proxy, OIDC, no authentication); FreshRSS User manual *Mobile access* (API access + per-user API password); FreshRSS Developer manual *Google Reader compatible API implementation* (client login with username + API password); FreshRSS source `p/api/greader.php`, `p/api/.htaccess`, and `Docker/FreshRSS.Apache.conf`; local FreshRSS 1.31.0 Docker prototype observation.
+**Sources:** FreshRSS Admin manual *Access control* (form, HTTP, external/reverse-proxy, OIDC, no authentication) and *OpenID Connect*; FreshRSS User manual *Mobile access* (API access + per-user API password); FreshRSS Developer manual *Google Reader compatible API implementation* (client login with username + API password); FreshRSS source `p/api/greader.php`, `p/api/.htaccess`, `app/Models/Auth.php`, and `Docker/FreshRSS.Apache.conf`; local FreshRSS 1.31.0 Docker prototype observation.
 
 **Observed:** FreshRSS offers three access-control modes: Form authentication (standard HTML form), HTTP Authentication (web-server credentials; reverse proxies can pass `REMOTE_USER`/`Remote-User`/`X-WebAuth-User`, and OIDC runs through HTTP authentication with a trusted proxy), and No Authentication (available but unsafe if the server is reachable). Mobile/native clients use FreshRSS's API access: the user enables API access and sets an API password in Profile; clients sign in with API address, username, and API password, separate from the main password.
 
@@ -13,6 +13,8 @@ External sources, observed evidence, and clearly marked explorations for backend
 **FreshRSS API auth finding (prototype):** FreshRSS authenticates Google Reader API requests only through `Authorization: GoogleLogin auth=<user>/<hash>`, where the hash derives from the per-user API password (`p/api/.htaccess` maps that header to `REMOTE_USER`; the Docker reference config applies HTTP/OIDC auth to `p/i`, not the API directory). In a local FreshRSS 1.31.0 Docker check, a valid web form-login session cookie received `401` on `/api/greader.php/reader/api/0/user-info`; `ClientLogin` with the API password succeeded; a no-auth instance also returned `401` on that API without API auth.
 
 **Implication:** FreshRSS web access-control mode (form, HTTP/OIDC, or none) does not by itself authorize reader API data; the API password remains required for API access.
+
+**FreshRSS extension auth finding (prototype):** FreshRSS OIDC runs through Apache `mod_auth_openidc` on `/i/` with `OIDC_*` environment configuration (provider metadata URL, client ID/secret, claim, scopes), while `p/api/misc.php` lives outside `/i/`, requires FreshRSS API access enabled and the extension enabled, initializes a volatile session, and does not authenticate the caller automatically. Extension controllers run in the normal front controller flow with FreshRSS auth, allowing an extension to enforce `FreshRSS_Auth::hasAccess()`. In a local FreshRSS 1.31.0 Docker prototype, extension metadata exposed the OIDC environment configuration, Form credentials verified through FreshRSS user/password checks, no-auth issued a default-user session, and direct OIDC code exchange with RS256 ID-token validation succeeded against a mock identity-provider JWKS. FreshRSS exposes web authentication modes, not a general native-client auth API; an extension-owned bridge must enforce FreshRSS access rules itself.
 
 ## Other self-hosted RSS backends and auth patterns
 
@@ -50,10 +52,12 @@ External sources, observed evidence, and clearly marked explorations for backend
 
 - https://www.freshrss.org/
 - https://freshrss.github.io/FreshRSS/en/admins/09_AccessControl.html
+- https://freshrss.github.io/FreshRSS/en/admins/16_OpenID-Connect.html
 - https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html
 - https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html
 - https://freshrss.github.io/FreshRSS/en/developers/03_Backend/05_Extensions.html
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/misc.php
+- https://github.com/FreshRSS/FreshRSS/blob/edge/app/Models/Auth.php
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/greader.php
 - https://github.com/FreshRSS/FreshRSS/blob/edge/p/api/.htaccess
 - https://github.com/FreshRSS/FreshRSS/blob/edge/Docker/FreshRSS.Apache.conf

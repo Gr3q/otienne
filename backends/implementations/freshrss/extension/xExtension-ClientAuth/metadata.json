@@ -1,0 +1,8 @@
+{
+  "name": "ClientAuth",
+  "entrypoint": "ClientAuth",
+  "author": "Otium contributors",
+  "description": "OAuth 2.0-style authorization bridge for FreshRSS clients.",
+  "version": "0.1.0",
+  "type": "system"
+}

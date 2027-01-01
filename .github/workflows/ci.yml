@@ -71,3 +71,35 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+
+  php:
+    name: PHP extensions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, json, openssl
+          coverage: none
+      - name: Lint
+        run: find backends/implementations/freshrss/extension -type f \( -name '*.php' -o -name '*.phtml' \) -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Test
+        run: |
+          for test in backends/implementations/freshrss/extension/tests/unit/*Test.php; do
+            echo "Running $test"
+            php "$test"
+          done
+
+  freshrss-integration:
+    name: FreshRSS Extension Integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, json, openssl
+          coverage: none
+      - name: Test
+        run: php backends/implementations/freshrss/extension/tests/integration/FreshRSSExtensionIntegrationTest.php

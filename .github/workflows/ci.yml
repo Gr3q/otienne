@@ -106,8 +106,11 @@ jobs:
             echo "Running $test"
             php "$test"
           done
+          CALMCOLUMN_SCHEMA_TRACE="$RUNNER_TEMP/calmcolumn-schema-trace.jsonl" php backends/implementations/freshrss/extension/tests/integration/CalmColumnExtensionIntegrationTest.php
       - name: Validate OpenAPI schemas
-        run: python3 contracts/backend/openapi/validate.py
+        run: |
+          python3 contracts/backend/openapi/validate.py
+          python3 contracts/backend/openapi/validate.py --trace "$RUNNER_TEMP/calmcolumn-schema-trace.jsonl"
 
   freshrss-integration:
     name: FreshRSS Extension Integration

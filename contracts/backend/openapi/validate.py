@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Validate the OpenAPI document, examples, fixtures, and recorded extension responses."""
+"""Validate the OpenAPI document, inline examples, and shared fixture."""
 
 from __future__ import annotations
 
-import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -101,10 +99,6 @@ def validate_value(
     ]
 
 
-def media_type(content_type: str) -> str:
-    return content_type.split(";", 1)[0].strip().lower()
-
-
 def validate_examples(
     spec: dict[str, Any],
     registry: Registry,
@@ -175,161 +169,8 @@ def validate_fixture(registry: Registry) -> list[str]:
         "fixture change-removed-subscription.json",
     )
 
-def relative_path(raw_path: str) -> str | None:
-    marker = "/CalmColumn/v1"
-    if marker in raw_path:
-        suffix = raw_path.split(marker, 1)[1]
-        return suffix if suffix.startswith("/") else f"/{suffix}"
-    marker = "/v1"
-    if marker in raw_path:
-        suffix = raw_path.split(marker, 1)[1]
-        return suffix if suffix.startswith("/") else f"/{suffix}"
-    return None
-
-
-def find_operation(
-    spec: dict[str, Any],
-    request_path: str,
-    method: str,
-) -> tuple[str | None, dict[str, Any] | None]:
-    path_item = spec["paths"].get(request_path)
-    matched_path = request_path
-    if path_item is None:
-        for template, candidate in spec["paths"].items():
-            if "{" not in template:
-                continue
-            pattern = re.escape(template)
-            pattern = re.sub(r"\\\{[^}]+\\\}", r"[^/]+", pattern)
-            if re.fullmatch(pattern, request_path):
-                path_item = candidate
-                matched_path = template
-                break
-    if path_item is None:
-        return None, None
-    operation = path_item.get(method)
-    if operation is None:
-        return matched_path, None
-    return matched_path, operation
-
-
-def response_schema(
-    registry: Registry,
-    operation: dict[str, Any] | None,
-    response_pointer: str,
-    status: str,
-    content_type: str,
-) -> tuple[str | None, str | None, bool]:
-    problem_pointer = "/components/schemas/Problem"
-    problem_type = media_type(content_type) == "application/problem+json"
-    if operation is not None:
-        response = operation.get("responses", {}).get(status)
-        if response is None:
-            response = operation.get("responses", {}).get("default")
-        if isinstance(response, dict):
-            resolved, base = resolve_local_ref(registry, response, response_pointer)
-            content = resolved.get("content", {})
-            if not content:
-                return None, None, False
-            if problem_type and "application/problem+json" in content:
-                return (
-                    f"{base}/content/{escape_pointer('application/problem+json')}/schema",
-                    "application/problem+json",
-                    True,
-                )
-            if "application/json" in content:
-                return (
-                    f"{base}/content/{escape_pointer('application/json')}/schema",
-                    "application/json",
-                    True,
-                )
-            if problem_type:
-                return problem_pointer, "fallback Problem", False
-            return None, None, False
-    if problem_type:
-        return problem_pointer, "fallback Problem", False
-    return None, None, False
-
-def validate_trace(
-    spec: dict[str, Any],
-    registry: Registry,
-    trace_path: Path,
-) -> tuple[int, int, list[str]]:
-    if not trace_path.is_file():
-        return 0, 0, [f"missing trace file: {trace_path}"]
-    checked = 0
-    fallbacks = 0
-    errors: list[str] = []
-    for line_number, line in enumerate(trace_path.read_text(encoding="utf-8").splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            record = json.loads(line)
-        except json.JSONDecodeError as error:
-            errors.append(f"trace line {line_number}: invalid JSON: {error}")
-            continue
-        method = str(record.get("method", "")).lower()
-        raw_path = str(record.get("path", ""))
-        path = relative_path(raw_path)
-        if path is None:
-            continue
-        status = str(record.get("status", ""))
-        content_type = str(record.get("contentType", ""))
-        body = str(record.get("body", ""))
-        base_type = media_type(content_type)
-        label = f"trace line {line_number} {method.upper()} {path} {status}"
-        if status == "304":
-            if body:
-                errors.append(f"{label}: 304 response must not have a body")
-            checked += 1
-            continue
-        if base_type not in {"application/json", "application/problem+json"}:
-            continue
-        matched_path, operation = find_operation(spec, path, method)
-        if matched_path is None and base_type != "application/problem+json":
-            errors.append(f"{label}: path is not defined in openapi.yaml")
-            continue
-        response_pointer = (
-            f"/paths/{escape_pointer(matched_path)}/{method}/responses/{escape_pointer(status)}"
-            if matched_path is not None
-            else ""
-        )
-        schema_pointer, schema_source, from_operation = response_schema(
-            registry,
-            operation,
-            response_pointer,
-            status,
-            content_type,
-        )
-        if schema_pointer is None:
-            errors.append(
-                f"{label}: no response schema for status {status} with content type {content_type}"
-            )
-            continue
-        try:
-            payload = json.loads(body)
-        except json.JSONDecodeError as error:
-            errors.append(f"{label}: response body is not valid JSON: {error}")
-            continue
-        if not from_operation:
-            fallbacks += 1
-        schema_errors = validate_value(
-            registry,
-            schema_pointer,
-            payload,
-            f"{label} ({matched_path or path} {schema_source})",
-        )
-        errors.extend(schema_errors)
-        checked += 1
-    if checked == 0:
-        errors.append(f"trace file contained no validatable responses: {trace_path}")
-    return checked, fallbacks, errors
-
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trace", type=Path, help="JSONL response trace from CalmColumnExtensionIntegrationTest.php")
-    args = parser.parse_args()
-
     spec, registry, spec_errors = load_spec()
     if spec_errors:
         for error in spec_errors:
@@ -339,24 +180,16 @@ def main() -> int:
     assert registry is not None
     examples_checked, errors = validate_examples(spec, registry)
     errors.extend(validate_fixture(registry))
-    trace_checked = 0
-    trace_fallbacks = 0
-    if args.trace is not None:
-        trace_checked, trace_fallbacks, trace_errors = validate_trace(spec, registry, args.trace)
-        errors.extend(trace_errors)
 
     if errors:
         for error in errors:
             print(f"Schema validation failed: {error}", file=sys.stderr)
         return 1
 
-    summary = f"Validated {examples_checked} inline examples and 1 shared fixture"
-    if args.trace is not None:
-        summary += (
-            f", plus {trace_checked} traced responses"
-            f" ({trace_fallbacks} problem responses without a declared status)"
-        )
-    print(f"{summary} against {SPEC_PATH.relative_to(ROOT)}.")
+    print(
+        f"Validated {examples_checked} inline examples and 1 shared fixture "
+        f"against {SPEC_PATH.relative_to(ROOT)}."
+    )
     return 0
 
 

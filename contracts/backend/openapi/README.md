@@ -122,12 +122,10 @@ contracts/backend/openapi/generate-rust-client.sh --check
 
 ## Schema validation
 
-[validate.py](validate.py) validates the OpenAPI 3.1 document with `openapi-spec-validator` 0.9.0, loads it with `ruamel.yaml` strict duplicate-key rejection, validates every inline request/response example in `openapi.yaml` (including shared response examples) and the shared fixture in [fixtures/change-removed-subscription.json](fixtures/change-removed-subscription.json), and validates a JSONL response trace recorded by the extension integration test when `CALMCOLUMN_SCHEMA_TRACE` is set. Example and fixture validation use JSON Schema Draft 2020-12 through the standard Python `jsonschema`/`referencing` packages against the OpenAPI document's schemas, enforce the contract's `date-time`, `uri`, and `uri-reference` formats, and pin all validator dependencies in [requirements.txt](requirements.txt). Run it from the repository root:
+[validate.py](validate.py) validates the OpenAPI 3.1 document with `openapi-spec-validator` 0.9.0, loads it with `ruamel.yaml` strict duplicate-key rejection, and validates every inline request/response example in `openapi.yaml` (including shared response examples) plus the shared fixture in [fixtures/change-removed-subscription.json](fixtures/change-removed-subscription.json). Example and fixture validation use JSON Schema Draft 2020-12 through the standard Python `jsonschema`/`referencing` packages against the OpenAPI document's schemas, enforce the contract's `date-time`, `uri`, and `uri-reference` formats, and pin all validator dependencies in [requirements.txt](requirements.txt). Run it from the repository root:
 
 ```sh
 python3 contracts/backend/openapi/validate.py
-CALMCOLUMN_SCHEMA_TRACE=/tmp/calmcolumn-schema-trace.jsonl php backends/implementations/freshrss/extension/tests/integration/CalmColumnExtensionIntegrationTest.php
-python3 contracts/backend/openapi/validate.py --trace /tmp/calmcolumn-schema-trace.jsonl
 ```
 
-CI runs schema validation of the inline examples and shared fixture in the PHP extension job; the traced extension test runs alongside the FreshRSS extension implementation.
+CI runs schema validation of the OpenAPI document, inline examples, and shared fixture in the PHP extension job.

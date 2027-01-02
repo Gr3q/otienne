@@ -11,6 +11,9 @@ use calmcolumn_reader_core::{
     ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
     SqliteAppStorage, UserPreferences,
 };
+use local_network::{
+    local_network_get_status, local_network_open_settings, local_network_request_permission,
+};
 use tauri::{Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
@@ -18,6 +21,7 @@ use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 
 #[cfg(target_os = "android")]
 mod android;
+mod local_network;
 mod redirect;
 mod secret_store;
 
@@ -372,6 +376,7 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(local_network::plugin())
         .manage(redirect_callbacks.clone())
         .setup(move |app| {
             let startup_callback = app
@@ -435,6 +440,9 @@ pub fn run() {
             auth_validate_session,
             auth_sign_out,
             auth_forget_account,
+            local_network_get_status,
+            local_network_open_settings,
+            local_network_request_permission,
             preferences_get,
             preferences_set_preference,
         ])

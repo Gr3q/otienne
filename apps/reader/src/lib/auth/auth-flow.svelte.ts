@@ -3,6 +3,10 @@
 import { get } from 'svelte/store';
 import { i18n } from '../i18n';
 import type { AuthPlatform } from '../platform/auth-platform';
+import type {
+  LocalNetworkPermissionStatus,
+  LocalNetworkPlatform,
+} from '../platform/local-network-platform';
 import type { LocalStatePlatform, ReaderPreferences } from '../platform/local-state-platform';
 import type {
   AuthEvent,
@@ -19,7 +23,7 @@ import type {
 import { accountKey, sameAccount } from './display';
 import { errorCopy } from './error-copy';
 import { AuthCallError, toAuthCallError } from './errors';
-import { credentialHelpKey, defaultService } from './services';
+import { credentialHelpKey, defaultService, isServerService } from './services';
 import type {
   AccountRef,
   AuthErrorCategory,
@@ -77,9 +81,19 @@ interface RedirectRun {
   cancelled: boolean;
 }
 
+interface LocalNetworkRecovery {
+  readonly action: MessageAction;
+  readonly copyKey: 'auth.localNetwork.requestCopy' | 'auth.localNetwork.settingsCopy';
+}
+
+interface StartConnectionAuthOptions {
+  readonly localNetworkChecked?: boolean;
+}
+
 class AuthFlow {
   readonly #auth: AuthPlatform;
   readonly #local: LocalStatePlatform;
+  readonly #localNetwork: LocalNetworkPlatform;
   #redirectRun: RedirectRun | undefined;
 
   ready = $state(false);
@@ -103,16 +117,21 @@ class AuthFlow {
     ...DEFAULT_SHOW_READ_BY_TAB,
   });
 
-  constructor(auth: Readonly<AuthPlatform>, local: Readonly<LocalStatePlatform>) {
+  constructor(
+    auth: Readonly<AuthPlatform>,
+    local: Readonly<LocalStatePlatform>,
+    localNetwork: Readonly<LocalNetworkPlatform>,
+  ) {
     this.#auth = auth;
     this.#local = local;
+    this.#localNetwork = localNetwork;
   }
 
   async initialize(): Promise<AuthEvent> {
     try {
       return await this.loadInitialState();
     } catch (error) {
-      return this.reportError(error, {
+      return await this.reportError(error, {
         retry: () => this.initialize(),
       });
     } finally {
@@ -182,7 +201,7 @@ class AuthFlow {
     try {
       return await this.startConnectionAuth(draft);
     } catch (error) {
-      return this.reportError(error, {
+      return await this.reportError(error, {
         changeServer: () =>
           Promise.resolve(
             this.openConnectEvent({
@@ -193,6 +212,7 @@ class AuthFlow {
             }),
           ),
         retry: () => this.submitConnect(draft),
+        serviceId: draft.serviceId,
       });
     } finally {
       this.connecting = false;
@@ -210,6 +230,7 @@ class AuthFlow {
     this.credentials = { ...current, busy: true, error: undefined };
 
     try {
+      await this.ensureLocalNetworkPermission(context.serviceId);
       const step = await this.#auth.submitCredentials(current.attemptId, values);
       return await this.handleAuthStep(step, context);
     } catch (error) {
@@ -258,7 +279,7 @@ class AuthFlow {
     current: Readonly<RedirectState>,
     context: Readonly<FlowContext>,
     error: unknown,
-  ): AuthEvent {
+  ): Promise<AuthEvent> {
     const run = this.#redirectRun;
 
     if (run !== undefined && run.attemptId === current.attemptId) {
@@ -422,9 +443,9 @@ class AuthFlow {
       error: unknown;
       run: Readonly<RedirectRun>;
     }>,
-  ): AuthEvent {
+  ): Promise<AuthEvent> {
     if (!this.isRedirectRunActive(failure.run)) {
-      return { kind: 'none' };
+      return Promise.resolve({ kind: 'none' });
     }
 
     this.redirect = undefined;
@@ -451,9 +472,10 @@ class AuthFlow {
     this.savedAccountsBusyKey = accountKey(account.account);
 
     try {
+      await this.ensureLocalNetworkPermission(account.serviceId);
       return await this.resolveSelectedAccount(account);
     } catch (error) {
-      return this.handleSelectFailure(error, account);
+      return await this.handleSelectFailure(error, account);
     } finally {
       this.savedAccountsBusyKey = undefined;
     }
@@ -471,7 +493,7 @@ class AuthFlow {
     try {
       return await this.completeSignOut(session);
     } catch (error) {
-      return this.reportError(error, {
+      return await this.reportError(error, {
         retry: () => this.signOut(),
       });
     } finally {
@@ -578,19 +600,38 @@ class AuthFlow {
     return next;
   }
 
-  private reportError(error: unknown, actions: ErrorActions): AuthEvent {
+  private reportError(error: unknown, actions: ErrorActions): Promise<AuthEvent> {
     return this.showAuthError(toAuthCallError(error).category, actions);
   }
 
-  private showAuthError(category: AuthErrorCategory, actions: ErrorActions = {}): AuthEvent {
+  private async showAuthError(
+    category: AuthErrorCategory,
+    actions: ErrorActions = {},
+  ): Promise<AuthEvent> {
     const copy = errorCopy(category);
-    const messageActions: MessageAction[] = [];
+    const recovery = await this.localNetworkRecovery(category, actions);
+    const messageActions = this.messageActions(recovery, actions);
+
+    this.message = {
+      actions: messageActions,
+      copy: recovery === undefined ? copy.copy : get(i18n).t(recovery.copyKey),
+      title: recovery === undefined ? copy.title : get(i18n).t('auth.errors.unreachable.title'),
+    };
+
+    return { kind: 'message' };
+  }
+
+  private messageActions(
+    recovery: Readonly<LocalNetworkRecovery> | undefined,
+    actions: Readonly<ErrorActions>,
+  ): MessageAction[] {
+    const messageActions: MessageAction[] = recovery === undefined ? [] : [recovery.action];
 
     if (actions.retry !== undefined) {
       messageActions.push({
         label: get(i18n).t('auth.actions.tryAgain'),
         run: actions.retry,
-        variant: 'primary',
+        variant: recovery === undefined ? 'primary' : 'ghost',
       });
     }
 
@@ -602,7 +643,68 @@ class AuthFlow {
       });
     }
 
-    this.message = { actions: messageActions, copy: copy.copy, title: copy.title };
+    return messageActions;
+  }
+
+  private async localNetworkRecovery(
+    category: AuthErrorCategory,
+    actions: Readonly<ErrorActions>,
+  ): Promise<LocalNetworkRecovery | undefined> {
+    if (
+      actions.serviceId === undefined ||
+      !isServerService(actions.serviceId) ||
+      (category !== 'unreachable' && category !== 'networkFailure')
+    ) {
+      return undefined;
+    }
+
+    const status = await this.readLocalNetworkStatus();
+
+    if (status === 'requestable') {
+      return {
+        action: {
+          label: get(i18n).t('auth.actions.allowLocalNetwork'),
+          run: () => this.grantLocalNetworkPermission(category, actions),
+          variant: 'primary',
+        },
+        copyKey: 'auth.localNetwork.requestCopy',
+      };
+    }
+
+    if (status === 'blocked') {
+      return {
+        action: {
+          label: get(i18n).t('auth.actions.openSettings'),
+          run: () => this.openLocalNetworkSettings(),
+          variant: 'primary',
+        },
+        copyKey: 'auth.localNetwork.settingsCopy',
+      };
+    }
+
+    return undefined;
+  }
+
+  private async grantLocalNetworkPermission(
+    category: AuthErrorCategory,
+    actions: Readonly<ErrorActions>,
+  ): Promise<AuthEvent> {
+    const status = await this.requestLocalNetworkPermission();
+
+    if (status === 'granted' && actions.retry !== undefined) {
+      return actions.retry();
+    }
+
+    return this.showAuthError(category, actions);
+  }
+
+  private async openLocalNetworkSettings(): Promise<AuthEvent> {
+    try {
+      await this.#localNetwork.openSettings();
+    } catch {
+      // The message screen stays usable even if settings cannot be opened.
+    }
+
     return { kind: 'message' };
   }
 
@@ -615,7 +717,34 @@ class AuthFlow {
       : 'back';
   }
 
-  private showFlowError(category: AuthErrorCategory, context: Readonly<FlowContext>): AuthEvent {
+  private async readLocalNetworkStatus(): Promise<LocalNetworkPermissionStatus> {
+    try {
+      return await this.#localNetwork.getStatus();
+    } catch {
+      return 'notRequired';
+    }
+  }
+
+  private async requestLocalNetworkPermission(): Promise<LocalNetworkPermissionStatus> {
+    try {
+      return await this.#localNetwork.requestPermission();
+    } catch {
+      return 'notRequired';
+    }
+  }
+
+  private async ensureLocalNetworkPermission(serviceId: string): Promise<void> {
+    if (!isServerService(serviceId)) {
+      return;
+    }
+
+    await this.requestLocalNetworkPermission();
+  }
+
+  private showFlowError(
+    category: AuthErrorCategory,
+    context: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
     return this.showAuthError(category, {
       changeServer: () =>
         Promise.resolve(
@@ -627,6 +756,7 @@ class AuthFlow {
           }),
         ),
       retry: () => this.retryFlow(context),
+      serviceId: context.serviceId,
     });
   }
 
@@ -645,6 +775,7 @@ class AuthFlow {
             }),
           ),
         retry: () => this.retryFlow(context),
+        serviceId: context.serviceId,
       });
     }
   }
@@ -660,7 +791,7 @@ class AuthFlow {
     const { category } = toAuthCallError(error);
 
     if (category !== 'invalidCredentials') {
-      return Promise.resolve(this.showFlowError(category, context));
+      return this.showFlowError(category, context);
     }
 
     return this.restartCredentials(context, submission.current.help, submission.submittedValues);
@@ -725,15 +856,19 @@ class AuthFlow {
       return { kind: 'signed-in', validation: selection.validation };
     }
 
-    return this.startConnectionAuth({
-      account,
-      initialUsername: account.identity.username ?? account.account.userId,
-      serviceId: account.serviceId,
-      ...(account.displayAddress.length === 0 ? {} : { serverAddress: account.displayAddress }),
-    });
+    return this.startConnectionAuth(
+      {
+        account,
+        initialUsername: account.identity.username ?? account.account.userId,
+        serviceId: account.serviceId,
+        ...(account.displayAddress.length === 0 ? {} : { serverAddress: account.displayAddress }),
+      },
+      undefined,
+      { localNetworkChecked: true },
+    );
   }
 
-  private handleSelectFailure(error: unknown, account: Readonly<SavedAccount>): AuthEvent {
+  private handleSelectFailure(error: unknown, account: Readonly<SavedAccount>): Promise<AuthEvent> {
     this.savedAccountsBusyKey = undefined;
 
     return this.reportError(error, {
@@ -747,23 +882,25 @@ class AuthFlow {
           }),
         ),
       retry: () => this.selectAccount(account),
+      serviceId: account.serviceId,
     });
   }
 
   private async startConnectionAuth(
     request: Readonly<StartAuthRequest>,
     previous?: Readonly<FlowContext>,
+    options: Readonly<StartConnectionAuthOptions> = {},
   ): Promise<AuthEvent> {
+    if (options.localNetworkChecked !== true) {
+      await this.ensureLocalNetworkPermission(request.serviceId);
+    }
+
     const connection = await this.#auth.describeConnection({
       serviceId: request.serviceId,
       ...(request.serverAddress === undefined ? {} : { serverAddress: request.serverAddress }),
     });
 
-    if (connection.authOptions.length !== 1) {
-      throw new AuthCallError('unsupported');
-    }
-
-    const [option] = connection.authOptions;
+    const option = connection.authOptions.length === 1 ? connection.authOptions[0] : undefined;
 
     if (option === undefined) {
       throw new AuthCallError('unsupported');

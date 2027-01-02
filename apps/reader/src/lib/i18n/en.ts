@@ -39,8 +39,10 @@ export const en = {
   },
   auth: {
     actions: {
+      allowLocalNetwork: 'Allow local network',
       backToAccounts: 'Back to accounts',
       changeServer: 'Change server',
+      openSettings: 'Open settings',
       tryAgain: 'Try again',
     },
     connect: {
@@ -119,6 +121,12 @@ export const en = {
         copy: "This version of CalmColumn can't connect to that reader.",
         title: "This reader isn't supported",
       },
+    },
+    localNetwork: {
+      requestCopy:
+        'Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn.',
+      settingsCopy:
+        'Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn in settings.',
     },
     redirect: {
       cancel: 'Cancel',

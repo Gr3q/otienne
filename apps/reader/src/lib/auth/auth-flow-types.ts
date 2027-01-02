@@ -74,6 +74,7 @@ interface StartAuthRequest {
 interface ErrorActions {
   readonly changeServer?: () => Promise<AuthEvent>;
   readonly retry?: () => Promise<AuthEvent>;
+  readonly serviceId?: string;
 }
 
 export type {

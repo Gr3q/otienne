@@ -44,6 +44,8 @@ const defaultService = freshrssGreaderService;
 const serviceById = (serviceId: string): BackendService | undefined =>
   services.find((service) => service.id === serviceId);
 
+const isServerService = (serviceId: string): boolean => serviceId !== localService.id;
+
 const serviceLabelKey = (serviceId: string) =>
   serviceById(serviceId)?.labelKey ?? ('auth.connect.serviceValue' as const);
 
@@ -71,6 +73,7 @@ export {
   credentialHelpKey,
   dataLocationHelpKey,
   defaultService,
+  isServerService,
   serviceById,
   serviceLabelKey,
   services,

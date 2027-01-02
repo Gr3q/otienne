@@ -2,6 +2,10 @@
 
 import { expect, test, vi } from 'vitest';
 import type { AuthPlatform } from '../../platform/auth-platform';
+import type {
+  LocalNetworkPermissionStatus,
+  LocalNetworkPlatform,
+} from '../../platform/local-network-platform';
 import type { LocalStatePlatform, ReaderPreferences } from '../../platform/local-state-platform';
 import { AuthFlow } from '../auth-flow.svelte';
 import { AuthCallError } from '../errors';
@@ -9,6 +13,7 @@ import type {
   AuthSnapshot,
   AuthStep,
   Connection,
+  ConnectionDraft,
   CredentialField,
   RedirectResult,
   SavedAccount,
@@ -137,8 +142,15 @@ const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) 
     setPreference: vi.fn(() => Promise.resolve()),
   };
 
+  const localNetwork: LocalNetworkPlatform = {
+    getStatus: vi.fn(() => Promise.resolve('notRequired' as const)),
+    openSettings: vi.fn(() => Promise.resolve()),
+    requestPermission: vi.fn(() => Promise.resolve('notRequired' as const)),
+  };
+
   return {
     local,
+    localNetwork,
     platform,
     setSnapshot: (next: AuthSnapshot) => {
       current = next;
@@ -168,14 +180,14 @@ const reachCredentials = async (flow: Readonly<AuthFlow>): Promise<void> => {
 
 const createSavedAccountFlow = async (account: SavedAccount) => {
   const fake = createFakeAuth({ accounts: [account] });
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
   const event = await flow.initialize();
   return { event, fake, flow };
 };
 
 const createSignedInFlow = async () => {
   const fake = createFakeAuth({ accounts: [savedAccount], activeSession: session });
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
   const event = await flow.initialize();
   return { event, fake, flow };
 };
@@ -198,12 +210,12 @@ const createInvalidCredentialsFlow = () => {
     Promise.reject(new AuthCallError('invalidCredentials')),
   );
 
-  return { beginAuth, flow: new AuthFlow(fake.platform, fake.local) };
+  return { beginAuth, flow: new AuthFlow(fake.platform, fake.local, fake.localNetwork) };
 };
 
 test('empty snapshot lands on connect', async () => {
   const fake = createFakeAuth({ accounts: [] });
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   const event = await flow.initialize();
 
@@ -224,7 +236,7 @@ test('signed-in snapshot opens the shell and loads stored show-read preferences'
     { values: { 'show_read.feed': true, 'show_read.later': false } },
   );
 
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   const event = await flow.initialize();
 
@@ -237,7 +249,7 @@ test('connecting probes the server and shows provider credential fields', async 
   const fake = createFakeAuth({ accounts: [] });
   const describeConnection = vi.fn(() => Promise.resolve(connection));
   fake.platform.describeConnection = describeConnection;
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await reachCredentials(flow);
 
@@ -259,7 +271,7 @@ test('submitting credentials saves the account and signs in', async () => {
   });
 
   fake.platform.submitCredentials = submitCredentials;
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await reachCredentials(flow);
   const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
@@ -390,7 +402,7 @@ test('changing show read saves it for the selected page', async () => {
 
 test('changing server from credentials cancels the attempt and returns to connect', async () => {
   const fake = createFakeAuth({ accounts: [] });
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await reachCredentials(flow);
 
@@ -426,7 +438,7 @@ test('message actions run retries and report the next auth event', async () => {
 
 test('connecting to the local service omits the server address and uses its option help', async () => {
   const fake = createLocalAuthFake();
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await flow.initialize();
   const event = await flow.submitConnect({ serviceId: 'local' });
@@ -455,7 +467,7 @@ test('signing in with a local username completes and saves the local account', a
     return Promise.resolve({ session: localSession, step: 'completed' as const });
   });
 
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await flow.initialize();
   await flow.submitConnect({ serviceId: 'local' });
@@ -472,7 +484,7 @@ test('signing in with a local username completes and saves the local account', a
 test('a signed-out local account opens username sign-in without a server address', async () => {
   const fake = createLocalAuthFake([localSavedAccount]);
   fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await flow.initialize();
   const event = await flow.selectAccount(localSavedAccount);
@@ -489,7 +501,7 @@ test('blank local usernames show the local username error copy', async () => {
     Promise.reject(new AuthCallError('invalidCredentials')),
   );
 
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await flow.initialize();
   await flow.submitConnect({ serviceId: 'local' });
@@ -537,7 +549,7 @@ const createRedirectFlow = async () => {
     }),
   );
 
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   await flow.initialize();
 
@@ -629,7 +641,7 @@ const createPendingRedirectFlow = async (
     Promise.resolve({ session: redirectSession, step: 'completed' as const }),
   );
 
-  const flow = new AuthFlow(fake.platform, fake.local);
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
   const event = await flow.initialize();
 
   return { event, fake, flow, pendingConnection };
@@ -938,4 +950,269 @@ test('leaving redirect ignores a different current attempt', async () => {
 
   expect(fake.platform.cancelAuth).not.toHaveBeenCalled();
   expect(flow.redirect?.attemptId).toBe('redirect-attempt-1');
+});
+
+const LOCAL_NETWORK_REQUEST_COPY =
+  'Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn.';
+
+const LOCAL_NETWORK_SETTINGS_COPY =
+  'Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn in settings.';
+
+const EXPECTED_PERMISSION_REQUESTS = 2;
+
+interface FakeAuthPlatforms {
+  readonly platform: Readonly<AuthPlatform>;
+  readonly local: Readonly<LocalStatePlatform>;
+  readonly localNetwork: Readonly<LocalNetworkPlatform>;
+}
+
+const createLocalNetworkFake = (status: LocalNetworkPermissionStatus) => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  fake.localNetwork.requestPermission = vi.fn(() => Promise.resolve(status));
+  fake.localNetwork.getStatus = vi.fn(() => Promise.resolve(status));
+  return fake;
+};
+
+const connectFlow = async (
+  fake: Readonly<FakeAuthPlatforms>,
+  draft: Readonly<ConnectionDraft> = GREADER_DRAFT,
+) => {
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+
+  await flow.initialize();
+  const event = await flow.submitConnect(draft);
+  return { event, flow };
+};
+
+const messageActions = (flow: Readonly<AuthFlow>) =>
+  flow.message?.actions.map((action) => [action.label, action.variant]);
+
+const expectStandardRecovery = (flow: Readonly<AuthFlow>): void => {
+  expect(messageActions(flow)).toEqual([
+    ['Try again', 'primary'],
+    ['Change server', 'ghost'],
+  ]);
+
+  expect(flow.message?.copy).toBe('Check the server address and your connection, then try again.');
+};
+
+const expectRequestRecovery = (flow: Readonly<AuthFlow>): void => {
+  expect(flow.message?.title).toBe("Couldn't reach your reader");
+  expect(flow.message?.copy).toBe(LOCAL_NETWORK_REQUEST_COPY);
+
+  expect(messageActions(flow)).toEqual([
+    ['Allow local network', 'primary'],
+    ['Try again', 'ghost'],
+    ['Change server', 'ghost'],
+  ]);
+};
+
+test('requests local network permission lazily before a server connection', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const calls: string[] = [];
+
+  fake.localNetwork.requestPermission = vi.fn(() => {
+    calls.push('permission');
+    return Promise.resolve('requestable' as const);
+  });
+
+  fake.platform.describeConnection = vi.fn(() => {
+    calls.push('describe');
+    return Promise.resolve(connection);
+  });
+
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+
+  await flow.initialize();
+  expect(fake.localNetwork.requestPermission).not.toHaveBeenCalled();
+
+  const event = await flow.submitConnect(GREADER_DRAFT);
+
+  expect(calls).toEqual(['permission', 'describe']);
+  expect(event).toEqual({ kind: 'credentials' });
+});
+
+test('FreshRSS extension connections also check local network permission', async () => {
+  const fake = createLocalNetworkFake('requestable');
+
+  const { event } = await connectFlow(fake, {
+    serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-extension',
+  });
+
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(fake.localNetwork.requestPermission).toHaveBeenCalledTimes(1);
+});
+
+test('denied local network permission still allows the connection attempt', async () => {
+  const fake = createLocalNetworkFake('blocked');
+  const { event } = await connectFlow(fake);
+
+  expect(fake.localNetwork.requestPermission).toHaveBeenCalledTimes(1);
+  expect(fake.platform.describeConnection).toHaveBeenCalledTimes(1);
+  expect(event).toEqual({ kind: 'credentials' });
+});
+
+test('the local service never requests local network permission', async () => {
+  const fake = createLocalAuthFake();
+  const { event } = await connectFlow(fake, { serviceId: 'local' });
+
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(fake.localNetwork.requestPermission).not.toHaveBeenCalled();
+});
+
+test('selecting a saved server account checks local network permission once before sign-in', async () => {
+  const fake = createFakeAuth({ accounts: [signedOutAccount] });
+  fake.platform.selectAccount = vi.fn(() => Promise.resolve({ result: 'signInRequired' as const }));
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+
+  await flow.initialize();
+  expect(fake.localNetwork.requestPermission).not.toHaveBeenCalled();
+
+  const event = await flow.selectAccount(signedOutAccount);
+
+  expect(event).toEqual({ kind: 'credentials' });
+  expect(fake.localNetwork.requestPermission).toHaveBeenCalledTimes(1);
+});
+
+test('submitting credentials checks local network permission again before connecting', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+  const calls: string[] = [];
+
+  fake.localNetwork.requestPermission = vi.fn(() => {
+    calls.push('permission');
+    return Promise.resolve('requestable' as const);
+  });
+
+  fake.platform.submitCredentials = vi.fn(() => {
+    calls.push('submit');
+    return Promise.resolve({ session, step: 'completed' as const });
+  });
+
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+
+  await reachCredentials(flow);
+  calls.length = 0;
+
+  const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+
+  expect(calls).toEqual(['permission', 'submit']);
+  expect(event).toEqual({ kind: 'signed-in' });
+});
+
+test('ordinary DNS server hostnames get lazy permission checks and local network recovery', async () => {
+  const fake = createLocalNetworkFake('requestable');
+
+  const hostnameDraft = {
+    serverAddress: 'https://rss.attilagreguss.co.uk',
+    serviceId: 'freshrss-greader',
+  } as const;
+
+  fake.platform.describeConnection = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+  const { event, flow } = await connectFlow(fake, hostnameDraft);
+
+  expect(fake.localNetwork.requestPermission).toHaveBeenCalledTimes(1);
+  expect(fake.platform.describeConnection).toHaveBeenCalledWith(hostnameDraft);
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.message?.actions[0]?.label).toBe('Allow local network');
+});
+
+test('unreachable connection offers the local network permission recovery when requestable', async () => {
+  const fake = createLocalNetworkFake('requestable');
+
+  fake.platform.describeConnection = vi
+    .fn()
+    .mockRejectedValueOnce(new AuthCallError('unreachable'))
+    .mockResolvedValue(connection);
+
+  const { event, flow } = await connectFlow(fake);
+
+  expect(event).toEqual({ kind: 'message' });
+  expectRequestRecovery(flow);
+
+  fake.localNetwork.requestPermission = vi.fn(() => Promise.resolve('granted' as const));
+  const nextEvent = await flow.message?.actions[0]?.run();
+
+  expect(nextEvent).toEqual({ kind: 'credentials' });
+  expect(fake.localNetwork.requestPermission).toHaveBeenCalledTimes(EXPECTED_PERMISSION_REQUESTS);
+});
+
+test('blocked local network permission offers opening app settings after a network failure', async () => {
+  const fake = createLocalNetworkFake('blocked');
+
+  fake.platform.describeConnection = vi.fn(() =>
+    Promise.reject(new AuthCallError('networkFailure')),
+  );
+
+  const { event, flow } = await connectFlow(fake);
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.message?.title).toBe("Couldn't reach your reader");
+  expect(flow.message?.copy).toBe(LOCAL_NETWORK_SETTINGS_COPY);
+
+  expect(messageActions(flow)).toEqual([
+    ['Open settings', 'primary'],
+    ['Try again', 'ghost'],
+    ['Change server', 'ghost'],
+  ]);
+
+  const nextEvent = await flow.message?.actions[0]?.run();
+
+  expect(fake.localNetwork.openSettings).toHaveBeenCalledTimes(1);
+  expect(nextEvent).toEqual({ kind: 'message' });
+});
+
+test('denying the recovery prompt updates the message to the settings action when blocked', async () => {
+  const fake = createLocalNetworkFake('requestable');
+  fake.platform.describeConnection = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+  const { flow } = await connectFlow(fake);
+
+  expect(flow.message?.actions[0]?.label).toBe('Allow local network');
+
+  fake.localNetwork.requestPermission = vi.fn(() => Promise.resolve('blocked' as const));
+  fake.localNetwork.getStatus = vi.fn(() => Promise.resolve('blocked' as const));
+  const nextEvent = await flow.message?.actions[0]?.run();
+
+  expect(nextEvent).toEqual({ kind: 'message' });
+  expect(flow.message?.actions[0]?.label).toBe('Open settings');
+});
+
+test('revoked local network permission recovers on the next failed submit', async () => {
+  const fake = createLocalNetworkFake('granted');
+
+  fake.localNetwork.getStatus = vi.fn(() => Promise.resolve('blocked' as const));
+  fake.platform.submitCredentials = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+
+  await reachCredentials(flow);
+  fake.localNetwork.requestPermission = vi.fn(() => Promise.resolve('blocked' as const));
+
+  const event = await flow.submitCredentials({ api_password: 'secret', username: 'maya' });
+
+  expect(fake.localNetwork.requestPermission).toHaveBeenCalledTimes(1);
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.message?.actions[0]?.label).toBe('Open settings');
+});
+
+test('does not offer local network recovery when permission is granted', async () => {
+  const fake = createLocalNetworkFake('granted');
+
+  fake.platform.describeConnection = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+  const { event, flow } = await connectFlow(fake);
+
+  expect(event).toEqual({ kind: 'message' });
+  expectStandardRecovery(flow);
+});
+
+test('does not offer local network recovery or checks for the local service', async () => {
+  const fake = createLocalAuthFake();
+
+  fake.platform.describeConnection = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+  const { event, flow } = await connectFlow(fake, { serviceId: 'local' });
+
+  expect(event).toEqual({ kind: 'message' });
+  expectStandardRecovery(flow);
+  expect(fake.localNetwork.getStatus).not.toHaveBeenCalled();
 });

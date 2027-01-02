@@ -242,7 +242,7 @@ Key microcopy table:
 | Invalid credentials | "That username or password didn't work. Check your details and try again." |
 | Reader unreachable | "Couldn't reach your reader. Check the server address and your connection, then try again." |
 | Local network access missing (Android 17+) | "Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn." / "… allow local network access for CalmColumn in settings." · **Allow local network** or **Open settings** · **Try again** · **Change server** |
-| Sign-in cancelled | "Sign-in wasn't completed. Try again when you're ready." |
+| Sign-in cancelled / external redirect failed | "Sign-in wasn't completed. Try again when you're ready." · **Try again** / **Change server** (not shown for in-app Cancel/system Back/leaving `/redirect`, which returns quietly, or while already signed in) |
 | Sign-in unauthorised | "This account isn't set up for this reader yet. Contact your administrator." |
 | Signed out | "You're signed out" / "Connect to your reader to continue." · "Connect" |
 | Session expired | "Your session expired" / "Sign in again to continue where you left off." · **Not now** · **Sign in** |

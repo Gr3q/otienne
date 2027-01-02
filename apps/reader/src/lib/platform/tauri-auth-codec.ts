@@ -1,3 +1,5 @@
+// oxlint-disable eslint/max-lines -- Auth wire schemas keep one boundary codec together.
+
 import { array, boolean, discriminatedUnion, literal, object, string } from 'zod';
 import { AuthCallError, authErrorCategorySchema } from '../auth/errors';
 import type {
@@ -9,6 +11,7 @@ import type {
   ConnectionDraft,
   CredentialField,
   PendingRedirect,
+  RedirectFailure,
   RedirectResult,
   RemoteSignOut,
   Session,
@@ -70,6 +73,16 @@ const pendingRedirectSchema = object({
     connection,
     handoffUrl,
     optionId,
+  }));
+
+const redirectFailureSchema = object({
+  connection: connectionSchema.nullish(),
+  optionId: string().nullish(),
+})
+  .readonly()
+  .transform(({ connection, optionId }): RedirectFailure => ({
+    ...(connection === null || connection === undefined ? {} : { connection }),
+    ...(optionId === null || optionId === undefined ? {} : { optionId }),
   }));
 
 const userIdentitySchema = object({
@@ -278,6 +291,9 @@ const parseConnection = (value: unknown): Connection => connectionSchema.parse(v
 const parsePendingRedirect = (value: unknown): PendingRedirect =>
   pendingRedirectSchema.parse(value);
 
+const parseRedirectFailure = (value: unknown): RedirectFailure =>
+  redirectFailureSchema.parse(value);
+
 const parseRedirectResult = (value: unknown): RedirectResult => redirectResultSchema.parse(value);
 
 const parseSession = (value: unknown): Session => sessionSchema.parse(value);
@@ -291,6 +307,7 @@ export {
   parseAuthStep,
   parseConnection,
   parsePendingRedirect,
+  parseRedirectFailure,
   parseRedirectResult,
   parseSession,
   parseSignOutOutcome,

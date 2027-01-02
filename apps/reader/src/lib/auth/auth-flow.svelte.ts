@@ -35,6 +35,7 @@ import type {
   CredentialField,
   CredentialValues,
   PendingRedirect,
+  RedirectFailure,
   RedirectResult,
   SavedAccount,
   Session,
@@ -144,10 +145,10 @@ class AuthFlow {
 
   private async loadInitialState(): Promise<AuthEvent> {
     const next = await this.refreshSnapshot();
-    const pending = await this.#auth.getPendingRedirect?.();
+    const redirectEvent = await this.redirectLandingEvent(next.accounts);
 
-    if (pending !== undefined) {
-      return this.resumePendingRedirect(pending, next.accounts);
+    if (redirectEvent !== undefined) {
+      return redirectEvent;
     }
 
     if (next.activeSession !== undefined) {
@@ -158,6 +159,32 @@ class AuthFlow {
     return next.accounts.length > 0
       ? { kind: 'accounts', navigation: 'reset' }
       : { kind: 'connect', navigation: 'reset' };
+  }
+
+  private async redirectLandingEvent(
+    accounts: Readonly<AuthSnapshot>['accounts'],
+  ): Promise<AuthEvent | undefined> {
+    const pending = await this.#auth.getPendingRedirect?.();
+
+    if (pending !== undefined) {
+      return this.resumePendingRedirect(pending, accounts);
+    }
+
+    const failure = await this.#auth.takeRedirectFailure?.();
+
+    if (failure !== undefined && !this.hasSignedInSession()) {
+      return this.reportExternalRedirectFailure(failure);
+    }
+
+    return undefined;
+  }
+
+  private hasSignedInSession(): boolean {
+    return (
+      this.snapshot.activeSession !== undefined &&
+      this.expiredSession === undefined &&
+      !this.#reauthing
+    );
   }
 
   private resumePendingRedirect(
@@ -293,7 +320,7 @@ class AuthFlow {
 
     this.invalidateRedirect(current.attemptId);
     this.redirect = undefined;
-    void this.#auth.cancelAuth(current.attemptId).catch(() => false);
+    void this.#auth.cancelAuth(current.attemptId, 'cleanup').catch(() => false);
     return this.showFlowError(toAuthCallError(error).category, context);
   }
 
@@ -339,7 +366,7 @@ class AuthFlow {
     this.invalidateRedirect(attemptId);
     this.redirect = undefined;
     this.authContext = undefined;
-    await this.#auth.cancelAuth(attemptId).catch(() => false);
+    await this.#auth.cancelAuth(attemptId, 'user-cancel').catch(() => false);
     return this.refreshAfterRedirectLeave(previousSession);
   }
 
@@ -450,8 +477,75 @@ class AuthFlow {
 
     this.redirect = undefined;
     this.clearRedirectRun(failure.run);
-    void this.#auth.cancelAuth(failure.attemptId).catch(() => false);
+    void this.#auth.cancelAuth(failure.attemptId, 'cleanup').catch(() => false);
     return this.showFlowError(toAuthCallError(failure.error).category, failure.context);
+  }
+
+  async handleRedirectFailureEvent(): Promise<AuthEvent | undefined> {
+    try {
+      return await this.handleTakenRedirectFailure(await this.#auth.takeRedirectFailure?.());
+    } catch (error) {
+      return this.reportError(error, {
+        retry: () => this.initialize(),
+      });
+    }
+  }
+
+  private handleTakenRedirectFailure(
+    failure: Readonly<RedirectFailure> | undefined,
+  ): Promise<AuthEvent> | undefined {
+    if (failure === undefined || this.hasSignedInSession()) {
+      return undefined;
+    }
+
+    const current = this.redirect;
+
+    if (current !== undefined) {
+      this.invalidateRedirect(current.attemptId);
+      this.redirect = undefined;
+      void this.#auth.cancelAuth(current.attemptId, 'cleanup').catch(() => false);
+    }
+
+    return this.reportExternalRedirectFailure(failure);
+  }
+
+  private reportExternalRedirectFailure(failure: Readonly<RedirectFailure>): Promise<AuthEvent> {
+    const context = this.externalRedirectFailureContext(failure);
+
+    if (context !== undefined) {
+      this.authContext = context;
+      return this.showFlowError('cancelled', context);
+    }
+
+    return this.showAuthError('cancelled', {
+      retry: () =>
+        Promise.resolve(
+          this.openConnectEvent({
+            fromAccounts: this.snapshot.accounts.length > 0,
+            navigation: 'replace',
+            serverAddress: this.connectContext.serverAddress,
+            serviceId: this.connectContext.serviceId,
+          }),
+        ),
+    });
+  }
+
+  private externalRedirectFailureContext(
+    failure: Readonly<RedirectFailure>,
+  ): FlowContext | undefined {
+    const { connection, optionId } = failure;
+
+    if (connection !== undefined && optionId !== undefined) {
+      return {
+        connection,
+        optionId,
+        serviceId: connection.serviceId,
+        ...(connection.displayAddress === '' ? {} : { serverAddress: connection.displayAddress }),
+        resumedAfterRestart: true,
+      };
+    }
+
+    return this.authContext;
   }
 
   changeServer(): AuthEvent {
@@ -583,7 +677,9 @@ class AuthFlow {
     const attemptId = redirectAttempt ?? credentialAttempt;
 
     if (attemptId !== undefined) {
-      await this.#auth.cancelAuth(attemptId).catch(() => false);
+      await this.#auth
+        .cancelAuth(attemptId, redirectAttempt === undefined ? 'cleanup' : 'user-cancel')
+        .catch(() => false);
     }
 
     this.#endReauthAttempt();
@@ -655,7 +751,7 @@ class AuthFlow {
     this.authContext = undefined;
 
     if (attemptId !== undefined) {
-      void this.#auth.cancelAuth(attemptId).catch(() => false);
+      void this.#auth.cancelAuth(attemptId, 'cleanup').catch(() => false);
     }
   }
 
@@ -1212,7 +1308,7 @@ class AuthFlow {
     this.authContext = undefined;
 
     if (attemptId !== undefined) {
-      void this.#auth.cancelAuth(attemptId).catch(() => false);
+      void this.#auth.cancelAuth(attemptId, 'cleanup').catch(() => false);
     }
 
     if (this.snapshot.accounts.length > 0) {

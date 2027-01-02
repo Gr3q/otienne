@@ -279,7 +279,7 @@ class AuthFlow {
     current: Readonly<RedirectState>,
     context: Readonly<FlowContext>,
     error: unknown,
-  ): AuthEvent {
+  ): Promise<AuthEvent> {
     const run = this.#redirectRun;
 
     if (run !== undefined && run.attemptId === current.attemptId) {
@@ -443,9 +443,9 @@ class AuthFlow {
       error: unknown;
       run: Readonly<RedirectRun>;
     }>,
-  ): AuthEvent {
+  ): Promise<AuthEvent> {
     if (!this.isRedirectRunActive(failure.run)) {
-      return { kind: 'none' };
+      return Promise.resolve({ kind: 'none' });
     }
 
     this.redirect = undefined;

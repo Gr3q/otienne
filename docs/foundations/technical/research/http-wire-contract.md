@@ -29,8 +29,9 @@ Auth doc, and app-facing semantics remain governed by the Backend doc. Implement
   3.1-compatible subset (optionally using 3.2-only features later once the toolchain is confirmed).
 - **HTTP gives most of the contract for free:** safe/idempotent method properties, conditional requests
   (`ETag`/`If-Match`/`If-None-Match`), caching directives, `Retry-After`, and RFC 9457 Problem Details
-  for structured errors. Use Problem Details as the single error envelope with registered extension
-  members for CalmColumn error codes that map to the plain-language categories the design corpus requires.
+  for structured errors. Use Problem Details as the single error envelope with stable problem
+  `type` URIs (`urn:calmcolumn:problem:<slug>`) for core failure classes and documented extension
+  members (`fields`, `retryAfter`), without a parallel error-code taxonomy.
 - **For sync/offline mobile clients, the strongest validated patterns are:** opaque cursor pagination
   (AIP-158, Stripe), per-collection opaque change/state tokens with bounded delta responses and an
   explicit "cannot calculate changes → full resync" rule (JMAP RFC 8620, OData delta, CalDAV RFC 6578,
@@ -91,11 +92,12 @@ Auth doc, and app-facing semantics remain governed by the Backend doc. Implement
 - **[Recommendation]** Model polymorphism (e.g., change-event variants) with `oneOf` +
   `discriminator` rather than loose unions; register reusable schemas under `components` and reuse
   Path Items via `components.pathItems` when callbacks are ever needed.
-- **[Recommendation]** Reserve an extension namespace, e.g. `x-calmcolumn-*`, for contract-local
-  metadata (capability flag lists, error-code registry) that must not confuse generic tooling.
+- **[Recommendation]** Keep contract-local metadata out of payloads; capability ids and RFC 9457
+  `type` URIs are the machine-readable registries, and semantic names stay additive.
 - **[Fact]** `webhooks` (3.1-style root map) remains available. CalmColumn has **no notifications
-  of any kind** (design corpus); the approved pre-release contract defines optional capability-gated
-  webhook/event/notification resources for non-CalmColumn clients only, never consumed by the reader.
+  of any kind** (design corpus); the pre-release contract does not define webhook, event-stream,
+  WebSub, or notification resources. Those optional surfaces are deferred and would be added later
+  only as specified additive capability-gated slices.
 
 ### 2.3 Tooling/version support caveats [Facts]
 
@@ -141,7 +143,8 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
     [§3](https://www.rfc-editor.org/rfc/rfc6585#section-3)) lets a server *demand* preconditions.
   - **[Recommendation]** Use strong `ETag`s on mutable state resources. Make `If-Match` optional:
     default write semantics are per-field last-intent-wins (offline-friendly), with `If-Match`
-    available where a stale-write would destroy data.
+    available where a stale-write would destroy data; a precondition mismatch returns `412
+    Precondition Failed`, not `409 Conflict`.
 - **PATCH** [Fact] RFC 5789 defines partial modification through a "patch document" media type
   ([§2](https://www.rfc-editor.org/rfc/rfc5789#section-2)). **[Recommendation]** JSON Merge Patch
   (RFC 7386) semantics for partial state updates (send only changed fields; absent = unchanged) —
@@ -180,11 +183,13 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - JSON:API independently defines an `errors` array with per-error `status`/`source`/`detail`
     ([JSON:API 1.1](https://jsonapi.org/format/1.1/)) — an alternative envelope.
   - **[Recommendation]** Adopt RFC 9457 natively ("OpenAPI errors" = RFC 9457 documented per
-    operation + shared components), with CalmColumn extension members: `code` (registered machine
-    string), optional `fieldErrors`. This maps 1:1 to the corpus requirement of *plain-language,
-    structured error categories* (Auth doc error categories; Backend doc "structured errors for
-    plain-language UI"). JSON:API would add envelope overhead without benefit since we don't need
-    its relationship-linkage machinery.
+    operation + shared components), with stable `type` URIs from one namespace
+    (`urn:calmcolumn:problem:<slug>`), required `title`/`status`, and documented extension members
+    `retryAfter` and `fields` (no parallel `code` taxonomy). Unknown problem types fall back by HTTP
+    status class. This maps 1:1 to the corpus requirement of *plain-language, structured error
+    categories* (Auth doc error categories; Backend doc "structured errors for plain-language UI").
+    JSON:API would add envelope overhead without benefit since we don't need its
+    relationship-linkage machinery.
 
 ---
 
@@ -324,14 +329,15 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ### 6.2 Metadata & discovery
 
-- `GET /service` — server name, contract major version in use, server time, limits
-  (max page sizes), links. (Precedents: Matrix `/versions`; JMAP session.)
-- `GET /capabilities` — typed, additive capability flags exactly mirroring the Backend doc's
-  capability-discovery list, e.g. `serverPreferences`, `feedOptions`, `feedDerivedFiltering`,
-  `opmlImport` (future), each with presence + scope info. Unknown capabilities are ignored by
-  older clients (additive rule). No capability reintroduces user-visible counts or backend-specific UI.
-- **[Proposal]** Include a `syncTokenPolicy` block (retention window, reset behavior) so clients
-  can reason about resyncs.
+- `GET /service` — service identity, contract major/revision, implementation info, limits
+  (page sizes, refresh batch size, sync/token and idempotency retention), and deprecation flag.
+  Responses are server-wide and identical for all callers. (Precedents: Matrix `/versions`; JMAP session.)
+- `GET /capabilities` — unauthenticated (`security: []`), server-wide additive capability map,
+  identical for all callers. One flag covers one feature; unknown ids are ignored; gated operations
+  return `404` with problem type `urn:calmcolumn:problem:unsupported-capability` when unavailable.
+  No capability introduces user-visible counts or backend-specific UI.
+- Limits publish sync-token and idempotency retention windows so clients can reason about resyncs
+  and replay expiry.
 
 ### 6.3 Subscriptions & articles (read-mostly initial scope)
 
@@ -340,15 +346,19 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - `POST /v1/subscriptions` (address → candidates/preview flow per Backend doc; duplication
     detection server-side), `PATCH /v1/subscriptions/{id}` (names, include-in-feed, First-X
     override, mute/fetch settings), `DELETE /v1/subscriptions/{id}`.
-- `GET /v1/articles` — the single list engine. Query facets (all additive, capability-guarded):
-  `subscription`, `view` (`feed` | `later` | `inProgress` | `favourites` | `dismissed` | `source`),
-  `showRead`, ordering fixed newest-first (+ cursor), `limit`, `cursor`.
-  List-view rules (First-X per source, exclusion rules) are **server-computed where the backend owns
+- `GET /v1/articles` — the single list engine. Composable filters combine with AND: `sourceId`,
+  `readingState` (comma-separated list; any listed value matches; absent = any state), and explicit
+  booleans `readLater`, `starred`, `dismissed` (absent = unconstrained; true/false filters that
+  value). No `view` or `showRead` screen taxonomy on the wire; clients assemble Feed, Later,
+  Favourites, Dismissed, and Source views from filters. Default returns all currently available
+  articles; ordering is explicit newest-first (+ cursor), with `limit`, `cursor`, and optional
+  `fields`; cursors bind the full query including filters and fields.
+  List rules (First-X per source, exclusion rules) are **server-computed where the backend owns
   the rules** (self-hosted/extension), or client-computed over fetched pages for dumber backends —
   the contract defines *query semantics*, adapters may pre-compute.
 - `GET /v1/articles/{id}` — full content: processed content, outline headings, footnote targets,
-  word count/read-time **only when available** (never invented — Backend doc), original link,
-  enclosures.
+  word count/read-time only when derivable from available content (omitted otherwise), original
+  link, enclosures.
 - Attachments/media: **[Proposal]** enclosures as first-class URLs (absolute, cacheable, `ETag`),
   with an optional server media-proxy capability (`mediaProxy`) for privacy-conscious servers.
 - Search/filters: **future**; GET filters first, QUERY (RFC 10008) noted as forward-compatible.
@@ -360,8 +370,9 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   all five aspects independent; transitions follow the corpus (unread → in progress → read;
   dismissal clears nothing else).
 - `PATCH /v1/articles/{id}/state` — JSON Merge Patch semantics: only changed fields present;
-  response returns the full resulting state (so a single round-trip reconciles optimistic UI).
-  Optional `If-Match` for conflict-adverse callers (e.g., progress position).
+  explicit `null` clears clearable fields while omission preserves them; response returns the full
+  resulting state (so a single round-trip reconciles optimistic UI). Optional strong `If-Match` for
+  conflict-adverse callers (e.g., progress position), returning `412` on mismatch.
 - `PATCH /v1/article-state` (bulk) — array of per-article field intents; **200** with per-item
   results; optional `Idempotency-Key` for offline-queue replay. **[Proposal]** per-field conflict
   policy: last-write-wins per field (matches "latest intent wins for quick toggles"), timestamps
@@ -372,27 +383,36 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ### 6.5 Delta sync
 
-- `GET /v1/changes?since=<token>[&type=state|content|subscriptions][&maxChanges=n]` →
-  `{ nextToken, hasMore, subscriptions: {added,updated,removed(tombstones)}, content:
-  {added,updated,removed(tombstones)}, state: [{articleId, state, changedAt}], preferencesChanged: bool? }`.
-  - Tokens opaque; server may return fewer changes and a new token (JMAP `maxChanges` pattern);
-    unknown/older tokens → `409`-style problem with `code: "syncTokenExpired"`; client does a
-    bounded resync (re-list + reconcile), never silently.
-  - **State/content split**: a `type=state` delta must not carry new article content — this makes
-    "quiet state reconciliation without fetching articles" expressible (corpus rule).
+- `GET /v1/changes?since=<token>[&types=...][&limit=n][&cursor=...]` →
+  `ChangePage { changes: { subscriptions?, content?, state? }, nextToken?, links? }`
+  (pre-release contract shape).
+  - One opaque token carries independent positions for `subscriptions`, `content`, and `state`.
+    Omit `since` for a baseline (initializes all stream positions at the server's current point,
+    even when `types` filters the empty response); `types` returns and advances only requested
+    streams and preserves unrequested positions in the final `nextToken`. Multi-page runs use
+    `links.next` on intermediate pages and `nextToken` only on the final page; continuation cursors
+    continue the same query without advancing the resumable token.
+  - Unknown or expired tokens return `410 Gone` with problem type
+    `urn:calmcolumn:problem:sync-token-expired`; the client performs a bounded full resync from
+    list endpoints and obtains a fresh baseline, never silently.
+  - **State/content split**: a state-only delta must not carry new article content — state
+    reconciliation does not fetch articles (corpus rule).
   - Tombstones for removed subscriptions and articles preserve idempotent client cleanup.
     **[Recommendation]** Article removal is explicit (deleted, retracted, or removed by backend
-    policy), never inferred from pagination, view filtering, source failure, or a rolling feed
-    window; backends without deletion knowledge must not fabricate removals from omission.
-    Clients hide removed articles and drop cached summary/content availability (content reads
-    return `404 notFound`), while retaining durable reader state keyed by `articleId` for a
-    possible reappearance of the same stable ID; a removal needs no accompanying state event.
-    Tombstones remain representable for at least the delta token retention window, and an
-    expired token triggers a full list resync whose snapshot is authoritative for current
+    policy); omission from pagination, filter queries, source failure, or a rolling feed window is
+    not a removal. Across the entire delta run each article appears at most once in its final state
+    relative to the starting snapshot: unavailable at the end only in `removed`; available at the
+    end only in `added` if absent from the start, otherwise only in `updated`, even if removed and
+    re-added in between. No article appears in both `added`/`updated` and `removed`, so sections
+    apply in any order. Clients hide removed articles and drop cached summary/content availability
+    (content reads return `404 not-found`), while retaining durable reader state keyed by
+    `articleId` for a possible reappearance of the same stable ID; a removal needs no accompanying
+    state event. Tombstones remain representable for at least the delta token retention window, and
+    an expired token triggers a full list resync whose snapshot is authoritative for current
     availability. This is reflected in the pre-release [OpenAPI contract](../../../../contracts/backend/openapi/README.md).
-- **[Proposal]** No push/long-poll in the initial contract (no notifications, pull-only). The approved
-  pre-release contract defines optional capability-gated event streaming and webhook resources
-  for other clients; the reader never consumes them.
+- **[Proposal]** No push/long-poll in the initial contract (no notifications, pull-only). The
+  pre-release contract does not define event streaming or webhook resources; those optional
+  surfaces are deferred.
 
 ### 6.6 Preferences
 
@@ -407,11 +427,17 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 ### 6.7 Refresh (explicit only)
 
 - `POST /v1/refresh` `{ subscriptions?: [ids] }` → either:
-  - **200** `RefreshOutcome` (`{ failures: [...] }`) when the server completes synchronously; or
+  - **200** `RefreshOutcome` (`{ failures: [...] }`) when the server completes synchronously,
+    with per-source failures inline and no links (per-source failures are partial outcomes); or
   - **202** `{ jobId }` with `Location` and `Retry-After` when the server accepts asynchronous work,
-    followed by `GET /v1/refresh/{jobId}` → `running`/`completed`/`failed` status with per-source
-    structured failures and `Retry-After` while running. Requests are validated before acceptance; failures during execution are
-    represented in the job status, not by changing the already-sent `202`.
+    followed by `GET /v1/refresh/{jobId}` → `running`/`completed`/`failed`. `completed` means work
+    finished and may carry per-source failures inline or a paged failure resource at
+    `/refresh/{jobId}/failures`; `failed` is a job-level failure carrying an RFC 9457 `problem`,
+    not a per-source failure list. Requests are validated before acceptance; failures during
+    execution are represented in the job status, not by changing the already-sent `202`.
+    Optional `Idempotency-Key` replays the stored outcome including the same `202` and job handle
+    with `Idempotency-Replayed: true`; a different body returns `422` and a concurrent duplicate
+    returns `409`.
   Contract states: refresh runs **only** when invoked; no scheduled/auto behavior is expressed or
   implied. (Server-side feed *fetching* scheduling is a server implementation matter outside the
   wire contract; the client never receives unprompted content.) The client adapter accepts both
@@ -429,18 +455,22 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   doc (account ownership is backend-side). **[Flag]** not yet designed in the corpus — new design
   work, listed as open question.
 - **Not in user-facing contract**: unread-count fields or screens (internal server/adapter storage/use is allowed if useful), tag resources (deferred),
-  notification/webhook surfaces in reader UX (optional contract slices remain capability-gated for other clients), GReader-compat aliases (compatibility stays in the GReader
+  notification/webhook/event/WebSub surfaces (deferred and not defined in the current contract), GReader-compat aliases (compatibility stays in the GReader
   adapter, outside this contract).
 
 ### 6.9 Errors
 
-- Every error response: RFC 9457 `application/problem+json` with `type` URIs under a stable
-  namespace (e.g. `https://calmcolumn.example/contract/problems/permission-denied`) and an extension
-  member `code` drawn from a **closed registry** mapped to corpus error categories
-  (`unreachable`, `unauthorized`, `sessionExpired`, `invalidCredentials`-adjacent categories live in
-  Auth; data-side codes like `syncTokenExpired`, `feedFetchFailed`, `quotaExceeded`,
-  `validationFailed`).
-- 4xx/5xx documented per operation in OpenAPI via shared `components.responses` (Problem schema).
+- Every error response: RFC 9457 `application/problem+json` with required `type` (stable absolute
+  URI under `urn:calmcolumn:problem:<slug>`), `title`, and `status` matching the HTTP status,
+  optional `detail`/`instance`, and documented extension members `retryAfter` and `fields`; there
+  is no parallel `code` taxonomy. Per-item/target/job failures use the same problem-type registry;
+  clients fall back by HTTP status class for unknown types. `fields` carries field names only and
+  never echoes values.
+- 4xx/5xx documented per operation in OpenAPI via shared `components.responses` (Problem schema);
+  `If-Match` mismatch is `412` `precondition-failed`, unavailable capability is `404`
+  `unsupported-capability`, expired/unknown delta token is `410` `sync-token-expired`,
+  in-flight idempotency duplicate is `409` `conflict`, and same key with different payload is
+  `422` `idempotency-key-mismatch`.
 
 ---
 

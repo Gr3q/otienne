@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: "CalmColumn HTTP API"
-  version: 1.0.0-prerelease.2
+  version: 1.0.0-prerelease.3
   summary: "HTTP API for reading feeds and article state from a CalmColumn reader service."
-  description: |
+  description: |-
     Pre-release v1 HTTP API. Breaking changes are allowed within /v1 until
     the first formal v1 release; afterward evolution within /v1 is
     additive. Data requests use the bearer session described by
@@ -17,44 +17,21 @@ security:
   - bearerAuth: []
 tags:
   - name: Articles
-    description: |
-      Article summaries and full content.
+    description: Article summaries and full content.
   - name: Subscriptions
-    description: |
-      Source feeds available to the signed-in user.
+    description: Source feeds available to the signed-in user.
   - name: Reader state
-    description: |
-      Independent reader-state facets and quiet reading signals.
+    description: Independent reader-state facets and reading signals.
   - name: Refresh
-    description: |
-      Explicit feed refresh, synchronous results, and async job tracking.
+    description: Feed refresh, synchronous results, and async job tracking.
   - name: Delta sync
-    description: |
-      Incremental subscription, content, and state changes with removal
-      tombstones.
+    description: Incremental subscription, content, and state changes with removal tombstones and coalesced final article state.
   - name: Preferences
-    description: |
-      Per-user preferences when the `preferences` capability is available.
+    description: Per-user preferences when the `preferences` capability is available.
   - name: Service & capabilities
-    description: |
-      Discovery, limits, and capability flags.
-  - name: "Optional: Events & webhooks"
-    description: |
-      `eventStream` and `webhookSubscriptions`.
-  - name: "Optional: Sharing & discovery"
-    description: |
-      `socialSharing`, `recommendations`, and `ranking`.
-  - name: "Optional: Counts & metrics"
-    description: |
-      `unreadCounts` and `engagementMetrics`.
-  - name: "Optional: Notifications"
-    description: |
-      `notifications`.
-  - name: Webhooks
-    description: |
-      Outbound callback delivery.
+    description: Discovery, limits, and server-wide capability flags.
 x-tagGroups:
-  - name: "Core API"
+  - name: Core API
     tags:
       - Articles
       - Subscriptions
@@ -63,15 +40,6 @@ x-tagGroups:
       - Delta sync
       - Preferences
       - Service & capabilities
-  - name: "Optional capabilities"
-    tags:
-      - "Optional: Events & webhooks"
-      - "Optional: Sharing & discovery"
-      - "Optional: Counts & metrics"
-      - "Optional: Notifications"
-  - name: Webhooks
-    tags:
-      - Webhooks
 paths:
   /service:
     get:
@@ -79,19 +47,21 @@ paths:
       summary: Read service identity, contract version, and limits.
       tags:
         - Service & capabilities
-      description: |
-        Clients should read published limits before relying on defaults;
-        limits may differ per server. Treat unknown response members as
-        additive.
+      description: |-
+        Published limits may differ per server. Responses are server-wide, identical
+        for all callers, and not per-user. Unknown response members may be added and
+        are ignored by clients.
       security: []
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Service discovery metadata.
+          description: Service discovery metadata; identical for all callers.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -101,7 +71,7 @@ paths:
                 contract:
                   name: calmcolumn-backend
                   major: 1
-                  revision: 2
+                  revision: 3
                 implementation:
                   name: xExtension-CalmColumn
                   version: 0.3.0
@@ -116,6 +86,7 @@ paths:
                   maxBatchStateItems: 200
                   syncTokenRetentionSeconds: 604800
                   syncSessionRetentionSeconds: 3600
+                  idempotencyRetentionSeconds: 86400
         '304':
           $ref: '#/components/responses/NotModified'
         '503':
@@ -123,22 +94,26 @@ paths:
   /capabilities:
     get:
       operationId: getCapabilities
-      summary: Read additive capability flags.
+      summary: Read additive server-wide capability flags.
       tags:
         - Service & capabilities
-      description: |
-        Check this before using optional features. Hide or explain a feature
-        when its capability is absent or false, and expect `unsupported` from
-        calls to unavailable operations. Ignore unknown capability ids.
+      description: |-
+        Returns server-wide capability availability, identical for all callers. Gated
+        operations are unavailable when their capability is absent or false and
+        return `404` with problem type
+        `urn:calmcolumn:problem:unsupported-capability`. Capability ids are additive;
+        unknown ids are ignored by clients.
       security: []
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Capability map. Unknown capability ids are ignored by clients.
+          description: Server-wide capability map. Unknown capability ids are ignored by clients.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -148,8 +123,6 @@ paths:
                   serverPreferences:
                     available: false
                   deltaSync:
-                    available: true
-                  readerViews:
                     available: true
                   sparseFields:
                     available: true
@@ -171,10 +144,10 @@ paths:
       summary: List source feeds for the authenticated user with cursor pagination.
       tags:
         - Subscriptions
-      description: |
-        Sources are returned in the server's stable order. Missing sources in
-        one page are not deletions; explicit removals arrive as subscription
-        tombstones in `/changes`.
+      description: |-
+        Sources are returned in the server's stable order. Absence from a list page
+        is not a removal; explicit removals appear as subscription tombstones in
+        `/changes`.
       parameters:
         - name: limit
           in: query
@@ -196,6 +169,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -211,11 +186,11 @@ paths:
         '304':
           $ref: '#/components/responses/NotModified'
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -223,36 +198,65 @@ paths:
   /articles:
     get:
       operationId: listArticles
-      summary: List article summaries for one reader view with opaque cursor pagination.
+      summary: List available article summaries with composable filters and opaque cursor pagination.
       tags:
         - Articles
-      description: |
-        The server applies fixed view filtering and ordering. `readerViews`
-        gates views other than `feed`; `sparseFields` gates `fields`. Clients
-        must treat an absent article as unavailable, not deleted; explicit
-        removals arrive only as `content.removed` tombstones in `/changes`.
+      description: |-
+        Returns all currently available articles newest-first when no filter is
+        supplied. Filters combine with AND: `sourceId`; `readingState` (any listed
+        value matches); and `readLater`, `starred`, and `dismissed` (omitted applies
+        no constraint; true or false filters that value). `sparseFields` gates
+        `fields`; supplying `fields` while `sparseFields` is unavailable returns
+        `404` with problem type `urn:calmcolumn:problem:unsupported-capability`.
+        Cursors are bound to the complete query including all filters and `fields`;
+        changing any filter or the field selection invalidates the cursor. View
+        filter combinations: Feed = `dismissed=false&readLater=false` (add
+        `readingState=unread,inProgress` to include only unread and in-progress articles); Later Read
+        later = `readLater=true&dismissed=false`; Later In progress =
+        `readingState=inProgress&readLater=false&dismissed=false`; Favourites =
+        `starred=true&dismissed=false`; Dismissed = `dismissed=true`; Source =
+        `sourceId=<sourceId>&dismissed=false`. Absence from a result is not removal;
+        removals appear only as `content.removed` entries in `/changes`.
       parameters:
-        - name: view
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [feed, laterReadLater, laterInProgress, favourites, dismissed, source]
-            default: feed
-          description: "View whose server-defined filtering and ordering apply."
         - name: sourceId
           in: query
           required: false
           schema:
             type: string
-          description: Required when view is source; rejected for other views.
-        - name: showRead
+          description: Optional source filter; an unknown or out-of-scope source returns `404`.
+        - name: readingState
+          in: query
+          required: false
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - unread
+                - inProgress
+                - read
+            uniqueItems: true
+          description: Comma-separated reading-state filter; any listed value matches; omitted matches any state.
+        - name: readLater
           in: query
           required: false
           schema:
             type: boolean
-            default: false
-          description: Include finished articles when true; hide them when false.
+          description: Filter by read-later flag; omitted applies no constraint.
+        - name: starred
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Filter by starred flag; omitted applies no constraint.
+        - name: dismissed
+          in: query
+          required: false
+          schema:
+            type: boolean
+          description: Filter by dismissed flag; omitted applies no constraint.
         - name: limit
           in: query
           required: false
@@ -266,7 +270,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Opaque cursor from links.next; bound to view, sourceId, showRead, and fields.
+          description: Opaque cursor from links.next; bound to sourceId, readingState, readLater, starred, dismissed, and fields.
         - name: fields
           in: query
           required: false
@@ -276,16 +280,25 @@ paths:
             type: array
             items:
               type: string
-              enum: [articleId, sourceId, title, publishedAt, excerpt, originalUrl, state]
+              enum:
+                - articleId
+                - sourceId
+                - title
+                - publishedAt
+                - excerpt
+                - originalUrl
+                - state
             uniqueItems: true
-          description: Comma-separated sparse field selection. articleId is always returned; omitted selects all fields.
+          description: Comma-separated sparse field selection. Requires `sparseFields`. `articleId` is always returned; omitted selects all fields.
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Newest-first page of article summaries. No totals or counts are returned.
+          description: Newest-first page of available article summaries for the query. No totals or counts are returned.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -304,17 +317,17 @@ paths:
                       starred: false
                       dismissed: false
                 links:
-                  next: '?view=feed&showRead=false&limit=50&cursor=st_cursor_example'
+                  next: '?limit=50&cursor=st_cursor_example'
         '304':
           $ref: '#/components/responses/NotModified'
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFoundOrUnsupportedCapability'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -325,27 +338,46 @@ paths:
       summary: Read bounded content, state, and subscription changes since an opaque token.
       tags:
         - Delta sync
-      description: |
-        Call with `since` to continue incremental sync, or without it to get a
-        baseline token and no changes. Follow `links.next` until the final
-        page's `nextToken`; use only `cursor` on continuation pages. State
-        changes never require reading content. `content.removed` carries
-        explicit tombstones for articles removed from the server's stored
-        articles—not omissions caused by pagination, view filtering, source
-        failures, or rolling feed windows—and stays representable for at least
-        the token retention window. Removed content is no longer served by
-        content reads; durable reader state keyed by `articleId` may be
-        retained and reapplied if the same stable ID later returns. Expired or
-        unknown tokens return `409 syncTokenExpired`, requiring a full resync
-        from list endpoints. Servers without deletion knowledge must not
-        fabricate removals.
+      description: |-
+        Without `since`, the response is a baseline: it contains no changes for
+        requested streams and a `nextToken` that initializes all three stream
+        positions—subscriptions, content, and state—at the server's current point,
+        even when `types` restricts the returned streams. With `since`, it returns
+        changes after the token. `types` returns and advances only the requested
+        streams; unrequested stream positions are preserved unchanged in the final
+        `nextToken`. Multi-page runs emit `links.next` on intermediate pages and
+        `nextToken` only on the final page; continuation requests send only `cursor`
+        and continue the same query without advancing the resumable token. State
+        changes do not require content reads.
+
+        Across the entire delta run (all pages until the final `nextToken`), each
+        article appears at most once in its final state relative to the starting
+        snapshot: an article unavailable at the end appears only in
+        `content.removed`; an article available at the end appears only in
+        `content.added` if absent from the starting snapshot, otherwise only in
+        `content.updated`, even if removed and re-added during the run. No article
+        appears in both `added`/`updated` and `removed` within the run, so sections
+        can be applied in any order without precedence resolution.
+
+        `content.removed` contains explicit tombstones for articles unavailable at
+        the end of the run, such as deletion, retraction, or removal by server
+        policy. Omission from a page, filter query, failed source, or rolling window
+        is not a removal. Removed articles are no longer served by content reads
+        (`404` with problem type `urn:calmcolumn:problem:not-found`). Durable reader
+        state is keyed by `articleId` and remains eligible to apply if the same
+        stable ID later reappears. Tombstones remain representable for at least the
+        token retention window. Expired or unknown tokens return `410 Gone` with
+        problem type `urn:calmcolumn:problem:sync-token-expired`; list endpoints
+        provide the authoritative current snapshot for a new baseline. Requires
+        `deltaSync`; when unavailable the operation returns `404` with problem type
+        `urn:calmcolumn:problem:unsupported-capability`.
       parameters:
         - name: since
           in: query
           required: false
           schema:
             type: string
-          description: Opaque token from a previous nextToken response.
+          description: Opaque token from a previous nextToken response; omit for a baseline token.
         - name: types
           in: query
           required: false
@@ -356,7 +388,7 @@ paths:
             items:
               type: string
               enum: [subscriptions, content, state]
-          description: Comma-separated change streams; omitted requests all streams.
+          description: Comma-separated change streams to return and advance; omitted requests all streams. Unrequested stream positions stay unchanged in nextToken.
         - name: limit
           in: query
           required: false
@@ -370,14 +402,16 @@ paths:
           required: false
           schema:
             type: string
-          description: Opaque continuation cursor from links.next; other parameters must be omitted.
+          description: Opaque continuation cursor from links.next; other query parameters must be omitted.
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Bounded change page; final pages include nextToken instead of links.next.
+          description: Bounded change page; final pages include `nextToken` instead of `links.next`.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -407,13 +441,15 @@ paths:
         '304':
           $ref: '#/components/responses/NotModified'
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
-        '409':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UnsupportedCapability'
+        '410':
+          $ref: '#/components/responses/SyncTokenExpired'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -424,10 +460,12 @@ paths:
       summary: Read full article content and metadata.
       tags:
         - Articles
-      description: |
-        Requires `articleContent`. Omit unavailable metadata rather than
-        inventing it. After `ContentChanges.removed`, clients must discard
-        cached content and stop serving it; reads return `404 notFound`.
+      description: |-
+        Requires `articleContent`; when unavailable the operation returns `404` with
+        problem type `urn:calmcolumn:problem:unsupported-capability`. Fields
+        unavailable from the source are omitted. After `ContentChanges.removed`,
+        the article is no longer served and reads return `404` with problem type
+        `urn:calmcolumn:problem:not-found`.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -437,6 +475,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -457,11 +497,11 @@ paths:
         '304':
           $ref: '#/components/responses/NotModified'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFoundOrUnsupportedCapability'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -472,10 +512,10 @@ paths:
       summary: Read durable reader state and reading signals for one article.
       tags:
         - Reader state
-      description: |
-        Facets are independent and must not be collapsed into one derived
-        status. Signals are quiet metadata for resume or ordering only;
-        applying state updates requires `readerStateWrites`.
+      description: |-
+        Independent reader-state facets and reading signals for one article.
+        Reading state is readable when `readerStateWrites` is unavailable; state
+        updates require `readerStateWrites`.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -485,6 +525,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -502,11 +544,11 @@ paths:
         '304':
           $ref: '#/components/responses/NotModified'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -516,11 +558,16 @@ paths:
       summary: Apply a partial reader-state update to one article.
       tags:
         - Reader state
-      description: |
-        Requires `readerStateWrites`. Applies only supplied fields using JSON
-        Merge Patch and returns the resulting state. Replays are safe for
-        offline queues; use `If-Match` when a write must not overwrite newer
-        state. Validation is atomic.
+      description: |-
+        Requires `readerStateWrites`; when unavailable the operation returns `404`
+        with problem type `urn:calmcolumn:problem:unsupported-capability`. Applies
+        only supplied fields using JSON Merge Patch and returns the resulting state.
+        Omitting `progress` leaves saved progress unchanged; explicit
+        `progress: null` clears saved progress. Unknown request members are rejected
+        with `400` (`urn:calmcolumn:problem:validation-failed`). With `If-Match`, a
+        mismatch returns `412` with problem type
+        `urn:calmcolumn:problem:precondition-failed`. Validation is atomic.
+        `Idempotency-Key` replays the stored response.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfMatch'
@@ -534,6 +581,7 @@ paths:
             example:
               readLater: true
               starred: false
+              progress: null
       responses:
         '200':
           description: Resulting article state and reading signals.
@@ -553,15 +601,19 @@ paths:
                 signals:
                   lastOpenedAt: '2026-01-05T10:05:00Z'
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFoundOrUnsupportedCapability'
         '409':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -572,11 +624,14 @@ paths:
       summary: Apply reader-state updates for multiple articles with per-target outcomes.
       tags:
         - Reader state
-      description: |
-        Requires `batchState`. Targets are independent: valid updates apply
-        even when others are rejected. Reconcile each target's result
-        independently; request size is bounded by the server's
-        `maxBatchStateItems`.
+      description: |-
+        Requires `batchState`; when unavailable the operation returns `404` with
+        problem type `urn:calmcolumn:problem:unsupported-capability`. Targets are
+        independent: valid updates apply even when others are rejected, and rejected
+        targets carry RFC 9457 problem objects in `error`. Unknown request members
+        are rejected with `400` (`urn:calmcolumn:problem:validation-failed`). Request
+        size is bounded by `maxBatchStateItems`. `Idempotency-Key` replays the
+        stored response.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -604,13 +659,17 @@ paths:
                 applied: [art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2]
                 rejected: []
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UnsupportedCapability'
         '409':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -621,10 +680,10 @@ paths:
       summary: Read typed per-user preferences from the active authority.
       tags:
         - Preferences
-      description: |
-        Requires `preferences`; otherwise clients keep preferences
-        device-local. Use the returned revision or ETag for optimistic
-        concurrency when writing.
+      description: |-
+        Requires `preferences`; when unavailable the operation returns `404` with
+        problem type `urn:calmcolumn:problem:unsupported-capability`. The response
+        carries a strong `ETag` and revision for optimistic concurrency on writes.
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
@@ -633,6 +692,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -667,9 +728,11 @@ paths:
         '304':
           $ref: '#/components/responses/NotModified'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UnsupportedCapability'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -679,11 +742,16 @@ paths:
       summary: Replace the complete preferences document idempotently.
       tags:
         - Preferences
-      description: |
-        Requires `preferences`. Replaces the whole document, so clients must
-        include every section they want to keep. Validation is atomic and
-        leaves prior values unchanged on `validationFailed`. Use `If-Match`
-        for concurrent edits and `Idempotency-Key` for replay.
+      description: |-
+        Requires `preferences`; when unavailable the operation returns `404` with
+        problem type `urn:calmcolumn:problem:unsupported-capability`. Replaces the
+        complete document; omitted sections are not preserved. Unknown request
+        members are rejected with `400` (`urn:calmcolumn:problem:validation-failed`).
+        Validation is atomic; failed validation leaves the stored document
+        unchanged. With `If-Match`, a mismatch returns `412` with problem type
+        `urn:calmcolumn:problem:precondition-failed`. With `Idempotency-Key`, a
+        matching retry replays the stored response, a different fingerprint returns
+        `422`, and a concurrent duplicate returns `409`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -749,13 +817,19 @@ paths:
                   gestureHintDismissed: true
                   onboardingState: completed
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UnsupportedCapability'
         '409':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -765,10 +839,16 @@ paths:
       summary: Apply a validated partial preferences update.
       tags:
         - Preferences
-      description: |
-        Requires `preferences`. Merges only supplied fields; validation is
-        atomic. Use `If-Match` for concurrent edits and `Idempotency-Key` for
-        replay.
+      description: |-
+        Requires `preferences`; when unavailable the operation returns `404` with
+        problem type `urn:calmcolumn:problem:unsupported-capability`. Merges only
+        supplied fields using JSON Merge Patch. Unknown request members are rejected
+        with `400` (`urn:calmcolumn:problem:validation-failed`). Validation is
+        atomic. Explicit null clears a field value where the schema allows it. With
+        `If-Match`, a mismatch returns `412` with problem type
+        `urn:calmcolumn:problem:precondition-failed`. With `Idempotency-Key`, a
+        matching retry replays the stored response, a different fingerprint returns
+        `422`, and a concurrent duplicate returns `409`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -807,13 +887,19 @@ paths:
                 account:
                   onboardingState: completed
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UnsupportedCapability'
         '409':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -824,11 +910,12 @@ paths:
       summary: Reset Include in Feed and First X preferences only.
       tags:
         - Preferences
-      description: |
-        Requires `preferences`. Resets only presentation controls (Include in
-        Feed, First X defaults and per-source overrides); reading preferences,
-        account state, and reader state stay untouched. Safe to retry with
-        `Idempotency-Key`.
+      description: |-
+        Requires `preferences`; when unavailable the operation returns `404` with
+        problem type `urn:calmcolumn:problem:unsupported-capability`. Resets
+        presentation preferences (`includeInFeed`, `firstX` defaults and per-source
+        overrides). Reading preferences, account state, and reader state are
+        unchanged. `Idempotency-Key` replays the stored response.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
@@ -856,9 +943,15 @@ paths:
                 account:
                   onboardingState: completed
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UnsupportedCapability'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -866,17 +959,23 @@ paths:
   /refresh:
     post:
       operationId: startRefresh
-      summary: Explicitly fetch current feed content for the authenticated user.
+      summary: Fetch current feed content for the authenticated user.
       tags:
         - Refresh
-      description: |
-        Explicit user action only; clients must not call it on a schedule, in
-        the background, or implicitly on launch/resume. Optional `sourceIds`
-        narrows the refresh, and per-source failures do not discard successful
-        sources. Servers may complete synchronously (`200`) or accept a job
-        (`202`); poll the returned status link honoring `Retry-After`. Retry
-        the same attempt with the same `Idempotency-Key` so a lost response
-        does not repeat server work.
+      description: |-
+        Fetches current feed content for the authenticated user. Optional `sourceIds`
+        narrows the refresh; request bodies are strict and reject unknown members
+        with `400` (`urn:calmcolumn:problem:validation-failed`). Per-source failures
+        are returned as partial outcomes and do not discard successful sources. A
+        synchronous result returns `200` with failures inline in
+        `RefreshOutcome.failures`. An asynchronous acceptance returns `202` with
+        relative `Location` and `Retry-After`; the job status resource reports
+        progress. A completed job may include per-source failures inline or a
+        failure-page link. A failed job carries a job-level RFC 9457 `problem` and
+        no per-source failure list. With `Idempotency-Key`, a matching retry replays
+        the stored outcome—including the same `202` and job handle—with
+        `Idempotency-Replayed: true`; a different body with the same key returns
+        `422` and a concurrent duplicate returns `409`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -889,7 +988,7 @@ paths:
               sourceIds: [src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3]
       responses:
         '200':
-          description: Refresh completed synchronously.
+          description: Refresh completed synchronously; per-source failures are inline in `failures` and successful sources still refreshed.
           headers:
             Idempotency-Replayed:
               $ref: '#/components/headers/IdempotencyReplayed'
@@ -915,13 +1014,15 @@ paths:
               example:
                 jobId: refresh-job-1
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '409':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -929,21 +1030,27 @@ paths:
   /refresh/{jobId}:
     get:
       operationId: getRefreshJob
-      summary: Read transient status for an explicit refresh job.
+      summary: Read status of an asynchronous refresh job.
       tags:
         - Refresh
-      description: |
-        Poll only jobs accepted with `202`; honor `Retry-After` and stop
-        polling at a terminal status. Clients must bound polling. Unknown or
-        expired jobs return `404 notFound`.
+      description: |-
+        Status of an asynchronous refresh job accepted with `202`. Transient status:
+        no ETag is returned and conditional reads are not supported. `running` jobs
+        may advertise the next polling delay in `Retry-After`. `completed` jobs
+        finished work and may include per-source failures inline or a link to paged
+        failures. `failed` jobs could not execute and carry a job-level RFC 9457
+        `problem` with no per-source failure list. Unknown or expired jobs return
+        `404` with problem type `urn:calmcolumn:problem:not-found`.
       parameters:
         - $ref: '#/components/parameters/JobId'
       responses:
         '200':
-          description: Refresh job status. Running jobs advertise the next polling delay.
+          description: Refresh job status. Running jobs may include `Retry-After`.
           headers:
             Retry-After:
               $ref: '#/components/headers/RetryAfter'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
           content:
             application/json:
               schema:
@@ -953,13 +1060,15 @@ paths:
                 status: completed
                 failures:
                   - sourceId: src_broken_feed
-                    code: unavailable
+                    type: urn:calmcolumn:problem:unavailable
+                    title: Source unavailable
+                    status: 503
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -970,9 +1079,12 @@ paths:
       summary: Page through refresh job failures when a job has many failed sources.
       tags:
         - Refresh
-      description: |
-        Follow a completed job's failure link to page per-source failures.
-        Cursors are scoped to that job.
+      description: |-
+        Per-source failures for a completed refresh job when the job status carries a
+        failure-page link. Cursors are scoped to that job. The failure list is
+        stable once completed and supports conditional reads with strong `ETag` and
+        `If-None-Match`. Unknown, expired, or non-completed jobs return `404` with
+        problem type `urn:calmcolumn:problem:not-found`.
       parameters:
         - $ref: '#/components/parameters/JobId'
         - name: limit
@@ -989,9 +1101,10 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Failed source entries for a refresh job.
+          description: Failed source entries for a completed refresh job.
           content:
             application/json:
               schema:
@@ -999,796 +1112,28 @@ paths:
               example:
                 items:
                   - sourceId: src_broken_feed
-                    code: unavailable
+                    type: urn:calmcolumn:problem:unavailable
+                    title: Source unavailable
+                    status: 503
                 links:
                   next: '?limit=50&cursor=st_cursor_example'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '404':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /counts:
-    get:
-      operationId: getCounts
-      summary: Read unread and source count summaries when the unreadCounts capability is available.
-      tags:
-        - "Optional: Counts & metrics"
-      description: |
-        Requires `unreadCounts`. Returns optional count data; clients must not
-        require it for core reading and must not treat this call as a refresh
-        trigger.
-      parameters:
-        - name: view
-          description: Count view to summarize.
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [feed, later, favourites, dismissed, source]
-            default: feed
-        - name: sourceId
-          description: Source identifier when summarizing view=source.
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Count summary for the requested view.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Counts'
-              example:
-                unread: 42
-                bySource:
-                  - sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                    unread: 12
-                    starred: 3
-                    dismissed: 0
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /metrics:
-    get:
-      operationId: getMetrics
-      summary: Read service-provided engagement metrics when the engagementMetrics capability is available.
-      tags:
-        - "Optional: Counts & metrics"
-      description: |
-        Requires `engagementMetrics`. Returns optional server-defined metrics;
-        clients must not require them for core reading, use them to alter core
-        list ordering, or treat this call as a refresh trigger.
-      parameters:
-        - name: articleId
-          description: Filter metric points to one article.
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: sourceId
-          description: Filter metric points to one source.
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: from
-          description: Include metric points at or after this timestamp.
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          description: Include metric points at or before this timestamp.
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-        - name: cursor
-          description: Opaque cursor from a previous links.next response.
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: "Server-defined metric points."
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MetricPage'
-              example:
-                items:
-                  - name: opens
-                    value: 18
-                    articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-                    sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                    updatedAt: '2026-01-05T12:00:00Z'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /shared-items:
-    get:
-      operationId: listSharedItems
-      summary: Read shared items when the socialSharing capability is available.
-      tags:
-        - "Optional: Sharing & discovery"
-      description: |
-        Requires `socialSharing`. Page with the returned cursor.
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-        - name: cursor
-          description: Opaque cursor from a previous links.next response.
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Cursor-paged shared items.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SharedItemPage'
-              example:
-                items:
-                  - sharedItemId: shared_4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c
-                    article:
-                      articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-                      sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                      title: A quiet morning
-                      publishedAt: '2026-01-05T09:00:00Z'
-                      originalUrl: https://fieldnotes.example/quiet-morning
-                    sharedBy:
-                      id: user_42
-                      displayName: Maya
-                    sharedAt: '2026-01-05T11:00:00Z'
-                    note: Worth reading.
-                    url: https://calmcolumn.example/shared/shared_4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c
-                links:
-                  next: '?limit=50&cursor=st_cursor_example'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-    post:
-      operationId: createSharedItem
-      summary: Share an article when the socialSharing capability is available.
-      tags:
-        - "Optional: Sharing & discovery"
-      description: |
-        Requires `socialSharing`. Creates a share; use `Idempotency-Key` to
-        retry safely. Duplicate or non-shareable targets return `409
-        conflict`.
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SharedItemRequest'
-            example:
-              articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-              note: Worth reading.
-      responses:
-        '201':
-          description: Created shared item.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SharedItem'
-              example:
-                sharedItemId: shared_4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c
-                article:
-                  articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-                  sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                  title: A quiet morning
-                  publishedAt: '2026-01-05T09:00:00Z'
-                  originalUrl: https://fieldnotes.example/quiet-morning
-                sharedBy:
-                  id: user_42
-                  displayName: Maya
-                sharedAt: '2026-01-05T11:00:00Z'
-                note: Worth reading.
-                url: https://calmcolumn.example/shared/shared_4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '409':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /shared-items/{sharedItemId}:
-    delete:
-      operationId: deleteSharedItem
-      summary: Remove a shared item when the socialSharing capability is available.
-      tags:
-        - "Optional: Sharing & discovery"
-      description: |
-        Requires `socialSharing`. Missing or out-of-scope items return `404
-        notFound`; repeated deletion should be treated as already absent.
-      parameters:
-        - name: sharedItemId
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Opaque, user-scoped shared item identifier.
-      responses:
-        '204':
-          description: Shared item removed.
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '404':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /recommendations:
-    get:
-      operationId: listRecommendations
-      summary: Read recommended articles when the recommendations capability is available.
-      tags:
-        - "Optional: Sharing & discovery"
-      description: |
-        Requires `recommendations`. Server-defined suggestions for clients
-        that opt in; reasons and order are server-defined and must not affect
-        core list ordering.
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-        - name: cursor
-          description: Opaque cursor from a previous links.next response.
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: "Recommended article entries; order and reasons are server-defined."
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecommendationPage'
-              example:
-                items:
-                  - article:
-                      articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-                      sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                      title: A quiet morning
-                      publishedAt: '2026-01-05T09:00:00Z'
-                    reason: Related to your Field Notes reading.
-                    score: 0.82
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /rankings:
-    get:
-      operationId: listRankedArticles
-      summary: Read ranked articles when the ranking capability is available.
-      tags:
-        - "Optional: Sharing & discovery"
-      description: |
-        Requires `ranking`. Server-defined ranking for a view; `rank` is
-        advisory and must not alter core Feed ordering.
-      parameters:
-        - name: view
-          description: View whose ranked article set is requested.
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [feed, later, favourites, dismissed, source]
-            default: feed
-        - name: sourceId
-          description: Source identifier when ranking view=source.
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-        - name: cursor
-          description: Opaque cursor from a previous links.next response.
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Ranked article entries; rank is server-defined and never required for core Feed ordering.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RankedArticlePage'
-              example:
-                items:
-                  - rank: 1
-                    score: 0.94
-                    article:
-                      articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-                      sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                      title: A quiet morning
-                      publishedAt: '2026-01-05T09:00:00Z'
-                links:
-                  next: '?view=feed&limit=50&cursor=st_cursor_example'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /events:
-    get:
-      operationId: getEvents
-      summary: Read or long-poll events when the eventStream capability is available.
-      tags:
-        - "Optional: Events & webhooks"
-      description: |
-        Requires `eventStream`. JSON mode pages events or long-polls up to
-        `wait` seconds (empty page on timeout); SSE mode emits frames whose
-        data matches `Event`. Resume from `nextToken`/`since`. Events are
-        opt-in and must never trigger implicit feed refresh or content
-        insertion.
-      parameters:
-        - name: since
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Opaque token from a previous nextToken response.
-        - name: types
-          in: query
-          required: false
-          style: form
-          explode: false
-          schema:
-            type: array
-            items:
-              type: string
-              enum: [contentAdded, articleUpdated, stateChanged, subscriptionsChanged, refreshCompleted, refreshFailed, sharedItemChanged]
-          description: Comma-separated event types; omitted requests all types.
-        - name: wait
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 60
-            default: 0
-          description: Long-poll wait seconds for JSON responses.
-        - $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        '200':
-          description: Event page or server-sent event stream.
           headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
             ETag:
               $ref: '#/components/headers/ETag'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventPage'
-              example:
-                events:
-                  - eventId: evt_1
-                    type: contentAdded
-                    occurredAt: '2026-01-05T13:00:00Z'
-                    sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                    articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-                nextToken: evt_token_next
-            text/event-stream:
-              schema:
-                type: string
-                description: Server-sent event frames with id, event type, and JSON data matching Event.
         '304':
           $ref: '#/components/responses/NotModified'
-        '400':
-          $ref: '#/components/responses/Problem'
         '401':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /event-subscriptions:
-    get:
-      operationId: listEventSubscriptions
-      summary: List webhook event subscriptions when the webhookSubscriptions capability is available.
-      tags:
-        - "Optional: Events & webhooks"
-      description: |
-        Requires `webhookSubscriptions`. Page with the returned cursor.
-        Signing secrets are never returned.
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-        - name: cursor
-          description: Opaque cursor from a previous links.next response.
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Cursor-paged webhook subscriptions.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventSubscriptionPage'
-              example:
-                items:
-                  - subscriptionId: webhook_sub_1
-                    callbackUrl: https://client.example/hooks/calmcolumn
-                    eventTypes: [contentAdded, refreshCompleted]
-                    active: true
-                    createdAt: '2026-01-05T12:30:00Z'
-                links:
-                  next: '?limit=50&cursor=st_cursor_example'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-    post:
-      operationId: createEventSubscription
-      summary: Register a webhook callback when the webhookSubscriptions capability is available.
-      tags:
-        - "Optional: Events & webhooks"
-      description: |
-        Requires `webhookSubscriptions`. Registers a callback and event types;
-        `secret` is write-only and never returned. Use `Idempotency-Key` for
-        replays; duplicate callbacks return `409 conflict`.
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EventSubscriptionRequest'
-            example:
-              callbackUrl: https://client.example/hooks/calmcolumn
-              eventTypes: [contentAdded, refreshCompleted]
-              secret: example-shared-signing-secret
-      responses:
-        '201':
-          description: Created webhook subscription; the signing secret is not returned.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventSubscription'
-              example:
-                subscriptionId: webhook_sub_1
-                callbackUrl: https://client.example/hooks/calmcolumn
-                eventTypes: [contentAdded, refreshCompleted]
-                active: true
-                createdAt: '2026-01-05T12:30:00Z'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '409':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /event-subscriptions/{subscriptionId}:
-    get:
-      operationId: getEventSubscription
-      summary: Read one webhook subscription.
-      tags:
-        - "Optional: Events & webhooks"
-      description: |
-        Requires `webhookSubscriptions`. Signing secrets are omitted; foreign
-        or unknown subscriptions return `404 notFound`.
-      parameters:
-        - $ref: '#/components/parameters/SubscriptionId'
-      responses:
-        '200':
-          description: Webhook subscription.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventSubscription'
-              example:
-                subscriptionId: webhook_sub_1
-                callbackUrl: https://client.example/hooks/calmcolumn
-                eventTypes: [contentAdded, refreshCompleted]
-                active: true
-                createdAt: '2026-01-05T12:30:00Z'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-    patch:
-      operationId: updateEventSubscription
-      summary: Update webhook event types, callback, or active state.
-      tags:
-        - "Optional: Events & webhooks"
-      description: |
-        Requires `webhookSubscriptions`. Merge-patches supplied fields;
-        `secret` updates are write-only and never returned. Use
-        `Idempotency-Key` for replays.
-      parameters:
-        - $ref: '#/components/parameters/SubscriptionId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/EventSubscriptionPatch'
-            example:
-              eventTypes: [contentAdded, refreshFailed]
-              active: false
-      responses:
-        '200':
-          description: Updated webhook subscription.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventSubscription'
-              example:
-                subscriptionId: webhook_sub_1
-                callbackUrl: https://client.example/hooks/calmcolumn
-                eventTypes: [contentAdded, refreshFailed]
-                active: false
-                createdAt: '2026-01-05T12:30:00Z'
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '404':
-          $ref: '#/components/responses/Problem'
-        '409':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-    delete:
-      operationId: deleteEventSubscription
-      summary: Remove a webhook subscription.
-      tags:
-        - "Optional: Events & webhooks"
-      description: |
-        Requires `webhookSubscriptions`. Removes the subscription; `404
-        notFound` means unknown or out of scope.
-      parameters:
-        - $ref: '#/components/parameters/SubscriptionId'
-      responses:
-        '204':
-          description: Webhook subscription removed.
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '404':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-  /notification-preferences:
-    get:
-      operationId: getNotificationPreferences
-      summary: Read notification preferences when the notifications capability is available.
-      tags:
-        - "Optional: Notifications"
-      description: |
-        Requires `notifications`. Optional delivery preferences for clients
-        that opt in.
-      responses:
-        '200':
-          description: Notification preferences.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotificationPreferences'
-              example:
-                enabled: false
-                eventTypes: [contentAdded, refreshFailed]
-                channels:
-                  - channelId: channel_email_1
-                    kind: email
-                    enabled: false
-                    config:
-                      address: reader@example.com
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-    put:
-      operationId: replaceNotificationPreferences
-      summary: Replace notification preferences when the notifications capability is available.
-      tags:
-        - "Optional: Notifications"
-      description: |
-        Requires `notifications`. Replaces the full preferences document
-        atomically; optional `Idempotency-Key` replays the stored outcome.
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NotificationPreferences'
-            example:
-              enabled: true
-              eventTypes: [contentAdded, refreshFailed]
-              channels:
-                - channelId: channel_webhook_1
-                  kind: webhook
-                  enabled: true
-                  config:
-                    url: https://client.example/hooks/calmcolumn
-      responses:
-        '200':
-          description: Stored notification preferences.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotificationPreferences'
-              example:
-                enabled: true
-                eventTypes: [contentAdded, refreshFailed]
-                channels:
-                  - channelId: channel_webhook_1
-                    kind: webhook
-                    enabled: true
-                    config:
-                      url: https://client.example/hooks/calmcolumn
-        '400':
-          $ref: '#/components/responses/Problem'
-        '401':
-          $ref: '#/components/responses/Problem'
-        '403':
-          $ref: '#/components/responses/Problem'
-        '409':
-          $ref: '#/components/responses/Problem'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-webhooks:
-  eventNotification:
-    post:
-      tags:
-        - Webhooks
-      summary: Deliver one or more events to a registered webhook callback.
-      description: |
-        Sent by the server to a registered callback; not an endpoint hosted by
-        this API. Clients must verify `CalmColumn-Signature` as hex-encoded
-        HMAC-SHA256 of the raw request body using the shared secret before
-        processing, and respond 2xx to acknowledge. Non-2xx or network
-        failures may be retried with backoff.
-      parameters:
-        - name: CalmColumn-Signature
-          in: header
-          required: true
-          schema:
-            type: string
-          description: Hex-encoded HMAC-SHA256 of the raw request body using the subscription secret.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EventEnvelope'
-            example:
-              subscriptionId: webhook_sub_1
-              events:
-                - eventId: evt_1
-                  type: contentAdded
-                  occurredAt: '2026-01-05T13:00:00Z'
-                  sourceId: src_5f0d1d7b4f5e4d63a8e6b7c9d0e1f2a3
-                  articleId: art_3e1d3b3c0f6f4a35a7c0e8b8a9c6b1d2
-      responses:
-        '2XX':
-          description: Callback accepted; non-2xx responses may be retried with backoff by the server.
 components:
   securitySchemes:
     bearerAuth:
@@ -1803,14 +1148,22 @@ components:
       required: false
       schema:
         type: string
-      description: Return 304 when the supplied entity tag matches the current representation.
+      description: |-
+        Conditional read validator. Accepts an entity-tag list or `*` per RFC 9110
+        and returns `304` when a listed tag matches the current representation's
+        strong `ETag`. Evaluated after authentication, validation, and not-found
+        checks.
     IfMatch:
       name: If-Match
       in: header
       required: false
       schema:
         type: string
-      description: Optional optimistic-concurrency precondition from a previous ETag; a mismatch returns 409 conflict.
+      description: |-
+        Optional optimistic-concurrency precondition from a previous strong `ETag`.
+        Accepts an entity-tag list or `*` using strong comparison per RFC 9110; a
+        mismatch returns `412` with problem type
+        `urn:calmcolumn:problem:precondition-failed`.
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1819,7 +1172,18 @@ components:
         type: string
         minLength: 1
         maxLength: 255
-      description: Client-generated replay key scoped per user; matching retries return the stored outcome with Idempotency-Replayed true, while a mismatched body returns 409 conflict.
+      description: |-
+        Client-generated replay key scoped to the authenticated user and this
+        operation. The request fingerprint is method, path, and canonical body. Keys
+        are retained for `idempotencyRetentionSeconds` from first use; expired keys
+        are treated as new requests. Pre-execution validation failures are not
+        stored. A matching retry replays the stored status, body, and relevant
+        headers with `Idempotency-Replayed: true`, including an async refresh
+        replaying the same `202` and job handle. The same key with a different
+        fingerprint returns `422` with problem type
+        `urn:calmcolumn:problem:idempotency-key-mismatch`; a concurrent duplicate
+        while the first request is in flight returns `409` with problem type
+        `urn:calmcolumn:problem:conflict`.
     ArticleId:
       name: articleId
       in: path
@@ -1834,16 +1198,9 @@ components:
       schema:
         type: string
       description: Opaque refresh job identifier returned in RefreshAccepted.jobId and the Location header.
-    SubscriptionId:
-      name: subscriptionId
-      in: path
-      required: true
-      schema:
-        type: string
-      description: Opaque webhook subscription identifier scoped to the signed-in user.
   headers:
     ETag:
-      description: Strong validator for conditional GETs.
+      description: Strong entity-tag validator for conditional reads and optimistic writes.
       schema:
         type: string
     RetryAfter:
@@ -1859,44 +1216,162 @@ components:
       description: Present and true when a response was replayed from a saved idempotency record.
       schema:
         type: boolean
+    CacheControl:
+      description: Caching directive; responses send `no-store`.
+      schema:
+        type: string
   responses:
-    Problem:
-      description: RFC 9457 Problem Details response.
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/Problem'
     NotModified:
       description: The supplied If-None-Match validator matched the current representation.
       headers:
         ETag:
           $ref: '#/components/headers/ETag'
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+    BadRequest:
+      description: Validation failed (`urn:calmcolumn:problem:validation-failed`). Invalid parameters, unknown request members, or malformed bodies are rejected.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:validation-failed
+            title: Validation failed
+            status: 400
+            detail: One or more request fields are invalid.
+            fields:
+              - limit
+    Unauthorized:
+      description: 'Authentication failed: missing or invalid bearer credentials (`urn:calmcolumn:problem:unauthorized`) or an expired session (`urn:calmcolumn:problem:session-expired`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:session-expired
+            title: Session expired
+            status: 401
+    Forbidden:
+      description: Authenticated caller is not permitted to perform the operation (`urn:calmcolumn:problem:forbidden`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:forbidden
+            title: Forbidden
+            status: 403
+    NotFound:
+      description: Resource does not exist in the caller's scope (`urn:calmcolumn:problem:not-found`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:not-found
+            title: Not found
+            status: 404
+    UnsupportedCapability:
+      description: The capability required by this operation is unavailable (`urn:calmcolumn:problem:unsupported-capability`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:unsupported-capability
+            title: Capability unavailable
+            status: 404
+            detail: The capability required by this operation is unavailable on this server.
+    NotFoundOrUnsupportedCapability:
+      description: "`404` Problem: `urn:calmcolumn:problem:not-found` when the target resource is unknown or removed, or `urn:calmcolumn:problem:unsupported-capability` when the operation's gated capability is unavailable."
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:unsupported-capability
+            title: Capability unavailable
+            status: 404
+    Conflict:
+      description: Concurrent request with the same `Idempotency-Key` is still in flight (`urn:calmcolumn:problem:conflict`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:conflict
+            title: Conflict
+            status: 409
+    SyncTokenExpired:
+      description: |-
+        The delta token is expired or unknown; list endpoints provide a new baseline
+        (`urn:calmcolumn:problem:sync-token-expired`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:sync-token-expired
+            title: Sync token expired
+            status: 410
+            detail: The delta token is expired or unknown; resync from list endpoints to obtain a new baseline.
+    PreconditionFailed:
+      description: The `If-Match` precondition did not match the current strong ETag (`urn:calmcolumn:problem:precondition-failed`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:precondition-failed
+            title: Precondition failed
+            status: 412
+    IdempotencyMismatch:
+      description: The same `Idempotency-Key` was reused with a different request fingerprint (`urn:calmcolumn:problem:idempotency-key-mismatch`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:idempotency-key-mismatch
+            title: Idempotency key mismatch
+            status: 422
+            detail: The request payload does not match the stored request for this Idempotency-Key.
     TooManyRequests:
-      description: Rate limited request.
-      headers:
-        Retry-After:
-          $ref: '#/components/headers/RetryAfter'
+      description: Rate limited request (`urn:calmcolumn:problem:rate-limited`).
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:rate-limited
+            title: Rate limited
+            status: 429
+            retryAfter: 30
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
     ServiceUnavailable:
-      description: Temporarily unavailable service.
-      headers:
-        Retry-After:
-          $ref: '#/components/headers/RetryAfter'
+      description: Temporarily unavailable service (`urn:calmcolumn:problem:unavailable`).
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:unavailable
+            title: Service unavailable
+            status: 503
+            retryAfter: 10
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
   schemas:
     ServiceInfo:
-      description: |
+      description: |-
         Service identity, API contract revision, implementation info, and
         published limits.
 
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [service, contract, implementation, limits]
       properties:
         service:
@@ -1913,11 +1388,12 @@ components:
               type: integer
               const: 1
             revision:
-              description: Contract revision within the major version; additive-compatible within a revision.
+              description: Contract revision within the major version.
               type: integer
               minimum: 0
+          additionalProperties: false
         implementation:
-          description: |
+          description: |-
             Service implementation identity.
 
           type: object
@@ -1927,6 +1403,7 @@ components:
               type: string
             version:
               type: string
+          additionalProperties: false
         limits:
           description: Published service limits and retention windows.
           type: object
@@ -1941,6 +1418,7 @@ components:
             - maxBatchStateItems
             - syncTokenRetentionSeconds
             - syncSessionRetentionSeconds
+            - idempotencyRetentionSeconds
           properties:
             defaultPageSize:
               type: integer
@@ -1967,118 +1445,72 @@ components:
               type: integer
               minimum: 1
             syncTokenRetentionSeconds:
-              description: How long delta tokens and removal tombstones remain representable.
+              description: How long delta tokens, per-stream token positions, and removal tombstones remain representable.
               type: integer
               minimum: 0
             syncSessionRetentionSeconds:
               type: integer
               minimum: 0
+            idempotencyRetentionSeconds:
+              description: How long completed idempotency records are retained per user and operation before keys are treated as new requests.
+              type: integer
+              minimum: 0
+          additionalProperties: false
         deprecated:
-          description: |
+          description: |-
             True when the service advertises that the current API major version is
             deprecated.
 
           type: boolean
     Capabilities:
-      description: Map of additive capability ids to availability entries; unknown ids must be ignored by clients.
+      description: |-
+        Server-wide map of capability ids to availability entries, identical for all
+        callers. Capability ids are additive; unknown ids are ignored by clients.
       type: object
       required: [capabilities]
-      additionalProperties: true
+      additionalProperties: false
       properties:
         capabilities:
           type: object
           properties:
             serverPreferences:
-              description: |
-                Preferences stored by the service per user; false means clients store
-                them locally.
+              description: |-
+                Preferences are stored by the service per user.
 
               $ref: '#/components/schemas/Capability'
             deltaSync:
-              description: GET /changes tokens and bounded delta pages are available.
-              $ref: '#/components/schemas/Capability'
-            readerViews:
-              description: GET /articles supports every reader view, not only feed.
+              description: '`GET /changes` tokens and bounded delta pages are available.'
               $ref: '#/components/schemas/Capability'
             sparseFields:
-              description: GET /articles supports the fields projection.
+              description: '`GET /articles` supports the `fields` projection.'
               $ref: '#/components/schemas/Capability'
             articleContent:
-              description: GET /articles/{articleId} content is available.
+              description: '`GET /articles/{articleId}` content is available.'
               $ref: '#/components/schemas/Capability'
             readerStateWrites:
-              description: Reader-state writes for one article are available.
+              description: '`PATCH /articles/{articleId}/state` reader-state writes are available.'
               $ref: '#/components/schemas/Capability'
             preferences:
-              description: GET/PUT/PATCH /preferences and presentation reset are available.
+              description: '`GET`/`PUT`/`PATCH /preferences` and `POST /preferences/reset-presentation` are available.'
               $ref: '#/components/schemas/Capability'
             batchState:
-              description: PATCH /article-state bulk updates are available.
-              $ref: '#/components/schemas/Capability'
-            unreadCounts:
-              description: |
-                Optional GET /counts resources.
-
-              $ref: '#/components/schemas/Capability'
-            engagementMetrics:
-              description: |
-                Optional GET /metrics resources.
-
-              $ref: '#/components/schemas/Capability'
-            socialSharing:
-              description: |
-                Optional /shared-items resources.
-
-              $ref: '#/components/schemas/Capability'
-            recommendations:
-              description: |
-                Optional GET /recommendations resource.
-
-              $ref: '#/components/schemas/Capability'
-            ranking:
-              description: |
-                Optional GET /rankings resource.
-
-              $ref: '#/components/schemas/Capability'
-            eventStream:
-              description: |
-                Optional GET /events resource.
-
-              $ref: '#/components/schemas/Capability'
-            webhookSubscriptions:
-              description: |
-                Optional /event-subscriptions resources.
-
-              $ref: '#/components/schemas/Capability'
-            websub:
-              description: Optional WebSub source push metadata.
-              $ref: '#/components/schemas/Capability'
-            notifications:
-              description: |
-                Optional /notification-preferences resource.
-
-              $ref: '#/components/schemas/Capability'
-            tags:
-              description: |
-                Reserved for tags/labels resources; no resource definitions are
-                currently available.
-
+              description: '`PATCH /article-state` bulk state updates are available.'
               $ref: '#/components/schemas/Capability'
           additionalProperties:
             $ref: '#/components/schemas/Capability'
     Capability:
       description: Availability entry for one capability id.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [available]
       properties:
         available:
-          description: True when the capability is available to this user; false or absent means unavailable.
+          description: True when the capability is available on this server; false or absent means unavailable. Identical for all callers.
           type: boolean
     SubscriptionList:
       description: Cursor-paged list of source feeds in stable order.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [items]
       properties:
         items:
@@ -2090,9 +1522,9 @@ components:
           description: Relative pagination links; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
     Source:
-      description: Source feed metadata for cards, Source view, and Feed controls.
+      description: Source feed metadata.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [sourceId, title]
       properties:
         sourceId:
@@ -2109,35 +1541,15 @@ components:
         iconUrl:
           type: string
           format: uri
-        push:
-          description: WebSub or push metadata when advertised; meaningful only with websub capability.
-          $ref: '#/components/schemas/SourcePush'
-    SourcePush:
-      description: WebSub or push metadata for a source when the websub capability is available.
-      type: object
-      additionalProperties: true
-      required: [mode]
-      properties:
-        mode:
-          type: string
-          enum: [none, polling, websub]
-        hubUrl:
-          type: string
-          format: uri
-        verified:
-          type: boolean
-        leaseExpiresAt:
-          type: string
-          format: date-time
     ArticlePage:
-      description: Newest-first page of article summaries for one view; never includes totals or counts.
+      description: Newest-first page of article summaries. No totals or counts are included.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [items]
       properties:
         items:
-          description: |
-            Article summaries in the view's fixed order.
+          description: |-
+            Article summaries in newest-first order.
 
           type: array
           items:
@@ -2146,7 +1558,9 @@ components:
           description: Relative pagination links; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
     PageLinks:
-      description: Relative pagination link map for collection pages; resolve links against the response URL.
+      description: |-
+        Relative pagination link map for collection pages; resolve links against the
+        response URL. Unknown link relations are ignored.
       type: object
       additionalProperties: true
       properties:
@@ -2164,12 +1578,12 @@ components:
           description: Relative URI reference for the first page when available.
     ArticleSummary:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [articleId]
-      description: |
-        Summary card fields for an available article. Default responses include
-        every listed field; when fields is supplied, only the requested fields
-        plus articleId are returned.
+      description: |-
+        Summary fields for an available article. Default responses include every
+        listed field; with `fields`, only the requested fields plus `articleId` are
+        returned. Omitted fields are unavailable from the source or not selected.
       properties:
         articleId:
           type: string
@@ -2191,9 +1605,9 @@ components:
           description: Independent reader-state facets for this article.
           $ref: '#/components/schemas/ArticleState'
     ArticleState:
-      description: Independent reader-state facets for one article; never collapsed into a single derived status.
+      description: Independent reader-state facets for one article.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [readingState, readLater, starred, dismissed]
       properties:
         readingState:
@@ -2203,22 +1617,22 @@ components:
         progress:
           $ref: '#/components/schemas/ReadingProgress'
         readLater:
-          description: Read later (deferred) flag; independent of read/progress/starred/dismissed.
+          description: Read later flag; independent of other facets.
           type: boolean
         starred:
-          description: Favourite (starred) flag; independent of other facets.
+          description: Starred flag; independent of other facets.
           type: boolean
         dismissed:
-          description: Dismissed flag; hides from Feed/Later/Favourites/Source but changes no other facet.
+          description: Dismissed flag; independent of other facets.
           type: boolean
         dismissedAt:
           description: Server timestamp when the article was dismissed, when available.
           type: string
           format: date-time
     ReadingProgress:
-      description: Saved reading position and its update time for resume.
+      description: Saved reading position and its update time.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [position, updatedAt]
       properties:
         position:
@@ -2229,9 +1643,11 @@ components:
           type: string
           format: date-time
     ChangePage:
-      description: Bounded delta change page; final pages carry nextToken instead of links.next.
+      description: |-
+        Bounded delta change page; intermediate pages carry links.next and
+        final pages carry nextToken.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [changes]
       properties:
         changes:
@@ -2244,9 +1660,11 @@ components:
           description: Relative continuation link for non-final pages; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
     ChangeSet:
-      description: Change sections for requested delta streams; sections may be omitted when empty.
+      description: |-
+        Change sections for requested delta streams; sections may be omitted
+        when empty.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
         subscriptions:
           description: Subscription additions, updates, and explicit removals.
@@ -2255,14 +1673,14 @@ components:
           description: Article content additions, updates, and explicit removal tombstones.
           $ref: '#/components/schemas/ContentChanges'
         state:
-          description: Independent reader-state changes; never require fetching content.
+          description: Reader-state changes independent of content changes.
           type: array
           items:
             $ref: '#/components/schemas/ArticleStateChange'
     SubscriptionChanges:
       description: Subscription changes since the delta token; removed entries are explicit tombstones.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [added, updated, removed]
       properties:
         added:
@@ -2276,14 +1694,14 @@ components:
           items:
             $ref: '#/components/schemas/Source'
         removed:
-          description: Explicitly removed sources, not sources merely absent from a list response.
+          description: Explicitly removed sources.
           type: array
           items:
             $ref: '#/components/schemas/SourceRemoval'
     SourceRemoval:
       description: Explicit removal tombstone for a source subscription.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [sourceId]
       properties:
         sourceId:
@@ -2291,43 +1709,50 @@ components:
           type: string
     ContentChanges:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [added, updated, removed]
-      description: |
-        Content changes since the delta token. `removed` lists explicit
-        article removals from the server's stored articles, not articles
-        merely absent from a list page, filtered view, failed source, or
-        rolling feed window. Removals are independent of reader-state changes
-        and may arrive with no accompanying state event.
+      description: |-
+        Content changes across the delta run. `removed` contains explicit tombstones
+        for articles unavailable at the end of the run; omission from a list page,
+        filter query, failed source, or rolling feed window is not a removal.
+        Removals are independent of reader-state changes and may arrive with no
+        accompanying state event. Across the entire delta run (all pages until the
+        final nextToken), each article appears at most once in its final state
+        relative to the starting snapshot: an article unavailable at the end appears
+        only in `removed`; an article available at the end appears only in `added`
+        if absent from the starting snapshot, otherwise only in `updated`, including
+        when removed and re-added during the run. No article appears in both
+        `added`/`updated` and `removed` in the same run. Sections are independent and
+        can be applied in any order without precedence resolution.
       properties:
         added:
-          description: Newly available article summaries.
+          description: Articles available at the end of the delta run that were absent from the starting snapshot.
           type: array
           items:
             $ref: '#/components/schemas/ArticleSummary'
         updated:
-          description: Existing article summaries whose content or metadata changed.
+          description: Articles available at the end of the delta run that existed in the starting snapshot, including articles changed, removed, and re-added during the run.
           type: array
           items:
             $ref: '#/components/schemas/ArticleSummary'
         removed:
-          description: Explicit article-removal tombstones; never inferred from omission.
+          description: Explicit article-removal tombstones for articles unavailable at the end of the delta run.
           type: array
           items:
             $ref: '#/components/schemas/ArticleRemoval'
     ArticleRemoval:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [articleId]
-      description: |
-        Explicit article removal (tombstone), such as deletion, retraction, or
-        removal by server policy. It is not inferred from pagination, view
-        filtering, source failure, or absence from a single snapshot or list
-        response. Clients drop cached summary and content availability and
-        hide the article from lists; durable local reader state may remain
-        keyed by articleId and be restored if the same stable ID later
-        reappears. Tombstones remain representable for at least the delta
-        token retention window; expired tokens fall back to a full resync.
+      description: |-
+        Explicit article-removal tombstone for an article unavailable at the end of
+        the delta run, such as deletion, retraction, or removal by server policy.
+        Removals appear only as explicit `removed` entries; omission from pagination,
+        filtering, a failed source, or a snapshot is not a removal. A removed article
+        is no longer served by content reads (`404` `not-found`). Durable reader
+        state remains keyed by `articleId` and applies if the same stable ID later
+        reappears. Tombstones remain representable for at least the delta token
+        retention window; expired tokens fall back to a full resync.
       properties:
         articleId:
           type: string
@@ -2335,7 +1760,7 @@ components:
     ArticleStateChange:
       description: Reader-state change for one article; independent of content changes.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [articleId, state]
       properties:
         articleId:
@@ -2345,9 +1770,9 @@ components:
           description: Full resulting reader state for the article.
           $ref: '#/components/schemas/ArticleState'
     ArticleContent:
-      description: Full article content and metadata; unavailable fields or content are omitted, never invented.
+      description: Full article content and metadata; unavailable fields or content are omitted.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [articleId, sourceId, title]
       properties:
         articleId:
@@ -2374,12 +1799,11 @@ components:
         language:
           type: string
         content:
-          description: |
-            Readable content available from the server; may contain html and/or
-            text.
+          description: |-
+            Readable content available from the server; may contain `html` and/or `text`.
 
           type: object
-          additionalProperties: true
+          additionalProperties: false
           properties:
             html:
               type: string
@@ -2398,17 +1822,17 @@ components:
           items:
             $ref: '#/components/schemas/Footnote'
         wordCount:
-          description: Word count derived from available content only; never invented.
+          description: Word count derived from available content; omitted when not derivable.
           type: integer
           minimum: 0
         readTimeMinutes:
-          description: Estimated reading time in minutes derived from available content only; never invented.
+          description: Estimated reading time in minutes derived from available content; omitted when not derivable.
           type: integer
           minimum: 0
     ArticleEnclosure:
       description: Media enclosure reference for an article.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [url]
       properties:
         url:
@@ -2428,7 +1852,7 @@ components:
     OutlineItem:
       description: Outline heading entry derived from or present in article content.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [title]
       properties:
         title:
@@ -2440,7 +1864,7 @@ components:
     Footnote:
       description: Footnote target present in article content.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [id]
       properties:
         id:
@@ -2454,9 +1878,9 @@ components:
           type: string
           format: uri
     ReadingSignals:
-      description: Quiet reading signals used only for resume, ordering, detection, and manual-override provenance.
+      description: Reading activity timestamps and completion source for an article.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
         firstOpenedAt:
           description: When the article was first opened.
@@ -2471,19 +1895,19 @@ components:
           type: string
           format: date-time
         completionSource:
-          description: How completion or manual override was determined when available.
+          description: Source or method that determined completion or manual override, when available.
           type: string
     ArticleReading:
-      description: Reader state and optional quiet reading signals for one article.
+      description: Reader state and optional reading signals for one article.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [state]
       properties:
         state:
           description: Independent reader-state facets.
           $ref: '#/components/schemas/ArticleState'
         signals:
-          description: Quiet reading signals when recorded.
+          description: Reading signals when recorded.
           $ref: '#/components/schemas/ReadingSignals'
     ArticleStatePatch:
       description: JSON Merge Patch body for one article's reader state; omitted fields stay unchanged.
@@ -2495,15 +1919,15 @@ components:
           type: string
           enum: [unread, inProgress, read]
         progress:
-          description: New progress marker, or null to clear saved progress.
+          description: New progress marker, or explicit null to clear saved progress; omit the field to leave saved progress unchanged.
           anyOf:
             - $ref: '#/components/schemas/ReadingProgress'
             - type: 'null'
         readLater:
-          description: New read later (deferred) flag.
+          description: New read-later flag.
           type: boolean
         starred:
-          description: New starred (favourite) flag.
+          description: New starred flag.
           type: boolean
         dismissed:
           description: New dismissed flag.
@@ -2511,7 +1935,7 @@ components:
     ArticleStateUpdate:
       description: One per-article state update inside a batch request.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [articleId, patch]
       properties:
         articleId:
@@ -2534,30 +1958,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArticleStateUpdate'
-    TargetError:
-      description: Structured error for one rejected batch target.
-      type: object
-      additionalProperties: true
-      required: [code]
-      properties:
-        code:
-          description: Registered error code for the rejected target.
-          $ref: '#/components/schemas/ErrorCode'
-        fields:
-          description: |
-            Field ids for validation failures; never raw server text.
-
-          type: array
-          items:
-            type: string
-        retryAfter:
-          description: Relative retry delay in seconds when rate limited or unavailable.
-          type: integer
-          minimum: 0
     BatchStateOutcome:
-      description: Per-target outcome of a bulk reader-state request.
+      description: |-
+        Per-target outcome of a bulk reader-state request; rejected targets carry RFC 9457 problem objects in `error`.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [applied, rejected]
       properties:
         applied:
@@ -2566,38 +1971,37 @@ components:
           items:
             type: string
         rejected:
-          description: Rejected targets with structured errors; not applied.
+          description: Rejected targets with RFC 9457 problem objects in `error`; not applied.
           type: array
           items:
             type: object
-            additionalProperties: true
+            additionalProperties: false
             required: [articleId, error]
             properties:
               articleId:
                 description: Article identifier that was rejected.
                 type: string
               error:
-                description: Why the target was rejected.
-                $ref: '#/components/schemas/TargetError'
+                $ref: '#/components/schemas/Problem'
     ShowReadPreferences:
-      description: Per-view Show read preferences.
+      description: Show-read preference flags.
       type: object
       additionalProperties: false
       properties:
         feed:
-          description: Show finished articles in Feed.
+          description: Show-read preference for `feed`.
           type: boolean
         later:
-          description: Show finished articles in Later.
+          description: Show-read preference for `later`.
           type: boolean
         favourites:
-          description: Show finished articles in Favourites.
+          description: Show-read preference for `favourites`.
           type: boolean
         dismissed:
-          description: Show finished articles in Dismissed.
+          description: Show-read preference for `dismissed`.
           type: boolean
         source:
-          description: Show finished articles in Source view.
+          description: Show-read preference for `source`.
           type: boolean
     FirstXSetting:
       description: "First X limit setting: either kind all (no cap) or kind number with a positive limit."
@@ -2622,6 +2026,7 @@ components:
               description: Positive article limit when kind is number.
               type: integer
               minimum: 1
+      unevaluatedProperties: false
     FirstXOverride:
       description: "Per-source First X override: either kind default (use the global default) or an explicit FirstXSetting."
       oneOf:
@@ -2634,6 +2039,7 @@ components:
               type: string
               const: default
         - $ref: '#/components/schemas/FirstXSetting'
+      unevaluatedProperties: false
     FirstXPreferences:
       description: First X preferences with a global default and optional per-source overrides.
       type: object
@@ -2663,10 +2069,10 @@ components:
     PresentationPreferences:
       description: List presentation and content-control preferences.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
         showRead:
-          description: Show read preferences per view.
+          description: Show-read preference flags.
           $ref: '#/components/schemas/ShowReadPreferences'
         firstX:
           description: First X per source settings.
@@ -2675,12 +2081,12 @@ components:
           description: Include in Feed settings.
           $ref: '#/components/schemas/IncludeInFeedPreferences'
     ReadingPreferences:
-      description: Reader typography, layout, accessibility, and immersive-mode preferences.
+      description: Typography, layout, accessibility, and immersive-mode preferences.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
         preset:
-          description: Accessible reading preset name.
+          description: Reading preset name.
           type: string
         textSize:
           description: Text size preset.
@@ -2703,7 +2109,7 @@ components:
     AccountPreferences:
       description: Account-scoped onboarding and gesture-hint preferences.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       properties:
         gestureHintDismissed:
           description: Whether the gesture hint was dismissed.
@@ -2715,7 +2121,7 @@ components:
     Preferences:
       description: Complete per-user preferences document with server revision.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [presentation, reading, account]
       properties:
         revision:
@@ -2738,7 +2144,7 @@ components:
           additionalProperties: false
           properties:
             showRead:
-              description: Partial per-view Show read preferences.
+              description: Partial show-read preference flags.
               $ref: '#/components/schemas/ShowReadPreferences'
             firstX:
               description: Partial First X preferences.
@@ -2773,11 +2179,10 @@ components:
           description: Partial account preferences to merge.
           $ref: '#/components/schemas/AccountPreferences'
     RefreshRequest:
-      description: Optional explicit refresh request; omitted sourceIds refreshes all sources.
+      description: |-
+        Refresh request; omitted sourceIds refreshes all sources. Unknown members are rejected.
       type: object
       additionalProperties: false
-      patternProperties:
-        '^x-[a-z0-9-]+$': true
       properties:
         sourceIds:
           type: array
@@ -2787,61 +2192,94 @@ components:
     RefreshAccepted:
       description: Asynchronous refresh acceptance with a job handle and polling headers.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [jobId]
       properties:
         jobId:
           description: Opaque refresh job identifier for GET /refresh/{jobId}.
           type: string
     RefreshFailure:
-      description: Structured per-source refresh failure.
+      description: |-
+        Per-source refresh failure using RFC 9457 problem fields. `type` is a stable
+        absolute problem type URI; `status` is the equivalent HTTP failure status,
+        not the HTTP status of the enclosing response.
       type: object
-      additionalProperties: true
-      required: [code]
+      additionalProperties: false
+      required:
+        - sourceId
+        - type
+        - title
+        - status
       properties:
         sourceId:
-          description: Opaque source identifier that failed, when available.
+          description: Opaque source identifier that failed.
           type: string
-        code:
-          description: |
-            Registered failure code mapped to an error category.
-
-          $ref: '#/components/schemas/ErrorCode'
+        type:
+          description: Stable problem type URI classifying the failure.
+          type: string
+          format: uri-reference
+        title:
+          description: Stable human-readable failure title.
+          type: string
+        status:
+          description: Equivalent HTTP status code for the failure class; not the status of the enclosing response.
+          type: integer
+          minimum: 100
+          maximum: 599
+        detail:
+          description: Optional human-readable failure detail.
+          type: string
+        retryAfter:
+          description: Relative retry delay in seconds when rate limited or unavailable.
+          type: integer
+          minimum: 0
     RefreshOutcome:
-      description: Synchronous refresh result with per-source failures.
+      description: Synchronous refresh result with per-source failures inline. Successful sources still refresh; no links are returned.
       type: object
-      additionalProperties: true
-      required: [failures]
+      additionalProperties: false
+      required:
+        - failures
       properties:
         failures:
-          description: Per-source failures; empty means success. Other sources still refresh.
+          description: Per-source failures; empty means success.
           type: array
           items:
             $ref: '#/components/schemas/RefreshFailure'
-        links:
-          description: Relative links, such as paged failures when applicable.
-          $ref: '#/components/schemas/PageLinks'
     RefreshJob:
-      description: Polled status of an asynchronous refresh job.
+      description: |-
+        Status of an asynchronous refresh job. `running` has no `failures` or
+        `problem`; `completed` has finished work and may include per-source failures
+        inline or a link to paged failures; `failed` could not execute and carries a
+        job-level RFC 9457 `problem` with no per-source failure list.
       type: object
-      additionalProperties: true
-      required: [jobId, status]
+      additionalProperties: false
+      required:
+        - jobId
+        - status
       properties:
         jobId:
           type: string
         status:
           type: string
-          enum: [running, completed, failed]
+          enum:
+            - running
+            - completed
+            - failed
         failures:
+          description: Per-source failures inline for a completed job; empty or omitted when none.
           type: array
           items:
             $ref: '#/components/schemas/RefreshFailure'
         links:
+          description: Relative links for a completed job, such as a failure-page link when many sources failed.
           $ref: '#/components/schemas/PageLinks'
+        problem:
+          description: Job-level RFC 9457 Problem present when `status` is `failed` and absent otherwise.
+          $ref: '#/components/schemas/Problem'
     RefreshFailurePage:
-      description: Cursor-paged page of failed source entries for a refresh job.
+      description: Cursor-paged page of failed source entries for a completed refresh job.
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required: [items]
       properties:
         items:
@@ -2852,477 +2290,51 @@ components:
         links:
           description: Relative pagination links; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
-    Counts:
-      description: |
-        Optional unread/source count summary; available only when
-        `unreadCounts` is enabled.
-
-      type: object
-      additionalProperties: true
-      required: [unread]
-      properties:
-        unread:
-          description: |
-            Unread count for the requested view.
-
-          type: integer
-          minimum: 0
-        bySource:
-          description: Per-source count summaries.
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-            required: [sourceId, unread]
-            properties:
-              sourceId:
-                description: Opaque source identifier.
-                type: string
-              unread:
-                description: Unread count for this source.
-                type: integer
-                minimum: 0
-              starred:
-                description: Starred count for this source when available.
-                type: integer
-                minimum: 0
-              dismissed:
-                description: Dismissed count for this source when available.
-                type: integer
-                minimum: 0
-    MetricPoint:
-      description: |
-        Optional server-defined metric point when `engagementMetrics` is
-        available.
-
-      type: object
-      additionalProperties: true
-      required: [name, value]
-      properties:
-        name:
-          description: |
-            Metric name assigned by the server.
-
-          type: string
-        value:
-          description: Metric value.
-          type: number
-        articleId:
-          description: Article identifier when the metric is article-scoped.
-          type: string
-        sourceId:
-          description: Source identifier when the metric is source-scoped.
-          type: string
-        periodStart:
-          description: Start of the metric period when available.
-          type: string
-          format: date-time
-        periodEnd:
-          description: End of the metric period when available.
-          type: string
-          format: date-time
-        updatedAt:
-          description: When the metric was last updated.
-          type: string
-          format: date-time
-    MetricPage:
-      description: |
-        Cursor-paged page of server-defined metric points.
-
-      type: object
-      additionalProperties: true
-      required: [items]
-      properties:
-        items:
-          description: |
-            Metric points returned by the server.
-
-          type: array
-          items:
-            $ref: '#/components/schemas/MetricPoint'
-        links:
-          description: Relative pagination links; resolve against this response URL.
-          $ref: '#/components/schemas/PageLinks'
-    SharedItem:
-      description: |
-        Shared item; available only when `socialSharing` is enabled.
-
-      type: object
-      additionalProperties: true
-      required: [sharedItemId, article, sharedBy, sharedAt]
-      properties:
-        sharedItemId:
-          description: Opaque, user-scoped shared item identifier.
-          type: string
-        article:
-          description: Article summary being shared.
-          $ref: '#/components/schemas/ArticleSummary'
-        sharedBy:
-          description: Sharing user metadata.
-          type: object
-          additionalProperties: true
-          properties:
-            id:
-              description: Opaque user identifier.
-              type: string
-            displayName:
-              description: Display name when available.
-              type: string
-        sharedAt:
-          description: When the article was shared.
-          type: string
-          format: date-time
-        note:
-          description: Optional share note.
-          type: string
-        url:
-          description: Share URL when available.
-          type: string
-          format: uri
-    SharedItemPage:
-      description: Cursor-paged page of optional shared items.
-      type: object
-      additionalProperties: true
-      required: [items]
-      properties:
-        items:
-          description: Shared items.
-          type: array
-          items:
-            $ref: '#/components/schemas/SharedItem'
-        links:
-          description: Relative pagination links; resolve against this response URL.
-          $ref: '#/components/schemas/PageLinks'
-    SharedItemRequest:
-      description: Request to share an article when socialSharing is available.
-      type: object
-      additionalProperties: false
-      required: [articleId]
-      properties:
-        articleId:
-          description: Opaque article identifier to share.
-          type: string
-        note:
-          description: Optional share note.
-          type: string
-    RecommendationItem:
-      description: Optional recommended article entry when recommendations is available.
-      type: object
-      additionalProperties: true
-      required: [article]
-      properties:
-        article:
-          description: Recommended article summary.
-          $ref: '#/components/schemas/ArticleSummary'
-        reason:
-          description: |
-            Server-defined recommendation reason when available.
-
-          type: string
-        score:
-          description: |
-            Server-defined recommendation score when available.
-
-          type: number
-    RecommendationPage:
-      description: Cursor-paged page of optional recommended articles.
-      type: object
-      additionalProperties: true
-      required: [items]
-      properties:
-        items:
-          description: Recommended article entries.
-          type: array
-          items:
-            $ref: '#/components/schemas/RecommendationItem'
-        links:
-          description: Relative pagination links; resolve against this response URL.
-          $ref: '#/components/schemas/PageLinks'
-    RankedArticleItem:
-      description: Optional ranked article entry when ranking is available.
-      type: object
-      additionalProperties: true
-      required: [rank, article]
-      properties:
-        rank:
-          description: Server-defined rank starting at 1; never required for core Feed ordering.
-          type: integer
-          minimum: 1
-        score:
-          description: Server-defined ranking score when available.
-          type: number
-        article:
-          description: Ranked article summary.
-          $ref: '#/components/schemas/ArticleSummary'
-    RankedArticlePage:
-      description: Cursor-paged page of optional ranked articles.
-      type: object
-      additionalProperties: true
-      required: [items]
-      properties:
-        items:
-          description: Ranked article entries.
-          type: array
-          items:
-            $ref: '#/components/schemas/RankedArticleItem'
-        links:
-          description: Relative pagination links; resolve against this response URL.
-          $ref: '#/components/schemas/PageLinks'
-    EventType:
-      description: |
-        Bounded event type for optional event stream and webhook delivery:
-        contentAdded, articleUpdated, stateChanged, subscriptionsChanged,
-        refreshCompleted, refreshFailed, or sharedItemChanged.
-      type: string
-      enum:
-        - contentAdded
-        - articleUpdated
-        - stateChanged
-        - subscriptionsChanged
-        - refreshCompleted
-        - refreshFailed
-        - sharedItemChanged
-    Event:
-      description: Optional event delivered by the event stream or webhook envelope; never carries counts.
-      type: object
-      additionalProperties: true
-      required: [eventId, type, occurredAt]
-      properties:
-        eventId:
-          description: |
-            Opaque event identifier assigned by the service.
-
-          type: string
-        type:
-          description: Event type.
-          $ref: '#/components/schemas/EventType'
-        occurredAt:
-          description: When the event occurred.
-          type: string
-          format: date-time
-        sourceId:
-          description: Related source identifier when applicable.
-          type: string
-        articleId:
-          description: Related article identifier when applicable.
-          type: string
-        data:
-          description: |
-            Event-type-specific payload; schema is server-defined and additive.
-
-          type: object
-          additionalProperties: true
-    EventPage:
-      description: Bounded event page returned for JSON event reads or long-poll timeout.
-      type: object
-      additionalProperties: true
-      required: [events, nextToken]
-      properties:
-        events:
-          description: |
-            Events in service order; empty on long-poll timeout.
-
-          type: array
-          items:
-            $ref: '#/components/schemas/Event'
-        nextToken:
-          type: string
-          description: Opaque continuation token for the next events request.
-    EventEnvelope:
-      description: Webhook delivery body containing one or more events for a subscription.
-      type: object
-      additionalProperties: true
-      required: [subscriptionId, events]
-      properties:
-        subscriptionId:
-          description: Opaque webhook subscription identifier.
-          type: string
-        events:
-          description: Events delivered to the callback.
-          type: array
-          items:
-            $ref: '#/components/schemas/Event'
-    EventSubscriptionRequest:
-      description: Request to register a webhook subscription when webhookSubscriptions is available.
-      type: object
-      additionalProperties: false
-      required: [callbackUrl, eventTypes]
-      properties:
-        callbackUrl:
-          description: HTTPS callback URL receiving signed webhook POST requests.
-          type: string
-          format: uri
-        eventTypes:
-          description: Event types subscribed to.
-          type: array
-          items:
-            $ref: '#/components/schemas/EventType'
-        active:
-          description: Whether the subscription is active; defaults to true.
-          type: boolean
-          default: true
-        secret:
-          type: string
-          description: Shared signing secret for CalmColumn-Signature webhook delivery.
-    EventSubscriptionPatch:
-      description: JSON Merge Patch body for a webhook subscription; omitted fields stay unchanged.
-      type: object
-      additionalProperties: false
-      properties:
-        callbackUrl:
-          description: New callback URL.
-          type: string
-          format: uri
-        eventTypes:
-          description: New event type list; replaces the previous set.
-          type: array
-          items:
-            $ref: '#/components/schemas/EventType'
-        active:
-          description: New active state.
-          type: boolean
-        secret:
-          description: New shared signing secret; never returned in responses.
-          type: string
-    EventSubscription:
-      description: Registered webhook subscription metadata; the signing secret is never returned.
-      type: object
-      additionalProperties: true
-      required: [subscriptionId, callbackUrl, eventTypes, active, createdAt]
-      properties:
-        subscriptionId:
-          description: Opaque, user-scoped subscription identifier.
-          type: string
-        callbackUrl:
-          description: Callback URL receiving signed webhook POST requests.
-          type: string
-          format: uri
-        eventTypes:
-          description: Event types delivered to the callback.
-          type: array
-          items:
-            $ref: '#/components/schemas/EventType'
-        active:
-          description: Whether the subscription is active.
-          type: boolean
-        createdAt:
-          description: When the subscription was created.
-          type: string
-          format: date-time
-    EventSubscriptionPage:
-      description: Cursor-paged page of webhook subscriptions.
-      type: object
-      additionalProperties: true
-      required: [items]
-      properties:
-        items:
-          description: Webhook subscriptions.
-          type: array
-          items:
-            $ref: '#/components/schemas/EventSubscription'
-        links:
-          description: Relative pagination links; resolve against this response URL.
-          $ref: '#/components/schemas/PageLinks'
-    NotificationChannel:
-      description: |
-        Optional notification delivery channel when `notifications` is
-        enabled.
-
-      type: object
-      additionalProperties: true
-      required: [channelId, kind, enabled]
-      properties:
-        channelId:
-          description: Opaque channel identifier.
-          type: string
-        kind:
-          type: string
-          description: |
-            Server-defined channel kind such as webhook, email, or push.
-
-        enabled:
-          description: Whether this channel is enabled.
-          type: boolean
-        config:
-          description: Channel-specific configuration object.
-          type: object
-          additionalProperties: true
-    NotificationPreferences:
-      description: |
-        Optional notification delivery preferences; available only when
-        `notifications` is enabled.
-
-      type: object
-      additionalProperties: true
-      required: [enabled, eventTypes]
-      properties:
-        enabled:
-          description: Whether server-side notifications are enabled.
-          type: boolean
-        eventTypes:
-          description: Event types that may be delivered.
-          type: array
-          items:
-            $ref: '#/components/schemas/EventType'
-        channels:
-          description: Configured delivery channels.
-          type: array
-          items:
-            $ref: '#/components/schemas/NotificationChannel'
-    CoreErrorCode:
-      description: Closed registry of core error codes; unknown vendor codes map to internal in clients.
-      type: string
-      enum:
-        - unreachable
-        - networkFailure
-        - unavailable
-        - rateLimited
-        - sessionExpired
-        - unauthorized
-        - unsupported
-        - notFound
-        - validationFailed
-        - storageUnavailable
-        - cancelled
-        - conflict
-        - syncTokenExpired
-        - internal
-    ErrorCode:
-      description: Closed core registry plus dot-namespaced vendor error codes; unknown codes map to internal.
-      anyOf:
-        - $ref: '#/components/schemas/CoreErrorCode'
-        - type: string
-          pattern: '^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$'
     Problem:
-      description: |
-        RFC 9457 Problem Details envelope with an API error code and optional
-        retry metadata.
-
+      description: |-
+        RFC 9457 Problem Details object for error responses. `type` is a stable
+        absolute problem type URI under `urn:calmcolumn:problem:<slug>` (for example
+        `validation-failed`, `unauthorized`, `session-expired`, `forbidden`,
+        `not-found`, `unsupported-capability`, `conflict`, `sync-token-expired`,
+        `precondition-failed`, `idempotency-key-mismatch`, `rate-limited`,
+        `unavailable`, `internal`). `title` is a stable human-readable summary;
+        `status` is the HTTP status code matching the response status for error
+        responses or the equivalent failure status when embedded in a success
+        representation; `detail` and `instance` are optional. Extension members
+        `retryAfter` and `fields` are defined; other RFC 9457 extension members are
+        allowed and ignored by clients that do not understand them.
       type: object
       additionalProperties: true
-      required: [type, title, status, code]
+      required:
+        - type
+        - title
+        - status
       properties:
         type:
+          description: Stable absolute problem type URI; clients treat unrecognized types by HTTP status class fallback.
           type: string
           format: uri-reference
-          description: Stable problem type URI.
         title:
+          description: Short stable human-readable title for the problem type.
           type: string
         status:
+          description: HTTP status code; matches the response HTTP status for error responses or the equivalent failure status when embedded in a success representation.
           type: integer
+          minimum: 100
+          maximum: 599
         detail:
+          description: Optional human-readable explanation specific to this occurrence.
           type: string
-        code:
-          description: Registered core code or dot-namespaced vendor code.
-          $ref: '#/components/schemas/ErrorCode'
+        instance:
+          description: Optional URI reference identifying this problem occurrence.
+          type: string
+          format: uri-reference
         retryAfter:
-          description: Relative retry delay in seconds for 429/503 responses.
+          description: Relative retry delay in seconds for rate-limited or unavailable failures.
           type: integer
           minimum: 0
         fields:
-          description: |
-            Field ids for validation failures; never raw server text or values.
-
+          description: Field names that failed validation; field values are not echoed.
           type: array
           items:
             type: string

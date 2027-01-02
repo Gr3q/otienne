@@ -172,11 +172,19 @@ class AuthFlow {
 
     const failure = await this.#auth.takeRedirectFailure?.();
 
-    if (failure !== undefined) {
+    if (failure !== undefined && !this.hasSignedInSession()) {
       return this.reportExternalRedirectFailure(failure);
     }
 
     return undefined;
+  }
+
+  private hasSignedInSession(): boolean {
+    return (
+      this.snapshot.activeSession !== undefined &&
+      this.expiredSession === undefined &&
+      !this.#reauthing
+    );
   }
 
   private resumePendingRedirect(
@@ -486,7 +494,7 @@ class AuthFlow {
   private handleTakenRedirectFailure(
     failure: Readonly<RedirectFailure> | undefined,
   ): Promise<AuthEvent> | undefined {
-    if (failure === undefined) {
+    if (failure === undefined || this.hasSignedInSession()) {
       return undefined;
     }
 

@@ -1598,6 +1598,35 @@ test('a callback error while actively waiting still shows the existing error scr
   expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1', 'cleanup');
 });
 
+test('a redirect failure is ignored when a reader is already signed in', async () => {
+  const { fake, flow } = await createSignedInFlow();
+
+  fake.platform.takeRedirectFailure = redirectFailureMock({
+    connection: redirectConnection,
+    optionId: 'freshrss-oidc',
+  });
+
+  expect(await flow.handleRedirectFailureEvent()).toBeUndefined();
+  expect(flow.message).toBeUndefined();
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
+test('a startup redirect failure is ignored when the restored session is signed in', async () => {
+  const fake = createFakeAuth({ accounts: [savedAccount], activeSession: session });
+
+  fake.platform.takeRedirectFailure = redirectFailureMock({
+    connection: redirectConnection,
+    optionId: 'freshrss-oidc',
+  });
+
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+  const event = await flow.initialize();
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(flow.message).toBeUndefined();
+  expect(flow.snapshot.activeSession).toEqual(session);
+});
+
 test('a stale redirect failure event does not disturb a newer attempt', async () => {
   const { deferred, fake, flow, pending } = await createWaitingHandoffFlow();
   fake.platform.takeRedirectFailure = redirectFailureMock();

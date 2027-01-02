@@ -264,6 +264,18 @@ async fn session_access_follows_sign_in_refresh_and_sign_out() {
     assert_eq!(access.connection(&second.session_ref), None);
 }
 
+#[test]
+fn session_access_debug_redacts_bearer_token() {
+    let access = FreshRssConnectionAccess {
+        base_url: "https://reader.example".to_string(),
+        token: "live-bearer-token".to_string(),
+    };
+    let debug = format!("{access:?}");
+    assert!(debug.contains("https://reader.example"));
+    assert!(debug.contains("<redacted>"));
+    assert!(!debug.contains("live-bearer-token"));
+}
+
 #[tokio::test]
 async fn session_access_publishes_restored_session_and_clears_on_expiry() {
     let model = FakeFreshRss::start("none", false).await;

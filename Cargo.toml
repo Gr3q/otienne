@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "apps/reader/core",
     "apps/reader/src-tauri",
+    "backends/http",
     "backends/implementations/greader/adapter",
     "backends/implementations/greader/auth",
     "backends/implementations/greader/runtime",

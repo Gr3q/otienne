@@ -27,6 +27,7 @@
     role?: 'dialog' | 'alertdialog';
     error?: string;
     class?: string;
+    returnFocus?: (() => HTMLElement | undefined) | undefined;
   }
 
   let {
@@ -38,6 +39,7 @@
     role = 'alertdialog',
     error,
     class: className,
+    returnFocus,
     ...rest
   }: Props = $props();
 
@@ -88,7 +90,7 @@
         duration: prefersReducedMotion.current ? 0 : DIALOG_EXIT_MS,
         y: prefersReducedMotion.current ? 0 : DIALOG_LIFT_PX,
       }}
-      {@attach focusTrap(handleCancel)}
+      {@attach focusTrap(handleCancel, { returnFocus })}
     >
       <h3 id={titleId} class="mb-1.5 font-reading text-title-dialog text-text-primary">
         {title}

@@ -166,6 +166,10 @@ export const en = {
         label: 'On this device',
       },
     },
+    sessionExpired: {
+      notNow: 'Not now',
+      signIn: 'Sign in',
+    },
   },
   card: {
     inProgress: 'In progress',

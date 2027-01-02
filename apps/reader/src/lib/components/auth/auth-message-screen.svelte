@@ -12,14 +12,15 @@
 
   interface Props {
     title: string;
+    titleId?: string | undefined;
     copy: string;
     actions?: readonly MessageAction[];
   }
 
-  let { title, copy, actions = [] }: Props = $props();
+  let { title, titleId, copy, actions = [] }: Props = $props();
 </script>
 
-<AuthScreen {copy} centered {title}>
+<AuthScreen {copy} centered {title} {titleId}>
   {#if actions.length > 0}
     <div class="mt-3 flex w-full flex-col gap-2">
       {#each actions as action (action.label)}

@@ -233,3 +233,64 @@ async fn repeated_sign_in_revokes_previous_tokens() {
     assert!(model.has_access_token(&second_pair.0));
     assert!(model.has_refresh_token(&second_pair.1));
 }
+
+#[tokio::test]
+async fn session_access_follows_sign_in_refresh_and_sign_out() {
+    let model = FakeFreshRss::start("none", false).await;
+    let (mut provider, _) = provider();
+    let access = provider.session_access();
+    let first = sign_in_none(&mut provider, &model).await;
+    let initial = access
+        .connection(&first.session_ref)
+        .expect("initial session access");
+    assert_eq!(initial.base_url, model.base_url);
+    assert!(model.has_access_token(&initial.token));
+
+    let second = sign_in_none(&mut provider, &model).await;
+    assert_eq!(access.connection(&first.session_ref), None);
+
+    model.expire_access_tokens();
+    provider
+        .validate_session(&second)
+        .await
+        .expect("refresh access token");
+    let refreshed = access
+        .connection(&second.session_ref)
+        .expect("refreshed session access");
+    assert_ne!(refreshed.token, initial.token);
+    assert!(model.has_access_token(&refreshed.token));
+
+    provider.sign_out(&second).await.expect("sign out");
+    assert_eq!(access.connection(&second.session_ref), None);
+}
+
+#[tokio::test]
+async fn session_access_publishes_restored_session_and_clears_on_expiry() {
+    let model = FakeFreshRss::start("none", false).await;
+    let (mut provider, secrets) = provider();
+    let session = sign_in_none(&mut provider, &model).await;
+    let account = account_ref(&session);
+
+    let mut restarted = provider_with_secrets(secrets);
+    let access = restarted.session_access();
+    assert!(
+        restarted
+            .restore_session(&account)
+            .await
+            .expect("restore session")
+            .is_some()
+    );
+    let connection = access
+        .connection(&session.session_ref)
+        .expect("restored session access");
+    assert_eq!(connection.base_url, model.base_url);
+    assert!(model.has_access_token(&connection.token));
+
+    model.expire_tokens();
+    let error = restarted
+        .validate_session(&session)
+        .await
+        .expect_err("expired session");
+    assert_eq!(error.category, AuthErrorCategory::SessionExpired);
+    assert_eq!(access.connection(&session.session_ref), None);
+}

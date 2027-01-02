@@ -4,16 +4,22 @@
   import AuthScreen from './auth-screen.svelte';
 
   interface Props {
+    titleId?: string | undefined;
     opening?: boolean | undefined;
     cancelling?: boolean | undefined;
     onopen: () => void;
     oncancel: () => void;
   }
 
-  let { opening = false, cancelling = false, onopen, oncancel }: Props = $props();
+  let { titleId, opening = false, cancelling = false, onopen, oncancel }: Props = $props();
 </script>
 
-<AuthScreen centered copy={$i18n.t('auth.redirect.copy')} title={$i18n.t('auth.redirect.title')}>
+<AuthScreen
+  centered
+  copy={$i18n.t('auth.redirect.copy')}
+  title={$i18n.t('auth.redirect.title')}
+  {titleId}
+>
   <div class="flex gap-1" aria-hidden="true">
     <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
     <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>

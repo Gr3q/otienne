@@ -352,11 +352,14 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   booleans `readLater`, `starred`, `dismissed` (absent = unconstrained; true/false filters that
   value). No `view` or `showRead` screen taxonomy on the wire; clients assemble Feed, Later,
   Favourites, Dismissed, and Source views from filters and local controls. Default returns all currently available
-  articles; ordering is explicit newest-first (+ cursor), with `limit`, `cursor`, and optional
-  `fields`; cursors bind the full query including filters and fields.
+  articles; `sort` selects `publishedAt` (default), `readLaterAt`, `lastReadAt`, or `dismissedAt`,
+  `order` selects `asc`/`desc` (default `desc`), missing timestamps sort last, and ties resolve by
+  ascending `articleId`; pagination uses `limit`, `cursor`, and optional `fields`, with cursors
+  binding the full query including filters, sorting, and fields.
   Client-owned view controls (Include in Feed, Show read, and First-X per source) are applied by
-  clients over fetched or cached article data; `/articles` exposes generic filters and ordering,
-  not view-specific rules or limits.
+  clients over fetched or cached article data; `/articles` exposes generic filters and sorting,
+  not view-specific rules or limits. Article state exposes `readLaterAt` and `lastReadAt` so clients
+  can reproduce Later ordering locally.
 - `GET /v1/articles/{id}` — full content: processed content, outline headings, footnote targets,
   word count/read-time only when derivable from available content (omitted otherwise), original
   link, enclosures.

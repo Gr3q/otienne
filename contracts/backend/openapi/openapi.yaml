@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: "CalmColumn HTTP API"
-  version: 1.0.0-prerelease.4
+  version: 1.0.0-prerelease.5
   summary: "HTTP API for reading feeds and article state from a CalmColumn reader service."
   description: |-
     Pre-release version 1 HTTP API. Breaking changes are allowed within the
@@ -68,7 +68,7 @@ paths:
                 contract:
                   name: calmcolumn-backend
                   major: 1
-                  revision: 4
+                  revision: 5
                 implementation:
                   name: xExtension-CalmColumn
                   version: 0.3.0
@@ -194,13 +194,13 @@ paths:
       tags:
         - Articles
       description: |-
-        Returns all currently available articles newest-first by default. Filters
-        combine with AND: source, reading state, and optional read-later, starred,
-        and dismissed flags. Omitted filters impose no constraint; boolean flags
-        constrain to the chosen value. Field projection requires the sparse-fields
-        capability, and cursors bind the complete query including filters and field
-        selection. Clients compose views and apply client-owned controls such as
-        Include in Feed and First X limits locally. Absence is not removal.
+        Returns all currently available articles in the requested order, defaulting
+        to newest-published first. Filters combine with AND: source, reading state,
+        and optional read-later, starred, and dismissed flags. Omitted filters
+        impose no constraint; boolean flags constrain to the chosen value. Field
+        projection requires the sparse-fields capability, and cursors bind the
+        complete query including filters, sorting, and field selection. Absence is
+        not removal.
       parameters:
         - name: sourceId
           in: query
@@ -241,6 +241,28 @@ paths:
           schema:
             type: boolean
           description: Constrains to the chosen dismissed state; omission applies no constraint.
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - publishedAt
+              - readLaterAt
+              - lastReadAt
+              - dismissedAt
+            default: publishedAt
+          description: Primary timestamp used for ordering; omission defaults to publication time.
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+          description: Direction for the primary sort; omission defaults to descending. Articles without the chosen timestamp follow those with one in either direction, and ties resolve by ascending article identifier.
         - name: limit
           in: query
           required: false
@@ -254,7 +276,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Opaque cursor from the previous page; bound to the complete query including all filters and field selection.
+          description: Opaque cursor from the previous page; bound to the complete query including all filters, sorting, and field selection.
         - name: fields
           in: query
           required: false
@@ -277,7 +299,7 @@ paths:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
-          description: Newest-first page of available article summaries for the query.
+          description: Page of available article summaries in the requested order.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
@@ -1184,15 +1206,13 @@ components:
           type: string
           format: uri
     ArticlePage:
-      description: Newest-first page of article summaries.
+      description: Page of article summaries in the requested order.
       type: object
       additionalProperties: false
       required: [items]
       properties:
         items:
-          description: |-
-            Article summaries in newest-first order.
-
+          description: Article summaries in the requested order.
           type: array
           items:
             $ref: '#/components/schemas/ArticleSummary'
@@ -1257,9 +1277,17 @@ components:
           enum: [unread, inProgress, read]
         progress:
           $ref: '#/components/schemas/ReadingProgress'
+        lastReadAt:
+          description: Server timestamp of the most recent reading activity, used for most-recently-read ordering; present when reading activity has been recorded.
+          type: string
+          format: date-time
         readLater:
           description: Read later flag; independent of other facets.
           type: boolean
+        readLaterAt:
+          description: Server timestamp when read later was enabled; present while read later is true.
+          type: string
+          format: date-time
         starred:
           description: Starred flag; independent of other facets.
           type: boolean
@@ -1267,7 +1295,7 @@ components:
           description: Dismissed flag; independent of other facets.
           type: boolean
         dismissedAt:
-          description: Server timestamp when the article was dismissed, when available.
+          description: Server timestamp when dismissed; present while dismissed is true.
           type: string
           format: date-time
     ReadingProgress:

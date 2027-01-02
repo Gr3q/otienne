@@ -172,6 +172,28 @@ test('Dialog restores focus to the opener on unmount', () => {
   opener.remove();
 });
 
+test('Dialog restores focus to a configured return target', () => {
+  const opener = createOpener();
+  const target = document.createElement('div');
+
+  target.tabIndex = 0;
+  document.body.append(target);
+
+  const { unmount } = render(Dialog, {
+    actions: [{ label: 'OK', variant: 'primary' }],
+    children: textSnippet('Dialog body'),
+    open: true,
+    returnFocus: () => target,
+    title: 'Notice',
+  });
+
+  expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus();
+  unmount();
+  expect(target).toHaveFocus();
+  opener.remove();
+  target.remove();
+});
+
 test('Dialog handles Escape without leaking it to window listeners', async () => {
   const oncancel = vi.fn();
   const onWindowKeydown = vi.fn<() => void>();

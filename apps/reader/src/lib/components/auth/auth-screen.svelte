@@ -5,13 +5,14 @@
 
   interface Props {
     title: string;
+    titleId?: string | undefined;
     copy?: string | undefined;
     centered?: boolean;
     children?: Snippet | undefined;
     class?: string | undefined;
   }
 
-  let { title, copy, centered = false, children, class: className }: Props = $props();
+  let { title, titleId, copy, centered = false, children, class: className }: Props = $props();
 </script>
 
 <div
@@ -30,7 +31,7 @@
       <Icon name="book" class="text-[30px]" />
     </span>
     <div class="flex flex-col gap-1.5">
-      <h1 class="font-reading text-title-screen text-text-primary">{title}</h1>
+      <h1 id={titleId} class="font-reading text-title-screen text-text-primary">{title}</h1>
       {#if copy !== undefined && copy.length > 0}
         <p class="font-ui text-body-ui text-text-muted">{copy}</p>
       {/if}

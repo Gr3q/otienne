@@ -1,5 +1,6 @@
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::fmt;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
@@ -187,10 +188,59 @@ struct CallbackParams {
     error: Option<String>,
 }
 
+#[derive(Clone, PartialEq, Eq)]
+pub struct FreshRssConnectionAccess {
+    pub base_url: String,
+    pub token: String,
+}
+
+impl fmt::Debug for FreshRssConnectionAccess {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FreshRssConnectionAccess")
+            .field("base_url", &self.base_url)
+            .field("token", &"<redacted>")
+            .finish()
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct FreshRssSessionAccess {
+    connections: Arc<Mutex<HashMap<SessionRef, FreshRssConnectionAccess>>>,
+}
+
+impl FreshRssSessionAccess {
+    #[must_use]
+    pub fn connection(&self, session_ref: &SessionRef) -> Option<FreshRssConnectionAccess> {
+        self.connections
+            .lock()
+            .ok()
+            .and_then(|connections| connections.get(session_ref).cloned())
+    }
+
+    fn set(&self, session_ref: &SessionRef, base_url: &str, token: &str) {
+        if let Ok(mut connections) = self.connections.lock() {
+            connections.insert(
+                session_ref.clone(),
+                FreshRssConnectionAccess {
+                    base_url: base_url.to_string(),
+                    token: token.to_string(),
+                },
+            );
+        }
+    }
+
+    fn remove(&self, session_ref: &SessionRef) {
+        if let Ok(mut connections) = self.connections.lock() {
+            connections.remove(session_ref);
+        }
+    }
+}
+
 pub struct FreshRssAuthProvider {
     client: Client,
     secrets: Arc<dyn SecretStore>,
     storage: Arc<dyn AppStorage>,
+    session_access: FreshRssSessionAccess,
     connections: HashMap<ConnectionId, ConnectionState>,
     attempts: HashMap<AttemptId, PendingAttempt>,
     sessions: HashMap<SessionRef, StoredSession>,
@@ -217,12 +267,27 @@ impl FreshRssAuthProvider {
             client,
             secrets,
             storage,
+            session_access: FreshRssSessionAccess::default(),
             connections: HashMap::new(),
             attempts: HashMap::new(),
             sessions: HashMap::new(),
             sequence: 0,
             created: now_nanos(),
         })
+    }
+
+    #[must_use]
+    pub fn session_access(&self) -> FreshRssSessionAccess {
+        self.session_access.clone()
+    }
+
+    fn publish_session_access(&self, session_ref: &SessionRef) {
+        if let Some(stored) = self.sessions.get(session_ref) {
+            self.session_access
+                .set(session_ref, &stored.base_url, &stored.token);
+        } else {
+            self.session_access.remove(session_ref);
+        }
     }
 
     fn next_id(&mut self, prefix: &str) -> String {
@@ -535,6 +600,7 @@ impl FreshRssAuthProvider {
             .collect();
         for previous_session in previous_sessions {
             self.sessions.remove(&previous_session);
+            self.session_access.remove(&previous_session);
         }
         self.sessions.insert(
             session_ref.clone(),
@@ -549,6 +615,7 @@ impl FreshRssAuthProvider {
                 needs_save: false,
             },
         );
+        self.publish_session_access(&session_ref);
         let _ = self.revoke_targets(&previous).await;
         Ok(AuthStep::Completed {
             session: Session {
@@ -798,6 +865,7 @@ impl FreshRssAuthProvider {
 
     fn expire_session(&mut self, session_ref: &SessionRef, account: &AccountRef) -> AuthError {
         self.sessions.remove(session_ref);
+        self.session_access.remove(session_ref);
         match self.clear_account_secrets(account) {
             Ok(()) => {
                 let _ = self.storage.delete_pending_secret_cleanup(account);
@@ -1079,6 +1147,7 @@ impl AuthProvider for FreshRssAuthProvider {
             connection_id: record.connection_id.clone(),
             identity: record.identity.clone(),
         };
+        let restored_ref = record.session_ref.clone();
         self.sessions.insert(
             record.session_ref,
             StoredSession {
@@ -1092,6 +1161,7 @@ impl AuthProvider for FreshRssAuthProvider {
                 needs_save: false,
             },
         );
+        self.publish_session_access(&restored_ref);
         Ok(Some(session))
     }
 
@@ -1169,6 +1239,7 @@ impl AuthProvider for FreshRssAuthProvider {
             current.refresh_token = token.refresh_token;
             current.needs_save = !persisted;
         }
+        self.publish_session_access(&session.session_ref);
         let response = match self
             .fetch_userinfo(&stored.base_url, &token.access_token)
             .await
@@ -1208,8 +1279,10 @@ impl AuthProvider for FreshRssAuthProvider {
             .collect();
         for session_ref in session_refs {
             self.sessions.remove(&session_ref);
+            self.session_access.remove(&session_ref);
         }
         self.sessions.remove(&session.session_ref);
+        self.session_access.remove(&session.session_ref);
         if clear_result.is_ok() {
             let _ = self.storage.delete_pending_secret_cleanup(&account);
         }
@@ -1229,6 +1302,7 @@ impl AuthProvider for FreshRssAuthProvider {
             .collect();
         for session_ref in session_refs {
             self.sessions.remove(&session_ref);
+            self.session_access.remove(&session_ref);
         }
         if clear_result.is_ok() {
             let _ = self.storage.delete_pending_secret_cleanup(account);

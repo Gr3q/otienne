@@ -108,7 +108,7 @@ Behavior: no backend connection or active session auto-redirects into Feed; retu
 
 ## S-02 — Session expired dialog
 
-Overlay over preserved screen: silent re-authentication, offline-vs-expiry handling, and context preservation follow [Auth](../foundations/technical/design/auth.md#silent-re-authentication); the dialog appears only when the reader must re-authenticate (missing saved access, genuine backend rejection/expiry, or an interactive backend flow). Dialog: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape = Not now; return focus. Mock: M-18.
+Overlay over preserved screen: silent re-authentication, offline-vs-expiry handling, and context preservation follow [Auth](../foundations/technical/design/auth.md#silent-re-authentication); the dialog appears only when the reader must re-authenticate (missing saved access, genuine backend rejection/expiry, or an interactive backend flow). Dialog: "Your session expired"; "Sign in again to continue where you left off."; **Sign in** → backend sign-in method (redirect or credentials) → preserved context; **Not now** closes (cached read-only; next sync prompts). Action-triggered expiry explains "Sign in again to save this change." Re-auth retries or confirms outcome. Focus trapped; Escape or Android Back = Not now; return focus. The re-auth modal traps focus; Escape or Android Back cancels back to this dialog. Mock: M-18.
 
 ---
 

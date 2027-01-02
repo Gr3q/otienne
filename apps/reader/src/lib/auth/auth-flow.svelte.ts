@@ -1,4 +1,5 @@
 // oxlint-disable eslint/max-lines -- AuthFlow keeps one auth state machine together; its transitions share one set of state.
+// oxlint-disable eslint/max-statements -- AuthFlow transitions guard several state updates per auth step.
 
 import { get } from 'svelte/store';
 import { i18n } from '../i18n';
@@ -16,6 +17,7 @@ import type {
   FlowContext,
   MessageAction,
   MessageState,
+  ReauthStep,
   RedirectState,
   StartAuthRequest,
   TabDestination,
@@ -112,6 +114,11 @@ class AuthFlow {
   showReadByTab = $state<Record<TabDestination, boolean>>({
     ...DEFAULT_SHOW_READ_BY_TAB,
   });
+  expiredSession = $state<SavedAccount>();
+  reauthStep = $state<ReauthStep>();
+  reauthCompletedToken = $state(0);
+
+  #reauthing = false;
 
   constructor(
     auth: Readonly<AuthPlatform>,
@@ -495,6 +502,7 @@ class AuthFlow {
   }
 
   private async completeSignOut(session: Readonly<Session>): Promise<AuthEvent> {
+    this.#endReauthAttempt();
     await this.#auth.signOut(session);
     await this.refreshSnapshot();
     this.credentials = undefined;
@@ -526,6 +534,59 @@ class AuthFlow {
     }
 
     return this.accountChangeEvent();
+  }
+
+  handleSessionExpired(): void {
+    const current = activeAccountRef(this.snapshot.activeSession);
+
+    if (current === undefined || this.expiredSession !== undefined) {
+      return;
+    }
+
+    const account = this.snapshot.accounts.find((entry) => sameAccount(entry.account, current));
+
+    if (account !== undefined) {
+      this.expiredSession = account;
+    }
+  }
+
+  dismissSessionExpired(): void {
+    if (!this.#reauthing) {
+      this.expiredSession = undefined;
+    }
+  }
+
+  reauthenticateExpired(): Promise<AuthEvent> {
+    const account = this.expiredSession;
+
+    if (account === undefined || this.#reauthing) {
+      return Promise.resolve({ kind: 'none' });
+    }
+
+    this.#reauthing = true;
+    this.reauthStep = undefined;
+    return this.selectAccount(account);
+  }
+
+  async cancelReauth(): Promise<void> {
+    if (!this.#reauthing) {
+      return;
+    }
+
+    const redirectAttempt = this.redirect?.attemptId;
+    const credentialAttempt = this.credentials?.attemptId;
+
+    if (redirectAttempt !== undefined) {
+      this.invalidateRedirect(redirectAttempt);
+    }
+
+    const attemptId = redirectAttempt ?? credentialAttempt;
+
+    if (attemptId !== undefined) {
+      await this.#auth.cancelAuth(attemptId).catch(() => false);
+    }
+
+    this.#endReauthAttempt();
   }
 
   setShowRead(page: TabDestination, value: boolean): void {
@@ -580,6 +641,11 @@ class AuthFlow {
     };
 
     this.openConnect(context);
+
+    if (this.#reauthing) {
+      this.reauthStep = 'connect';
+    }
+
     return { kind: 'connect', navigation: options.navigation };
   }
 
@@ -616,6 +682,19 @@ class AuthFlow {
     const copy = errorCopy(category);
     const recovery = await this.localNetworkRecovery(category, actions);
     const messageActions = this.messageActions(recovery, actions);
+
+    if (this.#reauthing) {
+      messageActions.push({
+        label: get(i18n).t('common.back'),
+        run: async () => {
+          await this.cancelReauth();
+          return { kind: 'none' };
+        },
+        variant: 'ghost',
+      });
+
+      this.reauthStep = 'message';
+    }
 
     this.message = {
       actions: messageActions,
@@ -857,13 +936,27 @@ class AuthFlow {
   }
 
   private async resolveSelectedAccount(account: Readonly<SavedAccount>): Promise<AuthEvent> {
+    const previousSnapshot = this.snapshot;
     const selection = await this.#auth.selectAccount(account.account);
-    this.snapshot = await this.refreshSnapshot();
+    const nextSnapshot = await this.#auth.getSnapshot();
 
     if (selection.result === 'active') {
+      this.snapshot = nextSnapshot;
       await this.loadPreferencesForActiveAccount();
+
+      if (this.#reauthing) {
+        this.#completeReauthSuccess();
+      }
+
       return { kind: 'signed-in', validation: selection.validation };
     }
+
+    this.snapshot =
+      this.#reauthing &&
+      nextSnapshot.activeSession === undefined &&
+      previousSnapshot.activeSession !== undefined
+        ? { ...nextSnapshot, activeSession: previousSnapshot.activeSession }
+        : nextSnapshot;
 
     return this.startConnectionAuth(
       {
@@ -964,6 +1057,11 @@ class AuthFlow {
       case 'credentialsRequired':
       case 'challengeRequired': {
         this.showCredentialsStep(step, context);
+
+        if (this.#reauthing) {
+          this.reauthStep = 'credentials';
+        }
+
         return Promise.resolve({ kind: 'credentials' });
       }
       case 'redirectRequired': {
@@ -973,12 +1071,21 @@ class AuthFlow {
           waitOnly: false,
         };
 
+        if (this.#reauthing) {
+          this.reauthStep = 'redirect';
+        }
+
         return Promise.resolve({ kind: 'redirect' });
       }
       case 'completed': {
         return this.completeSignIn();
       }
       case 'cancelled': {
+        if (this.#reauthing) {
+          this.#endReauthAttempt();
+          return Promise.resolve({ kind: 'none' });
+        }
+
         return Promise.resolve(this.openAfterCancelledStep(context));
       }
       default: {
@@ -1040,7 +1147,27 @@ class AuthFlow {
     this.authContext = undefined;
     this.message = undefined;
     await this.loadPreferencesForActiveAccount();
+
+    if (this.#reauthing || this.expiredSession !== undefined) {
+      this.#completeReauthSuccess();
+    }
+
     return { kind: 'signed-in' };
+  }
+
+  #endReauthAttempt(): void {
+    this.#reauthing = false;
+    this.reauthStep = undefined;
+    this.credentials = undefined;
+    this.redirect = undefined;
+    this.authContext = undefined;
+    this.message = undefined;
+  }
+
+  #completeReauthSuccess(): void {
+    this.#endReauthAttempt();
+    this.expiredSession = undefined;
+    this.reauthCompletedToken += 1;
   }
 
   private async loadPreferencesForActiveAccount(): Promise<void> {

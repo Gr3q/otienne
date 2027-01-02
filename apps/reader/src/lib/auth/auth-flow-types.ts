@@ -8,6 +8,8 @@ import type {
 
 type TabDestination = 'feed' | 'later' | 'favourites';
 
+type ReauthStep = 'connect' | 'credentials' | 'message' | 'redirect';
+
 type AuthEvent =
   | { readonly kind: 'none' }
   | { readonly kind: 'credentials' }
@@ -85,6 +87,7 @@ export type {
   FlowContext,
   MessageAction,
   MessageState,
+  ReauthStep,
   RedirectState,
   StartAuthRequest,
   TabDestination,

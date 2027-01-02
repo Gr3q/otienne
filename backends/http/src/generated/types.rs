@@ -633,6 +633,17 @@ impl GetServiceRequest {
                 body: None,
             }));
         }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
@@ -718,6 +729,17 @@ impl GetCapabilitiesRequest {
                 headers,
                 body: None,
             }));
+        }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
         }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
@@ -857,6 +879,17 @@ impl ListSubscriptionsRequest {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
                 let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
                     headers,
                     body: Some(data),
                 }));
@@ -1051,6 +1084,17 @@ impl ListArticlesRequest {
             }
             return Ok(ApiResponse::Other(Box::new(req)));
         }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
@@ -1227,6 +1271,17 @@ impl GetChangesRequest {
             }
             return Ok(ApiResponse::Other(Box::new(req)));
         }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
@@ -1368,6 +1423,17 @@ impl GetArticleContentRequest {
             }
             return Ok(ApiResponse::Other(Box::new(req)));
         }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
@@ -1499,6 +1565,17 @@ impl GetArticleStateRequest {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
                 let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
                     headers,
                     body: Some(data),
                 }));
@@ -1698,6 +1775,17 @@ impl PatchArticleStateRequest {
             }
             return Ok(ApiResponse::Other(Box::new(req)));
         }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = RetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: data,
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
@@ -1858,6 +1946,17 @@ impl PatchArticleStatesRequest {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
                 let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
+                    headers,
+                    body: data,
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = RetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
                     headers,
                     body: data,
                 }));
@@ -2034,6 +2133,17 @@ impl StartRefreshRequest {
             }
             return Ok(ApiResponse::Other(Box::new(req)));
         }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = RetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
+                    headers,
+                    body: data,
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::SERVICE_UNAVAILABLE {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
@@ -2131,6 +2241,17 @@ impl GetRefreshJobRequest {
                 let headers = RetryAfterHeaders::try_from(req.headers())?;
                 let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
+                    headers,
+                    body: data,
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = RetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
                     headers,
                     body: data,
                 }));
@@ -2295,6 +2416,17 @@ impl ListRefreshFailuresRequest {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
                 let data = crate::parse_problem_response(req).await?;
                 return Ok(ApiResponse::TooManyRequests(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
+        if status == http::StatusCode::INTERNAL_SERVER_ERROR {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::InternalServerError(WithHeaders {
                     headers,
                     body: Some(data),
                 }));
@@ -2614,6 +2746,8 @@ pub enum ApiResponse<Value, Failure> {
     UnprocessableEntity(Failure),
     ///429
     TooManyRequests(Failure),
+    ///500
+    InternalServerError(Failure),
     ///503
     ServiceUnavailable(Failure),
     ///Response the operation does not declare, by status or media type; carries it unread.

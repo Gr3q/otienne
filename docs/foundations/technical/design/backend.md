@@ -73,7 +73,7 @@ Reader-app preferences are per user and owned by the app on device, not backend 
 - Future: swipe mapping/display prefs.
 - **Reset presentation settings (app action):** resets Include in Feed + First X/overrides only; never reading state, progress, read later, star, dismissed, gesture hint, Post-Version 0 onboarding.
 
-Reader-data queries expose generic filters, sorting, and per-source caps so the app can apply view controls without storing them on the backend. No backend preference storage is part of the current backend contract or Version 0. Cross-device preference sync for the CalmColumn backend is a deferred target; introducing it requires a separate approved product/API design (for example a per-user `/preferences/{app-id}` resource where the app owns validation, versioning, and migration of its own JSON payload), and it must not be folded into core reader data. The Connect all-server data-location copy remains the target while Account shows the quiet Version 0 device note.
+Reader-data queries expose generic filters, sorting, and per-source caps so the app can apply view controls without storing them on the backend. No backend preference storage is part of the current backend contract or Version 0. Cross-device preference sync for the CalmColumn backend is a deferred target; introducing it requires a separate approved product/API design, and it must not be folded into core reader data. The Connect all-server data-location copy remains the target while Account shows the quiet Version 0 device note.
 
 ### Tags (deferred)
 Not part of initial design; the backend requires no automatic tagging/storage/Tag views/Tags sheet until research-backed model approved.

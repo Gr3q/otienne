@@ -86,6 +86,8 @@ paths:
                   idempotencyRetentionSeconds: 86400
         '304':
           $ref: '#/components/responses/NotModified'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /capabilities:
@@ -128,6 +130,8 @@ paths:
                     available: false
         '304':
           $ref: '#/components/responses/NotModified'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /subscriptions:
@@ -179,6 +183,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /articles:
@@ -328,6 +334,8 @@ paths:
           $ref: '#/components/responses/NotFoundOrUnsupportedCapability'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /changes:
@@ -421,6 +429,8 @@ paths:
           $ref: '#/components/responses/SyncTokenExpired'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /articles/{articleId}:
@@ -471,6 +481,8 @@ paths:
           $ref: '#/components/responses/NotFoundOrUnsupportedCapability'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /articles/{articleId}/state:
@@ -518,6 +530,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
     patch:
@@ -578,6 +592,8 @@ paths:
           $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /article-state:
@@ -631,6 +647,8 @@ paths:
           $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /refresh:
@@ -695,6 +713,8 @@ paths:
           $ref: '#/components/responses/IdempotencyMismatch'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /refresh/{jobId}:
@@ -737,6 +757,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
   /refresh/{jobId}/failures:
@@ -792,6 +814,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 components:
@@ -1025,6 +1049,16 @@ components:
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
+    InternalServerError:
+      description: Unexpected server failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:calmcolumn:problem:internal
+            title: Internal server error
+            status: 500
   schemas:
     ServiceInfo:
       description: |-

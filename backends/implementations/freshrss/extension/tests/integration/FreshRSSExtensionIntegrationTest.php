@@ -38,22 +38,22 @@ withFreshRSSFixture([], static function (array $fixture): void {
 	$unknownAction = httpRequest('GET', $apiBase . 'unknown');
 	checkJsonError($unknownAction, 404, 'unsupported', 'unknown ClientAuth action');
 
-	$otiumMetadataResponse = httpRequest('GET', $base . '/api/misc.php?ext=Otium&action=metadata');
-	$otiumMetadata = checkJsonResponse($otiumMetadataResponse, 200, 'Otium metadata');
-	$otiumKeys = array_keys($otiumMetadata);
-	sort($otiumKeys);
+	$calmcolumnMetadataResponse = httpRequest('GET', $base . '/api/misc.php?ext=CalmColumn&action=metadata');
+	$calmcolumnMetadata = checkJsonResponse($calmcolumnMetadataResponse, 200, 'CalmColumn metadata');
+	$calmcolumnKeys = array_keys($calmcolumnMetadata);
+	sort($calmcolumnKeys);
 	check(
-		$otiumKeys === ['capabilities', 'extension_version', 'implemented', 'protocol'],
-		'Otium metadata exposes exact fields',
+		$calmcolumnKeys === ['capabilities', 'extension_version', 'implemented', 'protocol'],
+		'CalmColumn metadata exposes exact fields',
 	);
 	check(
-		$otiumMetadata === [
+		$calmcolumnMetadata === [
 			'protocol' => 1,
 			'extension_version' => '0.1.0',
 			'implemented' => false,
 			'capabilities' => [],
 		],
-		'Otium metadata stub shape',
+		'CalmColumn metadata stub shape',
 	);
 
 	$unauthenticatedUserinfo = freshUserinfoRequest($fixture, null);
@@ -65,7 +65,7 @@ withFreshRSSFixture([], static function (array $fixture): void {
 	$state = freshState();
 	$params = freshAuthorizationParams($state, $pkce['challenge']);
 	$approval = freshApprovalFields($fixture, $params);
-	check(str_contains($approval['response']['body'], 'Authorize Otium'), 'approval page names client');
+	check(str_contains($approval['response']['body'], 'Authorize CalmColumn'), 'approval page names client');
 	check(str_contains($approval['response']['body'], FRESHRSS_USERNAME), 'approval page names FreshRSS user');
 	check($approval['fields']['client_id'] === TEST_CLIENT_ID, 'approval form keeps client ID');
 	check($approval['fields']['redirect_uri'] === TEST_REDIRECT_URI, 'approval form keeps redirect URI');

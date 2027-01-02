@@ -4,7 +4,7 @@ Always read this first, before any other convention. It is the _why_ behind [tes
 
 ## Preface
 
-Nobody should need deep knowledge of Otium's design corpus to change it safely. Our checks — the design-corpus validation in [AGENTS.md](../../AGENTS.md) and browser checks — must either **guide** someone to the right change or **block** the wrong one. Knowledge that only lives in someone's head, a comment, or a doc is not protected.
+Nobody should need deep knowledge of CalmColumn's design corpus to change it safely. Our checks — the design-corpus validation in [AGENTS.md](../../AGENTS.md) and browser checks — must either **guide** someone to the right change or **block** the wrong one. Knowledge that only lives in someone's head, a comment, or a doc is not protected.
 
 That doesn't mean guarding everything: guards are code too, and they cost upkeep. [When a guard is worth it](#when-a-guard-is-worth-it) says where to draw the line.
 
@@ -60,7 +60,7 @@ Less code is less to maintain. Prefer deleting custom code to adding an abstract
 - **The same rule applies to tests and tooling.** Hand-rolled HTTP servers, temp-directory helpers, fixtures, code generators, linters, and parsers are infrastructure we own. Use standard test and build crates/packages or existing framework/test utilities where they fit (for example standard HTTP mock servers, temporary-directory libraries, or migration tooling).
 - **Derive instead of duplicating.** Use existing serialization features, generated bindings, or a single source of truth across language/tool boundaries rather than maintaining parallel manual mappings and transformations.
 - **Prefer deletion over wrappers.** Do not keep or add a custom abstraction for hypothetical future needs; build only the seam needed now.
-- **Keep domain logic custom.** Lean on tools for infrastructure, not for Otium-specific behavior (auth flows, GReader provider/runtime, keyring boundaries, offline/state rules, design-system components). Less code means less infrastructure we maintain, not less domain clarity.
+- **Keep domain logic custom.** Lean on tools for infrastructure, not for CalmColumn-specific behavior (auth flows, GReader provider/runtime, keyring boundaries, offline/state rules, design-system components). Less code means less infrastructure we maintain, not less domain clarity.
 - **Custom code needs a reason.** When custom code is genuinely needed, keep it small and isolated, document why existing tools did not fit, and review it like any dependency.
 
 ## Organisation and structure

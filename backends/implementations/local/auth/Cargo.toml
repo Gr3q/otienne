@@ -1,5 +1,5 @@
 [package]
-name = "otium-local-auth"
+name = "calmcolumn-local-auth"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -7,7 +7,7 @@ license.workspace = true
 
 [dependencies]
 async-trait = "0.1"
-otium-reader-core = { path = "../../../../apps/reader/core" }
+calmcolumn-reader-core = { path = "../../../../apps/reader/core" }
 refinery = { version = "=0.10.0", default-features = false }
 rusqlite = { version = "0.44", features = ["bundled"] }
 uuid = { version = "1", features = ["v7"] }

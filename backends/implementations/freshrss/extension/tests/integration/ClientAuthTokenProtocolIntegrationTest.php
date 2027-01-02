@@ -63,7 +63,7 @@ withFreshRSSFixture([], static function (array $fixture): void {
 	checkJsonError(
 		freshTokenRequest($fixture, $baseAuthCode + [
 			'code' => str_repeat('a', 43),
-			'redirect_uri' => 'otium://auth/callback',
+			'redirect_uri' => 'calmcolumn://auth/callback',
 			'code_verifier' => str_repeat('b', 43),
 		]),
 		400,

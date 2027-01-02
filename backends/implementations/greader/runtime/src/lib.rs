@@ -77,7 +77,7 @@ impl GReaderRuntime {
     pub fn new() -> Result<Self, RuntimeError> {
         let client = Client::builder()
             .timeout(Duration::from_secs(15))
-            .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("CalmColumn/{}", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|_| RuntimeError::Internal)?;
         Ok(Self {

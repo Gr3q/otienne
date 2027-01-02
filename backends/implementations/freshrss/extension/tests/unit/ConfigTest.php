@@ -9,9 +9,9 @@ use FreshRssClientAuth\Config;
 putenv('CLIENT_AUTH_CLIENTS=' . TEST_CLIENT_AUTH_CLIENTS);
 
 $clients = Config::clients();
-check(isset($clients[TEST_CLIENT_ID]) && $clients[TEST_CLIENT_ID]['name'] === 'Otium', 'client name');
+check(isset($clients[TEST_CLIENT_ID]) && $clients[TEST_CLIENT_ID]['name'] === 'CalmColumn', 'client name');
 check(Config::redirectAllowed(TEST_CLIENT_ID, TEST_REDIRECT_URI), 'allowed redirect');
-check(!Config::redirectAllowed(TEST_CLIENT_ID, 'otium://auth/callback'), 'rejected old redirect');
+check(!Config::redirectAllowed(TEST_CLIENT_ID, 'calmcolumn://auth/callback'), 'rejected old redirect');
 check(Config::validRedirectUri('https://example.test/callback'), 'valid https redirect');
 check(!Config::validRedirectUri('https://example.test/callback#fragment'), 'fragment rejected');
 check(Config::validHttpUrl('https://idp.example/metadata'), 'valid https OIDC URL');

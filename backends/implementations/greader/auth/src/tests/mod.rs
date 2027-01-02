@@ -1,5 +1,5 @@
 use super::*;
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     AccountSelection, AppStorage, AuthCoordinator, ConnectionDraft, KeyringSecretStore,
     PendingSecretCleanup, PlatformStoreAvailability, SecretStore, SessionSecretStore,
     SqliteAppStorage, ValidationStatus, secret_store_or_session, secret_store_or_session_with,
@@ -246,7 +246,7 @@ fn account_secret_entry(
 ) -> keyring_core::Entry {
     keyring_core::Entry::new_in_store(
         store,
-        "dev.otium.reader",
+        "dev.calmcolumn.reader",
         &keyring_account_identifier(account),
     )
     .expect("account secret entry")
@@ -257,8 +257,9 @@ fn corrupt_account_secret(store: &Arc<keyring_core::CredentialStore>, account: &
         .expect("corrupt account secret");
 }
 fn fail_probe(store: &Arc<keyring_core::CredentialStore>) {
-    let entry = keyring_core::Entry::new_in_store(store, "dev.otium.reader.probe", "capability")
-        .expect("probe entry");
+    let entry =
+        keyring_core::Entry::new_in_store(store, "dev.calmcolumn.reader.probe", "capability")
+            .expect("probe entry");
     let cred = entry
         .as_any()
         .downcast_ref::<keyring_core::mock::Cred>()

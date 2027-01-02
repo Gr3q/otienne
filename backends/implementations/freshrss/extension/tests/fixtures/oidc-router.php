@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$directory = getenv('OTIUM_TEST_DIR');
+$directory = getenv('CALMCOLUMN_TEST_DIR');
 if (!is_string($directory) || $directory === '') {
 	http_response_code(500);
 	exit;

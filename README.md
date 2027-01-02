@@ -1,4 +1,4 @@
-# Otium
+# CalmColumn
 
 A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend support.
 
@@ -8,7 +8,7 @@ A calm, mobile-first feed reader for FreshRSS and future backends, designed arou
 >
 > I'm using AI, so if you hate AI don't use this software. I simply don't have time to write all of it myself, so I argue, wrestle with and challenge my agent to do things properly instead (and review its code).
 
-## Why Otium exists
+## Why CalmColumn exists
 
 Reading my feeds felt like a chore — an email inbox always growing, never finished. FreshRSS and the apps I used made me feel that way. Opening an article to check its length marked it read; a piece paused halfway could vanish into "read". I wanted a place I can call my own and shape easily, where I can start, pause, save, and resume without guilt. Maybe later I can find new things and people to read based on what I've read before.
 
@@ -53,7 +53,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Separate Otium FreshRSS extension implementing the full Otium HTTP backend contract (reader data, server-side state/preferences) and migration from GReader/plain FreshRSS; FreshRSS authentication including direct OIDC/SSO through the generic ClientAuth bridge extension is already Version 0.
+- Separate CalmColumn FreshRSS extension implementing the full CalmColumn HTTP backend contract (reader data, server-side state/preferences) and migration from GReader/plain FreshRSS; FreshRSS authentication including direct OIDC/SSO through the generic ClientAuth bridge extension is already Version 0.
 - Curated starter feed list (optional editorial list).
 - Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
 - Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).
@@ -131,6 +131,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, an
 
 ## License
 
-Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE). The FreshRSS extensions in [`backends/implementations/freshrss/extension/`](backends/implementations/freshrss/extension/README.md) are MIT-licensed and each extension directory carries its own license file; their bundled third-party code keeps its own licence notices.
+CalmColumn is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE). The FreshRSS extensions in [`backends/implementations/freshrss/extension/`](backends/implementations/freshrss/extension/README.md) are MIT-licensed and each extension directory carries its own license file; their bundled third-party code keeps its own licence notices.
 
-Copyright (C) 2026 Otium contributors.
+Copyright (C) 2026 CalmColumn contributors.

@@ -12,7 +12,7 @@ fn fail_account_entry(store: &Arc<CredentialStore>, account: &AccountRef) {
         account.connection_id.0,
         account.user_id
     );
-    let entry = keyring_core::Entry::new_in_store(store, "dev.otium.reader", &identifier)
+    let entry = keyring_core::Entry::new_in_store(store, "dev.calmcolumn.reader", &identifier)
         .expect("account entry");
     let cred = entry
         .as_any()

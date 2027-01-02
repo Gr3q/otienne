@@ -4,7 +4,7 @@ MIT-licensed; see [LICENSE](LICENSE).
 
 `xExtension-ClientAuth` is a generic FreshRSS system extension that exposes FreshRSS's configured authentication to trusted third-party clients through an OAuth 2.0-style authorization-code bridge. It supports FreshRSS Form, HTTP/SSO, direct OpenID Connect, and no-auth modes, with admin-registered public clients, exact redirect allowlists, mandatory PKCE S256, a browser approval page, opaque bearer access tokens with rotating refresh tokens, userinfo, and revocation. It also exposes a shared bearer-token validation helper (`Token.php`) that other FreshRSS extensions can use.
 
-The `FreshRSS (extension)` service in Otium requires both this extension and the separate [xExtension-Otium](../xExtension-Otium/README.md) metadata stub; protocol and trust details live here, and the extension-set overview is in [the FreshRSS extensions README](../README.md).
+The `FreshRSS (extension)` service in CalmColumn requires both this extension and the separate [xExtension-CalmColumn](../xExtension-CalmColumn/README.md) metadata stub; protocol and trust details live here, and the extension-set overview is in [the FreshRSS extensions README](../README.md).
 
 ## Installation and requirements
 
@@ -12,7 +12,7 @@ The `FreshRSS (extension)` service in Otium requires both this extension and the
 2. Enable **ClientAuth** in FreshRSS's system extensions (`extensions_enabled`).
 3. Enable FreshRSS **API access** (`api_enabled`). The `metadata`, `token`, `userinfo`, and `revoke` endpoints are served through FreshRSS's `ApiMisc` extension API and require API access.
 4. Register each trusted client and its allowed redirect URIs in `CLIENT_AUTH_CLIENTS` or `CLIENT_AUTH_CLIENTS_FILE`.
-5. When using FreshRSS's OIDC authentication, ensure the existing FreshRSS OIDC client in the identity provider allows each client redirect URI registered with ClientAuth (for example `dev.otium.reader://auth/callback` for Otium). ClientAuth reuses FreshRSS's `OIDC_*` settings and exchanges the OIDC code server-side; the client secret never leaves the server.
+5. When using FreshRSS's OIDC authentication, ensure the existing FreshRSS OIDC client in the identity provider allows each client redirect URI registered with ClientAuth (for example `dev.calmcolumn.reader://auth/callback` for CalmColumn). ClientAuth reuses FreshRSS's `OIDC_*` settings and exchanges the OIDC code server-side; the client secret never leaves the server.
 
 The extension bundles `firebase/php-jwt` v6.11.1 (BSD-3-Clause) for OIDC ID-token verification.
 
@@ -22,9 +22,9 @@ The extension bundles `firebase/php-jwt` v6.11.1 (BSD-3-Clause) for OIDC ID-toke
 
 ```json
 {
-  "otium": {
-    "name": "Otium",
-    "redirectUris": ["dev.otium.reader://auth/callback"]
+  "calmcolumn": {
+    "name": "CalmColumn",
+    "redirectUris": ["dev.calmcolumn.reader://auth/callback"]
   },
   "example-web": {
     "name": "Example Web",
@@ -335,7 +335,7 @@ The FreshRSS user is rechecked on each request. Missing, malformed, unknown, exp
 - **Admin-registered trusted clients.** Client IDs are public identifiers configured by the FreshRSS administrator. The administrator decides which applications may authenticate through the bridge and which exact redirect URIs are acceptable. There is no self-service or dynamic client registration.
 - **Public clients and PKCE.** No client secret or client authentication exists, so every client is a public client. Authorization codes are bound to an exact redirect URI, client ID, and mandatory S256 PKCE challenge; the token exchange requires the matching `code_verifier`. The approval page shows the admin-supplied client display name and the signed-in FreshRSS user, and the CSRF-protected POST requires explicit approval.
 - **Exact redirect allowlist.** Only exact registered redirect URIs receive authorization codes or error redirects. Invalid client/redirect combinations fail with a plain `400` on the FreshRSS origin instead of redirecting, preventing open-redirect and code-leakage via unregistered callbacks. The permit-list must be curated by the administrator; the implementation accepts non-loopback `http://` redirects and custom schemes without a dot (see limits).
-- **Custom schemes and loopback callbacks.** Native apps commonly use a private-use URI scheme (for example `dev.otium.reader://auth/callback`). OS scheme registration can be claimed by multiple applications on some platforms, and shared/custom schemes are not proof of app identity; the approval page and exact allowlist are the trust boundary. Loopback callbacks must also be registered exactly, including port and path; a client cannot register an arbitrary ephemeral port at runtime. HTTPS redirect URIs are the preferred choice where available. Loopback HTTP is suitable for local testing; deploy the FreshRSS site and token endpoints over HTTPS outside local testing, since bearer tokens, authorization codes, and refresh tokens are bearer credentials.
+- **Custom schemes and loopback callbacks.** Native apps commonly use a private-use URI scheme (for example `dev.calmcolumn.reader://auth/callback`). OS scheme registration can be claimed by multiple applications on some platforms, and shared/custom schemes are not proof of app identity; the approval page and exact allowlist are the trust boundary. Loopback callbacks must also be registered exactly, including port and path; a client cannot register an arbitrary ephemeral port at runtime. HTTPS redirect URIs are the preferred choice where available. Loopback HTTP is suitable for local testing; deploy the FreshRSS site and token endpoints over HTTPS outside local testing, since bearer tokens, authorization codes, and refresh tokens are bearer credentials.
 - **Approval and CSRF.** The approval page is only shown inside an authenticated FreshRSS browser session. FreshRSS's global CSRF validation protects every POST, and the extension checks it again before creating a code. Denial never creates a code and returns `access_denied` with the client's state. Redirect and plain error responses exit before FreshRSS renders its layout, keeping bodies clean.
 - **Token handling.** Authorization codes, access tokens, and refresh tokens are generated from 256 bits of randomness, are opaque to clients, and are stored only as SHA-256 hashes under `data/extensions-data/ClientAuth` with `0700` directory and `0600` file permissions. Codes expire after 120 seconds and are single-use; access tokens last 1 hour; refresh tokens last 30 days. Refresh rotates and invalidates the prior pair; revocation removes the linked access and refresh tokens. Raw tokens are not part of stored records.
 - **FreshRSS access rules.** The authorize endpoint requires an authenticated FreshRSS browser session and rejects a missing username. Token issuance, refresh, none-grant issuance, OIDC resolution, and userinfo check that the FreshRSS user exists and is enabled (`FreshRSS_user_Controller::checkUsername` and the user configuration's `enabled` flag). Disabled or removed users are rejected on the next token/refresh/userinfo use; userinfo deletes a stored token when its user is no longer enabled. OIDC auto-registers only when FreshRSS's `http_auth_auto_register` is enabled. The bridge does not add an authorization layer beyond FreshRSS's user/account checks and the configured client allowlist.
@@ -369,7 +369,7 @@ Unit and fixture coverage:
 
 Integration coverage against the pinned FreshRSS 1.31.0 Docker image (`freshrss/freshrss@sha256:31b0acfcb8e11600aa6ce697ff8d9d7ea620c85d766e5e764f487b433d20d066`):
 
-- `../tests/integration/FreshRSSExtensionIntegrationTest.php` — install/API-enabled metadata shape for Form mode, Otium metadata stub, end-to-end Form login → approval → code exchange → userinfo → refresh rotation → revocation, and error shapes.
+- `../tests/integration/FreshRSSExtensionIntegrationTest.php` — install/API-enabled metadata shape for Form mode, CalmColumn metadata stub, end-to-end Form login → approval → code exchange → userinfo → refresh rotation → revocation, and error shapes.
 - `../tests/integration/ClientAuthAuthorizeProtocolIntegrationTest.php` — authorize validation/error redirects, PKCE/state/response_type/method rejection, unregistered client/redirect plain errors, approval page fields/CSRF requirement, denial/approval redirects and clean bodies, redirect query handling.
 - `../tests/integration/ClientAuthTokenProtocolIntegrationTest.php` — token endpoint method/body/field errors, unsupported grant, replay/single-use, wrong verifier/redirect/client, refresh rotation and wrong-client behavior, userinfo valid/missing/malformed/unknown/revoked, bearer and form revocation, idempotent/unknown revocation, linked pair invalidation, mode-incompatible grants.
 - `../tests/integration/ClientAuthAuthModesIntegrationTest.php` — live no-auth mode metadata (`auth_type: none`, all grants listed, `oidc: null`) and `urn:freshrss:client-auth:none` token issuance/refresh/userinfo.

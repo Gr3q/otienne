@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-const TEST_CLIENT_ID = 'otium';
-const TEST_REDIRECT_URI = 'dev.otium.reader://auth/callback';
-const TEST_ALT_REDIRECT_URI = 'https://otium.example/callback';
+const TEST_CLIENT_ID = 'calmcolumn';
+const TEST_REDIRECT_URI = 'dev.calmcolumn.reader://auth/callback';
+const TEST_ALT_REDIRECT_URI = 'https://calmcolumn.example/callback';
 const TEST_SHARED_REDIRECT_URI = 'https://shared.example/callback';
-const TEST_QUERY_REDIRECT_URI = 'https://otium.example/callback?existing=1';
+const TEST_QUERY_REDIRECT_URI = 'https://calmcolumn.example/callback?existing=1';
 const TEST_SECOND_CLIENT_ID = 'other';
 const TEST_SECOND_REDIRECT_URI = 'https://other.example/callback';
-const TEST_CLIENT_AUTH_CLIENTS = '{"otium":{"name":"Otium","redirectUris":["dev.otium.reader://auth/callback","https://otium.example/callback","https://shared.example/callback","https://otium.example/callback?existing=1"]},"other":{"name":"Other App","redirectUris":["https://other.example/callback","https://shared.example/callback"]}}';
+const TEST_CLIENT_AUTH_CLIENTS = '{"calmcolumn":{"name":"CalmColumn","redirectUris":["dev.calmcolumn.reader://auth/callback","https://calmcolumn.example/callback","https://shared.example/callback","https://calmcolumn.example/callback?existing=1"]},"other":{"name":"Other App","redirectUris":["https://other.example/callback","https://shared.example/callback"]}}';
 
 set_exception_handler(static function (Throwable $error): void {
 	fwrite(STDERR, 'Failed: ' . $error->getMessage() . "\n");
@@ -46,7 +46,7 @@ function freePort(): int {
 
 function startPhpServer(string $router, array $environment): array {
 	$port = freePort();
-	$log = sys_get_temp_dir() . '/otium-php-server-' . bin2hex(random_bytes(6)) . '.log';
+	$log = sys_get_temp_dir() . '/calmcolumn-php-server-' . bin2hex(random_bytes(6)) . '.log';
 	$process = proc_open(
 		[PHP_BINARY, '-S', '127.0.0.1:' . $port, $router],
 		[

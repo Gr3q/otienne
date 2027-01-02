@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use async_trait::async_trait;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     AccountRef, AppStorage, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind,
     AuthProvider, AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId,
     CredentialValues, OptionId, PendingSecretCleanup, RedirectHandoff, RedirectResult,
@@ -18,10 +18,10 @@ use sha2::{Digest, Sha256};
 
 const BACKEND_KIND: &str = "freshrss";
 const BACKEND_PROFILE: &str = "freshrss";
-const CLIENT_ID: &str = "otium";
+const CLIENT_ID: &str = "calmcolumn";
 const CLIENT_AUTH_EXTENSION: &str = "ClientAuth";
-const OTIUM_EXTENSION: &str = "Otium";
-const REDIRECT_URI: &str = "dev.otium.reader://auth/callback";
+const CALMCOLUMN_EXTENSION: &str = "CalmColumn";
+const REDIRECT_URI: &str = "dev.calmcolumn.reader://auth/callback";
 const GRANT_AUTHORIZATION_CODE: &str = "authorization_code";
 const GRANT_REFRESH_TOKEN: &str = "refresh_token";
 const GRANT_OIDC: &str = "urn:freshrss:client-auth:oidc";
@@ -125,7 +125,7 @@ struct StoredSessionRecord {
 }
 
 #[derive(Deserialize)]
-struct OtiumMetadataResponse {
+struct CalmColumnMetadataResponse {
     protocol: u32,
 }
 
@@ -210,7 +210,7 @@ impl FreshRssAuthProvider {
     ) -> Result<Self, AuthError> {
         let client = Client::builder()
             .timeout(Duration::from_secs(15))
-            .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("CalmColumn/{}", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
         Ok(Self {
@@ -833,17 +833,17 @@ impl AuthProvider for FreshRssAuthProvider {
             .as_deref()
             .ok_or_else(|| AuthError::new(AuthErrorCategory::Unreachable))?;
         let (base_url, display_address) = normalize_address(raw_address)?;
-        let otium: OtiumMetadataResponse = self
+        let calmcolumn: CalmColumnMetadataResponse = self
             .extension_json(
                 Method::GET,
                 &base_url,
-                (OTIUM_EXTENSION, "metadata"),
+                (CALMCOLUMN_EXTENSION, "metadata"),
                 None,
                 None,
                 true,
             )
             .await?;
-        if otium.protocol != 1 {
+        if calmcolumn.protocol != 1 {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
         }
         let metadata: MetadataResponse = self
@@ -1299,7 +1299,7 @@ fn classify_unstructured_failure(
     match status {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => AuthErrorCategory::Unauthorized,
         StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED | StatusCode::NOT_IMPLEMENTED
-            if extension == OTIUM_EXTENSION =>
+            if extension == CALMCOLUMN_EXTENSION =>
         {
             AuthErrorCategory::MissingServiceExtension
         }
@@ -1348,7 +1348,7 @@ fn code_challenge(verifier: &str) -> String {
 
 fn parse_callback(raw: &str) -> Result<CallbackParams, AuthError> {
     let url = Url::parse(raw).map_err(|_| AuthError::new(AuthErrorCategory::Denied))?;
-    if url.scheme() != "dev.otium.reader"
+    if url.scheme() != "dev.calmcolumn.reader"
         || url.host_str() != Some("auth")
         || url.path() != "/callback"
     {

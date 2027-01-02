@@ -1,5 +1,5 @@
 [package]
-name = "otium-greader-auth"
+name = "calmcolumn-greader-auth"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -7,8 +7,8 @@ license.workspace = true
 
 [dependencies]
 async-trait = "0.1"
-otium-greader-runtime = { path = "../runtime" }
-otium-reader-core = { path = "../../../../apps/reader/core" }
+calmcolumn-greader-runtime = { path = "../runtime" }
+calmcolumn-reader-core = { path = "../../../../apps/reader/core" }
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

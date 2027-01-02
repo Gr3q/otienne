@@ -1,6 +1,6 @@
 > **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior; implementation notes and recommendations derived from these findings live in [the GReader backend README](../../../../backends/implementations/greader/README.md#research-implementation-notes). Where a proposal conflicts with approved docs, the docs win.
 
-# FreshRSS Google Reader API & the GReader ecosystem — research for the Otium Backend contract
+# FreshRSS Google Reader API & the GReader ecosystem — research for the CalmColumn Backend contract
 
 - **Date:** 2026-12-29
 - **Primary sources inspected (versions pinned):**
@@ -9,15 +9,15 @@
   - Google Reader API wiki (mirrored in `mihaip/google-reader-api` repo, `wiki/*.wiki`, archived 2018-10-31).
   - FreshRSS official docs (`freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html`, `en/users/06_Mobile_access.html`).
   - The Old Reader API README (`github.com/theoldreader/api`) and FeedHQ API docs referenced for cross-server comparison.
-- **Convention used below:** **[F]** = observed fact (source-cited), **[R]** = recommendation for Otium (not observed), **[U]** = unverified/ambiguous.
+- **Convention used below:** **[F]** = observed fact (source-cited), **[R]** = recommendation for CalmColumn (not observed), **[U]** = unverified/ambiguous.
 
 ---
 
 ## Summary
 
-FreshRSS's Google Reader compatible API (`p/api/greader.php`, "layer 2" compatibility) is a single PHP entry point implementing the unofficial GReader protocol: ClientLogin with a **dedicated per-user API password**, a deterministic **never-expiring** auth token and POST token, subscription/label management, stream listings with numeric-continuation keyset pagination, per-item state mutations (`edit-tag`), mark-all-as-read, OPML import/export, and unread counts. Its item IDs are **64-bit microsecond insertion timestamps**, stable only for the lifetime of the entry row on that server instance. Read and starred are server-synced; FreshRSS adds feed priorities surfaced as `org.freshrss/main|important|hidden` state streams; user labels are shared with (and visible/manageable in) the FreshRSS web UI. **Dismissal, reading progress, and any richer state have no server representation** and must be modeled by Otium (locally, or via a reserved label with known caveats). Unread counts are a first-class API feature. Otium must never show them to the reader (the product rule), but internal storage/use is allowed if useful; counts are never required as a UI or contract foundation.
+FreshRSS's Google Reader compatible API (`p/api/greader.php`, "layer 2" compatibility) is a single PHP entry point implementing the unofficial GReader protocol: ClientLogin with a **dedicated per-user API password**, a deterministic **never-expiring** auth token and POST token, subscription/label management, stream listings with numeric-continuation keyset pagination, per-item state mutations (`edit-tag`), mark-all-as-read, OPML import/export, and unread counts. Its item IDs are **64-bit microsecond insertion timestamps**, stable only for the lifetime of the entry row on that server instance. Read and starred are server-synced; FreshRSS adds feed priorities surfaced as `org.freshrss/main|important|hidden` state streams; user labels are shared with (and visible/manageable in) the FreshRSS web UI. **Dismissal, reading progress, and any richer state have no server representation** and must be modeled by CalmColumn (locally, or via a reserved label with known caveats). Unread counts are a first-class API feature. CalmColumn must never show them to the reader (the product rule), but internal storage/use is allowed if useful; counts are never required as a UI or contract foundation.
 
-`greader_api` 0.8.0 (NewsFlash's crate) is a solid, actively maintained transport for this protocol — including automatic re-login and POST-token caching — but it (a) cannot express FreshRSS-specific fields (`frss:priority`, canonical links, entry tags), (b) offers endpoints that are no-ops or 400s on FreshRSS (`preference/stream/list`, `subscribed`, `stream/items/count`), (c) requires storing the API password in memory indefinitely (because tokens never expire, there is no refresh concept), and (d) cannot distinguish "wrong credentials" from "revoked token". Otium's Backend contract should treat the wire protocol as an adapter detail and define its own capability-flagged, cursor-based, user-facing count-free surface.
+`greader_api` 0.8.0 (NewsFlash's crate) is a solid, actively maintained transport for this protocol — including automatic re-login and POST-token caching — but it (a) cannot express FreshRSS-specific fields (`frss:priority`, canonical links, entry tags), (b) offers endpoints that are no-ops or 400s on FreshRSS (`preference/stream/list`, `subscribed`, `stream/items/count`), (c) requires storing the API password in memory indefinitely (because tokens never expire, there is no refresh concept), and (d) cannot distinguish "wrong credentials" from "revoked token". CalmColumn's Backend contract should treat the wire protocol as an adapter detail and define its own capability-flagged, cursor-based, user-facing count-free surface.
 
 ---
 
@@ -89,14 +89,14 @@ From `FreshRSS_Entry::toGReader('compat', …)` (Entry.php lines 1323–1420), t
 - **[F]** Both GReader id forms exist (long unsigned hex 0-padded to 16 / short signed decimal — `mihaip/wiki/ItemId.wiki`); FreshRSS ids are µs timestamps so the short form is always positive; FreshRSS accepts either on input and normalizes.
 - **[U]** Same-microsecond collision: two entries inserted within the same µs would share a PK; insertion goes through an `entrytmp` table with ignore-conflict semantics; I did not verify the collision behavior (retry/skip) — flag as unverified but low-probability.
 
-**Implication for Otium:** dismissal and reading-progress must be keyed on something durable. The GReader id is the only handle the protocol gives, and it is stable *as long as the entry exists on that server*. The contract must (a) treat item ids as opaque server-scoped strings, (b) define behavior when a stored id disappears (expired by retention), and (c) not build identity on GUID/link hashes (GUID unavailable via the API; links and hashes can change).
+**Implication for CalmColumn:** dismissal and reading-progress must be keyed on something durable. The GReader id is the only handle the protocol gives, and it is stable *as long as the entry exists on that server*. The contract must (a) treat item ids as opaque server-scoped strings, (b) define behavior when a stored id disappears (expired by retention), and (c) not build identity on GUID/link hashes (GUID unavailable via the API; links and hashes can change).
 
 ### 6. State semantics: what syncs, what doesn't
 
 - **[F]** Server-synced item states: **read/unread** (single `is_read` bit — no separate `kept-unread` state; "unread" is just the absence of read), **starred** (`is_favorite`), and **user labels** (`_entrytag` table). That is the complete set.
 - **[F]** `edit-tag` (`i` repeatable; `a`/`r` repeatable): `com.google/read` ↔ markRead, `com.google/starred` ↔ markFavorite; `com.google/broadcast`, `com.google/like`, `com.google/tracking-kept-unread` are **accepted and silently ignored** ("Not supported"); `user/-/label/<name>` adds/removes labels, **auto-creating** labels on add. Returns bare `OK`; unknown item ids do not fail the call.
 - **[F]** Idempotency of mutations is enforced in SQL: `UPDATE … SET is_read=? WHERE is_read <> ? AND id IN (…)` — re-applying a state touches nothing (and does not bump `lastUserModified`). Marked items update `lastUserModified = time()` only when the state actually flips. Mark-all-as-read variants all take an upper bound `idMax` (`ts` form param) and are likewise `WHERE … id <= ? AND is_read <> ?`.
-- **[F]** **mark-all-as-read `ts` units — code/comment mismatch:** the PHP comment says "Older than timestamp in nanoseconds" but the SQL compares the raw value against entry ids, which are **microseconds**; `greader_api` correctly sends µs (`as_microsecond()`). A client that literally sent nanoseconds would mark everything read. Google-origin docs are ambiguous (undoc.in archived; martindoms blog part 3). Otium should pin µs in conformance tests.
+- **[F]** **mark-all-as-read `ts` units — code/comment mismatch:** the PHP comment says "Older than timestamp in nanoseconds" but the SQL compares the raw value against entry ids, which are **microseconds**; `greader_api` correctly sends µs (`as_microsecond()`). A client that literally sent nanoseconds would mark everything read. Google-origin docs are ambiguous (undoc.in archived; martindoms blog part 3). CalmColumn should pin µs in conformance tests.
 - **[F]** Stream targets of mark-all-as-read: `feed/<id>`, `user/-/label/<name>` (folder **or** label), `reading-list` (all non-hidden), `starred`, `org.freshrss/main`, `org.freshrss/important`, `read` (marks read items "read" again — no-op), `unread`. Unknown stream → 400.
 - **[F]** Feed-provided entry tags (from feed `<category>` elements) are displayed but **not user-mutable via the API**; they appear bare in item `categories`.
 - **[F]** States *not* representable: dismissed/hidden-from-feed (FreshRSS "hidden" is a *feed* mute, not item-level), reading progress, saved position, "read later" queues, per-item notes. Nothing in the protocol carries them.
@@ -105,7 +105,7 @@ From `FreshRSS_Entry::toGReader('compat', …)` (Entry.php lines 1323–1420), t
 
 - **[F]** `unread-count?output=json` returns per-feed, per-category(label), per-user-label counts plus the reading-list total and `max` (FreshRSS sends the **true total**, no Google-style 1000 cap), each with `newestItemTimestampUsec`. FreshRSS maintains `cache_nbUnreads` per feed and updates it transactionally on mark operations.
 - **[F]** The FreshRSS UI itself relies on these counts (badge columns), and `tag/list` even embeds `unread_count` per label — a client cannot fetch *only* the newest-item timestamps without receiving counts.
-- **[R]** Otium's "no unread counts anywhere" rule is a user-facing rule: counts must never appear in a screen, state, label, title, or copy. Internal storage/cache/use is allowed where useful (for example caching server responses). Counts must not be required for list/sync correctness and must never become a user-visible field in the Backend contract.
+- **[R]** CalmColumn's "no unread counts anywhere" rule is a user-facing rule: counts must never appear in a screen, state, label, title, or copy. Internal storage/cache/use is allowed where useful (for example caching server responses). Counts must not be required for list/sync correctness and must never become a user-visible field in the Backend contract.
 
 ### 8. Errors, status codes, and server-config quirks
 
@@ -127,7 +127,7 @@ From `FreshRSS_Entry::toGReader('compat', …)` (Entry.php lines 1323–1420), t
 | Features | `org.freshrss/important` streams (#5782); negative feed ids allowed (#6010); CORS (#6659); multi-tag edit (#7060) | 1.24–1.25 era (2024) |
 | Compat | PHP 8.2+ required (#9470) | 1.31.0, 2026-11-23 |
 
-- **[F]** The API is under **active, rapid churn** (ten user-visible fixes in December 2026 alone). Any Otium adapter must pin behaviors with conformance tests rather than trusting server versions.
+- **[F]** The API is under **active, rapid churn** (ten user-visible fixes in December 2026 alone). Any CalmColumn adapter must pin behaviors with conformance tests rather than trusting server versions.
 
 ### 10. What FreshRSS's GReader endpoint does not implement
 

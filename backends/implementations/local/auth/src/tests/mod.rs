@@ -1,5 +1,5 @@
 use super::*;
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     AccountRef, AccountSelection, AppStorage, AuthCoordinator, ConnectionDraft, RemoteSignOut,
     SqliteAppStorage, ValidationStatus,
 };

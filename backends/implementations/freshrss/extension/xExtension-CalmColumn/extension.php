@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-final class OtiumExtension extends Minz_Extension {
+final class CalmColumnExtension extends Minz_Extension {
 	#[\Override]
 	public function init(): void {
 		parent::init();
@@ -11,6 +11,6 @@ final class OtiumExtension extends Minz_Extension {
 	}
 
 	public function handleApi(): void {
-		\OtiumFreshRssBackend\Api::handle();
+		\CalmColumnFreshRssBackend\Api::handle();
 	}
 }

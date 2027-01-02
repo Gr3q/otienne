@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use calmcolumn_reader_core::{PlatformStoreAvailability, SecretStore, secret_store_with_platform};
 #[cfg(any(
     target_os = "ios",
     target_os = "linux",
@@ -7,7 +8,6 @@ use std::sync::Arc;
     target_os = "windows"
 ))]
 use keyring_core::CredentialStore;
-use otium_reader_core::{PlatformStoreAvailability, SecretStore, secret_store_with_platform};
 
 #[cfg(target_os = "android")]
 use crate::android;

@@ -30,7 +30,7 @@ async fn mismatched_redirect_callback_keeps_attempt_available_for_next_callback(
         .submit_redirect_result(
             &attempt_id,
             RedirectResult::Callback {
-                url: "dev.otium.reader://auth/callback?code=code&state=wrong".to_string(),
+                url: "dev.calmcolumn.reader://auth/callback?code=code&state=wrong".to_string(),
             },
         )
         .await
@@ -43,7 +43,7 @@ async fn mismatched_redirect_callback_keeps_attempt_available_for_next_callback(
         .submit_redirect_result(
             &attempt_id,
             RedirectResult::Callback {
-                url: "dev.otium.reader://auth/callback?code=code&state=expected".to_string(),
+                url: "dev.calmcolumn.reader://auth/callback?code=code&state=expected".to_string(),
             },
         )
         .await

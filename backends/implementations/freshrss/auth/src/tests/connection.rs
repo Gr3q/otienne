@@ -154,14 +154,14 @@ async fn generic_service_unavailable_during_probe_maps_to_network_failure() {
 }
 
 #[tokio::test]
-async fn missing_otium_extension_maps_to_missing_service_extension() {
+async fn missing_calmcolumn_extension_maps_to_missing_service_extension() {
     let model = FakeFreshRss::start("none", false).await;
-    model.set_otium_present(false);
+    model.set_calmcolumn_present(false);
     let (mut provider, _) = provider();
     let error = provider
         .describe_connection(draft(&model))
         .await
-        .expect_err("missing otium extension");
+        .expect_err("missing calmcolumn extension");
     assert_eq!(error.category, AuthErrorCategory::MissingServiceExtension);
 }
 

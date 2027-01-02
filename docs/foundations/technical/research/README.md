@@ -13,7 +13,7 @@ These are **external evidence and proposals, not approved design direction**. Ca
 | [GReader-compatible services](greader-compatible-services.md) | Cross-server GReader API survey, backend-boundary proposal, profile-specific behavior vs generic normalization |
 | [Reader API survey](reader-api-survey.md) | Miniflux, TT-RSS, Nextcloud News, CommaFeed, Feedbin, Feedly, Inoreader, NewsBlur, The Old Reader, Fever, GReader lineage |
 | [Feed standards and identity](feed-standards-and-identity.md) | RSS/Atom/JSON Feed/OPML, stable item identity, content model, conditional fetching |
-| [Reading state and external content](../../../experience/research/reading-state-and-external-content.md) | Browser/WebView lifecycle and geometry signals, reading speed/dwell evidence, content classes and candidate links, fit/short/long completion heuristics, external/media flows, Read in Otium extraction feasibility |
+| [Reading state and external content](../../../experience/research/reading-state-and-external-content.md) | Browser/WebView lifecycle and geometry signals, reading speed/dwell evidence, content classes and candidate links, fit/short/long completion heuristics, external/media flows, Read in CalmColumn extraction feasibility |
 | [Local storage architecture](local-storage-architecture.md) | SQLite/Rust findings, schema patterns, outbox/offline sync, migrations, storage ownership models |
 | [HTTP wire contract](http-wire-contract.md) | OpenAPI 3.2/3.1 subset, HTTP semantics, sync/delta patterns, resource model, versioning, errors |
 | [Backend contract architecture](backend-contract-architecture.md) | Domain modeling, capability/contract surface, authority matrix, conformance and evolution strategy |

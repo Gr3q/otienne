@@ -8,8 +8,8 @@ use keyring_core::{CredentialStore, Entry};
 use crate::AccountRef;
 use crate::storage::{SecretStore, StorageError};
 
-const KEYRING_SERVICE: &str = "dev.otium.reader";
-pub(super) const KEYRING_PROBE_SERVICE: &str = "dev.otium.reader.probe";
+const KEYRING_SERVICE: &str = "dev.calmcolumn.reader";
+pub(super) const KEYRING_PROBE_SERVICE: &str = "dev.calmcolumn.reader.probe";
 pub(super) const KEYRING_PROBE_USER: &str = "capability";
 
 pub(super) type EntryModifiers = Vec<(String, String)>;
@@ -61,7 +61,7 @@ impl KeyringSecretStore {
 
     fn probe(&self) -> Result<(), StorageError> {
         let _guard = self.lock()?;
-        let value = b"otium-secret-store-probe";
+        let value = b"calmcolumn-secret-store-probe";
         let entry = self.entry(KEYRING_PROBE_SERVICE, KEYRING_PROBE_USER)?;
         entry
             .set_secret(value)

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+"""Post-process oas3-gen output for known upstream generator limitations.
+
+Tracking issue: https://github.com/Gr3q/CalmColumn/issues/46
+"""
 from __future__ import annotations
 
 import re

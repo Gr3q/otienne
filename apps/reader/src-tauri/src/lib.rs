@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use calmcolumn_freshrss_auth::FreshRssAuthProvider;
@@ -39,35 +39,45 @@ const REDIRECT_FAILURE_EVENT: &str = "auth://redirect-failure";
 
 type AuthState = Arc<Mutex<AuthCoordinator>>;
 
-fn redirect_paths(app: &tauri::AppHandle) -> Result<(PathBuf, PathBuf), AuthError> {
-    let directory = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+#[derive(Clone)]
+struct RedirectPaths {
+    pending: PathBuf,
+    cancelled: PathBuf,
+}
 
-    Ok((
-        pending_redirect_path(&directory),
-        cancelled_redirect_path(&directory),
-    ))
+impl RedirectPaths {
+    fn for_data_directory(directory: &Path) -> Self {
+        Self {
+            pending: pending_redirect_path(directory),
+            cancelled: cancelled_redirect_path(directory),
+        }
+    }
+}
+
+fn redirect_paths(app: &tauri::AppHandle) -> Result<(PathBuf, PathBuf), AuthError> {
+    app.try_state::<RedirectPaths>()
+        .map(|paths| (paths.pending.clone(), paths.cancelled.clone()))
+        .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))
 }
 
 fn handle_incoming_callback(
     app: &tauri::AppHandle,
     callbacks: &RedirectCallbacks,
+    paths: &RedirectPaths,
     raw: &str,
     startup: bool,
 ) {
     if !is_auth_callback(raw) {
         return;
     }
-    let Ok(directory) = app.path().app_data_dir() else {
-        return;
-    };
-    let pending = read_pending_redirect(&pending_redirect_path(&directory))
+    // Callbacks can run synchronously on the Android UI thread from `onNewIntent`.
+    // Only touch captured paths and in-memory state here; resolving `app_data_dir()`
+    // would block on a mobile-plugin round trip waiting for that same UI thread.
+    let pending = read_pending_redirect(&paths.pending)
         .ok()
         .flatten()
         .is_some();
-    let cancelled = read_cancelled_redirect(&cancelled_redirect_path(&directory))
+    let cancelled = read_cancelled_redirect(&paths.cancelled)
         .ok()
         .flatten()
         .is_some();
@@ -75,7 +85,10 @@ fn handle_incoming_callback(
     if callbacks.receive_callback(raw, pending, cancelled) == CallbackArrival::ExternalFailure
         && !startup
     {
-        let _ = app.emit(REDIRECT_FAILURE_EVENT, ());
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = app.emit(REDIRECT_FAILURE_EVENT, ());
+        });
     }
 }
 
@@ -95,6 +108,25 @@ fn startup_auth_callback(app: &tauri::AppHandle) -> Option<String> {
             .skip(1)
             .find(|argument| is_auth_callback(argument))
     })
+}
+
+fn register_deep_link_handler(
+    app: &tauri::AppHandle,
+    redirect_callbacks: &RedirectCallbacks,
+    redirect_paths: &RedirectPaths,
+    startup_callback: Option<String>,
+) {
+    if let Some(callback) = startup_callback {
+        handle_incoming_callback(app, redirect_callbacks, redirect_paths, &callback, true);
+    }
+    let open_callbacks = redirect_callbacks.clone();
+    let open_paths = redirect_paths.clone();
+    let open_app = app.clone();
+    app.deep_link().on_open_url(move |event| {
+        for url in event.urls() {
+            handle_incoming_callback(&open_app, &open_callbacks, &open_paths, url.as_str(), false);
+        }
+    });
 }
 
 async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
@@ -479,22 +511,20 @@ pub fn run() {
         .plugin(local_network::plugin())
         .manage(redirect_callbacks.clone())
         .setup(move |app| {
+            let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
+            let redirect_paths = RedirectPaths::for_data_directory(&data_directory);
+            app.manage(redirect_paths.clone());
             let app_handle = app.handle().clone();
-            if let Some(callback) = startup_auth_callback(&app_handle) {
-                handle_incoming_callback(&app_handle, &redirect_callbacks, &callback, true);
-            }
-            let open_callbacks = redirect_callbacks.clone();
-            let open_app = app_handle.clone();
-            app.deep_link().on_open_url(move |event| {
-                for url in event.urls() {
-                    handle_incoming_callback(&open_app, &open_callbacks, url.as_str(), false);
-                }
-            });
+            register_deep_link_handler(
+                &app_handle,
+                &redirect_callbacks,
+                &redirect_paths,
+                startup_auth_callback(&app_handle),
+            );
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             if let Err(error) = app.deep_link().register_all() {
                 eprintln!("Could not register deep link scheme: {error}");
             }
-            let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
             let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
             let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;

@@ -136,7 +136,10 @@ pub struct ArticleState {
     Debug, Clone, PartialEq, Serialize, Deserialize, validator::Validate, oas3_gen_support::Default,
 )]
 pub struct ReadingProgress {
-    /// Opaque reading-position marker.
+    /// Provisional reading-position marker. Its format is not yet stable; it must
+    /// become a shared, client-neutral representation rich enough for different
+    /// clients to resume the same position. Clients store and return it unchanged
+    /// until that format is defined.
     #[validate(length(min = 1u64))]
     pub position: String,
     /// When the saved reading position was last updated.

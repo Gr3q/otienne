@@ -1278,7 +1278,11 @@ components:
       properties:
         position:
           type: string
-          description: Opaque reading-position marker.
+          description: |-
+            Provisional reading-position marker. Its format is not yet stable; it must
+            become a shared, client-neutral representation rich enough for different
+            clients to resume the same position. Clients store and return it unchanged
+            until that format is defined.
         updatedAt:
           description: When the saved reading position was last updated.
           type: string

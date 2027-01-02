@@ -23,7 +23,7 @@ Every UX, visual, and technical choice must be backed by real research/verified 
 - [Product and UX research](ethos/research.md) — calm feed-reader principles, adoption and behaviour, counts/notifications/refresh/attention, product landscape, settled value choices, synthesis, sources, open research questions.
 - [Visual research](foundations/visual/research.md) — colour/themes/typography/motion, reading surfaces, tokens and design-system tooling, iconography, sources, open research questions.
 - [Experience research](experience/research/README.md) — triage/content controls/tags/gestures, onboarding/help/refresh accessibility, reading-state summary, open research questions; detailed [reading-state and external content report](experience/research/reading-state-and-external-content.md).
-- [Technical research](foundations/technical/research/README.md) — implementation reports (backend contract, GReader/FreshRSS, GReader-compatible services, API survey, feed standards and identity, local storage, HTTP wire contract, auth storage and device unlock, deadlock prevention), review decisions, and topic summaries (backend/auth/protocol, concurrency, engineering/platform).
+- [Technical research](foundations/technical/research/README.md) — external research reports (backend contract, GReader/FreshRSS, GReader-compatible services, API survey, feed standards and identity, local storage, HTTP wire contract, auth storage and device unlock, deadlock prevention) and topic summaries (backend/auth/protocol, concurrency, engineering/platform); implementation decisions, current status, and known limits live in implementation READMEs.
 
 Detailed implementation research reports are **evidence and proposals, not approved design direction**. Canonical behavior lives in the approved [Auth](foundations/technical/design/auth.md) and [Backend](foundations/technical/design/backend.md) docs and the design corpus; where research conflicts with a proposal, raise and discuss it.
 
@@ -61,6 +61,12 @@ Detailed implementation research reports are **evidence and proposals, not appro
 | [Open questions](decisions.md) | Unresolved questions |
 | [Glossary](glossary.md) | Vocabulary |
 
+## Contributing workflow
+
+| Document | Covers |
+| --- | --- |
+| [AI-assisted PR review and testing](guides/ai-assisted-review-and-testing.md) | Self-review with `mr-review` subagents, runtime verification, pair manual testing, and breaking up big PRs |
+
 ## Visual mocks
 
-[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34, M-91–M-94, M-109, and M-164–M-166; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90; component state boards (`docs/foundations/visual/components/mocks.html`) own component/block state designs M-95–M-108. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).
+[`mocks/index.html`](../mocks/index.html) is the mock directory/legend for the Version 0 design references. Use-case pages (`docs/use-cases/<use-case>/mocks.html`) own canonical frames M-01–M-34, M-91–M-94, M-109, and M-164–M-168; journey storyboards (`docs/use-cases/<use-case>/journeys/<journey>-mocks.html`) hold step frames M-35–M-90; component state boards (`docs/foundations/visual/components/mocks.html`) own component/block state designs M-95–M-108. Shared local styles live in `mocks/mock.css`; every page opens directly from disk and supports the top-right light/dark preview. Index/checklist in [mocks/README.md](../mocks/README.md).

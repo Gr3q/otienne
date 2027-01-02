@@ -4,7 +4,7 @@
   import Icon from '../ui/icon.svelte';
   import TextField from '../ui/text-field.svelte';
   import { i18n } from '../../i18n';
-  import { dataLocationHelpKey, defaultService, serviceById, services } from '../../auth/services';
+  import { dataLocationHelpKey, serviceById, services } from '../../auth/services';
   import { cn } from '../../utils/cn';
 
   interface Props {
@@ -17,7 +17,7 @@
 
   let {
     initialServerAddress = '',
-    initialServiceId = defaultService.id,
+    initialServiceId,
     busy = false,
     onback,
     onsubmit,
@@ -25,16 +25,23 @@
 
   const serviceSelectId = $props.id();
 
-  let serviceId = $state(defaultService.id);
+  let serviceId = $state<string | undefined>();
   let serverAddress = $state('');
 
-  const selectedService = $derived(serviceById(serviceId) ?? defaultService);
-  const needsServerAddress = $derived(selectedService.dataLocation !== 'local');
+  const selectedService = $derived(serviceById(serviceId));
+
+  const needsServerAddress = $derived(
+    selectedService !== undefined && selectedService.dataLocation !== 'local',
+  );
+
   const trimmedAddress = $derived(serverAddress.trim());
-  const submitDisabled = $derived(busy || (needsServerAddress && trimmedAddress.length === 0));
+
+  const submitDisabled = $derived(
+    busy || selectedService === undefined || (needsServerAddress && trimmedAddress.length === 0),
+  );
 
   $effect(() => {
-    serviceId = serviceById(initialServiceId)?.id ?? defaultService.id;
+    serviceId = serviceById(initialServiceId)?.id;
     serverAddress = initialServerAddress;
   });
 
@@ -43,7 +50,18 @@
       return;
     }
 
-    onsubmit(needsServerAddress ? { serverAddress: trimmedAddress, serviceId } : { serviceId });
+    const service = selectedService;
+
+    if (service === undefined) {
+      return;
+    }
+
+    if (service.dataLocation === 'local') {
+      onsubmit({ serviceId: service.id });
+      return;
+    }
+
+    onsubmit({ serverAddress: trimmedAddress, serviceId: service.id });
   };
 </script>
 
@@ -62,15 +80,19 @@
     <div class="relative">
       <select
         id={serviceSelectId}
-        bind:value={serviceId}
         disabled={busy}
+        value={serviceId ?? ''}
         class={cn([
           'min-h-11.5 w-full appearance-none rounded-control border border-border-strong bg-background-surface pr-9 pl-3.25',
           'font-ui text-body-ui text-text-primary',
           'focus-visible:border-focus-ring focus-visible:shadow-[inset_0_0_0_var(--focus-halo-width)_var(--color-focus-halo)] focus-visible:outline-none',
           'disabled:cursor-not-allowed disabled:border-border-strong disabled:bg-background-soft disabled:text-text-muted disabled:opacity-55',
         ])}
+        onchange={(event) => {
+          serviceId = serviceById(event.currentTarget.value)?.id;
+        }}
       >
+        <option disabled value="">{$i18n.t('auth.connect.servicePlaceholder')}</option>
         {#each services as service (service.id)}
           <option value={service.id}>{$i18n.t(service.labelKey)}</option>
         {/each}
@@ -82,9 +104,11 @@
         <Icon name="chevron-down" size="small" />
       </span>
     </div>
-    <p class="font-ui text-meta leading-[1.35] text-text-muted">
-      {$i18n.t(dataLocationHelpKey(selectedService.dataLocation))}
-    </p>
+    {#if selectedService !== undefined}
+      <p class="font-ui text-meta leading-[1.35] text-text-muted">
+        {$i18n.t(dataLocationHelpKey(selectedService.dataLocation))}
+      </p>
+    {/if}
   </div>
 
   {#if needsServerAddress}

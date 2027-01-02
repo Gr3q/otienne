@@ -13,7 +13,7 @@ mod migrations;
 mod secrets;
 mod sqlite;
 #[cfg(test)]
-pub(crate) mod test_support;
+mod tests;
 
 #[cfg(test)]
 pub(crate) use memory::MemoryAppStorage;

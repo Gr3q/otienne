@@ -124,7 +124,7 @@ def validate_fixture(spec: dict[str, Any], resolver: SchemaResolver) -> list[str
 
 
 def relative_path(raw_path: str) -> str | None:
-    marker = "/Otium/v1"
+    marker = "/CalmColumn/v1"
     if marker in raw_path:
         suffix = raw_path.split(marker, 1)[1]
         return suffix if suffix.startswith("/") else f"/{suffix}"
@@ -263,7 +263,7 @@ def validate_trace(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trace", type=Path, help="JSONL response trace from OtiumTest.php")
+    parser.add_argument("--trace", type=Path, help="JSONL response trace from CalmColumnExtensionIntegrationTest.php")
     args = parser.parse_args()
 
     spec = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))

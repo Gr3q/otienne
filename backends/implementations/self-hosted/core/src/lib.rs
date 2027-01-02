@@ -1,13 +1,13 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use feed_rs::model::{Entry, Feed, Link, Text};
-use feed_rs::parser;
-use futures_util::future::join_all;
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     ArticleState, ArticleSummary, BackendError, BackendErrorCategory, EXCERPT_CHARS, ReadingState,
     Source, SourceFetchState, html_to_plain_text, plain_text,
 };
+use feed_rs::model::{Entry, Feed, Link, Text};
+use feed_rs::parser;
+use futures_util::future::join_all;
 use reqwest::header::{ACCEPT, ETAG, HeaderName, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED};
 use reqwest::{Client, Response, StatusCode, Url};
 use time::OffsetDateTime;
@@ -60,7 +60,7 @@ impl FeedRefresher {
             .timeout(REQUEST_TIMEOUT)
             .connect_timeout(CONNECT_TIMEOUT)
             .redirect(reqwest::redirect::Policy::limited(MAX_REDIRECTS))
-            .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("CalmColumn/{}", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
         Ok(Self { client })
@@ -306,7 +306,7 @@ fn article_from_entry(
 }
 
 fn article_id(source_id: &str, native_id: &str) -> String {
-    let name = format!("otium:feed:{source_id}:{native_id}");
+    let name = format!("calmcolumn:feed:{source_id}:{native_id}");
     Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes()).to_string()
 }
 

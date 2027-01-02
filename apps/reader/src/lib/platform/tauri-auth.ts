@@ -32,6 +32,14 @@ const call = async <Parsed>(
   }
 };
 
+const callVoid = async (operation: () => Promise<unknown>): Promise<void> => {
+  try {
+    await operation();
+  } catch (error) {
+    throw toAuthCallError(error);
+  }
+};
+
 const createTauriAuthPlatform = (): AuthPlatform => ({
   beginAuth: (connectionId: string, optionId: string) =>
     call(() => invoke<unknown>('auth_begin', { connectionId, optionId }), parseAuthStep),
@@ -53,8 +61,13 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     }
   },
   getSnapshot: () => call(() => invoke<unknown>('auth_get_snapshot'), parseSnapshot),
-  performRedirect: (handoffUrl: string) =>
-    call(() => invoke<unknown>('auth_redirect_handoff', { url: handoffUrl }), parseRedirectResult),
+  openRedirect: (attemptId: string, handoffUrl: string) =>
+    callVoid(() => invoke<unknown>('auth_open_redirect', { attemptId, url: handoffUrl })),
+  performRedirect: (attemptId: string, handoffUrl: string) =>
+    call(
+      () => invoke<unknown>('auth_redirect_handoff', { attemptId, url: handoffUrl }),
+      parseRedirectResult,
+    ),
   selectAccount: (account: Readonly<AccountRef>) =>
     call(() => invoke<unknown>('auth_select_account', { account }), parseAccountSelection),
   signOut: (session: Readonly<Session>) =>
@@ -68,6 +81,8 @@ const createTauriAuthPlatform = (): AuthPlatform => ({
     ),
   validateSession: (session: Readonly<Session>) =>
     call(() => invoke<unknown>('auth_validate_session', { session }), parseSession),
+  waitForRedirect: (attemptId: string) =>
+    call(() => invoke<unknown>('auth_wait_redirect', { attemptId }), parseRedirectResult),
 });
 
 export { createTauriAuthPlatform };

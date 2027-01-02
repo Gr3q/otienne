@@ -1,6 +1,6 @@
-# Contributing to Otium
+# Contributing to CalmColumn
 
-Otium is in the implementation phase, preparing **Version 0**. Contributions to the design corpus, research, mocks, and implementation are welcome. This document explains how contributions are judged, what I require, and how to get started.
+CalmColumn is in the implementation phase, preparing **Version 0**. Contributions to the design corpus, research, mocks, and implementation are welcome. This document explains how contributions are judged, what I require, and how to get started.
 
 ## What I require
 
@@ -18,6 +18,7 @@ AI tools are allowed, but they do not get a separate process or a lower bar. You
 - Treat AI output as a draft. Read it, verify it, and rewrite or reject anything you do not understand.
 - Understand the code and what it is for: how it works, why it is there, and how it fits the design. If you cannot explain it in review, do not submit it.
 - Features or UX changes produced with AI still need design review with the maintainer, and can still be declined to integrate.
+- See [AI-assisted PR review and testing](docs/guides/ai-assisted-review-and-testing.md) for the review, runtime-verification, pair manual testing, and PR-splitting workflow.
 
 ## How contributions are judged
 
@@ -32,4 +33,4 @@ AI tools are allowed, but they do not get a separate process or a lower bar. You
 2. Check [`docs/decisions.md`](docs/decisions.md) for open questions. Small corrections can go straight to a pull request; features, UX changes, and larger refactors need a design discussion first.
 3. Make the change you can. Update affected docs, mocks, open questions, and tests where you can; you do not need to finish everything yourself. The stack is Tauri 2 with a Rust core, SvelteKit 3/Svelte 5, and TypeScript 7.1 or newer; see [apps/reader/README.md](apps/reader/README.md) for rules and checks. Confirm direction before changing stack or tooling.
 4. Check what you can using the checklist in [`AGENTS.md`](AGENTS.md) and [`testing.md`](.agents/conventions/testing.md): links and anchors resolve, HTML parses, mock frames stay indexed, and mock changes are rendered at phone width in light and dark. Run implementation checks when touching them: in `apps/reader/`, `pnpm lint`, `pnpm check`, and `pnpm format:check`; at the repository root, `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings`. Tell me what you verified and what still needs attention.
-5. Open a pull request. Use a [Conventional Commit](https://www.conventionalcommits.org/) title (`.agents/conventions/conventional-commits.md`), and describe the problem, intent, affected docs/mocks/code/tests, evidence or OQs, and what you verified. Pull requests are squash-merged.
+5. Open a pull request. Use a [Conventional Commit](https://www.conventionalcommits.org/) title (`.agents/conventions/conventional-commits.md`), and describe the problem, intent, affected docs/mocks/code/tests, evidence or OQs, and what you verified. For large changes, follow [breaking up big PRs](docs/guides/ai-assisted-review-and-testing.md#breaking-up-big-prs). Pull requests are squash-merged.

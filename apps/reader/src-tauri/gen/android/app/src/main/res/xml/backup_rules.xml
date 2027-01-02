@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
   <exclude domain="sharedpref" path="keyring-default.xml" />
-  <exclude domain="sharedpref" path="otium_permissions.xml" />
+  <exclude domain="sharedpref" path="PluginPermStates.xml" />
+  <exclude domain="sharedpref" path="calmcolumn_local_network.xml" />
 </full-backup-content>

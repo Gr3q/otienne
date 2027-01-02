@@ -3,8 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use otium_freshrss_auth::{FreshRssConnectionAccess, FreshRssSessionAccess};
-use otium_reader_core::{
+use calmcolumn_freshrss_auth::{FreshRssConnectionAccess, FreshRssSessionAccess};
+use calmcolumn_reader_core::{
     AppStorage, ArticlePage, ArticleState, ArticleSummary, BackendError, BackendErrorCategory,
     BackendScope, FeedBackend, FeedQuery, FeedSnapshot, RefreshOutcome, Source, list_feed_page,
 };
@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 mod api;
 
-use api::OtiumClient;
+use api::CalmColumnClient;
 
 const BACKEND_KIND: &str = "freshrss";
 const SYNC_STATE_KEY: &str = "freshrss-sync";
@@ -94,7 +94,7 @@ impl FreshRssBackendAdapter {
         let client = Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(REQUEST_TIMEOUT)
-            .user_agent(format!("Otium/{}", env!("CARGO_PKG_VERSION")))
+            .user_agent(format!("CalmColumn/{}", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|_| BackendError::new(BackendErrorCategory::Internal))?;
         Ok(Self {
@@ -159,11 +159,11 @@ impl FreshRssBackendAdapter {
             .ok_or_else(|| BackendError::new(BackendErrorCategory::SessionExpired))
     }
 
-    fn otium_client(
+    fn calmcolumn_client(
         &self,
         connection: &FreshRssConnectionAccess,
-    ) -> Result<OtiumClient, BackendError> {
-        OtiumClient::new(&connection.base_url, &connection.token, self.client.clone())
+    ) -> Result<CalmColumnClient, BackendError> {
+        CalmColumnClient::new(&connection.base_url, &connection.token, self.client.clone())
     }
 
     fn prepare_refresh_key(
@@ -193,7 +193,7 @@ impl FreshRssBackendAdapter {
 
     async fn fetch_capabilities(
         &self,
-        client: &OtiumClient,
+        client: &CalmColumnClient,
     ) -> Result<RemoteCapabilities, BackendError> {
         match client.capabilities().await {
             Ok(capabilities) => Ok(capabilities),
@@ -211,7 +211,7 @@ impl FreshRssBackendAdapter {
 
     async fn fetch_snapshot(
         &self,
-        client: &OtiumClient,
+        client: &CalmColumnClient,
         previous: &FeedSnapshot,
         previous_state: &FreshRssSyncState,
         baseline_sync_token: Option<String>,
@@ -245,7 +245,7 @@ impl FreshRssBackendAdapter {
 
     async fn fetch_full_snapshot(
         &self,
-        client: &OtiumClient,
+        client: &CalmColumnClient,
         previous: &FeedSnapshot,
         capabilities: RemoteCapabilities,
         previous_state: &FreshRssSyncState,
@@ -290,7 +290,7 @@ impl FeedBackend for FreshRssBackendAdapter {
 
     async fn refresh(&self, scope: &BackendScope) -> Result<RefreshOutcome, BackendError> {
         let connection = self.connection(scope)?;
-        let client = self.otium_client(&connection)?;
+        let client = self.calmcolumn_client(&connection)?;
         let capabilities = self.fetch_capabilities(&client).await?;
         let previous = self.load_stored_snapshot(scope)?;
         let mut sync_state = self.load_sync_state(scope)?;

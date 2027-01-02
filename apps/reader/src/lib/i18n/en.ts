@@ -39,8 +39,10 @@ export const en = {
   },
   auth: {
     actions: {
+      allowLocalNetwork: 'Allow local network',
       backToAccounts: 'Back to accounts',
       changeServer: 'Change server',
+      openSettings: 'Open settings',
       tryAgain: 'Try again',
     },
     connect: {
@@ -57,6 +59,7 @@ export const en = {
       serverHelp: 'The address you use to open your reader.',
       serverLabel: 'Server address',
       serviceLabel: 'Service',
+      servicePlaceholder: 'Select a service',
       serviceValue: 'GReader',
       title: 'Connect to your reader',
     },
@@ -92,7 +95,7 @@ export const en = {
         title: 'FreshRSS sign-in extension needed',
       },
       missingServiceExtension: {
-        copy: 'You need the Otium FreshRSS extension to use the native FreshRSS service. Install and enable it on your FreshRSS server, then try again.',
+        copy: 'You need the CalmColumn FreshRSS extension to use the native FreshRSS service. Install and enable it on your FreshRSS server, then try again.',
         title: 'FreshRSS extension needed',
       },
       networkFailure: {
@@ -116,12 +119,20 @@ export const en = {
         title: "Couldn't reach your reader",
       },
       unsupported: {
-        copy: "This version of Otium can't connect to that reader.",
+        copy: "This version of CalmColumn can't connect to that reader.",
         title: "This reader isn't supported",
       },
     },
+    localNetwork: {
+      requestCopy:
+        'Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn.',
+      settingsCopy:
+        'Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn in settings.',
+    },
     redirect: {
+      cancel: 'Cancel',
       copy: "Taking you to your reader's sign-in. You'll come straight back here.",
+      openBrowser: 'Open browser',
       title: 'Signing you in…',
     },
     removeAccount: {

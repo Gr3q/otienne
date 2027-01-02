@@ -20,7 +20,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Success moment:** dismisses noisy "weekly roundup"; gone and never returns.
 
 ### Jonas — the heavy self-hoster
-- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; the FreshRSS ClientAuth bridge extension supports native Form/HTTP auth and direct OIDC/SSO, while the FreshRSS (extension) service requires both the ClientAuth bridge and the Otium FreshRSS extension (full Otium HTTP backend: reader data, server-side state/preferences); the Otium extension currently implements the pre-release v1 read-only API (paginated sources, view-filtered sparse summaries, delta sync, conditional reads, refresh) while full server-side state/preferences remain deferred.
+- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; the FreshRSS ClientAuth bridge extension supports native Form/HTTP auth and direct OIDC/SSO, while the FreshRSS (extension) service requires both the ClientAuth bridge and the CalmColumn FreshRSS extension (full CalmColumn HTTP backend: reader data, server-side state/preferences); the CalmColumn extension currently implements the pre-release v1 read-only API (paginated sources, view-filtered sparse summaries, delta sync, conditional reads, refresh) while full server-side state/preferences remain deferred.
 - **Goal:** Keep setup powerful/accurate; configure feeds without hunting; trust state consistent across devices.
 - **Frustrations:** Feed settings powerful but buried; alternatives slow/bloated/give up control.
 - **Needs:** GReader API-password sign-in that works with plain FreshRSS regardless of its web access mode; fast reader; full feed settings behind progressive disclosure; durable synced state; FreshRSS-specific SSO/redirect through the FreshRSS ClientAuth bridge extension or self-hosted backend.
@@ -49,7 +49,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 
 | Use case | Journeys | Flows | Mocks |
 | --- | --- | --- | --- |
-| [UC-01](sign-in/use-case.md) Connect to a reader and sign in | — | [F-01](sign-in/flows/app-launch-and-sign-in.md) | [M-01](sign-in/mocks.html#M-01), [M-92](sign-in/mocks.html#M-92), [M-93](sign-in/mocks.html#M-93), [M-94](sign-in/mocks.html#M-94), [M-109](sign-in/mocks.html#M-109), [M-164](sign-in/mocks.html#M-164), [M-165](sign-in/mocks.html#M-165), [M-166](sign-in/mocks.html#M-166) |
+| [UC-01](sign-in/use-case.md) Connect to a reader and sign in | — | [F-01](sign-in/flows/app-launch-and-sign-in.md) | [M-01](sign-in/mocks.html#M-01), [M-92](sign-in/mocks.html#M-92), [M-93](sign-in/mocks.html#M-93), [M-94](sign-in/mocks.html#M-94), [M-109](sign-in/mocks.html#M-109), [M-164](sign-in/mocks.html#M-164), [M-165](sign-in/mocks.html#M-165), [M-166](sign-in/mocks.html#M-166), [M-167](sign-in/mocks.html#M-167), [M-168](sign-in/mocks.html#M-168) |
 | [UC-02](sign-out/use-case.md) Sign out on a shared device | — | [F-02](sign-out/flows/sign-out.md) | [M-91](sign-out/mocks.html#M-91) |
 | [UC-03](browse-feed/use-case.md) Browse the Feed calmly | [J1](browse-feed/journeys/daily-calm-read.md), [J2](browse-feed/journeys/return-after-break.md) | [F-03](browse-feed/flows/browse-and-refresh.md) | [M-02](browse-feed/mocks.html#M-02), [M-16](browse-feed/mocks.html#M-16), [M-24](browse-feed/mocks.html#M-24), [M-34](browse-feed/mocks.html#M-34); related [M-03](dismiss-article/mocks.html#M-03), [M-04](read-later/mocks.html#M-04), [M-05](undo-dismissal/mocks.html#M-05), [M-06](show-read/mocks.html#M-06), [M-17](offline-reading/mocks.html#M-17), [M-18](session-expiry/mocks.html#M-18), [M-27](onboarding/mocks.html#M-27), [M-30](read-later/mocks.html#M-30), [M-31](reading-display/mocks.html#M-31) |
 | [UC-04](show-read/use-case.md) Show or hide read articles | J1, J2, J12, J14 | [F-04](show-read/flows/show-hide-read.md) | [M-06](show-read/mocks.html#M-06) |
@@ -94,7 +94,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 | [J17](read-article/journeys/fit-viewport-proposed.md) | Maya opens a short article that fits the screen (proposed — OQ-42 validation) | [M-140–M-147](read-article/journeys/fit-viewport-proposed-mocks.html) |
 | [J18](read-article/journeys/external-link-only-proposed.md) | Sam follows a link-only article outside the app (proposed — OQ-42 validation) | [M-148–M-153](read-article/journeys/external-link-only-proposed-mocks.html) |
 | [J19](read-article/journeys/media-only-proposed.md) | Maya plays a media-only item (proposed — OQ-42 validation) | [M-154–M-157](read-article/journeys/media-only-proposed-mocks.html) |
-| [J20](read-article/journeys/excerpts-and-read-in-otium-proposed.md) | Maya meets excerpts, unavailable content, and Read in Otium (proposed — OQ-42 validation) | [M-158–M-163](read-article/journeys/excerpts-and-read-in-otium-proposed-mocks.html) |
+| [J20](read-article/journeys/excerpts-and-read-in-calmcolumn-proposed.md) | Maya meets excerpts, unavailable content, and Read in CalmColumn (proposed — OQ-42 validation) | [M-158–M-163](read-article/journeys/excerpts-and-read-in-calmcolumn-proposed-mocks.html) |
 
 ## Flow index
 
@@ -144,7 +144,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 | J17 Fit viewport (proposed — OQ-42) | Proposed fit flow, leave prompt, no-scroll indicator open, auto-read threshold, reclassification, manual overrides | OQ-42 (proposed; current canonical READ-01 content-fits rule unchanged) |
 | J18 External/link-only (proposed — OQ-42) | Proposed candidate links, Open original in progress, active-return confirmation, background/kill, comments candidate | OQ-42 (proposed) |
 | J19 Media-only (proposed — OQ-42) | Proposed explicit Play, verified natural end/manual finish, background/kill | OQ-42 (proposed) |
-| J20 Excerpts/unavailable/extraction (proposed — OQ-42) | Proposed excerpt/unavailable/loading rules, explicit Read in Otium candidate choice, success/failure fallback | OQ-42 (proposed) |
+| J20 Excerpts/unavailable/extraction (proposed — OQ-42) | Proposed excerpt/unavailable/loading rules, explicit Read in CalmColumn candidate choice, success/failure fallback | OQ-42 (proposed) |
 
 ## Original use-case index
 

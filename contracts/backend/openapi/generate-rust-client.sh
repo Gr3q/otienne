@@ -27,7 +27,7 @@ generate() {
     "$OAS3_GEN" generate client-mod \
       -i contracts/backend/openapi/openapi.yaml \
       -o "$output" \
-      --api-name OtiumWireClient \
+      --api-name CalmColumnWireClient \
       --visibility public \
       --quiet
   )

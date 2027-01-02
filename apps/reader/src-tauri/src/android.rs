@@ -10,7 +10,7 @@ use keyring_core::CredentialStore;
 static ANDROID_CONTEXT: OnceLock<Option<AndroidContext>> = OnceLock::new();
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_otium_reader_MainActivity_initPlatformTls<'caller>(
+pub extern "system" fn Java_dev_calmcolumn_reader_MainActivity_initPlatformTls<'caller>(
     mut env: EnvUnowned<'caller>,
     _activity: JObject<'caller>,
     context: JObject<'caller>,
@@ -22,7 +22,9 @@ pub extern "system" fn Java_dev_otium_reader_MainActivity_initPlatformTls<'calle
 // android-native-keyring-store 2.0.0 uses jni 0.21; keep that bridge separate from
 // the shell's jni 0.22 TLS bridge so both JNI ABIs can coexist.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_otium_reader_MainActivity_initPlatformSecretStorage<'caller>(
+pub extern "system" fn Java_dev_calmcolumn_reader_MainActivity_initPlatformSecretStorage<
+    'caller,
+>(
     mut env: jni_021::JNIEnv<'caller>,
     _activity: jni_021::objects::JObject<'caller>,
     context: jni_021::objects::JObject<'caller>,

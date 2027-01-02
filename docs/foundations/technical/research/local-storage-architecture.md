@@ -1,21 +1,19 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
->
-> **Review decision:** Otium selected **one SQLite file per saved account plus a small app-global metadata DB**, superseding this report's initial single-database recommendation. The SQLite/Rust findings and schema principles still apply per account database. SQLite schema migrations use **refinery 0.10.0** with embedded per-database SQL files, its `refinery_schema_history` table, one initial V1 schema per database for pre-release (older databases without refinery history must be reset), and pre-migration `VACUUM INTO` snapshots for future migrations.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior; implementation storage decisions and schema notes live in [apps/reader/README.md](../../../../apps/reader/README.md). Where a proposal conflicts with approved docs, the docs win.
 
-# Otium local storage architecture — research report
+# CalmColumn local storage architecture — research report
 
-**Date:** 2026-12-29 · **Scope:** local SQLite storage architecture and schema principles for the three approved backend storage models (split store / full backend store / full local backend), the separate Auth vault, multi-account isolation, offline queueing, and Rust-side SQLite options.
-**Method:** every external claim below was checked against official documentation or source in this session (sources listed with version/date at the end). Items are labelled **[Fact]** (verified, cited) or **[Recommendation]** (our design judgment). Where something could not be verified, it is explicitly marked **[Unverified]** or omitted. Grounded in the approved docs: `docs/foundations/technical/design/backend.md` and `auth.md` (Otium worktree, 2026-12 state).
+**Date:** 2026-12-29 · **Scope:** local SQLite storage architecture and schema principles for the three backend storage models (split store / full backend store / full local backend), the separate Auth vault, multi-account isolation, offline queueing, and Rust-side SQLite options.
+**Method:** every external claim below was checked against official documentation or source in this session (sources listed with version/date at the end). Items are labelled **[Fact]** (verified, cited) or **[Recommendation]** (design proposal). Where something could not be verified, it is explicitly marked **[Unverified]** or omitted.
 
 ---
 
 ## 1. Summary
 
-- **One SQLite database file per device is the right physical shape for Otium**, with `account_id` scoping every reader-state row and credentials kept *outside* the database in the OS keychain/Auth vault. WAL journal mode, `foreign_keys=ON` per connection, and sequential file-format-versioned migrations cover the operational baseline. SQLite's own documentation — including its 2026 WAL-reset-bug disclosure (fixed in 3.51.3) and corruption guidance — supports this configuration and warns specifically against network/cloud-synced storage locations for WAL databases.
+- **One SQLite database file per device is the right physical shape for CalmColumn**, with `account_id` scoping every reader-state row and credentials kept *outside* the database in the OS keychain/Auth vault. WAL journal mode, `foreign_keys=ON` per connection, and sequential file-format-versioned migrations cover the operational baseline. SQLite's own documentation — including its 2026 WAL-reset-bug disclosure (fixed in 3.51.3) and corruption guidance — supports this configuration and warns specifically against network/cloud-synced storage locations for WAL databases.
 - **rusqlite 0.44.0 (bundled SQLite 3.55.0) in a Rust core crate is the best fit** for a Tauri 2 app whose storage lives in non-Tauri crates: sync, mature, no runtime requirement, official backup/restore API wrapper, and a standard async bridge (`tokio-rusqlite` 0.11) if needed. `rusqlite::Connection` is `Send` but deliberately **not** `Sync` (verified on docs.rs), which pushes designs toward one writer connection guarded by ownership (mutex/dedicated thread) — which matches SQLite's own single-writer model.
 - **The schema should separate server-owned fields, app-owned state, and cache** at the *column* level (ownership flags per domain), so the same physical schema serves all three backend models. Every user-scoped row starts with `account_id`; article identity is (account, backend-stable id) with a local UUIDv7 surrogate for local-only entities.
 - **Offline queue = transactional outbox.** The queue row must be written in the *same SQLite transaction* as the state change it reflects (microservices.io / Richardson / Debezium pattern), replayed in order, idempotent by design (RFC 9110 idempotent methods; the Backend doc already requires idempotent replay), with at-least-once delivery and duplicate tolerance.
-- **Change tracking:** GReader itself offers timestamp-range + exclusion-tag cursors and opaque continuation tokens (verified from the Google Reader API wiki), Miniflux/Newsboat store per-feed `etag`/`last-modified` columns (verified from source), and JMAP RFC 8620 defines the canonical state-string/changes protocol including the "cannotCalculateChanges → invalidate cache" rule. Otium should store opaque sync cursors per stream, not invent semantics for them.
+- **Change tracking:** GReader itself offers timestamp-range + exclusion-tag cursors and opaque continuation tokens (verified from the Google Reader API wiki), Miniflux/Newsboat store per-feed `etag`/`last-modified` columns (verified from source), and JMAP RFC 8620 defines the canonical state-string/changes protocol including the "cannotCalculateChanges → invalidate cache" rule. CalmColumn should store opaque sync cursors per stream, not invent semantics for them.
 - **Comparable-reader lessons (verified from source):** FreshRSS `entry.id` is a monotonic time-based BIGINT with `UNIQUE(id_feed, guid)`; Miniflux scopes everything by `user_id` with `ON DELETE CASCADE` and uses `status ∈ {unread, read, removed}`; Newsboat versions its schema in a `metadata` table, appends sequential ALTER patches, keeps an etag/last-modified per feed, a soft-delete flag, and a `google_replay` outbox table (guid, state, ts) for queued sync actions.
 
 ---
@@ -31,7 +29,7 @@ Grounded in the approved Backend doc's variant table and Ownership sections; phy
 | **Offline queue** | Actions touching server state (mark read/unread, star/unstar, future prefs) + app-state writes are local anyway. | All mutations queued; replay idempotent (Backend doc). | Mostly unnecessary locally; export/import replaces sync. |
 | **Auth vault (OS keychain / Tauri-safe store)** | Server URL, account label, GReader API-password credential (Auth doc: Version 0 uses GReader API-password via `ClientLogin`). | Same, plus redirect/SSO session material where that backend lands. | Local user secrets if any. |
 
-**[Fact — repo]** The Auth doc assigns to the app: "Backend connection selection … and local stored connection/session state", and on sign-out: "always clears that account's saved credentials/session material and active connection while leaving a credential-less saved-account entry and keeping per-user local data (caches, queues, settings, reader state) isolated and hidden until the same user signs in again. A no-auth backend has no session to end but still clears session material. Multiple saved accounts, users, or servers over time on one device stay fully isolated."
+**[Design constraint — approved Auth doc]** The Auth doc assigns to the app: "Backend connection selection … and local stored connection/session state", and on sign-out: "always clears that account's saved credentials/session material and active connection while leaving a credential-less saved-account entry and keeping per-user local data (caches, queues, settings, reader state) isolated and hidden until the same user signs in again. A no-auth backend has no session to end but still clears session material. Multiple saved accounts, users, or servers over time on one device stay fully isolated."
 **[Recommendation]** Consequence for the schema: (a) secrets never in SQLite; (b) every table keyed by an opaque local `account_id`; (c) account removal must cascade-wipe all per-account rows in one transaction (foreign keys with `ON DELETE CASCADE`), while vault deletion is a separate step — so a crash between the two cannot leak credentials into a "signed-out" database or orphan data.
 
 ---
@@ -64,18 +62,18 @@ Grounded in the approved Backend doc's variant table and Ownership sections; phy
 | **diesel-async** | 0.10.1 | async extension | For SQLite it provides only **`SyncConnectionWrapper`** (`sqlite` feature) — i.e., sync connection wrapped for async contexts, not a native async driver (Postgres gets the fully-async connection). Pools: r2d2/bb8/mobc/deadpool. | via migrations harness |
 | **refinery** | 0.10.0 | migration toolkit | "Currently, Postgres, Rusqlite, and Mysql are supported." Embeds migrations (`embed_migrations!`), files named `V{n}__name`; runner returns Report. | itself |
 
-**[Recommendation]** For Otium's shape (Tauri 2 Rust core crate, no async runtime mandate inside storage, desktop+mobile, long-lived single-process app):
+**[Recommendation]** For CalmColumn's shape (Tauri 2 Rust core crate, no async runtime mandate inside storage, desktop+mobile, long-lived single-process app):
 
 1. **rusqlite with the `bundled` feature** in a dedicated storage crate. Reasons: the storage API surface we need (pragmas, transactions with explicit behavior, savepoints, backup, FTS5 later) is all first-class; no runtime coupling in the core crate (Tauri's tokio stays at the shell boundary); `bundled` pins a known-good SQLite (3.55.0 today, post-WAL-reset-fix) so device SQLite libraries can't vary under us — matching the maintenance rule to guard where drift is silent and costly.
 2. **One connection, one owner.** Because `Connection` is `Send`/`!Sync`, hold it in a dedicated owner: either a plain `Mutex<Connection>` accessed from blocking contexts, or a dedicated thread actor (tokio-rusqlite's design is exactly this, if async ergonomics are wanted at the shell). SQLite serializes writes anyway (lang_transaction.html), so a second connection buys nothing for us and reintroduces SQLITE_BUSY handling plus (historically) the multi-connection WAL races the 3.51.3 fix addresses. Keep transactions short; never hold a transaction across network I/O — the outbox exists precisely so the local commit and the server commit are decoupled.
-3. **sqlx** would suit a server-heavy, async-first codebase, and its compile-time checked queries are attractive, but they pull a runtime requirement into the storage crate, need `sqlx prepare` offline-mode bookkeeping in CI, and SQLite-under-sqlx is a secondary citizen compared to Postgres. **diesel** gives the strongest compile-time guarantees but its `table!` schema sync and DSL are heavy for a schema we want to hand-tune (STRICT tables, partial indexes, FTS5 shadow tables) — DSL coverage of exotic SQLite features is thinner, and `diesel-async` SQLite is only a sync wrapper anyway. Neither is "wrong"; both add framework surface Otium doesn't need yet. Revisit only if query count explodes.
+3. **sqlx** would suit a server-heavy, async-first codebase, and its compile-time checked queries are attractive, but they pull a runtime requirement into the storage crate, need `sqlx prepare` offline-mode bookkeeping in CI, and SQLite-under-sqlx is a secondary citizen compared to Postgres. **diesel** gives the strongest compile-time guarantees but its `table!` schema sync and DSL are heavy for a schema we want to hand-tune (STRICT tables, partial indexes, FTS5 shadow tables) — DSL coverage of exotic SQLite features is thinner, and `diesel-async` SQLite is only a sync wrapper anyway. Neither is "wrong"; both add framework surface CalmColumn doesn't need yet. Revisit only if query count explodes.
 4. Migration tooling: refinery 0.10 works with rusqlite and embeds versioned SQL files — a reasonable standard choice. **[Recommendation]** Equally defensible (fewer dependencies): a small runner over embedded migration files that tracks applied versions in a `schema_migration` table and wraps each in a transaction. The non-negotiable parts are sequential immutable migrations + a recorded version, whichever tool provides them.
 
 ### 3.3 Placement & platform notes
 
 - **[Fact]** WAL needs same-host shared memory and breaks on network filesystems (wal.html). **[Recommendation]** Store the database in the OS app-data directory (Tauri path API at the shell layer, passed into the core crate as a plain path); refuse/fall back gracefully if that path is on a network share; never place it in iCloud/Dropbox-syned folders (network-FS class + howtocorrupt §1.2/2.1 risks). Desktop and Android app-private dirs satisfy this.
 - **[Fact]** WAL leaves `-wal`/`-shm` sidecars that "should be kept with the database if the database is copied or moved" (wal.html). **[Recommendation]** For backups/exports always use the consistent-copy mechanisms (`backup` API via rusqlite's `backup` feature, or `VACUUM INTO`) rather than file copies.
-- **[Recommendation]** Connection setup on every open: `journal_mode=WAL` (persistent, but verify), `foreign_keys=ON`, `busy_timeout`, `synchronous=NORMAL`, `journal_size_limit` (e.g. a few MiB) to bound WAL growth after large refresh transactions, then `PRAGMA optimize=0x10002`; on close, `PRAGMA optimize` + checkpoint. Set `application_id` to a registered Otium ID when using the file as an application format. Keep a lightweight open-time sanity check (`PRAGMA quick_check` only on suspicion — it's O(N) vs integrity_check O(N·logN) per pragma.html) and a quarantine-then-recreate path for unrecoverable corruption, re-fetchable content notwithstanding (see §8).
+- **[Recommendation]** Connection setup on every open: `journal_mode=WAL` (persistent, but verify), `foreign_keys=ON`, `busy_timeout`, `synchronous=NORMAL`, `journal_size_limit` (e.g. a few MiB) to bound WAL growth after large refresh transactions, then `PRAGMA optimize=0x10002`; on close, `PRAGMA optimize` + checkpoint. Set `application_id` to a registered CalmColumn ID when using the file as an application format. Keep a lightweight open-time sanity check (`PRAGMA quick_check` only on suspicion — it's O(N) vs integrity_check O(N·logN) per pragma.html) and a quarantine-then-recreate path for unrecoverable corruption, re-fetchable content notwithstanding (see §8).
 
 ---
 
@@ -84,7 +82,7 @@ Grounded in the approved Backend doc's variant table and Ownership sections; phy
 **[Fact]** Transactional outbox (microservices.io "Pattern: Transactional outbox", a.k.a. *Application events*; Richardson, *Microservices Patterns* §3.3.7/§8.3.8; Debezium blog 2019-02-19): store the outgoing message **in the same local ACID transaction** that changes business data; a relay publishes afterward. Consequences documented there: messages are sent if-and-only-if the transaction commits; ordering per aggregate is preserved; delivery is **at-least-once**, so consumers must be idempotent ("The Message relay might publish a message more than once … a message consumer must be idempotent, perhaps by tracking the IDs of the messages that it has already processed"). Debezium's canonical outbox columns: `id` (uuid), `aggregatetype`, `aggregateid`, `type`, `payload` (jsonb) — uuid id exists "to detect any duplicate events".
 **[Fact]** HTTP semantics (RFC 9110 §9.2.2): a method is idempotent "if the intended effect on the server of multiple identical requests with that method is the same as the effect for a single such request", and idempotent requests "can be repeated automatically if a communication failure occurs" — the license for replay. §13.1.2/§8.8.3: `ETag` + `If-None-Match` give conditional GET with 304 responses — the standard validator mechanism behind per-feed `etag`/`last_modified` columns (Miniflux, Newsboat both store exactly these, verified below).
 **[Fact]** Change-token protocols: **JMAP RFC 8620 §5.1–5.2** — every data type exposes a `state` string; `/changes` takes `sinceState`, returns `oldState`/`newState`/`hasMoreChanges` plus `created`/`updated`/`destroyed` id lists; if the server can no longer calculate changes it returns `cannotCalculateChanges` and "The client MUST invalidate its Foo cache"; servers SHOULD support ~30 days of state history. This is the reference shape for "opaque sync cursor + delta fetch + fall back to full refetch".
-**[Fact]** GReader API (Google Reader API wiki, mirrored in /tmp/opencode/research/greader-api-wiki): item lists are fetched with `xt` (exclude-tag, typically the read state), `ot`/`nt` (oldest/newst timestamp bounds), ranking `r`, `n` page size, and opaque `continuation` tokens (`c` → `continuation` attribute). Item IDs are 64-bit with long/short forms; the wiki advises: **"If at all possible, you should not attempt to do conversions between forms. Store IDs from responses as string blobs, and pass them back as is."** FreshRSS implements the mapping server-side (`Entry.php`: `'id' => 'tag:google.com,2005:reader/item/' . self::dec2hex($this->id())`).
+**[Fact]** GReader API (Google Reader API wiki, mirrored in `mihaip/google-reader-api`): item lists are fetched with `xt` (exclude-tag, typically the read state), `ot`/`nt` (oldest/newst timestamp bounds), ranking `r`, `n` page size, and opaque `continuation` tokens (`c` → `continuation` attribute). Item IDs are 64-bit with long/short forms; the wiki advises: **"If at all possible, you should not attempt to do conversions between forms. Store IDs from responses as string blobs, and pass them back as is."** FreshRSS implements the mapping server-side (`Entry.php`: `'id' => 'tag:google.com,2005:reader/item/' . self::dec2hex($this->id())`).
 **[Fact]** Conflict-resolution precedents: Couchbase Lite (docs.couchbase.com, current): default **last-write-wins** on local saves; on pull-replication conflicts a **tombstone (delete) always wins**, otherwise most-revisions/most-recent-timestamp wins, with custom resolvers available. Ink & Switch (*Local-first software*, Kleppmann et al., Onward! 2019) frames the ideals (no spinners, network optional, longevity, privacy, ownership) and reports from the Automerge prototypes that conflicts "are not as significant a problem as we feared" because most concurrent edits touch different properties — supporting the design choice of **splitting independent user states into independent fields** so conflicts mostly cannot arise.
 **[Fact]** UUIDv7 (RFC 9562 §5.7, May 2024): 48-bit Unix-epoch-millisecond timestamp + random/counter bits; "Implementations SHOULD utilize UUIDv7 instead of UUIDv1 and UUIDv6 if possible"; monotonicity guidance for batch generation §6.2. Time-ordered, lexically sortable keys.
 **[Unverified/flag]** I could not verify an *official* sqlite.org sync engine in this session; what exists and was verified is (a) the official `sqlite3_rsync` replica tool, and (b) third-party CRDT sync extensions (e.g. SQLite Cloud's sqlite-sync, sqliteai/sqlite-sync). Do not assume an official SQLite sync feature exists. CRDT-based sync is also explicitly *not* needed for Version 0 — our concurrency model is single-user-per-account with a server holding authoritative copies, which outbox+idempotent replay covers.
@@ -97,13 +95,13 @@ Grounded in the approved Backend doc's variant table and Ownership sections; phy
 - **Tombstones:** two distinct needs. (1) *Deletes received from the server* — for a cache, deletion is just deletion; a tombstone is only needed if a later incremental sync could re-deliver the item (GReader re-delivery of old items is possible in principle; keeping a `first_seen`/window guard or re-checking against the exclusion-tag query handles it). (2) *Locally deleted synced entities* (future tags/rules) — record `deleted_at` (soft delete) until the delete op is acked, then hard-delete; this mirrors Couchbase's "delete wins" semantics deterministically.
 - **Collapse/coalesce:** for quick toggles on one article, later intents supersede earlier unacked ones *only* when the payload is absolute ("set star=true" twice = one row update, keep earliest idempotency key + latest state). The Backend doc's "latest intent wins for quick toggles" maps to this, with the caveat that *independent* states (dismiss vs star vs read-later) are separate columns/rows and never collapse into each other.
 - **Reconciliation when a store changes role** (Backend doc's Post-Version-0 prefs migration): local rows carry `dirty`/`synced_at`; on first server-pref availability: server empty ⇒ push local (migrate) atomically; server has values + local uncustomized ⇒ adopt server; both changed ⇒ the doc's one-time user choice. Same three-way rule generalizes to reading state if Model 2 ever takes it over: server-authoritative fields resolve to server values unless the server has never seen the entity, in which case the local value is pushed.
-- **Cursors:** one row per (account, stream-kind) holding the opaque token plus validator mirrors (`etag`, `last_modified`) per feed, stored as received — string blobs, per the GReader wiki. A `cannotCalculateChanges`-equivalent (server resets, 404 on cursor) ⇒ mark cache suspect and do a full reconcile fetch on next *explicit* refresh (never an automatic one — repo rule).
+- **Cursors:** one row per (account, stream-kind) holding the opaque token plus validator mirrors (`etag`, `last_modified`) per feed, stored as received — string blobs, per the GReader wiki. A `cannotCalculateChanges`-equivalent (server resets, 404 on cursor) ⇒ mark cache suspect and do a full reconcile fetch on next *explicit* refresh (never an automatic one — design rule).
 
 ---
 
 ## 5. Proposed logical schema (entity model)
 
-**[Recommendation]** Single database, account-scoped rows. SQL sketch is illustrative; naming/style to match repo conventions at implementation time. STRICT tables throughout; FKs enforced; timestamps are Unix-epoch INTEGERs (UTC) per lang_datefunc storage options.
+**[Recommendation]** Single database, account-scoped rows. SQL sketch is illustrative; naming/style to match project conventions at implementation time. STRICT tables throughout; FKs enforced; timestamps are Unix-epoch INTEGERs (UTC) per lang_datefunc storage options.
 
 ### 5.1 Identity & accounts
 
@@ -118,7 +116,7 @@ CREATE TABLE account (
 );
 ```
 
-- Local, stable, never reused (repo ID rule: never renumber; account ids immutable). Sign-out keeps per-user rows hidden and clears the vault entry; account removal deletes rows via cascade and the vault entry separately.
+- Local, stable, never reused (ID rule: never renumber; account ids immutable). Sign-out keeps per-user rows hidden and clears the vault entry; account removal deletes rows via cascade and the vault entry separately.
 - **Ownership registry** — the piece that makes one schema serve all three models:
 
 ```sql
@@ -171,7 +169,7 @@ CREATE TABLE article (
   starred      INTEGER NOT NULL DEFAULT 0,
   -- app-owned independent states (Model 1/2 local; Model 3 local-authoritative):
   read_later   INTEGER NOT NULL DEFAULT 0,
-  dismissed_at INTEGER,                     -- NULL = not dismissed (distinct state, repo rule)
+  dismissed_at INTEGER,                     -- NULL = not dismissed (distinct state, design rule)
   in_feed_excluded INTEGER NOT NULL DEFAULT 0, -- derived feed-options cache if needed
   updated_at   INTEGER NOT NULL,
   dirty        INTEGER NOT NULL DEFAULT 0,  -- local change not yet acked (outbox is truth of pending ops)
@@ -186,7 +184,7 @@ CREATE INDEX article_unread_mirror  ON article(account_id, read_state, published
 ```
 
 - Keyset pagination on `(published_at, remote_id)` tuple cursors — never OFFSET (queryplanner cost model: indexed seek vs scanned skip; partial-index WHERE clauses match the actual screens: Feed/Later/Favourites/Source are all equality-prefix + newest-first queries).
-- Independent columns for read/star/later/dismiss mean restore/dismiss never touches the others (repo non-negotiable) and concurrent-conflict surface stays tiny (Ink & Switch finding).
+- Independent columns for read/star/later/dismiss mean restore/dismiss never touches the others (design non-negotiable) and concurrent-conflict surface stays tiny (Ink & Switch finding).
 - Content separate, sized deliberately:
 
 ```sql
@@ -271,11 +269,11 @@ CREATE TABLE sync_cursor (
 );
 ```
 
-Enqueue is always inside the state-change transaction (§4.1). Replay on reconnect is a deterministic consequence of the reader coming back online + explicit user actions having been taken — permitted invisible infrastructure per the repo's automation rule, and it never fetches/inserts articles (Backend doc).
+Enqueue is always inside the state-change transaction (§4.1). Replay on reconnect is a deterministic consequence of the reader coming back online + explicit user actions having been taken — permitted invisible infrastructure per the design's automation rule, and it never fetches/inserts articles (Backend doc).
 
 ### 5.7 What is deliberately absent
 
-- No tags tables (deferred by design; FreshRSS has `tag`/`entrytag` but Otium's design defers them).
+- No tags tables (deferred by design; FreshRSS has `tag`/`entrytag` but CalmColumn's design defers them).
 - No credential/session tables — Auth vault territory (Auth doc).
 - No user-visible numeric unread aggregates; internal cached counts are permitted if useful and kept out of display models.
 - No per-device sync-of-syncs (single user's devices reconcile only through the backend; local backend = no cross-device sync, per Backend doc).
@@ -288,7 +286,7 @@ Enqueue is always inside the state-change transaction (§4.1). Replay on reconne
 
 1. **Cache tier** (`feed`, `article` server-mirrored fields, `article_content`, cursors): rebuildable from the backend. Sign-out hides it per user and account removal clears it (Auth doc), so cache loss is lossless. On corruption, quarantine + full refetch on next explicit refresh is an acceptable recovery *for cache-only loss*.
 2. **App-durable tier** (Model 1/2: `read_later`, `dismissed_at`, `reading_progress`, Version 0 `preference` rows): authoritative *only locally*; every mutation writes dirty flags + outbox rows (when a server mirror exists or will exist); exportable via `VACUUM INTO`; loss here is real data loss → backup/export affordances and corruption recovery must prioritize it.
-3. **Local-backend tier** (Model 3): tiers 1–2 collapse — everything is tier 2 semantics. Export/import and defensive backups become user-facing obligations, and integrity failures need calm, explicit recovery UX (never silent auto-wipe; repo rule: no autonomous content decisions).
+3. **Local-backend tier** (Model 3): tiers 1–2 collapse — everything is tier 2 semantics. Export/import and defensive backups become user-facing obligations, and integrity failures need calm, explicit recovery UX (never silent auto-wipe; design rule: no autonomous content decisions).
 
 Boundary rules that keep adapters honest: adapters translate backend IDs/states into opaque handles (Backend doc "backends return opaque handles"); the GReader wiki's "store IDs as string blobs" is the storage-side echo; no GReader column names or concepts leak into schema semantics beyond the adapter (`remote_id`, not `greader_item_id`).
 
@@ -314,17 +312,17 @@ Boundary rules that keep adapters honest: adapters translate backend IDs/states 
 4. **Don't hold transactions across network calls** — one-writer model means you'd block all local reads (lang_transaction.html) for the duration of a mobile timeout. The outbox decouples them.
 5. **Don't re-deliver-safe-store numeric ID conversions for GReader items** — the API wiki explicitly says store IDs as opaque strings.
 6. **Don't paginate with OFFSET** on ever-growing lists; keyset cursors keep "restore the feed as you left it" cheap and stable.
-7. **Don't denormalize counters** (FreshRSS's `cache_nbUnreads` is a server-side UI aid; for Otium they're prohibited product-state).
+7. **Don't denormalize counters** (FreshRSS's `cache_nbUnreads` is a server-side UI aid; for CalmColumn they're prohibited product-state).
 8. **Don't write ad-hoc JSON schema evolution** into `attributes`-style columns for queryable data (FreshRSS does this only for opaque extras; Miniflux's indexed relational columns are the better model for anything filtered).
 9. **Don't adopt CRDT sync machinery for Version 0** — server-authoritative + outbox + idempotency is sufficient and vastly simpler; the local-first literature is direction-setting, not a mandate (Ink & Switch themselves: prototypes, not production prescriptions).
 10. **Don't hand-roll encryption** over SQLite pages; if at-rest encryption is ever required, SQLCipher via `bundled-sqlcipher` is the maintained route (key in the Auth vault, OQ on whether threat model justifies it — cached article text and prefs are not credentials).
 11. **Don't auto-delete "old" cache rows** to reclaim space as an invisible background behavior — content eviction touches the reader's material. If storage pressure becomes real, make it an explicit, calm user affordance (OQ below).
 
-**Open questions to carry into docs/decisions.md (new OQs, recommended proposals):**
+**Open questions (exploration; not yet registered in `docs/decisions.md`):**
 - Encryption at rest: default off with keychain-only secrets (recommended), or SQLCipher bundle from day one (cost: build complexity, PBKDF2 open latency ~256k iterations on cold start).
 - Content-cache retention: unlimited (recommended for v0 — smallest surface, no autonomy) vs explicit "free up space" control later.
-- Quarantine-on-corruption UX: auto-recreate cache silently vs quiet explanatory note + restore path (recommend the note; never a notification per repo rules).
-- Whether Model 2 (extension backend) syncs progress server-side in v0-era code paths or keeps progress local-only until the extension exists (Backend doc lists progress under server-owned durable data — schema already supports either via ownership rows).
+- Quarantine-on-corruption UX: auto-recreate cache silently vs quiet explanatory note + restore path (recommend the note; never a notification per product rules).
+- Whether Model 2 (extension backend) syncs progress server-side or keeps progress local-only until the extension exists (Backend doc lists progress under server-owned durable data — schema already supports either via ownership rows).
 
 ---
 
@@ -360,11 +358,11 @@ Boundary rules that keep adapters honest: adapters translate backend IDs/states 
 - HTTP — RFC 9110 §8.8.3 (ETag), §9.2.2 (idempotent methods), §13.1.2/13.2.2 (If-None-Match, precondition order) — httpwg.org/specs/rfc9110.html
 - UUID — RFC 9562 §5.7, §6.2 (UUIDv7; rfc-editor.org/info/rfc9562, May 2024)
 - Couchbase Lite conflicts — https://docs.couchbase.com/couchbase-lite/current/android/conflict.html (+ swift/c variants): LWW default, delete/tombstone wins, concurrency-control APIs
-- Google Reader API wiki (local copies under /tmp/opencode/research/greader-api-wiki/): ItemId.wiki (64-bit long/short forms; "store IDs … as string blobs"), ApiStreamContents.wiki (continuation tokens), ApiStreamItemsIds.wiki (xt/ot/nt/r/n inputs)
+- Google Reader API wiki (mirrored in `mihaip/google-reader-api`): ItemId.wiki (64-bit long/short forms; "store IDs … as string blobs"), ApiStreamContents.wiki (continuation tokens), ApiStreamItemsIds.wiki (xt/ot/nt/r/n inputs)
 
 **Comparable reader schemas (source files, pinned to default branches at retrieval):**
 - FreshRSS (edge branch ≈ 1.31.2-dev; CHANGELOG 1.31.1 2026-12-24): `app/SQL/install.sql.sqlite.php` + `install.sql.mysql.php` (category/feed/entry/entrytmp/tag/entrytag DDL, indexes, UNIQUE(id_feed,guid), cache_nbUnreads); `lib/FreshRSS/EntryDAO.php` (error-driven autoUpdateDb/addColumn migrations, v1.20.0 `attributes`, MEDIUMBLOB update); `lib/FreshRSS/Entry.php` (hash = md5(link+title+authors+content+tags+attrs); GReader id mapping `tag:google.com,2005:reader/item/` + dec2hex; id microsecond basis, `substr(id,0,-6)` microseconds→seconds)
 - Miniflux v2 (main): `internal/database/migrations.go` — schema_version table; user_id FK ON DELETE CASCADE everywhere; feeds unique(user_id,feed_url) + etag_header/last_modified_header; entries unique(feed_id,hash), status enum('unread','read','removed'), starred migration, `(user_id,status)`-prefixed index set, redundancy-cleanup migrations with rationale comments; api_keys token_hash-only storage
 - Newsboat (master): `src/cache.cpp` — rss_feed/rss_item/google_replay DDL; metadata schema-version table; release-numbered schema_patches (2.10/2.11/2.22/2.33); per-feed lastmodified+etag; item soft-delete flag; ANALYZE after indexing
 
-**Repo grounding (read-only):** `docs/foundations/technical/design/backend.md`, `docs/foundations/technical/design/auth.md` (Otium worktree otium-auth, approved status).
+**Design-context references:** approved [Auth](../design/auth.md) and [Backend](../design/backend.md) docs; implementation storage decisions live in [apps/reader/README.md](../../../../apps/reader/README.md).

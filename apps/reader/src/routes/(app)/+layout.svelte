@@ -10,13 +10,14 @@
   import AuthScreen from '../../lib/components/auth/auth-screen.svelte';
   import ConnectForm from '../../lib/components/auth/connect-form.svelte';
   import CredentialsForm from '../../lib/components/auth/credentials-form.svelte';
+  import RedirectScreen from '../../lib/components/auth/redirect-screen.svelte';
   import SessionExpiredDialog from '../../lib/components/auth/session-expired-dialog.svelte';
   import Dialog from '../../lib/components/blocks/dialog.svelte';
   import { focusTrap } from '../../lib/components/blocks/overlay';
   import type { DialogAction } from '../../lib/components/blocks/types';
   import { i18n } from '../../lib/i18n';
   import { resolveFocusTarget, restoreFocus } from '../../lib/navigation/focus-return';
-  import { AUTH_PATHS } from '../../lib/navigation/routes';
+  import { AUTH_PATHS, authLandingPath } from '../../lib/navigation/routes';
   import { listenForBackButton } from '../../lib/platform/app-back';
   import {
     applyAuthEvent,
@@ -28,15 +29,23 @@
     replaceOverlayWithRoute,
   } from '../../lib/platform/app-navigation';
   import { createTauriAuthPlatform } from '../../lib/platform/tauri-auth';
+  import { createTauriLocalNetwork } from '../../lib/platform/tauri-local-network';
   import { createTauriLocalState } from '../../lib/platform/tauri-local-state';
 
   let { children } = $props();
 
-  const flow = new AuthFlow(createTauriAuthPlatform(), createTauriLocalState());
+  const flow = new AuthFlow(
+    createTauriAuthPlatform(),
+    createTauriLocalState(),
+    createTauriLocalNetwork(),
+  );
+
   provideAuthFlow(flow);
 
   let entered = $state(false);
   let reauthenticating = $state(false);
+  let reauthOpening = $state(false);
+  let reauthCancelling = $state(false);
   let handledReauthRedirect = '';
   let handledReauthReturnToken = flow.reauthCompletedToken;
   let sawExpiredSession = false;
@@ -151,7 +160,33 @@
   };
 
   const cancelReauth = async (): Promise<void> => {
-    await flow.cancelReauth();
+    if (reauthCancelling) {
+      return;
+    }
+
+    reauthCancelling = true;
+
+    try {
+      await flow.cancelReauth();
+    } finally {
+      reauthCancelling = false;
+    }
+  };
+
+  const openReauthBrowser = (): void => {
+    if (reauthOpening || reauthCancelling) {
+      return;
+    }
+
+    reauthOpening = true;
+
+    void (async () => {
+      try {
+        await flow.openRedirect();
+      } finally {
+        reauthOpening = false;
+      }
+    })();
   };
 
   const reauthFocusTrap = focusTrap(
@@ -247,14 +282,14 @@
   onMount(() => {
     void (async () => {
       const event = await flow.initialize();
-      await applyInitialAuthEvent(event);
+      await applyInitialAuthEvent(event, authLandingPath(flow.snapshot.accounts));
       entered = true;
     })();
   });
 </script>
 
 <svelte:head>
-  <title>Otium</title>
+  <title>CalmColumn</title>
 </svelte:head>
 
 <div
@@ -354,18 +389,15 @@
               {/key}
             </AuthScreen>
           {:else if flow.reauthStep === 'redirect'}
-            <AuthScreen
-              centered
-              copy={$i18n.t('auth.redirect.copy')}
-              title={$i18n.t('auth.redirect.title')}
+            <RedirectScreen
+              cancelling={reauthCancelling}
+              oncancel={() => {
+                void cancelReauth();
+              }}
+              onopen={openReauthBrowser}
+              opening={reauthOpening}
               titleId={reauthTitleId}
-            >
-              <div class="flex gap-1" aria-hidden="true">
-                <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-                <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-                <span class="skeleton-pulse size-1.5 rounded-pill bg-border-strong"></span>
-              </div>
-            </AuthScreen>
+            />
           {:else if flow.reauthStep === 'message' && flow.message !== undefined}
             <AuthMessageScreen
               actions={reauthMessageActions}

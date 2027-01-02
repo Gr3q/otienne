@@ -1,23 +1,21 @@
-> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for review decisions taken after these reports; where a proposal conflicts with those or the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs, the latter win.
->
-> **Implementation update (2027-01-01):** contract revision 2 is authored in [contracts/backend/openapi/openapi.yaml](../../../../contracts/backend/openapi/openapi.yaml) and its read path is implemented by the FreshRSS extension at `/api/misc.php/Otium/v1/...` with the Rust adapter: conditional ETags, paginated subscriptions, view-filtered sparse article summaries, bounded delta sync (`/changes` with opaque tokens and `syncTokenExpired`), refresh idempotency reused across explicit retries, `Retry-After` metadata with sub-5-second explicit-refresh retries, vendor error namespaces, and OpenAPI schema validation of contract examples, shared fixtures, and extension responses. Article content, state/preference writes, and batch state are contract-defined with capability flags unavailable on the extension. Explicit refresh supports a synchronous `200` outcome and an asynchronous `202` job; the FreshRSS extension returns `200` after synchronous actualization. Breaking changes inside `/v1` remain allowed until the first formal v1 release; after that, v1 evolves additively. See [README](README.md) for the decision record.
+> **Status:** Research report (2026-12-29) — cited evidence and proposals, not approved design direction. See [README](README.md) for the research index and the approved [Auth](../design/auth.md) / [Backend](../design/backend.md) docs for canonical behavior; implementation contract notes live in [the OpenAPI contract README](../../../../contracts/backend/openapi/README.md). Where a proposal conflicts with approved docs, the docs win.
 
-# HTTP backend wire contract — research for Otium
+# HTTP backend wire contract — research
 
-**Date:** 2026-12-29 · **Worktree:** `otium-auth` · **Deliverable type:** research only (no repository changes)
+**Date:** 2026-12-29 · **Deliverable type:** external research and proposals
 
-**Scope.** Research to prepare Otium's **own HTTP backend wire contract** (`contracts/backend/openapi/`), OpenAPI 3.2-compatible, to be used by the future **fully self-hosted server**
-and the optional **FreshRSS extension** backend. It must stay consistent with the approved
+**Scope.** Research for an CalmColumn **HTTP backend wire contract**, OpenAPI 3.2-compatible, intended for a future **fully self-hosted server**
+and optionally the **FreshRSS extension** backend. It treats the approved
 Backend (`docs/foundations/technical/design/backend.md`) and
-Auth (`docs/foundations/technical/design/auth.md`) docs:
+Auth (`docs/foundations/technical/design/auth.md`) docs as design constraints:
 the contract describes the HTTP wire only; authentication and session lifecycle remain governed by the
-Auth doc, and app-facing semantics remain governed by the Backend doc.
+Auth doc, and app-facing semantics remain governed by the Backend doc. Implementation notes live in [the OpenAPI contract README](../../../../contracts/backend/openapi/README.md).
 
 **Labeling convention.**
 
 - **[Fact]** — observed, from a source read on 2026-12-29 (URL cited inline).
 - **[Recommendation]** — our judgment, grounded in cited evidence.
-- **[Proposal]** — unvalidated design suggestion for Otium; needs review before adoption.
+- **[Proposal]** — unvalidated design suggestion for CalmColumn; needs review before adoption.
 
 ---
 
@@ -32,7 +30,7 @@ Auth doc, and app-facing semantics remain governed by the Backend doc.
 - **HTTP gives most of the contract for free:** safe/idempotent method properties, conditional requests
   (`ETag`/`If-Match`/`If-None-Match`), caching directives, `Retry-After`, and RFC 9457 Problem Details
   for structured errors. Use Problem Details as the single error envelope with registered extension
-  members for Otium error codes that map to the plain-language categories the design corpus requires.
+  members for CalmColumn error codes that map to the plain-language categories the design corpus requires.
 - **For sync/offline mobile clients, the strongest validated patterns are:** opaque cursor pagination
   (AIP-158, Stripe), per-collection opaque change/state tokens with bounded delta responses and an
   explicit "cannot calculate changes → full resync" rule (JMAP RFC 8620, OData delta, CalDAV RFC 6578,
@@ -93,11 +91,11 @@ Auth doc, and app-facing semantics remain governed by the Backend doc.
 - **[Recommendation]** Model polymorphism (e.g., change-event variants) with `oneOf` +
   `discriminator` rather than loose unions; register reusable schemas under `components` and reuse
   Path Items via `components.pathItems` when callbacks are ever needed.
-- **[Recommendation]** Reserve an extension namespace, e.g. `x-otium-*`, for contract-local
+- **[Recommendation]** Reserve an extension namespace, e.g. `x-calmcolumn-*`, for contract-local
   metadata (capability flag lists, error-code registry) that must not confuse generic tooling.
-- **[Fact]** `webhooks` (3.1-style root map) remains available. Otium has **no notifications of
-  any kind** (design corpus); the approved pre-release contract defines optional capability-gated
-  webhook/event/notification resources for non-Otium clients only, never consumed by the reader.
+- **[Fact]** `webhooks` (3.1-style root map) remains available. CalmColumn has **no notifications
+  of any kind** (design corpus); the approved pre-release contract defines optional capability-gated
+  webhook/event/notification resources for non-CalmColumn clients only, never consumed by the reader.
 
 ### 2.3 Tooling/version support caveats [Facts]
 
@@ -182,7 +180,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - JSON:API independently defines an `errors` array with per-error `status`/`source`/`detail`
     ([JSON:API 1.1](https://jsonapi.org/format/1.1/)) — an alternative envelope.
   - **[Recommendation]** Adopt RFC 9457 natively ("OpenAPI errors" = RFC 9457 documented per
-    operation + shared components), with Otium extension members: `code` (registered machine
+    operation + shared components), with CalmColumn extension members: `code` (registered machine
     string), optional `fieldErrors`. This maps 1:1 to the corpus requirement of *plain-language,
     structured error categories* (Auth doc error categories; Backend doc "structured errors for
     plain-language UI"). JSON:API would add envelope overhead without benefit since we don't need
@@ -279,27 +277,27 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 - **[Recommendation]** Major version in the path (`/v1/…`) for cacheability and debuggability +
   additive-only evolution within a major + explicit `capabilities` metadata object (typed flags
   from the Backend doc: server preference sync, feed options, filtering, etc.). Header-only version
-  pinning (GitHub/Stripe) optimizes for huge multi-tenant APIs; Otium servers are small,
+  pinning (GitHub/Stripe) optimizes for huge multi-tenant APIs; CalmColumn servers are small,
   self-hosted, and benefit from URL-visible majors.
 
 ---
 
 ## 5. Protocol lessons for a feed-reader sync contract
 
-| Protocol / API | What it does | Lessons for Otium |
+| Protocol / API | What it does | Lessons for CalmColumn |
 | --- | --- | --- |
-| **Google Reader API** (unofficial spec; implemented by FreshRSS) | Feed/item reads, tag-state edits, stream pagination | Per-item independent state marks map directly to Otium's independent read/star/dismiss/later states; write requests use a short-lived POST `token`; endpoints like `subscription/list`, `tag/list`, `unread-count` exist, auth via `Authorization: GoogleLogin auth=<user>/<token>` ([FreshRSS GReader docs](https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html)). Its "mark all read until timestamp" semantics are a known sync hazard — avoid timestamp-bulk semantics in our contract. Exposes unread counts; internal use is allowed, but our user-facing contract must **not** expose or display them. |
+| **Google Reader API** (unofficial spec; implemented by FreshRSS) | Feed/item reads, tag-state edits, stream pagination | Per-item independent state marks map directly to CalmColumn's independent read/star/dismiss/later states; write requests use a short-lived POST `token`; endpoints like `subscription/list`, `tag/list`, `unread-count` exist, auth via `Authorization: GoogleLogin auth=<user>/<token>` ([FreshRSS GReader docs](https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html)). Its "mark all read until timestamp" semantics are a known sync hazard — avoid timestamp-bulk semantics in our contract. Exposes unread counts; internal use is allowed, but our user-facing contract must **not** expose or display them. |
 | **Fever API** | Simple JSON feed API | Verified in FreshRSS's Fever docs: `api_key` is the **MD5 of `username:password`**; state via `mark=item&as=read\|unread\|saved\|unsaved`; bulk read via `mark=feed|group&as=read&before=<unix timestamp of client's last items request>`; lists unread/saved item IDs as CSVs ([FreshRSS Fever docs](https://freshrss.github.io/FreshRSS/en/developers/06_Fever_API.html)). Lessons: keep auth out of the data API (Auth doc owns it); CSV/ID-dump responses don't scale; "before timestamp" bulk marks create clock/ordering ambiguity. |
 | **Miniflux REST API** | Plain REST, JSON, token auth | Per-application API keys preferred (`X-Auth-Token`), `/v1/me` profile, entry lists filtered by `status/order/direction/before/after` ([Miniflux API docs](https://miniflux.app/docs/api.html), [docs repo](https://github.com/miniflux/documentation)). Lesson: small, boring, typed REST is enough for a full reader. (Batch status-update endpoint specifics could not be re-verified this session.) |
-| **FreshRSS extension API** (ClientAuth bridge and future Otium FreshRSS extension) | Generic bridge endpoints plus future full Otium HTTP backend endpoints added by PHP extensions | Per the approved docs, any extension endpoint must enforce FreshRSS access rules itself and keep FreshRSS auth inside the FreshRSS auth provider (`docs/foundations/technical/design/auth.md`). Lesson for the contract: endpoints must be **namespaced and self-contained**, reusable by both the self-hosted server and the extension without assuming the host's auth. |
+| **FreshRSS extension API** (ClientAuth bridge and future CalmColumn FreshRSS extension) | Generic bridge endpoints plus future full CalmColumn HTTP backend endpoints added by PHP extensions | Any extension endpoint must enforce FreshRSS access rules itself and keep FreshRSS auth inside the FreshRSS auth provider. Lesson for the contract: endpoints must be **namespaced and self-contained**, reusable by both the self-hosted server and the extension without assuming the host's auth. |
 | **JSON:API 1.1** | Resource/relationship conventions | Verified: document structure, compound documents, sparse fieldsets, pagination links, errors array, `meta`, profiles/extensions ([spec](https://jsonapi.org/format/1.1/)). Lessons: take the document discipline (single top-level shape, `meta` for non-standard info, links for pagination) but skip relationship `included` machinery — our data is list-shaped, not graph-shaped. Errors: prefer RFC 9457. |
 | **OData 4.01** | Metadata-driven REST + delta + batch | Verified: `$metadata` discovery, `$batch`/changesets (§11.7), delta payloads + `$deltatoken` (§10.17), ETag conflict rules (§11.4.1.1), `Prefer: return=minimal` ([spec](https://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html)). Lessons: delta-token continuation and "server may return fewer changes" are proven; metadata-driven clients are powerful but the full OData surface is overkill; adopt *patterns*, not the protocol. |
 | **JMAP (RFC 8620)** | Mobile-first sync protocol | Verified: per-type state strings, `/changes` with `maxChanges`, `ifInState` optimistic writes, `cannotCalculateChanges` → resync, session-resource capability discovery, batched invocations ([spec](https://www.rfc-editor.org/rfc/rfc8620)). Lessons: closest match to our sync problem. We keep REST shapes but copy its *sync semantics* (state tokens, bounded deltas, resync rule, optimistic `ifInState`-style guards where needed). |
 | **WebDAV / CalDAV** | Collections + sync | Verified: RFC 6578 `sync-collection` + `DAV:sync-token`; RFC 4918 §11.1 207 Multi-Status. Lessons: opaque sync tokens with server-chosen truncation are standard practice; 207 is a DAV idiom, not a general-REST idiom. |
 | **GitHub REST** | Practical REST at scale | Verified: conditional-request guidance ("Use conditional requests"), pagination via `Link` + `per_page`, date-based version header ([best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [versions](https://docs.github.com/en/rest/about-the-rest-api/api-versions)). Lessons: conditional GETs for cheap cache validation; document rate-limit handling as a first-class section. |
 | **Stripe** | Payments REST, offline-tolerant clients | Verified: `Idempotency-Key` saved-response semantics, cursor pagination with `has_more`, expandable/partial resource fetches, pinned API versions ([idempotency](https://docs.stripe.com/api/idempotent_requests), [pagination](https://docs.stripe.com/api/pagination), [versioning](https://docs.stripe.com/api/versioning)). Lessons: idempotency semantics must define *what is saved and for how long*; "forward-compatible additions" philosophy fits our additive-evolution rule. |
-| **Matrix C-S API** | Sync + offline device sync | Verified: `/versions` negotiation, `/sync` since/next_batch, PUT-with-`txnId` dedup, rate-limit errcode + `retry_after_ms` ([spec](https://spec.matrix.org/latest/client-server-api/)). Lessons: `txnId`-style client-generated write IDs are the cleanest offline-replay dedup; long-poll `/sync` exists but push-style sync conflicts with Otium's no-automation/no-notification rules — client pull only. |
-| **ActivityPub / WebSub** | Federated social / push | Not studied further: federation and push models don't fit Version 0 (privacy, no-notifications, pull-only). [Flag: unexamined, deliberately out of scope.] |
+| **Matrix C-S API** | Sync + offline device sync | Verified: `/versions` negotiation, `/sync` since/next_batch, PUT-with-`txnId` dedup, rate-limit errcode + `retry_after_ms` ([spec](https://spec.matrix.org/latest/client-server-api/)). Lessons: `txnId`-style client-generated write IDs are the cleanest offline-replay dedup; long-poll `/sync` exists but push-style sync conflicts with CalmColumn's no-automation/no-notification rules — client pull only. |
+| **ActivityPub / WebSub** | Federated social / push | Not studied further: federation and push models don't fit the initial design (privacy, no-notifications, pull-only). [Flag: unexamined, deliberately out of scope.] |
 
 ---
 
@@ -335,10 +333,10 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 - **[Proposal]** Include a `syncTokenPolicy` block (retention window, reset behavior) so clients
   can reason about resyncs.
 
-### 6.3 Subscriptions & articles (Version 0 = read-mostly)
+### 6.3 Subscriptions & articles (read-mostly initial scope)
 
 - `GET /v1/subscriptions` — user's source feeds with card/source-view metadata (name, favicon/site
-  URL, settings summary). Add/edit/remove arrives Post-Version 0:
+  URL, settings summary). Future add/edit/remove:
   - `POST /v1/subscriptions` (address → candidates/preview flow per Backend doc; duplication
     detection server-side), `PATCH /v1/subscriptions/{id}` (names, include-in-feed, First-X
     override, mute/fetch settings), `DELETE /v1/subscriptions/{id}`.
@@ -383,7 +381,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - **State/content split**: a `type=state` delta must not carry new article content — this makes
     "quiet state reconciliation without fetching articles" expressible (corpus rule).
   - Tombstones for removed subscriptions preserve idempotent client cleanup.
-- **[Proposal]** No push/long-poll in Version 0 (no notifications, pull-only). The approved
+- **[Proposal]** No push/long-poll in the initial contract (no notifications, pull-only). The approved
   pre-release contract defines optional capability-gated event streaming and webhook resources
   for other clients; the reader never consumes them.
 
@@ -393,7 +391,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   gesture-hint, onboarding state, show-read per page, First-X global + per-source, include-in-feed,
   reading typography/layout/accessibility presets, progress visibility, immersive mode, future
   swipe mapping). `PUT /v1/preferences/{scope}` — whole-document, idempotent writes with a
-  `revision` for the Post-Version-0 migration/reconciliation flows described in the Backend doc.
+  `revision` for future migration/reconciliation flows described in the Backend doc.
 - Capability flag `serverPreferences=false` ⇒ app keeps everything device-local (contract defines
   the shapes regardless, so adapters match).
 
@@ -428,7 +426,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 ### 6.9 Errors
 
 - Every error response: RFC 9457 `application/problem+json` with `type` URIs under a stable
-  namespace (e.g. `https://otium.example/contract/problems/permission-denied`) and an extension
+  namespace (e.g. `https://calmcolumn.example/contract/problems/permission-denied`) and an extension
   member `code` drawn from a **closed registry** mapped to corpus error categories
   (`unreachable`, `unauthorized`, `sessionExpired`, `invalidCredentials`-adjacent categories live in
   Auth; data-side codes like `syncTokenExpired`, `feedFetchFailed`, `quotaExceeded`,
@@ -451,7 +449,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 - **[Recommendation]** Sunset/upgrade communication: a `deprecated` extension member + `Sunset`
   -style field in `/service` when a major is due to retire (self-hosted servers need long grace
   windows). **[Flag]** `Sunset` header (RFC 8574) not re-verified this session.
-- **[Recommendation]** Extensibility hooks to keep, deliberately minimal: `x-otium-*` extensions;
+- **[Recommendation]** Extensibility hooks to keep, deliberately minimal: `x-calmcolumn-*` extensions;
   `components.pathItems` reserved for future callback definitions; `meta`-style blocks in list
   responses (JSON:API convention) for non-standard info; capability list as the only negotiated
   surface. Everything else waits for real need (maintenance.md: solve today's problem).

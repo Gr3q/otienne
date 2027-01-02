@@ -3,8 +3,8 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
-use otium_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError, SessionMaterial};
-use otium_reader_core::{
+use calmcolumn_greader_runtime::{GReaderRuntime, GReaderUser, RuntimeError, SessionMaterial};
+use calmcolumn_reader_core::{
     AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
     AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
     CredentialValues, OptionId, RedirectResult, RemoteSignOut, SecretStore, Session, SessionRef,

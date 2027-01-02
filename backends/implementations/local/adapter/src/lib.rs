@@ -2,12 +2,12 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     AppStorage, ArticlePage, BackendError, BackendErrorCategory, BackendScope, FeedBackend,
     FeedQuery, FeedSnapshot, RefreshFailure, RefreshOutcome, Source, SourceFetchState,
     list_feed_page,
 };
-use otium_self_hosted_core::FeedRefresher;
+use calmcolumn_self_hosted_core::FeedRefresher;
 use serde::Deserialize;
 
 const BACKEND_KIND: &str = "local";
@@ -179,7 +179,7 @@ impl FeedBackend for LocalBackendAdapter {
     }
 }
 
-fn map_storage(_error: otium_reader_core::StorageError) -> BackendError {
+fn map_storage(_error: calmcolumn_reader_core::StorageError) -> BackendError {
     BackendError::new(BackendErrorCategory::StorageUnavailable)
 }
 

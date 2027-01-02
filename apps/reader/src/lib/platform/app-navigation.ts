@@ -3,7 +3,7 @@ import { page } from '$app/state';
 import type { AuthEvent, TabDestination } from '../auth/auth-flow-types';
 import { planAuthNavigation, planInitialAuthNavigation } from '../navigation/auth-navigation';
 import type { NavigationAction } from '../navigation/auth-navigation';
-import { READER_TAB_PATHS, planTabNavigation } from '../navigation/routes';
+import { AUTH_PATHS, READER_TAB_PATHS, planTabNavigation } from '../navigation/routes';
 import { pageStateDepth, pageStateOverlay } from '../navigation/state';
 import type { AppOverlay } from '../navigation/state';
 
@@ -79,7 +79,15 @@ const applyAuthEvent = async (event: AuthEvent): Promise<void> => {
   await runNavigationAction(planAuthNavigation(event, page.url.pathname));
 };
 
-const applyInitialAuthEvent = async (event: AuthEvent): Promise<void> => {
+const applyInitialAuthEvent = async (event: AuthEvent, landingPath?: string): Promise<void> => {
+  if (
+    event.kind === 'redirect' &&
+    landingPath !== undefined &&
+    page.url.pathname !== AUTH_PATHS.redirect
+  ) {
+    await replaceRoute(landingPath);
+  }
+
   await runNavigationAction(planInitialAuthNavigation(event, page.url.pathname));
 };
 

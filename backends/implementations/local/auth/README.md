@@ -1,6 +1,6 @@
 # Local auth provider
 
-`otium-local-auth` implements the approved [Auth](../../../../docs/foundations/technical/design/auth.md) doc for the `local` backend kind (`local` profile) without Tauri types. It is independent of the Backend adapter.
+`calmcolumn-local-auth` implements the approved [Auth](../../../../docs/foundations/technical/design/auth.md) doc for the `local` backend kind (`local` profile) without Tauri types. It is independent of the Backend adapter.
 
 - `describe_connection` exposes one Credentials option with a single non-secret `username` field and rejects server addresses; no network is used.
 - Entering an existing username signs in to that local user; a new username creates a local user on the device (trimmed, case-sensitive; blank/control-only usernames are rejected). Each username maps to a generated UUIDv7 opaque `userId`; local users have isolated accounts/data.

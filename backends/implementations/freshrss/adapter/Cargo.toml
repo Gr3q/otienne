@@ -1,5 +1,5 @@
 [package]
-name = "otium-freshrss-adapter"
+name = "calmcolumn-freshrss-adapter"
 version = "0.0.0"
 edition = "2024"
 license.workspace = true
@@ -10,9 +10,9 @@ anyhow = "1.0"
 async-trait = "0.1"
 http = "1.5"
 oas3-gen-support = "0.29.1"
-otium-freshrss-auth = { path = "../auth" }
-otium-http = { path = "../../../http" }
-otium-reader-core = { path = "../../../../apps/reader/core" }
+calmcolumn-freshrss-auth = { path = "../auth" }
+calmcolumn-http = { path = "../../../http" }
+calmcolumn-reader-core = { path = "../../../../apps/reader/core" }
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls", "stream"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

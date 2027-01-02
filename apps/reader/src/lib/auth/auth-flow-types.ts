@@ -23,8 +23,8 @@ type AuthEvent =
 
 interface ConnectContext {
   readonly fromAccounts: boolean;
-  readonly serverAddress: string;
-  readonly serviceId: string;
+  readonly serverAddress?: string;
+  readonly serviceId?: string;
 }
 
 interface FlowContext {
@@ -50,6 +50,7 @@ interface RedirectState {
   readonly attemptId: string;
   readonly handoffUrl: string;
   readonly callbackUrl?: string;
+  readonly waitOnly: boolean;
 }
 
 interface MessageAction {
@@ -75,6 +76,7 @@ interface StartAuthRequest {
 interface ErrorActions {
   readonly changeServer?: () => Promise<AuthEvent>;
   readonly retry?: () => Promise<AuthEvent>;
+  readonly serviceId?: string;
 }
 
 export type {

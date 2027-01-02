@@ -4,6 +4,10 @@
 import { get } from 'svelte/store';
 import { i18n } from '../i18n';
 import type { AuthPlatform } from '../platform/auth-platform';
+import type {
+  LocalNetworkPermissionStatus,
+  LocalNetworkPlatform,
+} from '../platform/local-network-platform';
 import type { LocalStatePlatform, ReaderPreferences } from '../platform/local-state-platform';
 import type {
   AuthEvent,
@@ -21,7 +25,7 @@ import type {
 import { accountKey, sameAccount } from './display';
 import { errorCopy } from './error-copy';
 import { AuthCallError, toAuthCallError } from './errors';
-import { credentialHelpKey, defaultService } from './services';
+import { credentialHelpKey, isServerService } from './services';
 import type {
   AccountRef,
   AuthErrorCategory,
@@ -30,6 +34,8 @@ import type {
   ConnectionDraft,
   CredentialField,
   CredentialValues,
+  PendingRedirect,
+  RedirectResult,
   SavedAccount,
   Session,
 } from './types';
@@ -72,17 +78,29 @@ const activeAccountRef = (
     ? undefined
     : { connectionId: session.connectionId, userId: session.identity.userId };
 
+interface RedirectRun {
+  readonly attemptId: string;
+  cancelled: boolean;
+}
+
+interface LocalNetworkRecovery {
+  readonly action: MessageAction;
+  readonly copyKey: 'auth.localNetwork.requestCopy' | 'auth.localNetwork.settingsCopy';
+}
+
+interface StartConnectionAuthOptions {
+  readonly localNetworkChecked?: boolean;
+}
+
 class AuthFlow {
   readonly #auth: AuthPlatform;
   readonly #local: LocalStatePlatform;
+  readonly #localNetwork: LocalNetworkPlatform;
+  #redirectRun: RedirectRun | undefined;
 
   ready = $state(false);
   snapshot = $state<AuthSnapshot>({ accounts: [] });
-  connectContext = $state<ConnectContext>({
-    fromAccounts: false,
-    serverAddress: '',
-    serviceId: defaultService.id,
-  });
+  connectContext = $state<ConnectContext>({ fromAccounts: false });
   connectFormKey = $state(0);
   connecting = $state(false);
   authContext = $state<FlowContext>();
@@ -102,16 +120,21 @@ class AuthFlow {
 
   #reauthing = false;
 
-  constructor(auth: Readonly<AuthPlatform>, local: Readonly<LocalStatePlatform>) {
+  constructor(
+    auth: Readonly<AuthPlatform>,
+    local: Readonly<LocalStatePlatform>,
+    localNetwork: Readonly<LocalNetworkPlatform>,
+  ) {
     this.#auth = auth;
     this.#local = local;
+    this.#localNetwork = localNetwork;
   }
 
   async initialize(): Promise<AuthEvent> {
     try {
       return await this.loadInitialState();
     } catch (error) {
-      return this.reportError(error, {
+      return await this.reportError(error, {
         retry: () => this.initialize(),
       });
     } finally {
@@ -124,23 +147,7 @@ class AuthFlow {
     const pending = await this.#auth.getPendingRedirect?.();
 
     if (pending !== undefined) {
-      this.authContext = {
-        connection: pending.connection,
-        optionId: pending.optionId,
-        serviceId: pending.connection.serviceId,
-        ...(pending.connection.displayAddress === ''
-          ? {}
-          : { serverAddress: pending.connection.displayAddress }),
-        resumedAfterRestart: true,
-      };
-
-      this.redirect = {
-        attemptId: pending.attemptId,
-        callbackUrl: pending.callbackUrl,
-        handoffUrl: '',
-      };
-
-      return { kind: 'redirect' };
+      return this.resumePendingRedirect(pending, next.accounts);
     }
 
     if (next.activeSession !== undefined) {
@@ -153,31 +160,59 @@ class AuthFlow {
       : { kind: 'connect', navigation: 'reset' };
   }
 
-  async submitConnect(draft: Readonly<ConnectionDraft>): Promise<AuthEvent> {
-    const serverAddress = draft.serverAddress ?? '';
-
-    this.connectContext = {
-      fromAccounts: this.connectContext.fromAccounts,
-      serverAddress,
-      serviceId: draft.serviceId,
+  private resumePendingRedirect(
+    pending: Readonly<PendingRedirect>,
+    accounts: Readonly<AuthSnapshot>['accounts'],
+  ): AuthEvent {
+    this.authContext = {
+      connection: pending.connection,
+      optionId: pending.optionId,
+      serviceId: pending.connection.serviceId,
+      ...(pending.connection.displayAddress === ''
+        ? {}
+        : { serverAddress: pending.connection.displayAddress }),
+      resumedAfterRestart: true,
     };
 
+    this.connectContext = {
+      fromAccounts: accounts.length > 0,
+      serverAddress: pending.connection.displayAddress,
+      serviceId: pending.connection.serviceId,
+    };
+
+    this.redirect = {
+      attemptId: pending.attemptId,
+      ...(pending.callbackUrl === undefined ? {} : { callbackUrl: pending.callbackUrl }),
+      handoffUrl: pending.handoffUrl,
+      waitOnly: true,
+    };
+
+    return { kind: 'redirect' };
+  }
+
+  async submitConnect(draft: Readonly<ConnectionDraft>): Promise<AuthEvent> {
+    const context: ConnectContext = {
+      fromAccounts: this.connectContext.fromAccounts,
+      serviceId: draft.serviceId,
+      ...(draft.serverAddress === undefined ? {} : { serverAddress: draft.serverAddress }),
+    };
+
+    this.connectContext = context;
     this.connecting = true;
 
     try {
       return await this.startConnectionAuth(draft);
     } catch (error) {
-      return this.reportError(error, {
+      return await this.reportError(error, {
         changeServer: () =>
           Promise.resolve(
             this.openConnectEvent({
-              fromAccounts: this.snapshot.accounts.length > 0,
+              ...context,
               navigation: 'back',
-              serverAddress,
-              serviceId: draft.serviceId,
             }),
           ),
         retry: () => this.submitConnect(draft),
+        serviceId: draft.serviceId,
       });
     } finally {
       this.connecting = false;
@@ -195,6 +230,7 @@ class AuthFlow {
     this.credentials = { ...current, busy: true, error: undefined };
 
     try {
+      await this.ensureLocalNetworkPermission(context.serviceId);
       const step = await this.#auth.submitCredentials(current.attemptId, values);
       return await this.handleAuthStep(step, context);
     } catch (error) {
@@ -213,27 +249,209 @@ class AuthFlow {
       return Promise.resolve({ kind: 'none' });
     }
 
-    return this.completeRedirect(current, context);
+    if (this.#redirectRun !== undefined) {
+      this.#redirectRun.cancelled = true;
+    }
+
+    const run: RedirectRun = { attemptId: current.attemptId, cancelled: false };
+
+    this.#redirectRun = run;
+    return this.completeRedirect(run, current, context);
+  }
+
+  async openRedirect(): Promise<AuthEvent | undefined> {
+    const current = this.redirect;
+    const context = this.authContext;
+
+    if (current === undefined || context === undefined || current.handoffUrl.length === 0) {
+      return undefined;
+    }
+
+    try {
+      await this.#auth.openRedirect(current.attemptId, current.handoffUrl);
+      return undefined;
+    } catch (error) {
+      return this.handleOpenRedirectFailure(current, context, error);
+    }
+  }
+
+  private handleOpenRedirectFailure(
+    current: Readonly<RedirectState>,
+    context: Readonly<FlowContext>,
+    error: unknown,
+  ): Promise<AuthEvent> {
+    const run = this.#redirectRun;
+
+    if (run !== undefined && run.attemptId === current.attemptId) {
+      return this.handleRedirectFailure({
+        attemptId: current.attemptId,
+        context,
+        error,
+        run,
+      });
+    }
+
+    this.invalidateRedirect(current.attemptId);
+    this.redirect = undefined;
+    void this.#auth.cancelAuth(current.attemptId).catch(() => false);
+    return this.showFlowError(toAuthCallError(error).category, context);
+  }
+
+  async cancelRedirect(attemptId: string): Promise<AuthEvent | undefined> {
+    if (this.redirect?.attemptId !== attemptId) {
+      return undefined;
+    }
+
+    const context = this.authContext;
+    const event = await this.leaveRedirect(attemptId);
+
+    if (event !== undefined) {
+      return event;
+    }
+
+    if (
+      this.snapshot.accounts.length > 0 &&
+      (context?.account !== undefined || context?.resumedAfterRestart === true)
+    ) {
+      this.openSavedAccounts();
+
+      return {
+        kind: 'accounts',
+        navigation: 'reset',
+      };
+    }
+
+    return this.openConnectEvent({
+      fromAccounts: this.snapshot.accounts.length > 0,
+      navigation: 'replace',
+      serverAddress: context?.serverAddress ?? this.connectContext.serverAddress,
+      serviceId: context?.serviceId ?? this.connectContext.serviceId,
+    });
+  }
+
+  async leaveRedirect(attemptId: string): Promise<AuthEvent | undefined> {
+    if (this.redirect?.attemptId !== attemptId) {
+      return undefined;
+    }
+
+    const previousSession = this.snapshot.activeSession?.sessionRef;
+
+    this.invalidateRedirect(attemptId);
+    this.redirect = undefined;
+    this.authContext = undefined;
+    await this.#auth.cancelAuth(attemptId).catch(() => false);
+    return this.refreshAfterRedirectLeave(previousSession);
+  }
+
+  private async refreshAfterRedirectLeave(
+    previousSession: string | undefined,
+  ): Promise<AuthEvent | undefined> {
+    try {
+      const { activeSession } = await this.refreshSnapshot();
+
+      if (activeSession === undefined || activeSession.sessionRef === previousSession) {
+        return undefined;
+      }
+
+      await this.loadPreferencesForActiveAccount();
+      return { kind: 'signed-in' };
+    } catch {
+      return undefined;
+    }
+  }
+
+  private invalidateRedirect(attemptId: string): void {
+    const run = this.#redirectRun;
+
+    if (run !== undefined && run.attemptId === attemptId) {
+      run.cancelled = true;
+      this.#redirectRun = undefined;
+    }
+  }
+
+  private isRedirectRunActive(run: Readonly<RedirectRun>): boolean {
+    return !run.cancelled && this.#redirectRun === run;
+  }
+
+  private clearRedirectRun(run: Readonly<RedirectRun>): void {
+    if (this.#redirectRun === run) {
+      this.#redirectRun = undefined;
+    }
+  }
+
+  private obtainRedirectResult(state: Readonly<RedirectState>): Promise<RedirectResult> {
+    if (state.callbackUrl !== undefined) {
+      return Promise.resolve({ result: 'callback', url: state.callbackUrl });
+    }
+
+    if (state.waitOnly) {
+      return this.#auth.waitForRedirect(state.attemptId);
+    }
+
+    return this.#auth.performRedirect(state.attemptId, state.handoffUrl);
   }
 
   private async completeRedirect(
+    run: Readonly<RedirectRun>,
     state: Readonly<RedirectState>,
     context: Readonly<FlowContext>,
   ): Promise<AuthEvent> {
     try {
-      const result =
-        state.callbackUrl === undefined
-          ? await this.#auth.performRedirect(state.handoffUrl)
-          : { result: 'callback' as const, url: state.callbackUrl };
+      const result = await this.obtainRedirectResult(state);
+
+      if (!this.isRedirectRunActive(run)) {
+        return { kind: 'none' };
+      }
 
       const step = await this.#auth.submitRedirectResult(state.attemptId, result);
-      this.redirect = undefined;
-      return await this.handleAuthStep(step, context);
+
+      if (!this.isRedirectRunActive(run)) {
+        return { kind: 'none' };
+      }
+
+      return await this.finishRedirect(run, step, context);
     } catch (error) {
-      this.redirect = undefined;
-      void this.#auth.cancelAuth(state.attemptId).catch(() => false);
-      return this.showFlowError(toAuthCallError(error).category, context);
+      return this.handleRedirectFailure({
+        attemptId: state.attemptId,
+        context,
+        error,
+        run,
+      });
     }
+  }
+
+  private async finishRedirect(
+    run: Readonly<RedirectRun>,
+    step: Readonly<AuthStep>,
+    context: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
+    this.redirect = undefined;
+    const event = await this.handleAuthStep(step, context);
+
+    if (!this.isRedirectRunActive(run)) {
+      return { kind: 'none' };
+    }
+
+    this.clearRedirectRun(run);
+    return event;
+  }
+
+  private handleRedirectFailure(
+    failure: Readonly<{
+      attemptId: string;
+      context: Readonly<FlowContext>;
+      error: unknown;
+      run: Readonly<RedirectRun>;
+    }>,
+  ): Promise<AuthEvent> {
+    if (!this.isRedirectRunActive(failure.run)) {
+      return Promise.resolve({ kind: 'none' });
+    }
+
+    this.redirect = undefined;
+    this.clearRedirectRun(failure.run);
+    void this.#auth.cancelAuth(failure.attemptId).catch(() => false);
+    return this.showFlowError(toAuthCallError(failure.error).category, failure.context);
   }
 
   changeServer(): AuthEvent {
@@ -244,8 +462,8 @@ class AuthFlow {
     return this.openConnectEvent({
       fromAccounts: this.snapshot.accounts.length > 0,
       navigation: this.connectNavigation(context),
-      serverAddress,
-      serviceId,
+      ...(serverAddress === undefined ? {} : { serverAddress }),
+      ...(serviceId === undefined ? {} : { serviceId }),
     });
   }
 
@@ -254,9 +472,10 @@ class AuthFlow {
     this.savedAccountsBusyKey = accountKey(account.account);
 
     try {
+      await this.ensureLocalNetworkPermission(account.serviceId);
       return await this.resolveSelectedAccount(account);
     } catch (error) {
-      return this.handleSelectFailure(error, account);
+      return await this.handleSelectFailure(error, account);
     } finally {
       this.savedAccountsBusyKey = undefined;
     }
@@ -274,7 +493,7 @@ class AuthFlow {
     try {
       return await this.completeSignOut(session);
     } catch (error) {
-      return this.reportError(error, {
+      return await this.reportError(error, {
         retry: () => this.signOut(),
       });
     } finally {
@@ -332,7 +551,9 @@ class AuthFlow {
   }
 
   dismissSessionExpired(): void {
-    this.expiredSession = undefined;
+    if (!this.#reauthing) {
+      this.expiredSession = undefined;
+    }
   }
 
   reauthenticateExpired(): Promise<AuthEvent> {
@@ -352,7 +573,14 @@ class AuthFlow {
       return;
     }
 
-    const attemptId = this.credentials?.attemptId ?? this.redirect?.attemptId;
+    const redirectAttempt = this.redirect?.attemptId;
+    const credentialAttempt = this.credentials?.attemptId;
+
+    if (redirectAttempt !== undefined) {
+      this.invalidateRedirect(redirectAttempt);
+    }
+
+    const attemptId = redirectAttempt ?? credentialAttempt;
 
     if (attemptId !== undefined) {
       await this.#auth.cancelAuth(attemptId).catch(() => false);
@@ -373,14 +601,23 @@ class AuthFlow {
     });
   }
 
-  openConnect(serviceId: string, serverAddress: string, fromAccounts: boolean): void {
+  openConnect(context: Readonly<ConnectContext>): void {
+    if (this.redirect !== undefined) {
+      void this.leaveRedirect(this.redirect.attemptId);
+    }
+
     this.clearCredentialAttempt();
     this.credentials = undefined;
-    this.redirect = undefined;
     this.message = undefined;
     this.savedAccountsError = undefined;
     this.savedAccountsBusyKey = undefined;
-    this.connectContext = { fromAccounts, serverAddress, serviceId };
+
+    this.connectContext = {
+      fromAccounts: context.fromAccounts,
+      ...(context.serverAddress === undefined ? {} : { serverAddress: context.serverAddress }),
+      ...(context.serviceId === undefined ? {} : { serviceId: context.serviceId }),
+    };
+
     this.connectFormKey += 1;
   }
 
@@ -393,11 +630,17 @@ class AuthFlow {
     options: Readonly<{
       fromAccounts: boolean;
       navigation: 'back' | 'replace' | 'reset';
-      serverAddress: string;
-      serviceId: string;
+      serverAddress?: string | undefined;
+      serviceId?: string | undefined;
     }>,
   ): AuthEvent {
-    this.openConnect(options.serviceId, options.serverAddress, options.fromAccounts);
+    const context: ConnectContext = {
+      fromAccounts: options.fromAccounts,
+      ...(options.serverAddress === undefined ? {} : { serverAddress: options.serverAddress }),
+      ...(options.serviceId === undefined ? {} : { serviceId: options.serviceId }),
+    };
+
+    this.openConnect(context);
 
     if (this.#reauthing) {
       this.reauthStep = 'connect';
@@ -428,29 +671,17 @@ class AuthFlow {
     return next;
   }
 
-  private reportError(error: unknown, actions: ErrorActions): AuthEvent {
+  private reportError(error: unknown, actions: ErrorActions): Promise<AuthEvent> {
     return this.showAuthError(toAuthCallError(error).category, actions);
   }
 
-  private showAuthError(category: AuthErrorCategory, actions: ErrorActions = {}): AuthEvent {
+  private async showAuthError(
+    category: AuthErrorCategory,
+    actions: ErrorActions = {},
+  ): Promise<AuthEvent> {
     const copy = errorCopy(category);
-    const messageActions: MessageAction[] = [];
-
-    if (actions.retry !== undefined) {
-      messageActions.push({
-        label: get(i18n).t('auth.actions.tryAgain'),
-        run: actions.retry,
-        variant: 'primary',
-      });
-    }
-
-    if (actions.changeServer !== undefined) {
-      messageActions.push({
-        label: get(i18n).t('auth.actions.changeServer'),
-        run: actions.changeServer,
-        variant: 'ghost',
-      });
-    }
+    const recovery = await this.localNetworkRecovery(category, actions);
+    const messageActions = this.messageActions(recovery, actions);
 
     if (this.#reauthing) {
       messageActions.push({
@@ -465,7 +696,99 @@ class AuthFlow {
       this.reauthStep = 'message';
     }
 
-    this.message = { actions: messageActions, copy: copy.copy, title: copy.title };
+    this.message = {
+      actions: messageActions,
+      copy: recovery === undefined ? copy.copy : get(i18n).t(recovery.copyKey),
+      title: recovery === undefined ? copy.title : get(i18n).t('auth.errors.unreachable.title'),
+    };
+
+    return { kind: 'message' };
+  }
+
+  private messageActions(
+    recovery: Readonly<LocalNetworkRecovery> | undefined,
+    actions: Readonly<ErrorActions>,
+  ): MessageAction[] {
+    const messageActions: MessageAction[] = recovery === undefined ? [] : [recovery.action];
+
+    if (actions.retry !== undefined) {
+      messageActions.push({
+        label: get(i18n).t('auth.actions.tryAgain'),
+        run: actions.retry,
+        variant: recovery === undefined ? 'primary' : 'ghost',
+      });
+    }
+
+    if (actions.changeServer !== undefined) {
+      messageActions.push({
+        label: get(i18n).t('auth.actions.changeServer'),
+        run: actions.changeServer,
+        variant: 'ghost',
+      });
+    }
+
+    return messageActions;
+  }
+
+  private async localNetworkRecovery(
+    category: AuthErrorCategory,
+    actions: Readonly<ErrorActions>,
+  ): Promise<LocalNetworkRecovery | undefined> {
+    if (
+      actions.serviceId === undefined ||
+      !isServerService(actions.serviceId) ||
+      (category !== 'unreachable' && category !== 'networkFailure')
+    ) {
+      return undefined;
+    }
+
+    const status = await this.readLocalNetworkStatus();
+
+    if (status === 'requestable') {
+      return {
+        action: {
+          label: get(i18n).t('auth.actions.allowLocalNetwork'),
+          run: () => this.grantLocalNetworkPermission(category, actions),
+          variant: 'primary',
+        },
+        copyKey: 'auth.localNetwork.requestCopy',
+      };
+    }
+
+    if (status === 'blocked') {
+      return {
+        action: {
+          label: get(i18n).t('auth.actions.openSettings'),
+          run: () => this.openLocalNetworkSettings(),
+          variant: 'primary',
+        },
+        copyKey: 'auth.localNetwork.settingsCopy',
+      };
+    }
+
+    return undefined;
+  }
+
+  private async grantLocalNetworkPermission(
+    category: AuthErrorCategory,
+    actions: Readonly<ErrorActions>,
+  ): Promise<AuthEvent> {
+    const status = await this.requestLocalNetworkPermission();
+
+    if (status === 'granted' && actions.retry !== undefined) {
+      return actions.retry();
+    }
+
+    return this.showAuthError(category, actions);
+  }
+
+  private async openLocalNetworkSettings(): Promise<AuthEvent> {
+    try {
+      await this.#localNetwork.openSettings();
+    } catch {
+      // The message screen stays usable even if settings cannot be opened.
+    }
+
     return { kind: 'message' };
   }
 
@@ -478,18 +801,48 @@ class AuthFlow {
       : 'back';
   }
 
-  private showFlowError(category: AuthErrorCategory, context: Readonly<FlowContext>): AuthEvent {
+  private async readLocalNetworkStatus(): Promise<LocalNetworkPermissionStatus> {
+    try {
+      return await this.#localNetwork.getStatus();
+    } catch {
+      return 'notRequired';
+    }
+  }
+
+  private async requestLocalNetworkPermission(): Promise<LocalNetworkPermissionStatus> {
+    try {
+      return await this.#localNetwork.requestPermission();
+    } catch {
+      return 'notRequired';
+    }
+  }
+
+  private async ensureLocalNetworkPermission(serviceId: string): Promise<void> {
+    if (!isServerService(serviceId)) {
+      return;
+    }
+
+    await this.requestLocalNetworkPermission();
+  }
+
+  private showFlowError(
+    category: AuthErrorCategory,
+    context: Readonly<FlowContext>,
+  ): Promise<AuthEvent> {
     return this.showAuthError(category, {
       changeServer: () =>
         Promise.resolve(
           this.openConnectEvent({
             fromAccounts: this.snapshot.accounts.length > 0,
             navigation: this.connectNavigation(context),
-            serverAddress: context.serverAddress ?? '',
+            ...(context.serverAddress === undefined
+              ? {}
+              : { serverAddress: context.serverAddress }),
             serviceId: context.serviceId,
           }),
         ),
       retry: () => this.retryFlow(context),
+      serviceId: context.serviceId,
     });
   }
 
@@ -503,11 +856,14 @@ class AuthFlow {
             this.openConnectEvent({
               fromAccounts: this.snapshot.accounts.length > 0,
               navigation: this.connectNavigation(context),
-              serverAddress: context.serverAddress ?? '',
+              ...(context.serverAddress === undefined
+                ? {}
+                : { serverAddress: context.serverAddress }),
               serviceId: context.serviceId,
             }),
           ),
         retry: () => this.retryFlow(context),
+        serviceId: context.serviceId,
       });
     }
   }
@@ -523,7 +879,7 @@ class AuthFlow {
     const { category } = toAuthCallError(error);
 
     if (category !== 'invalidCredentials') {
-      return Promise.resolve(this.showFlowError(category, context));
+      return this.showFlowError(category, context);
     }
 
     return this.restartCredentials(context, submission.current.help, submission.submittedValues);
@@ -582,9 +938,10 @@ class AuthFlow {
   private async resolveSelectedAccount(account: Readonly<SavedAccount>): Promise<AuthEvent> {
     const previousSnapshot = this.snapshot;
     const selection = await this.#auth.selectAccount(account.account);
-    const nextSnapshot = await this.refreshSnapshot();
+    const nextSnapshot = await this.#auth.getSnapshot();
 
     if (selection.result === 'active') {
+      this.snapshot = nextSnapshot;
       await this.loadPreferencesForActiveAccount();
 
       if (this.#reauthing) {
@@ -594,24 +951,26 @@ class AuthFlow {
       return { kind: 'signed-in', validation: selection.validation };
     }
 
-    if (this.#reauthing && nextSnapshot.activeSession === undefined) {
-      this.snapshot = {
-        ...nextSnapshot,
-        ...(previousSnapshot.activeSession === undefined
-          ? {}
-          : { activeSession: previousSnapshot.activeSession }),
-      };
-    }
+    this.snapshot =
+      this.#reauthing &&
+      nextSnapshot.activeSession === undefined &&
+      previousSnapshot.activeSession !== undefined
+        ? { ...nextSnapshot, activeSession: previousSnapshot.activeSession }
+        : nextSnapshot;
 
-    return this.startConnectionAuth({
-      account,
-      initialUsername: account.identity.username ?? account.account.userId,
-      serviceId: account.serviceId,
-      ...(account.displayAddress.length === 0 ? {} : { serverAddress: account.displayAddress }),
-    });
+    return this.startConnectionAuth(
+      {
+        account,
+        initialUsername: account.identity.username ?? account.account.userId,
+        serviceId: account.serviceId,
+        ...(account.displayAddress.length === 0 ? {} : { serverAddress: account.displayAddress }),
+      },
+      undefined,
+      { localNetworkChecked: true },
+    );
   }
 
-  private handleSelectFailure(error: unknown, account: Readonly<SavedAccount>): AuthEvent {
+  private handleSelectFailure(error: unknown, account: Readonly<SavedAccount>): Promise<AuthEvent> {
     this.savedAccountsBusyKey = undefined;
 
     return this.reportError(error, {
@@ -620,28 +979,32 @@ class AuthFlow {
           this.openConnectEvent({
             fromAccounts: this.snapshot.accounts.length > 0,
             navigation: 'replace',
-            serverAddress: account.displayAddress,
+            ...(account.displayAddress.length === 0
+              ? {}
+              : { serverAddress: account.displayAddress }),
             serviceId: account.serviceId,
           }),
         ),
       retry: () => this.selectAccount(account),
+      serviceId: account.serviceId,
     });
   }
 
   private async startConnectionAuth(
     request: Readonly<StartAuthRequest>,
     previous?: Readonly<FlowContext>,
+    options: Readonly<StartConnectionAuthOptions> = {},
   ): Promise<AuthEvent> {
+    if (options.localNetworkChecked !== true) {
+      await this.ensureLocalNetworkPermission(request.serviceId);
+    }
+
     const connection = await this.#auth.describeConnection({
       serviceId: request.serviceId,
       ...(request.serverAddress === undefined ? {} : { serverAddress: request.serverAddress }),
     });
 
-    if (connection.authOptions.length !== 1) {
-      throw new AuthCallError('unsupported');
-    }
-
-    const [option] = connection.authOptions;
+    const option = connection.authOptions.length === 1 ? connection.authOptions[0] : undefined;
 
     if (option === undefined) {
       throw new AuthCallError('unsupported');
@@ -705,6 +1068,7 @@ class AuthFlow {
         this.redirect = {
           attemptId: step.attemptId,
           handoffUrl: step.handoffUrl,
+          waitOnly: false,
         };
 
         if (this.#reauthing) {
@@ -863,7 +1227,7 @@ class AuthFlow {
     return this.openConnectEvent({
       fromAccounts: false,
       navigation: 'back',
-      serverAddress: context.serverAddress ?? '',
+      ...(context.serverAddress === undefined ? {} : { serverAddress: context.serverAddress }),
       serviceId: context.serviceId,
     });
   }

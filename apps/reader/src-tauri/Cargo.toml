@@ -1,12 +1,12 @@
 [package]
-name = "otium-reader"
+name = "calmcolumn-reader"
 version = "0.0.0"
 edition = "2024"
 license.workspace = true
 publish = false
 
 [lib]
-name = "otium_reader_lib"
+name = "calmcolumn_reader_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -14,14 +14,14 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 keyring-core = "1.1"
-otium-freshrss-adapter = { path = "../../../backends/implementations/freshrss/adapter" }
-otium-freshrss-auth = { path = "../../../backends/implementations/freshrss/auth" }
-otium-greader-adapter = { path = "../../../backends/implementations/greader/adapter" }
-otium-greader-auth = { path = "../../../backends/implementations/greader/auth" }
-otium-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
-otium-local-adapter = { path = "../../../backends/implementations/local/adapter" }
-otium-local-auth = { path = "../../../backends/implementations/local/auth" }
-otium-reader-core = { path = "../core" }
+calmcolumn-freshrss-adapter = { path = "../../../backends/implementations/freshrss/adapter" }
+calmcolumn-freshrss-auth = { path = "../../../backends/implementations/freshrss/auth" }
+calmcolumn-greader-adapter = { path = "../../../backends/implementations/greader/adapter" }
+calmcolumn-greader-auth = { path = "../../../backends/implementations/greader/auth" }
+calmcolumn-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
+calmcolumn-local-adapter = { path = "../../../backends/implementations/local/adapter" }
+calmcolumn-local-auth = { path = "../../../backends/implementations/local/auth" }
+calmcolumn-reader-core = { path = "../core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
@@ -49,6 +49,10 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-native-keyring-store = { version = "1", default-features = false }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [lints]
 workspace = true

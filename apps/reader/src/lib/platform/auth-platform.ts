@@ -18,7 +18,9 @@ interface AuthPlatform {
   describeConnection: (draft: ConnectionDraft) => Promise<Connection>;
   beginAuth: (connectionId: string, optionId: string) => Promise<AuthStep>;
   submitCredentials: (attemptId: string, values: CredentialValues) => Promise<AuthStep>;
-  performRedirect: (handoffUrl: string) => Promise<RedirectResult>;
+  openRedirect: (attemptId: string, handoffUrl: string) => Promise<void>;
+  performRedirect: (attemptId: string, handoffUrl: string) => Promise<RedirectResult>;
+  waitForRedirect: (attemptId: string) => Promise<RedirectResult>;
   submitRedirectResult: (attemptId: string, result: RedirectResult) => Promise<AuthStep>;
   cancelAuth: (attemptId: string) => Promise<AuthStep>;
   selectAccount: (account: AccountRef) => Promise<AccountSelection>;

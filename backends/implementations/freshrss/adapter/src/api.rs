@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use http::StatusCode;
-use otium_http as wire;
-use otium_reader_core::{
+use calmcolumn_http as wire;
+use calmcolumn_reader_core::{
     ArticleState, ArticleSummary, BackendError, BackendErrorCategory, ReadingState, RefreshFailure,
     RefreshOutcome, Source,
 };
+use http::StatusCode;
 use reqwest::Url;
 use reqwest::header::RETRY_AFTER;
 
@@ -15,7 +15,7 @@ use crate::{
     SubscriptionsFetch,
 };
 
-const SERVICE_ROOT: &str = "api/misc.php/Otium/v1";
+const SERVICE_ROOT: &str = "api/misc.php/CalmColumn/v1";
 const REFRESH_PAGE: i64 = 200;
 const REFRESH_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const REFRESH_MAX_WAIT: Duration = Duration::from_secs(120);
@@ -63,18 +63,18 @@ impl ApiFailure for wire::WithHeaders<wire::RetryAfterHeaders, wire::Problem> {
     }
 }
 
-pub(crate) struct OtiumClient {
-    inner: wire::OtiumWireClient,
+pub(crate) struct CalmColumnClient {
+    inner: wire::CalmColumnWireClient,
 }
 
-impl OtiumClient {
+impl CalmColumnClient {
     pub(crate) fn new(
         base_url: &str,
         token: &str,
         http_client: reqwest::Client,
     ) -> Result<Self, BackendError> {
         let root = v1_base_url(base_url)?;
-        let inner = wire::OtiumWireClient::with_client(root.as_str(), http_client)
+        let inner = wire::CalmColumnWireClient::with_client(root.as_str(), http_client)
             .map_err(|_| BackendError::new(BackendErrorCategory::Unreachable))?
             .with_bearer_auth(token);
         Ok(Self { inner })

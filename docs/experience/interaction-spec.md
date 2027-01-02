@@ -240,17 +240,18 @@ Key microcopy table:
 
 | Context | Copy |
 | --- | --- |
-| Connect to reader | "Connect to your reader" / "Choose your reader service." · "Continue" |
+| Connect to reader | "Connect to your reader" / "Choose your reader service." · Service placeholder "Select a service" · "Continue" |
 | Local sign-in | "Sign in to your reader" / "Enter a username. New usernames create a local user on this device." · "Sign in" · "Back" |
 | Invalid local username | "Enter a username to continue." |
-| Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." |
+| Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." · "Open browser" · "Cancel" |
 | Sign-in credentials | "Sign in to your reader" · "Sign in" |
 | Invalid credentials | "That username or password didn't work. Check your details and try again." |
 | Reader unreachable | "Couldn't reach your reader. Check the server address and your connection, then try again." |
+| Local network access missing (Android 17+) | "Check the server address and your connection. If your reader is on your local network, allow local network access for CalmColumn." / "… allow local network access for CalmColumn in settings." · **Allow local network** or **Open settings** · **Try again** · **Change server** |
 | Sign-in cancelled | "Sign-in wasn't completed. Try again when you're ready." |
 | Sign-in unauthorised | "This account isn't set up for this reader yet. Contact your administrator." |
 | Signed out | "You're signed out" / "Connect to your reader to continue." · "Connect" |
-| Session expired | "Your session expired" / "Sign in again to continue where you left off." / action "Sign in" |
+| Session expired | "Your session expired" / "Sign in again to continue where you left off." · **Not now** · **Sign in** |
 | Dismiss undo | "Dismissed · Undo" |
 | Restore undo | "Restored · Undo" |
 | Unstar undo | "Removed from favourites · Undo" |

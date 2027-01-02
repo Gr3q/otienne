@@ -1,4 +1,4 @@
-# Otium
+# CalmColumn
 
 A calm, mobile-first feed reader for FreshRSS and future backends, designed around approved authentication and backend support.
 
@@ -8,7 +8,7 @@ A calm, mobile-first feed reader for FreshRSS and future backends, designed arou
 >
 > I'm using AI, so if you hate AI don't use this software. I simply don't have time to write all of it myself, so I argue, wrestle with and challenge my agent to do things properly instead (and review its code).
 
-## Why Otium exists
+## Why CalmColumn exists
 
 Reading my feeds felt like a chore — an email inbox always growing, never finished. FreshRSS and the apps I used made me feel that way. Opening an article to check its length marked it read; a piece paused halfway could vanish into "read". I wanted a place I can call my own and shape easily, where I can start, pause, save, and resume without guilt. Maybe later I can find new things and people to read based on what I've read before.
 
@@ -53,7 +53,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Separate Otium FreshRSS server-side state/preferences, writes, article content, export, and migration from GReader/plain FreshRSS; authentication/SSO through ClientAuth and the pre-release v1 read-only API (paginated subscriptions, view-filtered sparse summaries, bounded delta sync, conditional reads, and refresh) are implemented.
+- Separate CalmColumn FreshRSS server-side state/preferences, writes, article content, export, and migration from GReader/plain FreshRSS; authentication/SSO through ClientAuth and the pre-release v1 read-only API (paginated subscriptions, view-filtered sparse summaries, bounded delta sync, conditional reads, and refresh) are implemented.
 - Curated starter feed list (optional editorial list).
 - Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
 - Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).
@@ -95,7 +95,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. Connect offers `FreshRSS (GReader)` (standard GReader API with API-password credentials), `FreshRSS (extension)` (native FreshRSS Form/HTTP browser redirect, direct OIDC/SSO redirect, or no-auth through the FreshRSS extensions: the generic [ClientAuth bridge](backends/implementations/freshrss/extension/README.md) plus the read-only v1 `xExtension-Otium` API (paginated subscriptions, view-filtered sparse summaries, delta sync, conditional reads, and refresh) — both are required for the FreshRSS (extension) service, and the app reports a missing extension early), and `On this device` (provisional username-only local users with isolated data and no server address); saved-account switching/removal and sign-out follow the approved [Auth](docs/foundations/technical/design/auth.md) doc for all three, with per-user Show read preferences stored on device and the active account restored locally on launch. After sign-in the Feed route shows virtualized article cards from the per-account snapshot; a first load with no saved snapshot pulls once automatically for GReader, FreshRSS (extension), and local, saved snapshots restore without fetching, and Refresh remains explicit; debug local builds seed six source feeds and fetch live articles on first load (release local accounts start empty). Reader content, article actions, Later, Favourites, and explicit export are not built yet. Platform secret storage, session-only fallback, and local session storage follow the Auth doc and are detailed in [apps/reader/README.md](apps/reader/README.md). Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
+`pnpm tauri dev` starts the SvelteKit dev server on port 1420 and opens the Tauri window. Connect offers `FreshRSS (GReader)` (standard GReader API with API-password credentials), `FreshRSS (extension)` (native FreshRSS Form/HTTP browser redirect, direct OIDC/SSO redirect, or no-auth through the FreshRSS extensions: the generic [ClientAuth bridge](backends/implementations/freshrss/extension/README.md) plus the read-only v1 `xExtension-CalmColumn` API (paginated subscriptions, view-filtered sparse summaries, delta sync, conditional reads, and refresh) — both are required for the FreshRSS (extension) service, and the app reports a missing extension early), and `On this device` (provisional username-only local users with isolated data and no server address); saved-account switching/removal and sign-out follow the approved [Auth](docs/foundations/technical/design/auth.md) doc for all three, with per-user Show read preferences stored on device and the active account restored locally on launch. After sign-in the Feed route shows virtualized article cards from the per-account snapshot; a first load with no saved snapshot pulls once automatically for GReader, FreshRSS (extension), and local, saved snapshots restore without fetching, and Refresh remains explicit; debug local builds seed six source feeds and fetch live articles on first load (release local accounts start empty). Reader content, article actions, Later, Favourites, and explicit export are not built yet. Platform secret storage, session-only fallback, and local session storage follow the Auth doc and are detailed in [apps/reader/README.md](apps/reader/README.md). Android debug and signed release APK builds are configured in Tauri; the [Android workflow](.github/workflows/android.yml) builds a debug APK artifact for relevant PRs and `main` pushes, with manual dispatch for debug or release builds.
 
 Useful frontend commands, also from `apps/reader/`:
 
@@ -127,10 +127,10 @@ Use `pnpm format` from `apps/reader/` and `cargo fmt --all` from the root to fix
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist, and [AI-assisted PR review and testing](docs/guides/ai-assisted-review-and-testing.md) for the self-review, runtime-verification, pair manual testing, and PR-splitting guide.
 
 ## License
 
-Otium is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE). The FreshRSS extensions in [`backends/implementations/freshrss/extension/`](backends/implementations/freshrss/extension/README.md) are MIT-licensed and each extension directory carries its own license file; their bundled third-party code keeps its own licence notices.
+CalmColumn is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE). The FreshRSS extensions in [`backends/implementations/freshrss/extension/`](backends/implementations/freshrss/extension/README.md) are MIT-licensed and each extension directory carries its own license file; their bundled third-party code keeps its own licence notices.
 
-Copyright (C) 2026 Otium contributors.
+Copyright (C) 2026 CalmColumn contributors.

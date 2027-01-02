@@ -2,8 +2,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otium_greader_runtime::{DataClient, GReaderRuntime, RuntimeError, models};
-use otium_reader_core::{
+use calmcolumn_greader_runtime::{DataClient, GReaderRuntime, RuntimeError, models};
+use calmcolumn_reader_core::{
     AppStorage, ArticlePage, ArticleState, ArticleSummary, BackendError, BackendErrorCategory,
     BackendScope, FeedBackend, FeedQuery, FeedSnapshot, ReadingState, RefreshOutcome, Source,
     list_feed_page, plain_excerpt,
@@ -305,7 +305,7 @@ fn decode_greader_title(title: &str) -> String {
 }
 
 fn opaque_id(kind: &str, native: &str) -> String {
-    let name = format!("otium:greader:{kind}:{native}");
+    let name = format!("calmcolumn:greader:{kind}:{native}");
     Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes()).to_string()
 }
 

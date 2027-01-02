@@ -60,19 +60,14 @@ fn redirect_paths(app: &tauri::AppHandle) -> Result<(PathBuf, PathBuf), AuthErro
         .ok_or_else(|| AuthError::new(AuthErrorCategory::Internal))
 }
 
-fn handle_incoming_callback(
-    app: &tauri::AppHandle,
+fn process_incoming_callback(
     callbacks: &RedirectCallbacks,
     paths: &RedirectPaths,
     raw: &str,
-    startup: bool,
-) {
+) -> CallbackArrival {
     if !is_auth_callback(raw) {
-        return;
+        return CallbackArrival::Ignored;
     }
-    // Callbacks can run synchronously on the Android UI thread from `onNewIntent`.
-    // Only touch captured paths and in-memory state here; resolving `app_data_dir()`
-    // would block on a mobile-plugin round trip waiting for that same UI thread.
     let pending = read_pending_redirect(&paths.pending)
         .ok()
         .flatten()
@@ -82,14 +77,7 @@ fn handle_incoming_callback(
         .flatten()
         .is_some();
 
-    if callbacks.receive_callback(raw, pending, cancelled) == CallbackArrival::ExternalFailure
-        && !startup
-    {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let _ = app.emit(REDIRECT_FAILURE_EVENT, ());
-        });
-    }
+    callbacks.receive_callback(raw, pending, cancelled)
 }
 
 fn startup_auth_callback(app: &tauri::AppHandle) -> Option<String> {
@@ -117,15 +105,33 @@ fn register_deep_link_handler(
     startup_callback: Option<String>,
 ) {
     if let Some(callback) = startup_callback {
-        handle_incoming_callback(app, redirect_callbacks, redirect_paths, &callback, true);
+        let _ = process_incoming_callback(redirect_callbacks, redirect_paths, &callback);
     }
+    // `on_open_url` runs on the Android UI thread from `onNewIntent`. Never call
+    // blocking mobile-plugin APIs there: hand the URLs to an async task that owns
+    // callback processing and failure-event emits.
     let open_callbacks = redirect_callbacks.clone();
     let open_paths = redirect_paths.clone();
     let open_app = app.clone();
-    app.deep_link().on_open_url(move |event| {
-        for url in event.urls() {
-            handle_incoming_callback(&open_app, &open_callbacks, &open_paths, url.as_str(), false);
+    let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Vec<String>>();
+    tauri::async_runtime::spawn(async move {
+        while let Some(urls) = receiver.recv().await {
+            for url in urls {
+                if process_incoming_callback(&open_callbacks, &open_paths, &url)
+                    == CallbackArrival::ExternalFailure
+                {
+                    let _ = open_app.emit(REDIRECT_FAILURE_EVENT, ());
+                }
+            }
         }
+    });
+    app.deep_link().on_open_url(move |event| {
+        let urls = event
+            .urls()
+            .into_iter()
+            .map(|url| url.to_string())
+            .collect();
+        let _ = sender.send(urls);
     });
 }
 

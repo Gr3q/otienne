@@ -16,44 +16,37 @@ servers:
 security:
   - bearerAuth: []
 tags:
-  - name: Service & capabilities
-    description: |
-      Discovery, limits, and capability flags.
-
-  - name: Subscriptions
-    description: |
-      Source feeds available to the signed-in user.
-
   - name: Articles
     description: |
       Article summaries and full content.
-
+  - name: Subscriptions
+    description: |
+      Source feeds available to the signed-in user.
+  - name: Reader state
+    description: |
+      Independent reader-state facets and quiet reading signals.
+  - name: Refresh
+    description: |
+      Explicit feed refresh, synchronous results, and async job tracking.
   - name: Delta sync
     description: |
       Incremental subscription, content, and state changes with removal
       tombstones.
-
-  - name: Reader state
-    description: |
-      Independent reader-state facets and quiet reading signals.
-
   - name: Preferences
     description: |
       Per-user preferences when the `preferences` capability is available.
-
-  - name: Refresh
+  - name: Service & capabilities
     description: |
-      Explicit feed refresh, synchronous results, and async job tracking.
-
-  - name: "Optional: Counts & metrics"
-    description: |
-      `unreadCounts` and `engagementMetrics`.
-  - name: "Optional: Sharing & discovery"
-    description: |
-      `socialSharing`, `recommendations`, and `ranking`.
+      Discovery, limits, and capability flags.
   - name: "Optional: Events & webhooks"
     description: |
       `eventStream` and `webhookSubscriptions`.
+  - name: "Optional: Sharing & discovery"
+    description: |
+      `socialSharing`, `recommendations`, and `ranking`.
+  - name: "Optional: Counts & metrics"
+    description: |
+      `unreadCounts` and `engagementMetrics`.
   - name: "Optional: Notifications"
     description: |
       `notifications`.
@@ -61,20 +54,21 @@ tags:
     description: |
       Outbound callback delivery.
 x-tagGroups:
+x-tagGroups:
   - name: "Core API"
     tags:
-      - Service & capabilities
-      - Subscriptions
       - Articles
-      - Delta sync
+      - Subscriptions
       - Reader state
-      - Preferences
       - Refresh
+      - Delta sync
+      - Preferences
+      - Service & capabilities
   - name: "Optional capabilities"
     tags:
-      - "Optional: Counts & metrics"
-      - "Optional: Sharing & discovery"
       - "Optional: Events & webhooks"
+      - "Optional: Sharing & discovery"
+      - "Optional: Counts & metrics"
       - "Optional: Notifications"
   - name: Webhooks
     tags:

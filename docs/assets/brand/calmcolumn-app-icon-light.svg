@@ -12,7 +12,7 @@
     </mask>
   </defs>
   <rect width="1024" height="1024" fill="#F6F1E7"/>
-  <g transform="translate(512,512) scale(0.54) translate(-1024,-1024)">
+  <g transform="translate(512,512) scale(0.45) translate(-1024,-1024)">
     <g fill="#2A2622" mask="url(#column)">
       <rect x="504" y="496" width="1040" height="192" rx="96"/>
     <rect x="504" y="1360" width="1040" height="192" rx="96"/>

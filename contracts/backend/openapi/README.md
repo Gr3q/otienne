@@ -7,7 +7,19 @@ It is the wire contract for backends that expose CalmColumn's HTTP backend, such
 - [openapi.yaml](openapi.yaml) — pre-release v1 contract revision 2: service and capability discovery, paginated subscriptions, view-filtered and sparse article summaries, bounded delta sync with explicit subscription and article-removal tombstones, content/state/preferences endpoints, explicit refresh (synchronous `200` outcome or asynchronous `202` job with status polling and failure paging), RFC 9457 problems, conditional ETags, and `Retry-After` signaling. Optional capability-gated slices cover counts, metrics, shared items, recommendations, rankings, event streaming/long-polling/SSE, webhook subscriptions, WebSub source metadata, and notification preferences.
 - [conformance.md](conformance.md) — wire conformance cases for clients and servers.
 
-OpenAPI `tags` and `x-tagGroups` order the core reader API before the optional capability-gated slices and webhooks; `info.description` is the Swagger UI reading guide for scope, conventions, errors, delta removals, and versioning.
+OpenAPI `tags` and `x-tagGroups` order the core API before the optional capability-gated slices and webhooks. Keep detailed scope, conventions, errors, and implementation notes in this README and [conformance.md](conformance.md), not in the schema.
+
+## Authoring rules
+
+The OpenAPI document is standalone API documentation. Keep repository-specific language out of `openapi.yaml`.
+
+- **Let the schema describe itself.** Express fields, types, required members, enums, defaults, limits, security, and status codes through OpenAPI structure. Do not restate them in prose; a description must add information the schema cannot express.
+- **Describe consumption and behavior.** Write descriptions for clients and servers on the other side of the HTTP API: ordering and filtering guarantees, capability gating, side effects, idempotency and concurrency, retry and error semantics, cursor binding, and deletion/removal behavior. Do not write descriptions that only label an obvious field.
+- **Keep `info.description` short.** Limit it to pre-release versioning and standalone API scope. Put the full reading guide, boundaries, capability registry, and HTTP behavior in this README.
+- **Use HTTP API language only.** Do not mention repository constructs or documents in the schema: no slices, design docs, Auth/Backend contracts, Version 0, README/conformance references, or specific app-client behavior. Wire identifiers defined by the API (for example `CalmColumn-Signature` or `calmcolumn-backend`) remain as defined.
+- **Organize for navigation.** Tag every operation and keep `tags`/`x-tagGroups` ordered with core API first, optional capability groups separated, and webhooks separate. Do not rename `operationId`s or paths for documentation-only edits.
+- **Document optional resources as optional capabilities.** Keep capability-gated groups clearly marked optional and do not describe them as required for core reading. Use realistic, schema-valid request/response examples where they clarify usage.
+- **Regenerate and validate.** After editing run `contracts/backend/openapi/generate-rust-client.sh` and `python3 contracts/backend/openapi/validate.py`; never hand-edit files under `backends/http/src/generated/`.
 
 ## Versioning
 

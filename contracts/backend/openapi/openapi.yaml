@@ -4,75 +4,12 @@ info:
   version: 1.0.0-prerelease.2
   summary: Versioned HTTP wire contract for CalmColumn backends that expose the semantic Backend contract over HTTP.
   description: |
-    CalmColumn's pre-release v1 HTTP backend wire contract, revision 2. It
-    describes the HTTP wire only; authentication flows and session lifecycle
-    stay in the Auth contract, and app-facing semantics stay in the Backend
-    contract.
-
-    ## Reading guide
-
-    - **Core reader API:** Service & capabilities, Subscriptions, Articles,
-      Delta sync, Reader state, Preferences, and Refresh are the resources the
-      CalmColumn reader uses. Core reading responses never expose unread,
-      hidden, omitted, or total counts.
-    - **Optional capability-gated slices:** Counts & metrics, Sharing &
-      discovery, Events & webhooks, and Notifications are additive slices for
-      non-reader clients. The CalmColumn reader never consumes them, and they
-      are never required for core reading.
-    - **Capabilities:** Start with `GET /service` and `GET /capabilities`.
-      Use optional features only when the capability entry is `available: true`;
-      otherwise hide or explain dependent affordances and expect
-      `unsupported` from equivalent operations. Unknown capability ids and
-      unknown response members must be ignored.
-
-    ## Conventions
-
-    - **Auth and security:** `GET /service` and `GET /capabilities` are public.
-      All other paths use the opaque bearer session from the Auth contract; the
-      authenticated session defines the per-user scope. Data endpoints never
-      carry credentials or login flows.
-    - **Opaque IDs, cursors, and links:** IDs, cursors, continuation cursors,
-      and sync tokens are opaque and user-scoped. Never parse or construct them.
-      Resolve relative links against the URL of the response that carried them.
-    - **Conditional reads:** Stable GET responses carry a strong `ETag`;
-      matching `If-None-Match` returns `304` without a body. Per-user responses
-      are `Cache-Control: no-store` and are not shared-cacheable.
-    - **Errors:** Failures use RFC 9457 `application/problem+json` with a stable
-      `type` URI and `code`. Core codes are a closed registry; vendors may add
-      dot-namespaced codes (`vendor.code`), and unknown codes map to `internal`
-      in clients. `429` and `503` include `Retry-After` and matching
-      `retryAfter`. Validation errors carry field ids only, never raw backend
-      text.
-    - **Delta sync and removals:** `GET /changes` pages subscription, content,
-      and state changes independently. `ContentChanges.removed` carries
-      explicit article-removal tombstones (deletion, retraction, or removal by
-      backend policy), not articles merely absent from pagination, a filtered
-      view, a failed source, or a rolling feed window. Tombstones remain
-      representable for at least the token retention window; expired or unknown
-      tokens return `409 syncTokenExpired`, after which clients full-resync from
-      list endpoints. Clients hide removed articles and drop cached
-      summary/content availability (`GET /articles/{articleId}` returns
-      `404 notFound`), may keep durable reader state keyed by `articleId`, and
-      restore it if the same stable ID reappears. Removal is independent of
-      state events. Backends without deletion knowledge must not fabricate
-      removals from omission alone.
-    - **Explicit refresh only:** No endpoint or workflow fetches, inserts,
-      reorders, or marks content automatically. `POST /refresh` is the explicit
-      user-initiated refresh path and supports synchronous `200` outcomes or
-      asynchronous `202` jobs with status polling and idempotency.
-    - **No counts, notifications, or automation:** Core reader responses never
-      expose unread/hidden/omitted/total counts. The CalmColumn app has no
-      notifications, no push or background refresh, and no engagement-based
-      ranking; optional slices are for other clients only.
-    - **Versioning:** The major version lives in the path (`/v1/...`). Version
-      `1` is pre-release: breaking changes are allowed within `/v1` until the
-      first formal v1 release; afterward evolution within `/v1` is
-      additive-only. The path major is the breaking-change boundary and
-      capability flags handle optional features.
-
-    See `contracts/backend/openapi/README.md` for contract boundaries,
-    capability registry, HTTP behavior, and versioning details, and
-    `contracts/backend/openapi/conformance.md` for wire conformance cases.
+    Pre-release v1 wire contract. Breaking changes are allowed within /v1
+    until the first formal v1 release; afterward evolution within /v1 is
+    additive. Authentication follows the Auth contract and reader
+    semantics follow the Backend contract. Contract boundaries, capability
+    registry, and HTTP behavior are in README.md; wire cases are in
+    conformance.md.
 servers:
   - url: https://calmcolumn.example/v1
     description: Standalone server mount example
@@ -82,29 +19,55 @@ security:
   - bearerAuth: []
 tags:
   - name: Service & capabilities
-    description: Public discovery endpoints for contract metadata, limits, and capability flags.
+    description: |
+      Discovery, limits, and capability flags.
+
   - name: Subscriptions
-    description: Core reader API for listing the signed-in user's source feeds.
+    description: |
+      Source feeds available to the signed-in user.
+
   - name: Articles
-    description: Core reader API for available article summaries and full content.
+    description: |
+      Article summaries and full content.
+
   - name: Delta sync
-    description: Core reader API for bounded subscription, content, and state changes since an opaque token, including removal tombstones.
+    description: |
+      Incremental subscription, content, and state changes with removal
+      tombstones.
+
   - name: Reader state
-    description: Core reader API for durable reader state, reading signals, and state updates.
+    description: |
+      Independent reader-state facets and quiet reading signals.
+
   - name: Preferences
-    description: Per-user typed preferences gated by the `preferences` capability; otherwise preferences remain device-local per the Backend contract.
+    description: |
+      Per-user preferences when the `preferences` capability is available.
+
   - name: Refresh
-    description: Explicit user-initiated feed refresh, synchronous outcomes, and asynchronous job status.
+    description: |
+      Explicit feed refresh, synchronous results, and async job tracking.
+
   - name: "Optional: Counts & metrics"
-    description: "Capability-gated slices (`unreadCounts`, `engagementMetrics`) for non-reader clients; never consumed or displayed by the CalmColumn reader."
+    description: |
+      `unreadCounts` and `engagementMetrics` for non-reader clients.
+
   - name: "Optional: Sharing & discovery"
-    description: "Capability-gated slices (`socialSharing`, `recommendations`, `ranking`) for non-reader clients; never used for core reading or ordering."
+    description: |
+      `socialSharing`, `recommendations`, and `ranking` for non-reader
+      clients.
+
   - name: "Optional: Events & webhooks"
-    description: "Capability-gated event stream (`eventStream`) and webhook subscription management (`webhookSubscriptions`) for non-reader clients."
+    description: |
+      `eventStream` and `webhookSubscriptions` for non-reader clients.
+
   - name: "Optional: Notifications"
-    description: "Capability-gated server notification preferences (`notifications`) for non-reader clients; the CalmColumn reader has no notifications."
+    description: |
+      `notifications` preferences for non-reader clients.
+
   - name: Webhooks
-    description: Outbound webhook delivery contract documented as a webhook operation, not an endpoint hosted by the backend.
+    description: |
+      Outbound callback delivery contract.
+
 x-tagGroups:
   - name: Core reader API
     tags:
@@ -132,13 +95,9 @@ paths:
       tags:
         - Service & capabilities
       description: |
-        Public discovery endpoint; no bearer token required. Returns
-        contract name/major/revision, implementation identity, and
-        service limits including page sizes, refresh batch size,
-        batch-state size, and token/continuation retention. Supports
-        conditional GET with If-None-Match (304) and returns 503 with
-        Retry-After when temporarily unavailable. Unknown response
-        members must be ignored.
+        Clients should read published limits before relying on defaults;
+        limits may differ per server. Treat unknown response members as
+        additive.
       security: []
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -183,12 +142,9 @@ paths:
       tags:
         - Service & capabilities
       description: |
-        Public capability discovery; no bearer token required. Returns
-        a map of additive capability ids to availability entries.
-        Clients check capabilities before using gated features, hide
-        or explain unavailable ones, and ignore unknown ids. Optional
-        slices report false when not implemented. Supports conditional
-        GET with If-None-Match (304).
+        Check this before using an optional slice. Hide or explain a feature
+        when its capability is absent or false, and expect `unsupported` from
+        calls to unavailable operations. Ignore unknown capability ids.
       security: []
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -231,12 +187,9 @@ paths:
       tags:
         - Subscriptions
       description: |
-        Returns the signed-in user's source feeds in stable title and
-        sourceId order with opaque cursor pagination and relative
-        links.next. Returns no totals or counts. Supports limit,
-        cursor, and conditional GET with ETag/If-None-Match (304).
-        Cursors bind to the query; malformed or mismatched cursors
-        return 400 validationFailed.
+        Sources are returned in the server's stable order. Missing sources in
+        one page are not deletions; explicit removals arrive as subscription
+        tombstones in `/changes`.
       parameters:
         - name: limit
           in: query
@@ -245,7 +198,6 @@ paths:
             type: integer
             minimum: 1
             maximum: 200
-          description: Page size within the server-advertised subscription page limits.
         - name: cursor
           in: query
           required: false
@@ -290,16 +242,11 @@ paths:
       tags:
         - Articles
       description: |
-        Returns currently available article summaries for one fixed
-        reader view, newest-first, with opaque cursor pagination and
-        no totals. view selects contract-fixed filtering/ordering;
-        sourceId is required for view=source; showRead controls
-        finished articles; fields selects a sparse projection with
-        articleId always included (requires sparseFields, and
-        readerViews for views beyond feed). Absence from a page,
-        filtered view, or failed source is not deletion; explicit
-        removals arrive as content-removal tombstones in GET /changes.
-        Supports conditional GET with ETag/If-None-Match (304).
+        The server applies the contract-fixed view filtering and ordering.
+        `readerViews` gates views other than `feed`; `sparseFields` gates
+        `fields`. Lower layers must treat an absent article as unavailable,
+        not deleted; explicit removals arrive only as `content.removed`
+        tombstones in `/changes`.
       parameters:
         - name: view
           in: query
@@ -323,7 +270,6 @@ paths:
             default: false
           description: Include finished articles when true; hide them when false.
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -396,22 +342,19 @@ paths:
       tags:
         - Delta sync
       description: |
-        Requires the deltaSync capability. Omit since for a baseline
-        token and no changes. Follow links.next to page through a
-        change set; the final page carries nextToken. State changes
-        are independent of content changes and never require fetching
-        content. Content removals are explicit tombstones for articles
-        removed from the backend's article dataset (deleted,
-        retracted, or removed by backend policy), not articles merely
-        absent from a list page, filtered view, failed source, or
-        rolling feed window. Tombstones remain representable for at
-        least the token retention window. Removal may arrive with no
-        accompanying state change. A full list resync is authoritative
-        for current availability; backends without deletion knowledge
-        must not fabricate removals from omission alone. Unknown or
-        expired tokens return 409 with code syncTokenExpired, after
-        which clients perform a full resync from list endpoints. When
-        cursor is supplied, other query parameters must be omitted.
+        Call with `since` to continue incremental sync, or without it to get a
+        baseline token and no changes. Follow `links.next` until the final
+        page's `nextToken`; use only `cursor` on continuation pages. State
+        changes never require reading content. `content.removed` carries
+        explicit tombstones for articles removed from the backend dataset—not
+        omissions caused by pagination, view filtering, source failures, or
+        rolling feed windows—and stays representable for at least the token
+        retention window. Removed content is no longer served by content
+        reads; durable reader state keyed by `articleId` may be retained and
+        reapplied if the same stable ID later returns. Expired or unknown
+        tokens return `409 syncTokenExpired`, requiring a full resync from
+        list endpoints. Backends without deletion knowledge must not fabricate
+        removals.
       parameters:
         - name: since
           in: query
@@ -438,7 +381,6 @@ paths:
             minimum: 1
             maximum: 200
             default: 50
-          description: Maximum change entries in this page.
         - name: cursor
           in: query
           required: false
@@ -499,12 +441,9 @@ paths:
       tags:
         - Articles
       description: |
-        Requires the articleContent capability. Returns full content
-        and metadata for an available article; fields or content the
-        backend cannot provide are omitted rather than fabricated.
-        Explicitly removed articles (see ContentChanges.removed in GET
-        /changes) are no longer served and return 404 notFound.
-        Supports conditional GET with ETag/If-None-Match (304).
+        Requires `articleContent`. Omit unavailable metadata rather than
+        inventing it. After `ContentChanges.removed`, clients must discard
+        cached content and stop serving it; reads return `404 notFound`.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -550,13 +489,9 @@ paths:
       tags:
         - Reader state
       description: |
-        Returns durable reader state (reading state, optional
-        progress, read later, starred, dismissed) and quiet reading
-        signals for one article, scoped to the signed-in user; facets
-        are independent. Supports conditional GET with
-        ETag/If-None-Match (304). Returns 404 notFound when the
-        article handle does not resolve in scope. State writes require
-        the readerStateWrites capability.
+        Facets are independent and must not be collapsed into one derived
+        status. Signals are quiet metadata for resume or ordering only;
+        applying state updates requires `readerStateWrites`.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -598,16 +533,10 @@ paths:
       tags:
         - Reader state
       description: |
-        Requires the readerStateWrites capability. Applies a JSON
-        Merge Patch (application/merge-patch+json) to one article's
-        reader state; only supplied facets change and omitted facets
-        stay unchanged. Writes are safe for offline replay and
-        latest-intent toggles; optional Idempotency-Key replays the
-        stored outcome with Idempotency-Replayed: true, and optional
-        If-Match provides optimistic concurrency (409 conflict on
-        mismatch). Returns the resulting state and signals. Invalid
-        facets return 400 validationFailed; unknown articles return
-        404.
+        Requires `readerStateWrites`. Applies only supplied fields using JSON
+        Merge Patch and returns the resulting state. Replays are safe for
+        offline queues; use `If-Match` when a write must not overwrite newer
+        state. Validation is atomic.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfMatch'
@@ -660,13 +589,10 @@ paths:
       tags:
         - Reader state
       description: |
-        Requires the batchState capability. Applies per-article
-        reader-state patches in one request, bounded by
-        maxBatchStateItems, with per-target outcomes. Valid targets
-        apply and appear in applied; invalid or unavailable targets
-        appear in rejected with field ids only and are not applied.
-        Optional Idempotency-Key makes offline queue replay safe. Bulk
-        state writes never alter unrelated facets or fetch content.
+        Requires `batchState`. Targets are independent: valid updates apply
+        even when others are rejected. Reconcile each target's result
+        independently; request size is bounded by the server's
+        `maxBatchStateItems`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -712,11 +638,9 @@ paths:
       tags:
         - Preferences
       description: |
-        Requires the preferences capability; when unavailable,
-        preference persistence stays device-local per the Backend
-        contract. Returns typed per-user preferences with a revision
-        and presentation, reading, and account sections. Supports
-        conditional GET with ETag/If-None-Match (304).
+        Requires `preferences`; otherwise clients keep preferences
+        device-local. Use the returned revision or ETag for optimistic
+        concurrency when writing.
       parameters:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
@@ -772,14 +696,10 @@ paths:
       tags:
         - Preferences
       description: |
-        Requires the preferences capability. Replaces the complete
-        preferences document idempotently; omitted sections are not
-        merged from the previous document. Validates all values before
-        storing: invalid values return 400 validationFailed with field
-        ids and leave prior preferences unchanged. Optional
-        Idempotency-Key replays the stored outcome; optional If-Match
-        guards concurrent revisions (409 conflict). Returns stored
-        preferences with updated revision.
+        Requires `preferences`. Replaces the whole document, so clients must
+        include every section they want to keep. Validation is atomic and
+        leaves prior values unchanged on `validationFailed`. Use `If-Match`
+        for concurrent edits and `Idempotency-Key` for replay.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -862,14 +782,9 @@ paths:
       tags:
         - Preferences
       description: |
-        Requires the preferences capability. Applies a JSON Merge
-        Patch (application/merge-patch+json) to preferences; only
-        supplied fields change, nested sections merge, and independent
-        sections stay untouched. Validates before storing: invalid
-        values return 400 validationFailed with field ids and leave
-        prior values unchanged. Supports optional Idempotency-Key and
-        If-Match like replace, and returns resulting preferences with
-        updated revision.
+        Requires `preferences`. Merges only supplied fields; validation is
+        atomic. Use `If-Match` for concurrent edits and `Idempotency-Key` for
+        replay.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -926,13 +841,10 @@ paths:
       tags:
         - Preferences
       description: |
-        Requires the preferences capability. Resets presentation-only
-        controls (Include in Feed and First X defaults and per-source
-        overrides) to defaults. Never changes reading preferences,
-        account/onboarding state, reading state, progress, read later,
-        starred, or dismissed state. Idempotent; optional
-        Idempotency-Key replays the stored outcome with
-        Idempotency-Replayed: true. Returns resulting preferences.
+        Requires `preferences`. Resets only presentation controls (Include in
+        Feed, First X defaults and per-source overrides); reading preferences,
+        account state, and reader state stay untouched. Safe to retry with
+        `Idempotency-Key`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
@@ -974,17 +886,13 @@ paths:
       tags:
         - Refresh
       description: |
-        Explicitly fetches current feed content for the signed-in
-        user, optionally limited to sourceIds (bounded by
-        maxRefreshSourceIds); this is the only operation that may
-        fetch or insert content. Never scheduled or automatic and
-        creates no notifications. Synchronous servers return 200 with
-        per-source failures; asynchronous servers return 202 with
-        relative Location and Retry-After to poll GET
-        /refresh/{jobId}. Optional Idempotency-Key replays the first
-        outcome with Idempotency-Replayed: true; a mismatched replay
-        returns 409 conflict. Per-source failures use opaque sourceId
-        and registered codes without failing the whole batch.
+        Explicit reader action only; clients must not call it on a schedule,
+        in the background, or implicitly on launch/resume. Optional
+        `sourceIds` narrows the refresh, and per-source failures do not
+        discard successful sources. Servers may complete synchronously (`200`)
+        or accept a job (`202`); poll the returned status link honoring
+        `Retry-After`. Retry the same attempt with the same `Idempotency-Key`
+        so a lost response does not repeat server work.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1041,12 +949,9 @@ paths:
       tags:
         - Refresh
       description: |
-        Polls a refresh job previously accepted with 202. running
-        responses may include Retry-After; completed and failed
-        responses include the final outcome and optional links.next to
-        paged failures. Clients bound polling and honor Retry-After;
-        never poll implicitly. Scoped per user; unknown or expired
-        jobs return 404 notFound.
+        Poll only jobs accepted with `202`; honor `Retry-After` and stop
+        polling at a terminal status. Clients must bound polling. Unknown or
+        expired jobs return `404 notFound`.
       parameters:
         - $ref: '#/components/parameters/JobId'
       responses:
@@ -1082,15 +987,11 @@ paths:
       tags:
         - Refresh
       description: |
-        Pages through failed source entries for a refresh job, for
-        example from a completed job's failure link. Uses opaque
-        limit/cursor pagination with relative links.next and returns
-        no totals or counts. Scoped per user; unknown jobs return 404
-        notFound.
+        Follow a completed job's failure link to page per-source failures.
+        Cursors are scoped to that job.
       parameters:
         - $ref: '#/components/parameters/JobId'
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -1134,12 +1035,9 @@ paths:
       tags:
         - "Optional: Counts & metrics"
       description: |
-        Optional slice gated by the unreadCounts capability;
-        unavailable by default and never consumed or displayed by the
-        CalmColumn reader. When available, returns unread and
-        per-source count summaries for a view. Returns unsupported
-        when the capability is absent or false; scoped per user and
-        never triggers refresh.
+        Requires `unreadCounts`. Optional data for non-reader clients; the
+        CalmColumn reader must not use or display it, and this call must not
+        trigger a refresh.
       parameters:
         - name: view
           description: Count view to summarize.
@@ -1186,13 +1084,9 @@ paths:
       tags:
         - "Optional: Counts & metrics"
       description: |
-        Optional slice gated by the engagementMetrics capability;
-        unavailable by default and never consumed by the CalmColumn
-        reader, used for ranking, or displayed. When available,
-        returns backend-defined metric points filtered by articleId,
-        sourceId, and time range with opaque cursor pagination. Never
-        affects core ordering or state; returns unsupported when
-        unavailable.
+        Requires `engagementMetrics`. Optional backend data for non-reader
+        clients; it must not be used for core ordering, recommendations, or
+        display, and it never changes reader state.
       parameters:
         - name: articleId
           description: Filter metric points to one article.
@@ -1221,7 +1115,6 @@ paths:
             type: string
             format: date-time
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -1266,14 +1159,10 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Optional slice gated by the socialSharing capability;
-        unavailable by default and never consumed by the CalmColumn
-        reader. When available, returns cursor-paged shared items with
-        limit/cursor and relative links.next, without totals. Scoped
-        per user; returns unsupported when unavailable.
+        Requires `socialSharing`. Optional slice for non-reader clients; page
+        with the returned cursor.
       parameters:
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -1327,11 +1216,9 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Optional slice gated by the socialSharing capability; creates
-        a shared item for an articleId with optional note. Not used by
-        the CalmColumn reader. Optional Idempotency-Key makes retries
-        safe; returns 201 with created item, 409 conflict on
-        duplicate/unshareable state, and unsupported when unavailable.
+        Requires `socialSharing`. Creates a share; use `Idempotency-Key` to
+        retry safely. Duplicate or non-shareable targets return `409
+        conflict`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1383,10 +1270,8 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Optional slice gated by the socialSharing capability; removes
-        a shared item. Not used by the CalmColumn reader. Returns 204
-        when removed, 404 notFound when the item does not resolve in
-        scope, and unsupported when unavailable.
+        Requires `socialSharing`. Missing or out-of-scope items return `404
+        notFound`; repeated deletion should be treated as already absent.
       parameters:
         - name: sharedItemId
           in: path
@@ -1414,15 +1299,11 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Optional slice gated by the recommendations capability;
-        unavailable by default and never consumed by the CalmColumn
-        reader or used for Feed ordering. When available, returns
-        backend-defined recommended article summaries with optional
-        reason/score and cursor pagination; returns unsupported when
-        unavailable.
+        Requires `recommendations`. Backend-defined suggestions for non-reader
+        clients; reasons and order are backend-defined and must not affect
+        core Feed ordering.
       parameters:
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -1469,12 +1350,8 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Optional slice gated by the ranking capability; unavailable by
-        default and never consumed by the CalmColumn reader or
-        required for core Feed order. When available, returns ranked
-        article summaries for a view with server-defined rank/score
-        and cursor pagination; never changes core ordering; returns
-        unsupported when unavailable.
+        Requires `ranking`. Server-defined ranking for a view; `rank` is
+        advisory and must not alter core Feed ordering.
       parameters:
         - name: view
           description: View whose ranked article set is requested.
@@ -1491,7 +1368,6 @@ paths:
           schema:
             type: string
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -1540,15 +1416,11 @@ paths:
       tags:
         - "Optional: Events & webhooks"
       description: |
-        Optional slice gated by the eventStream capability; never
-        consumed by the CalmColumn reader, and events carry no counts.
-        With Accept: application/json, returns a bounded event page,
-        or an empty page when long-poll wait expires after up to 60
-        seconds. With Accept: text/event-stream, streams server-sent
-        events whose data is an Event JSON object. Resume with opaque
-        since/nextToken; events are opt-in for non-reader clients and
-        never trigger implicit content fetch/insert. Returns
-        unsupported when unavailable.
+        Requires `eventStream`. JSON mode pages events or long-polls up to
+        `wait` seconds (empty page on timeout); SSE mode emits frames whose
+        data matches `Event`. Resume from `nextToken`/`since`. Events are
+        opt-in and must never trigger implicit feed refresh or content
+        insertion.
       parameters:
         - name: since
           in: query
@@ -1618,14 +1490,10 @@ paths:
       tags:
         - "Optional: Events & webhooks"
       description: |
-        Optional slice gated by the webhookSubscriptions capability;
-        lists webhook subscriptions for the signed-in user with opaque
-        cursor pagination and relative links.next. Signing secrets are
-        never returned. Never used by the CalmColumn reader; returns
-        unsupported when unavailable.
+        Requires `webhookSubscriptions`. Page with the returned cursor.
+        Signing secrets are never returned.
       parameters:
         - name: limit
-          description: Page size within server limits (default 50, maximum 200).
           in: query
           required: false
           schema:
@@ -1671,13 +1539,9 @@ paths:
       tags:
         - "Optional: Events & webhooks"
       description: |
-        Optional slice gated by the webhookSubscriptions capability;
-        registers a callback URL for selected event types with
-        optional active state and signing secret. Returns 201 with
-        subscription metadata but never returns the secret. Optional
-        Idempotency-Key makes retries safe; validates callback URL;
-        returns 409 conflict on duplicate and unsupported when
-        unavailable.
+        Requires `webhookSubscriptions`. Registers a callback and event types;
+        `secret` is write-only and never returned. Use `Idempotency-Key` for
+        replays; duplicate callbacks return `409 conflict`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1722,10 +1586,8 @@ paths:
       tags:
         - "Optional: Events & webhooks"
       description: |
-        Optional slice gated by the webhookSubscriptions capability;
-        returns one webhook subscription without its signing secret,
-        scoped to the signed-in user. Returns 404 notFound when
-        unknown or foreign and unsupported when unavailable.
+        Requires `webhookSubscriptions`. Signing secrets are omitted; foreign
+        or unknown subscriptions return `404 notFound`.
       parameters:
         - $ref: '#/components/parameters/SubscriptionId'
       responses:
@@ -1757,13 +1619,9 @@ paths:
       tags:
         - "Optional: Events & webhooks"
       description: |
-        Optional slice gated by the webhookSubscriptions capability;
-        applies a JSON Merge Patch (application/merge-patch+json) to
-        callback URL, event types, active state, or signing secret.
-        Only supplied fields change; values are validated; the secret
-        is never returned. Supports optional Idempotency-Key; returns
-        404 for unknown, 409 conflict for callback conflicts, and
-        unsupported when unavailable.
+        Requires `webhookSubscriptions`. Merge-patches supplied fields;
+        `secret` updates are write-only and never returned. Use
+        `Idempotency-Key` for replays.
       parameters:
         - $ref: '#/components/parameters/SubscriptionId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1809,10 +1667,8 @@ paths:
       tags:
         - "Optional: Events & webhooks"
       description: |
-        Optional slice gated by the webhookSubscriptions capability;
-        removes a webhook subscription scoped to the signed-in user.
-        Returns 204 when removed, 404 notFound when unknown or
-        foreign, and unsupported when unavailable.
+        Requires `webhookSubscriptions`. Removes the subscription; `404
+        notFound` means unknown or out of scope.
       parameters:
         - $ref: '#/components/parameters/SubscriptionId'
       responses:
@@ -1835,11 +1691,8 @@ paths:
       tags:
         - "Optional: Notifications"
       description: |
-        Optional slice gated by the notifications capability; returns
-        notification delivery preferences for non-CalmColumn clients.
-        The CalmColumn app never enables or displays server
-        notifications. Scoped per user; returns unsupported when
-        unavailable.
+        Requires `notifications`. Optional delivery preferences for non-reader
+        clients; the CalmColumn app neither uses nor displays them.
       responses:
         '200':
           description: Notification preferences.
@@ -1870,12 +1723,9 @@ paths:
       tags:
         - "Optional: Notifications"
       description: |
-        Optional slice gated by the notifications capability; replaces
-        notification delivery preferences (enabled flag, event types,
-        channels) idempotently. Validates values; optional
-        Idempotency-Key replays the stored outcome; returns stored
-        preferences. Never used by the CalmColumn app; returns
-        unsupported when unavailable.
+        Requires `notifications`. Replaces the full preferences document
+        atomically; optional `Idempotency-Key` replays the stored outcome. Not
+        used by the CalmColumn app.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1928,14 +1778,11 @@ webhooks:
         - Webhooks
       summary: Deliver one or more events to a registered webhook callback.
       description: |
-        Outbound webhook delivery contract, not an endpoint hosted by the
-        backend. The backend POSTs to a registered callback URL with header
-        CalmColumn-Signature containing hex-encoded HMAC-SHA256 of the raw
-        request body using the shared secret. The body is an EventEnvelope with
-        the subscriptionId and one or more Event items; events carry no counts.
-        The callback must return 2XX; non-2xx or network failures may be
-        retried with backoff server-side. Clients must verify the signature
-        before processing.
+        Sent by the backend to a registered callback; not an endpoint hosted
+        by the backend. Clients must verify `CalmColumn-Signature` as
+        hex-encoded HMAC-SHA256 of the raw request body using the shared
+        secret before processing, and respond 2xx to acknowledge. Non-2xx or
+        network failures may be retried with backoff.
       parameters:
         - name: CalmColumn-Signature
           in: header
@@ -2068,7 +1915,6 @@ components:
       required: [service, contract, implementation, limits]
       properties:
         service:
-          description: Backend service identifier, for example freshrss-extension.
           type: string
         contract:
           description: Contract name, major version, and revision implemented by this service.
@@ -2076,11 +1922,9 @@ components:
           required: [name, major, revision]
           properties:
             name:
-              description: Contract name; currently calmcolumn-backend.
               type: string
               const: calmcolumn-backend
             major:
-              description: Contract major version; currently 1, matching the path major.
               type: integer
               const: 1
             revision:
@@ -2093,10 +1937,8 @@ components:
           required: [name, version]
           properties:
             name:
-              description: Implementation name, for example the extension or server package.
               type: string
             version:
-              description: Implementation version string.
               type: string
         limits:
           description: Published service limits and retention windows.
@@ -2114,35 +1956,27 @@ components:
             - syncSessionRetentionSeconds
           properties:
             defaultPageSize:
-              description: Default page size for general collections.
               type: integer
               minimum: 1
             maxPageSize:
-              description: Maximum page size accepted for general collections.
               type: integer
               minimum: 1
             defaultSubscriptionPageSize:
-              description: Default page size for GET /subscriptions.
               type: integer
               minimum: 1
             maxSubscriptionPageSize:
-              description: Maximum page size accepted for GET /subscriptions.
               type: integer
               minimum: 1
             defaultChangePageSize:
-              description: Default page size for GET /changes.
               type: integer
               minimum: 1
             maxChangePageSize:
-              description: Maximum page size accepted for GET /changes.
               type: integer
               minimum: 1
             maxRefreshSourceIds:
-              description: Maximum sourceIds entries accepted by POST /refresh.
               type: integer
               minimum: 1
             maxBatchStateItems:
-              description: Maximum updates entries accepted by PATCH /article-state.
               type: integer
               minimum: 1
             syncTokenRetentionSeconds:
@@ -2150,7 +1984,6 @@ components:
               type: integer
               minimum: 0
             syncSessionRetentionSeconds:
-              description: Retention window for in-progress delta continuation sessions.
               type: integer
               minimum: 0
         deprecated:
@@ -2163,7 +1996,6 @@ components:
       additionalProperties: true
       properties:
         capabilities:
-          description: Known capability ids plus optional vendor ids; unknown ids must be ignored.
           type: object
           properties:
             serverPreferences:
@@ -2255,18 +2087,14 @@ components:
           type: string
           description: Opaque, stable, user-scoped identifier.
         title:
-          description: Display title of the source feed.
           type: string
         siteUrl:
-          description: Source website URL when available.
           type: string
           format: uri
         feedUrl:
-          description: Feed URL used to fetch the source when available.
           type: string
           format: uri
         iconUrl:
-          description: Icon or favicon URL when available.
           type: string
           format: uri
         push:
@@ -2279,18 +2107,14 @@ components:
       required: [mode]
       properties:
         mode:
-          description: "Push mode: none, polling, or websub."
           type: string
           enum: [none, polling, websub]
         hubUrl:
-          description: WebSub hub URL when mode is websub.
           type: string
           format: uri
         verified:
-          description: Whether the hub subscription is verified.
           type: boolean
         leaseExpiresAt:
-          description: Lease expiry timestamp for a verified WebSub subscription.
           type: string
           format: date-time
     ArticlePage:
@@ -2340,17 +2164,13 @@ components:
           description: Opaque source identifier this article belongs to.
           type: string
         title:
-          description: Display title of the article.
           type: string
         publishedAt:
-          description: Publication timestamp when available.
           type: string
           format: date-time
         excerpt:
-          description: Short plain-text summary when available.
           type: string
         originalUrl:
-          description: Original article URL when available.
           type: string
           format: uri
         state:
@@ -2367,7 +2187,6 @@ components:
           type: string
           enum: [unread, inProgress, read]
         progress:
-          description: Saved reading progress for resume; present only when available.
           $ref: '#/components/schemas/ReadingProgress'
         readLater:
           description: Read later (deferred) flag; independent of read/progress/starred/dismissed.
@@ -2524,27 +2343,21 @@ components:
           description: Opaque source identifier this article belongs to.
           type: string
         title:
-          description: Display title of the article.
           type: string
         authors:
-          description: Author names when available.
           type: array
           items:
             type: string
         publishedAt:
-          description: Publication timestamp when available.
           type: string
           format: date-time
         updatedAt:
-          description: Content update timestamp when available.
           type: string
           format: date-time
         originalUrl:
-          description: Original article URL when available.
           type: string
           format: uri
         language:
-          description: Language tag such as en when available.
           type: string
         content:
           description: Readable content available from the backend; may contain html and/or text.
@@ -2552,23 +2365,18 @@ components:
           additionalProperties: true
           properties:
             html:
-              description: Sanitized HTML content when available.
               type: string
             text:
-              description: Plain-text content when available.
               type: string
         enclosures:
-          description: Media enclosures such as audio or video when available.
           type: array
           items:
             $ref: '#/components/schemas/ArticleEnclosure'
         outline:
-          description: Outline headings when derivable or present.
           type: array
           items:
             $ref: '#/components/schemas/OutlineItem'
         footnotes:
-          description: Footnote targets when present.
           type: array
           items:
             $ref: '#/components/schemas/Footnote'
@@ -2895,13 +2703,10 @@ components:
           description: Opaque server revision for optimistic concurrency and conditional reads.
           type: string
         presentation:
-          description: List presentation and content-control preferences.
           $ref: '#/components/schemas/PresentationPreferences'
         reading:
-          description: Reader typography and immersive-mode preferences.
           $ref: '#/components/schemas/ReadingPreferences'
         account:
-          description: Account onboarding and gesture-hint preferences.
           $ref: '#/components/schemas/AccountPreferences'
     PreferencesPatch:
       description: JSON Merge Patch body for preferences; omitted sections and fields stay unchanged.
@@ -2956,7 +2761,6 @@ components:
         '^x-[a-z0-9-]+$': true
       properties:
         sourceIds:
-          description: Source ids to refresh, bounded by maxRefreshSourceIds; omit to refresh all sources.
           type: array
           maxItems: 200
           items:
@@ -3003,19 +2807,15 @@ components:
       required: [jobId, status]
       properties:
         jobId:
-          description: Opaque refresh job identifier.
           type: string
         status:
-          description: "Job status: running, completed, or failed."
           type: string
           enum: [running, completed, failed]
         failures:
-          description: Per-source failures when available; may be paged via links.
           type: array
           items:
             $ref: '#/components/schemas/RefreshFailure'
         links:
-          description: Relative links, including next to paged failures for completed jobs.
           $ref: '#/components/schemas/PageLinks'
     RefreshFailurePage:
       description: Cursor-paged page of failed source entries for a refresh job.
@@ -3449,13 +3249,10 @@ components:
           format: uri-reference
           description: Stable problem type URI.
         title:
-          description: Short human-readable summary of the problem.
           type: string
         status:
-          description: Advisory HTTP status code.
           type: integer
         detail:
-          description: Human-readable explanation when available.
           type: string
         code:
           description: Registered core code or dot-namespaced vendor code.

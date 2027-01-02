@@ -169,4 +169,4 @@ Do not leave contradictory statements across docs. If a decision is unknown, add
 
 ## Review state
 
-The user reviews designs asynchronously. When something needs a decision, add an OQ with a recommended proposal and alternatives rather than blocking small progress. Version 0 implementation proceeds against the current design corpus; when implementation changes behavior, update the affected design docs and mocks.
+The user reviews designs asynchronously. When something needs a decision, add an OQ with a recommended proposal and alternatives rather than blocking small progress. Version 0 implementation proceeds against the current design corpus; when implementation changes behavior, update the affected design docs and mocks. For self-review, runtime verification, pair manual testing, and splitting large branches, follow the [AI-assisted PR review and testing](docs/guides/ai-assisted-review-and-testing.md) guide.

@@ -127,7 +127,7 @@ Use `pnpm format` from `apps/reader/` and `cargo fmt --all` from the root to fix
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution standards, workflow, and the validation checklist, and [AI-assisted PR review and testing](docs/guides/ai-assisted-review-and-testing.md) for the self-review, runtime-verification, pair manual testing, and PR-splitting guide.
 
 ## License
 

@@ -6,7 +6,7 @@ Google Reader API backend variant for Version 0, exposed through the FreshRSS ov
 - [`runtime/`](runtime/README.md) — private session runtime shared by the auth provider and Backend adapter, wrapping `greader_api` without exposing credentials.
 - [`adapter/`](adapter/README.md) — GReader Backend adapter placeholder for the approved [Backend](../../../docs/foundations/technical/design/backend.md) doc.
 
-The auth provider is the Rust `calmcolumn-greader-auth` crate, the internal runtime is `calmcolumn-greader-runtime`, and the Backend adapter is `calmcolumn-greader-adapter`. FreshRSS-specific behavior, including native Form/HTTP auth, direct OIDC/redirect sign-in, and future server-side preferences, belongs to the extension-only FreshRSS backend; migration from GReader to FreshRSS extension is deferred. The Version 0 scope exposes only the FreshRSS-over-GReader profile (`freshrss-greader`); each additional GReader-compatible representation needs its own implemented and tested profile or a separate provider if the profile is too different.
+The auth provider is the Rust `calmcolumn-greader-auth` crate, the internal runtime is `calmcolumn-greader-runtime`, and the Backend adapter is `calmcolumn-greader-adapter`. FreshRSS-specific behavior, including native Form/HTTP auth and direct OIDC/redirect sign-in, belongs to the extension-only FreshRSS backend; migration from GReader to FreshRSS extension is deferred. The Version 0 scope exposes only the FreshRSS-over-GReader profile (`freshrss-greader`); each additional GReader-compatible representation needs its own implemented and tested profile or a separate provider if the profile is too different.
 
 ## Research implementation notes
 
@@ -62,7 +62,7 @@ These notes record implementation decisions, known limits, and future work moved
 
 ### Open questions
 
-1. **Dismissal and reading-progress server mapping:** local-only vs reserved-label (e.g. `user/-/label/CalmColumn/dismissed`) — UI-visibility and deletion-by-user risks vs multi-device sync benefits. Recommendation: local-only for v0, revisit when preference sync exists.
+1. **Dismissal and reading-progress server mapping:** local-only vs reserved-label (e.g. `user/-/label/CalmColumn/dismissed`) — UI-visibility and deletion-by-user risks vs multi-device sync benefits. Recommendation: local-only for v0; revisit only if a separate preference-sync design is introduced.
 2. **`greader_api` dependency vs native adapter:** GPL-3.0 licensing and unusable-on-FreshRSS endpoints push toward a small native Rust client in an adapter; confirm direction.
 3. **Retention-driven identity churn:** should CalmColumn warn/query when a locally-known item id vanishes from the server (ghost cleanup policy)?
 4. **`ts` unit pinning:** confirm µs with a live FreshRSS instance and, if the nanosecond comment is wrong, propose an upstream doc fix.

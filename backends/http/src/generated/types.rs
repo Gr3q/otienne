@@ -112,6 +112,75 @@ pub struct ArticleSummary {
     /// Independent reader-state facets for one article.
     pub state: Option<ArticleState>,
 }
+/// Current reading state.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, oas3_gen_support::Default)]
+pub enum ReadingState {
+    #[serde(rename = "unread")]
+    #[default]
+    Unread,
+    #[serde(rename = "inProgress")]
+    InProgress,
+    #[serde(rename = "read")]
+    Read,
+    /// Unknown value received from a newer server; clients tolerate it and must not send it in requests.
+    #[serde(other)]
+    Unknown,
+}
+impl core::fmt::Display for ReadingState {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Unread => write!(f, "unread"),
+            Self::InProgress => write!(f, "inProgress"),
+            Self::Read => write!(f, "read"),
+            Self::Unknown => write!(f, "unknown"),
+        }
+    }
+}
+impl core::str::FromStr for ReadingState {
+    type Err = String;
+    fn from_str(s: &str) -> core::result::Result<Self, Self::Err> {
+        match s {
+            "unread" => Ok(Self::Unread),
+            "inProgress" => Ok(Self::InProgress),
+            "read" => Ok(Self::Read),
+            _ => Ok(Self::Unknown),
+        }
+    }
+}
+/// Reading-state value accepted by article filters and state updates.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, oas3_gen_support::Default)]
+pub enum ReadingStateInput {
+    #[serde(rename = "unread")]
+    #[default]
+    Unread,
+    #[serde(rename = "inProgress")]
+    InProgress,
+    #[serde(rename = "read")]
+    Read,
+}
+impl core::fmt::Display for ReadingStateInput {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Unread => write!(f, "unread"),
+            Self::InProgress => write!(f, "inProgress"),
+            Self::Read => write!(f, "read"),
+        }
+    }
+}
+impl core::str::FromStr for ReadingStateInput {
+    type Err = String;
+    fn from_str(s: &str) -> core::result::Result<Self, Self::Err> {
+        match s {
+            "unread" => Ok(Self::Unread),
+            "inProgress" => Ok(Self::InProgress),
+            "read" => Ok(Self::Read),
+            _ => Err(format!(
+                "unknown variant '{}', expected one of: {}",
+                s, "unread, inProgress, read"
+            )),
+        }
+    }
+}
 /// Independent reader-state facets for one article.
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]
 pub struct ArticleState {
@@ -326,9 +395,9 @@ pub struct ArticleReading {
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleStatePatch {
-    /// New reading state.
+    /// Reading-state value accepted by article filters and state updates.
     #[serde(rename = "readingState")]
-    pub reading_state: Option<ReadingState>,
+    pub reading_state: Option<ReadingStateInput>,
     /// New progress marker; explicit null clears saved progress, while omission leaves it unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[validate(nested)]
@@ -372,11 +441,11 @@ pub struct BatchStateOutcome {
 /// Refresh request; omitting the source list refreshes all sources. Unknown
 /// members are rejected.
 #[serde_with::skip_serializing_none]
-#[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, oas3_gen_support::Default)]
 #[serde(deny_unknown_fields)]
 pub struct RefreshRequest {
+    /// Sources to refresh; omission refreshes all sources. Count is bounded by the published refresh-source limit.
     #[serde(rename = "sourceIds")]
-    #[validate(length(max = 200u64))]
     pub source_ids: Option<Vec<String>>,
 }
 /// Asynchronous refresh acceptance with a job handle and polling headers.
@@ -667,7 +736,8 @@ impl GetCapabilitiesRequest {
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 pub struct ListSubscriptionsRequestQuery {
-    #[validate(range(min = 1i64, max = 200i64))]
+    /// Page size; omit for the server-published default. Values above the server-published maximum are rejected.
+    #[validate(range(min = 1i64))]
     pub limit: Option<i64>,
     /// Opaque cursor from the previous page's next link.
     pub cursor: Option<String>,
@@ -816,10 +886,10 @@ pub struct ListArticlesRequestQuery {
     pub source_id: Option<String>,
     /// Matches articles in any listed reading state; omission matches any state.
     #[serde_as(
-        as = "Option<serde_with::StringWithSeparator<serde_with::formats::CommaSeparator, ReadingState>>"
+        as = "Option<serde_with::StringWithSeparator<serde_with::formats::CommaSeparator, ReadingStateInput>>"
     )]
     #[serde(rename = "readingState")]
-    pub reading_state: Option<indexmap::IndexSet<ReadingState>>,
+    pub reading_state: Option<indexmap::IndexSet<ReadingStateInput>>,
     /// Constrains to the chosen read-later state; omission applies no constraint.
     #[serde(rename = "readLater")]
     pub read_later: Option<bool>,
@@ -833,10 +903,14 @@ pub struct ListArticlesRequestQuery {
     /// Direction for the primary sort; omission defaults to descending. Articles without the chosen timestamp follow those with one in either direction, and ties resolve by ascending article identifier.
     #[default(Some(ListArticlesRequestQueryOrder::Desc))]
     pub order: Option<ListArticlesRequestQueryOrder>,
-    #[validate(range(min = 1i64, max = 200i64))]
-    #[default(Some(50i64))]
+    /// Caps matching articles to at most this many per source in the requested order before merging and paginating; omission applies no per-source cap.
+    #[serde(rename = "maxPerSource")]
+    #[validate(range(min = 1i64))]
+    pub max_per_source: Option<i64>,
+    /// Page size; omit for the server-published default. Values above the server-published maximum are rejected.
+    #[validate(range(min = 1i64))]
     pub limit: Option<i64>,
-    /// Opaque cursor from the previous page; bound to the complete query including all filters, sorting, and field selection.
+    /// Opaque cursor from the previous page; bound to the complete query including all filters, sorting, per-source cap, and field selection.
     pub cursor: Option<String>,
     /// Sparse field selection; requires the sparse-fields capability. The article identifier is always returned, and omission selects all fields.
     #[serde_as(
@@ -871,10 +945,12 @@ impl core::convert::TryFrom<ListArticlesRequestHeader> for http::HeaderMap {
 /// Returns all currently available articles in the requested order, defaulting
 /// to newest-published first. Filters combine with AND: source, reading state,
 /// and optional read-later, starred, and dismissed flags. Omitted filters
-/// impose no constraint; boolean flags constrain to the chosen value. Field
-/// projection requires the sparse-fields capability, and cursors bind the
-/// complete query including filters, sorting, and field selection. Absence is
-/// not removal.
+/// impose no constraint; boolean flags constrain to the chosen value. An
+/// optional per-source cap limits each source's contribution under the
+/// requested order before merging and pagination. Field projection requires
+/// the sparse-fields capability, and cursors bind the complete query including
+/// filters, sorting, per-source cap, and field selection. Absence is not
+/// removal.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
 pub struct ListArticlesRequest {
     #[validate(nested)]
@@ -1000,10 +1076,10 @@ pub struct GetChangesRequestQuery {
         as = "Option<serde_with::StringWithSeparator<serde_with::formats::CommaSeparator, GetChangesRequestQueryType>>"
     )]
     pub types: Option<Vec<GetChangesRequestQueryType>>,
-    #[validate(range(min = 1i64, max = 200i64))]
-    #[default(Some(50i64))]
+    /// Page size; omit for the server-published default. Values above the server-published maximum are rejected.
+    #[validate(range(min = 1i64))]
     pub limit: Option<i64>,
-    /// Opaque continuation cursor; other query parameters must be omitted.
+    /// Opaque continuation cursor; other query parameters must be omitted. It expires after the published sync-session retention window.
     pub cursor: Option<String>,
 }
 #[derive(Debug, Clone, PartialEq, oas3_gen_support::Default)]
@@ -1034,10 +1110,12 @@ impl core::convert::TryFrom<GetChangesRequestHeader> for http::HeaderMap {
 /// content, and state positions at the server's current point when no token is
 /// supplied. Requesting a subset of streams advances only those streams and
 /// preserves the others. Intermediate pages carry a continuation link; only the
-/// final page advances the resumable next token. State changes never require
-/// content reads. Removals are explicit and never inferred from omission;
-/// expired or unknown tokens require a full resync from list endpoints. Requires
-/// the delta-sync capability.
+/// final page advances the resumable next token. Continuation cursors expire
+/// after the published sync-session retention window; an expired or unknown
+/// continuation cursor requires restarting from the original token. State
+/// changes never require content reads. Removals are explicit and never
+/// inferred from omission; expired or unknown tokens require a full resync
+/// from list endpoints. Requires the delta-sync capability.
 #[derive(Debug, Clone, validator::Validate, oas3_gen_support::Default)]
 pub struct GetChangesRequest {
     #[validate(nested)]
@@ -1838,7 +1916,6 @@ impl core::convert::TryFrom<StartRefreshRequestHeader> for http::HeaderMap {
 pub struct StartRefreshRequest {
     #[validate(nested)]
     pub header: StartRefreshRequestHeader,
-    #[validate(nested)]
     pub body: Option<RefreshRequest>,
 }
 impl StartRefreshRequest {
@@ -2083,8 +2160,8 @@ pub struct ListRefreshFailuresRequestPath {
 #[serde_with::skip_serializing_none]
 #[derive(Debug, Clone, PartialEq, Serialize, validator::Validate, oas3_gen_support::Default)]
 pub struct ListRefreshFailuresRequestQuery {
-    #[validate(range(min = 1i64, max = 200i64))]
-    #[default(Some(50i64))]
+    /// Page size; omit for the server-published default. Values above the server-published maximum are rejected.
+    #[validate(range(min = 1i64))]
     pub limit: Option<i64>,
     /// Opaque cursor from the previous page's next link.
     pub cursor: Option<String>,
@@ -2268,6 +2345,7 @@ pub struct ServiceInfoLimits {
     /// How long delta tokens, per-stream token positions, and removal tombstones remain representable.
     #[serde(rename = "syncTokenRetentionSeconds")]
     pub sync_token_retention_seconds: i64,
+    /// How long an in-progress delta continuation session remains valid before its continuation cursor expires.
     #[serde(rename = "syncSessionRetentionSeconds")]
     pub sync_session_retention_seconds: i64,
     /// How long completed idempotency records are retained per user and operation before keys are treated as new requests.
@@ -2294,41 +2372,6 @@ pub struct CapabilitiesItem {
     /// Additional properties not defined in the schema.
     #[serde(flatten)]
     pub additional_properties: indexmap::IndexMap<String, Capability>,
-}
-/// Current reading state.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, oas3_gen_support::Default)]
-pub enum ReadingState {
-    #[serde(rename = "unread")]
-    #[default]
-    Unread,
-    #[serde(rename = "inProgress")]
-    InProgress,
-    #[serde(rename = "read")]
-    Read,
-    /// Unknown value received from a newer server; clients tolerate it and must not send it in requests.
-    #[serde(other)]
-    Unknown,
-}
-impl core::fmt::Display for ReadingState {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            Self::Unread => write!(f, "unread"),
-            Self::InProgress => write!(f, "inProgress"),
-            Self::Read => write!(f, "read"),
-            Self::Unknown => write!(f, "unknown"),
-        }
-    }
-}
-impl core::str::FromStr for ReadingState {
-    type Err = String;
-    fn from_str(s: &str) -> core::result::Result<Self, Self::Err> {
-        match s {
-            "unread" => Ok(Self::Unread),
-            "inProgress" => Ok(Self::InProgress),
-            "read" => Ok(Self::Read),
-            _ => Ok(Self::Unknown),
-        }
-    }
 }
 /// Readable content available from the server; may contain HTML and/or plain text.
 #[derive(Debug, Clone, PartialEq, Deserialize, oas3_gen_support::Default)]

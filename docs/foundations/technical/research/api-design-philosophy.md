@@ -1,6 +1,8 @@
 # API design philosophy and HTTP API best practices
 
-Research date: 2027-01-02. Read-only review of the pre-release v1 contract in `contracts/backend/openapi/openapi.yaml` and its README/conformance against primary standards and guidelines. "Observed guidance" is sourced; "Recommendations" are proposals, not approved design direction; canonical contract behavior lives in the [OpenAPI contract README](../../../../contracts/backend/openapi/README.md) and [openapi.yaml](../../../../contracts/backend/openapi/openapi.yaml).
+> **Status:** Research report (2027-01-02) — read-only review of an earlier pre-release contract draft. Cited evidence and recommendations are proposals, not approved design direction; current contract behavior lives in the [OpenAPI contract README](../../../../contracts/backend/openapi/README.md) and [openapi.yaml](../../../../contracts/backend/openapi/openapi.yaml). Where recommendations conflict with the current contract or approved docs, those win.
+
+Research date: 2027-01-02. Reviewed the pre-release v1 contract draft in `contracts/backend/openapi/openapi.yaml` and its README/conformance against primary standards and guidelines. "Observed guidance" is sourced; "Recommendations" are proposals, not approved design direction.
 
 ## 1. Observed guidance
 

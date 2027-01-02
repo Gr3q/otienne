@@ -139,7 +139,7 @@ No browser/system shortcut conflicts; mobile keyboard support optional.
 
 ## Show read control
 
-Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page/synced; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows the relevant empty state ("You're all caught up..."/Show read).
+Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed controls). Eye icon, pressed/filled + optional text/tooltip **Show read**; off outline/not pressed; state not colour-only. On reveals read immediately in timestamp order dimmed + Read marker; off removes read immediately with scroll anchored nearest remaining card. Remembered per page in local per-user preferences; defaults Feed/Source off, Later/Favourites/Dismissed on. Dismissed never returned to other pages. Empty result shows the relevant empty state ("You're all caught up..."/Show read).
 
 ### Content controls (summary)
 

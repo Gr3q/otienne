@@ -83,6 +83,24 @@ mod tests {
         .expect("unknown response fields are ignored");
         assert_eq!(state.reading_state, ReadingState::Unread);
 
+        let unknown_state: ArticleState = serde_json::from_value(json!({
+            "readingState": "futureState",
+            "readLater": false,
+            "starred": false,
+            "dismissed": false
+        }))
+        .expect("unknown response reading state is tolerated");
+        assert_eq!(unknown_state.reading_state, ReadingState::Unknown);
+
+        let patch = ArticleStatePatch {
+            reading_state: Some(ReadingStateInput::Read),
+            ..Default::default()
+        };
+        assert_eq!(
+            serde_json::to_value(&patch).expect("serialize closed request reading state"),
+            json!({"readingState": "read"})
+        );
+
         let job: RefreshJob =
             serde_json::from_value(json!({"jobId": "job_1", "status": "futureStatus"}))
                 .expect("unknown enum values are mapped");

@@ -29,9 +29,8 @@ Auth doc, and app-facing semantics remain governed by the Backend doc. Implement
   3.1-compatible subset (optionally using 3.2-only features later once the toolchain is confirmed).
 - **HTTP gives most of the contract for free:** safe/idempotent method properties, conditional requests
   (`ETag`/`If-Match`/`If-None-Match`), caching directives, `Retry-After`, and RFC 9457 Problem Details
-  for structured errors. Use Problem Details as the single error envelope with stable problem
-  `type` URIs (`urn:calmcolumn:problem:<slug>`) for core failure classes and documented extension
-  members (`fields`, `retryAfter`), without a parallel error-code taxonomy.
+  for structured errors. Use Problem Details as the single error envelope with registered extension
+  members for CalmColumn error codes that map to the plain-language categories the design corpus requires.
 - **For sync/offline mobile clients, the strongest validated patterns are:** opaque cursor pagination
   (AIP-158, Stripe), per-collection opaque change/state tokens with bounded delta responses and an
   explicit "cannot calculate changes → full resync" rule (JMAP RFC 8620, OData delta, CalDAV RFC 6578,
@@ -43,9 +42,8 @@ Auth doc, and app-facing semantics remain governed by the Backend doc. Implement
   (Matrix `/versions`, JMAP session, OData `$metadata`), and — from Fever's MD5 "api key" — avoid
   auth cleverness in the data API entirely (auth lives in the Auth doc).
 - **Proposed resource model (proposal, §6):** a small REST surface — service/capabilities metadata,
-  subscriptions, articles, per-article reader state with independent fields, an explicit-refresh
-  job, plus a `/changes` delta endpoint with opaque tokens and tombstones; server-synced
-  preferences are deferred until a backend implements them;
+  subscriptions, articles, per-article reader state with independent fields, preferences documents,
+  an explicit-refresh job, plus a `/changes` delta endpoint with opaque tokens and tombstones;
   all scoped per signed-in user, opaque IDs, no user-visible unread counts anywhere (internal storage/use is permitted).
 
 ---
@@ -93,12 +91,11 @@ Auth doc, and app-facing semantics remain governed by the Backend doc. Implement
 - **[Recommendation]** Model polymorphism (e.g., change-event variants) with `oneOf` +
   `discriminator` rather than loose unions; register reusable schemas under `components` and reuse
   Path Items via `components.pathItems` when callbacks are ever needed.
-- **[Recommendation]** Keep contract-local metadata out of payloads; capability ids and RFC 9457
-  `type` URIs are the machine-readable registries, and semantic names stay additive.
-- **[Fact]** `webhooks` (3.1-style root map) remains available. CalmColumn has **no notifications
-  of any kind** (design corpus); the pre-release contract does not define webhook, event-stream,
-  WebSub, or notification resources. Those optional surfaces are deferred and would be added later
-  only as specified additive capability-gated slices.
+- **[Recommendation]** Reserve an extension namespace, e.g. `x-calmcolumn-*`, for contract-local
+  metadata (capability flag lists, error-code registry) that must not confuse generic tooling.
+- **[Fact]** `webhooks` (3.1-style root map) remains available — but CalmColumn has **no notifications
+  of any kind** (design corpus), so the contract should not define webhooks/callbacks; if a future
+  server wants server-push sync, that would be new design work (see §8 Risks).
 
 ### 2.3 Tooling/version support caveats [Facts]
 
@@ -144,8 +141,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
     [§3](https://www.rfc-editor.org/rfc/rfc6585#section-3)) lets a server *demand* preconditions.
   - **[Recommendation]** Use strong `ETag`s on mutable state resources. Make `If-Match` optional:
     default write semantics are per-field last-intent-wins (offline-friendly), with `If-Match`
-    available where a stale-write would destroy data; a precondition mismatch returns `412
-    Precondition Failed`, not `409 Conflict`.
+    available where a stale-write would destroy data.
 - **PATCH** [Fact] RFC 5789 defines partial modification through a "patch document" media type
   ([§2](https://www.rfc-editor.org/rfc/rfc5789#section-2)). **[Recommendation]** JSON Merge Patch
   (RFC 7386) semantics for partial state updates (send only changed fields; absent = unchanged) —
@@ -184,13 +180,11 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - JSON:API independently defines an `errors` array with per-error `status`/`source`/`detail`
     ([JSON:API 1.1](https://jsonapi.org/format/1.1/)) — an alternative envelope.
   - **[Recommendation]** Adopt RFC 9457 natively ("OpenAPI errors" = RFC 9457 documented per
-    operation + shared components), with stable `type` URIs from one namespace
-    (`urn:calmcolumn:problem:<slug>`), required `title`/`status`, and documented extension members
-    `retryAfter` and `fields` (no parallel `code` taxonomy). Unknown problem types fall back by HTTP
-    status class. This maps 1:1 to the corpus requirement of *plain-language, structured error
-    categories* (Auth doc error categories; Backend doc "structured errors for plain-language UI").
-    JSON:API would add envelope overhead without benefit since we don't need its
-    relationship-linkage machinery.
+    operation + shared components), with CalmColumn extension members: `code` (registered machine
+    string), optional `fieldErrors`. This maps 1:1 to the corpus requirement of *plain-language,
+    structured error categories* (Auth doc error categories; Backend doc "structured errors for
+    plain-language UI"). JSON:API would add envelope overhead without benefit since we don't need
+    its relationship-linkage machinery.
 
 ---
 
@@ -295,7 +289,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 | **Google Reader API** (unofficial spec; implemented by FreshRSS) | Feed/item reads, tag-state edits, stream pagination | Per-item independent state marks map directly to CalmColumn's independent read/star/dismiss/later states; write requests use a short-lived POST `token`; endpoints like `subscription/list`, `tag/list`, `unread-count` exist, auth via `Authorization: GoogleLogin auth=<user>/<token>` ([FreshRSS GReader docs](https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html)). Its "mark all read until timestamp" semantics are a known sync hazard — avoid timestamp-bulk semantics in our contract. Exposes unread counts; internal use is allowed, but our user-facing contract must **not** expose or display them. |
 | **Fever API** | Simple JSON feed API | Verified in FreshRSS's Fever docs: `api_key` is the **MD5 of `username:password`**; state via `mark=item&as=read\|unread\|saved\|unsaved`; bulk read via `mark=feed|group&as=read&before=<unix timestamp of client's last items request>`; lists unread/saved item IDs as CSVs ([FreshRSS Fever docs](https://freshrss.github.io/FreshRSS/en/developers/06_Fever_API.html)). Lessons: keep auth out of the data API (Auth doc owns it); CSV/ID-dump responses don't scale; "before timestamp" bulk marks create clock/ordering ambiguity. |
 | **Miniflux REST API** | Plain REST, JSON, token auth | Per-application API keys preferred (`X-Auth-Token`), `/v1/me` profile, entry lists filtered by `status/order/direction/before/after` ([Miniflux API docs](https://miniflux.app/docs/api.html), [docs repo](https://github.com/miniflux/documentation)). Lesson: small, boring, typed REST is enough for a full reader. (Batch status-update endpoint specifics could not be re-verified this session.) |
-| **FreshRSS extension API** (ClientAuth bridge and future CalmColumn FreshRSS extension) | Generic bridge endpoints plus future full CalmColumn HTTP backend endpoints added by PHP extensions | Any extension endpoint must enforce FreshRSS access rules itself and keep FreshRSS auth inside the FreshRSS auth provider. Lesson for the contract: endpoints must be **namespaced and self-contained**, reusable by both the self-hosted server and the extension without assuming the host's auth. |
+| **FreshRSS extension API** (extension backend context) | CalmColumn-specific endpoints added by the PHP extension | Any extension endpoint must enforce FreshRSS access rules itself and keep FreshRSS auth inside the FreshRSS auth provider. Lesson for the contract: endpoints must be **namespaced and self-contained**, reusable by both the self-hosted server and the extension without assuming the host's auth. |
 | **JSON:API 1.1** | Resource/relationship conventions | Verified: document structure, compound documents, sparse fieldsets, pagination links, errors array, `meta`, profiles/extensions ([spec](https://jsonapi.org/format/1.1/)). Lessons: take the document discipline (single top-level shape, `meta` for non-standard info, links for pagination) but skip relationship `included` machinery — our data is list-shaped, not graph-shaped. Errors: prefer RFC 9457. |
 | **OData 4.01** | Metadata-driven REST + delta + batch | Verified: `$metadata` discovery, `$batch`/changesets (§11.7), delta payloads + `$deltatoken` (§10.17), ETag conflict rules (§11.4.1.1), `Prefer: return=minimal` ([spec](https://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html)). Lessons: delta-token continuation and "server may return fewer changes" are proven; metadata-driven clients are powerful but the full OData surface is overkill; adopt *patterns*, not the protocol. |
 | **JMAP (RFC 8620)** | Mobile-first sync protocol | Verified: per-type state strings, `/changes` with `maxChanges`, `ifInState` optimistic writes, `cannotCalculateChanges` → resync, session-resource capability discovery, batched invocations ([spec](https://www.rfc-editor.org/rfc/rfc8620)). Lessons: closest match to our sync problem. We keep REST shapes but copy its *sync semantics* (state tokens, bounded deltas, resync rule, optimistic `ifInState`-style guards where needed). |
@@ -318,7 +312,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 ### 6.1 Principles
 
 1. **Two planes, cleanly separated**: *metadata/discovery* (what can this server do) and *data*
-   (subscriptions, articles, state). Auth is a third plane and stays in the Auth doc;
+   (subscriptions, articles, state, preferences). Auth is a third plane and stays in the Auth doc;
    the wire contract only describes its HTTP trace (bearer tokens).
 2. **Everything user-scoped**: paths carry no user IDs; the authenticated session establishes the
    per-user scope (Backend doc: "All operations are scoped to the signed-in user").
@@ -330,15 +324,14 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ### 6.2 Metadata & discovery
 
-- `GET /service` — service identity, contract major/revision, implementation info, limits
-  (page sizes, refresh batch size, sync/token and idempotency retention), and deprecation flag.
-  Responses are server-wide and identical for all callers. (Precedents: Matrix `/versions`; JMAP session.)
-- `GET /capabilities` — unauthenticated (`security: []`), server-wide additive capability map,
-  identical for all callers. One flag covers one feature; unknown ids are ignored; gated operations
-  return `404` with problem type `urn:calmcolumn:problem:unsupported-capability` when unavailable.
-  No capability introduces user-visible counts or backend-specific UI.
-- Limits publish sync-token and idempotency retention windows so clients can reason about resyncs
-  and replay expiry.
+- `GET /service` — server name, contract major version in use, server time, limits
+  (max page sizes), links. (Precedents: Matrix `/versions`; JMAP session.)
+- `GET /capabilities` — typed, additive capability flags exactly mirroring the Backend doc's
+  capability-discovery list, e.g. `serverPreferences`, `feedOptions`, `feedDerivedFiltering`,
+  `opmlImport` (future), each with presence + scope info. Unknown capabilities are ignored by
+  older clients (additive rule). No capability reintroduces user-visible counts or backend-specific UI.
+- **[Proposal]** Include a `syncTokenPolicy` block (retention window, reset behavior) so clients
+  can reason about resyncs.
 
 ### 6.3 Subscriptions & articles (read-mostly initial scope)
 
@@ -347,22 +340,15 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   - `POST /v1/subscriptions` (address → candidates/preview flow per Backend doc; duplication
     detection server-side), `PATCH /v1/subscriptions/{id}` (names, include-in-feed, First-X
     override, mute/fetch settings), `DELETE /v1/subscriptions/{id}`.
-- `GET /v1/articles` — the single list engine. Composable filters combine with AND: `sourceId`,
-  `readingState` (comma-separated list; any listed value matches; absent = any state), and explicit
-  booleans `readLater`, `starred`, `dismissed` (absent = unconstrained; true/false filters that
-  value). No `view` or `showRead` screen taxonomy on the wire; clients assemble Feed, Later,
-  Favourites, Dismissed, and Source views from filters and local controls. Default returns all currently available
-  articles; `sort` selects `publishedAt` (default), `readLaterAt`, `lastReadAt`, or `dismissedAt`,
-  `order` selects `asc`/`desc` (default `desc`), missing timestamps sort last, and ties resolve by
-  ascending `articleId`; pagination uses `limit`, `cursor`, and optional `fields`, with cursors
-  binding the full query including filters, sorting, and fields.
-  Client-owned view controls (Include in Feed, Show read, and First-X per source) are applied by
-  clients over fetched or cached article data; `/articles` exposes generic filters and sorting,
-  not view-specific rules or limits. Article state exposes `readLaterAt` and `lastReadAt` so clients
-  can reproduce Later ordering locally.
+- `GET /v1/articles` — the single list engine. Query facets (all additive, capability-guarded):
+  `subscription`, `view` (`feed` | `later` | `inProgress` | `favourites` | `dismissed` | `source`),
+  `showRead`, ordering fixed newest-first (+ cursor), `limit`, `cursor`.
+  List-view rules (First-X per source, exclusion rules) are **server-computed where the backend owns
+  the rules** (self-hosted/extension), or client-computed over fetched pages for dumber backends —
+  the contract defines *query semantics*, adapters may pre-compute.
 - `GET /v1/articles/{id}` — full content: processed content, outline headings, footnote targets,
-  word count/read-time only when derivable from available content (omitted otherwise), original
-  link, enclosures.
+  word count/read-time **only when available** (never invented — Backend doc), original link,
+  enclosures.
 - Attachments/media: **[Proposal]** enclosures as first-class URLs (absolute, cacheable, `ETag`),
   with an optional server media-proxy capability (`mediaProxy`) for privacy-conscious servers.
 - Search/filters: **future**; GET filters first, QUERY (RFC 10008) noted as forward-compatible.
@@ -374,9 +360,8 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   all five aspects independent; transitions follow the corpus (unread → in progress → read;
   dismissal clears nothing else).
 - `PATCH /v1/articles/{id}/state` — JSON Merge Patch semantics: only changed fields present;
-  explicit `null` clears clearable fields while omission preserves them; response returns the full
-  resulting state (so a single round-trip reconciles optimistic UI). Optional strong `If-Match` for
-  conflict-adverse callers (e.g., progress position), returning `412` on mismatch.
+  response returns the full resulting state (so a single round-trip reconciles optimistic UI).
+  Optional `If-Match` for conflict-adverse callers (e.g., progress position).
 - `PATCH /v1/article-state` (bulk) — array of per-article field intents; **200** with per-item
   results; optional `Idempotency-Key` for offline-queue replay. **[Proposal]** per-field conflict
   policy: last-write-wins per field (matches "latest intent wins for quick toggles"), timestamps
@@ -387,67 +372,35 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ### 6.5 Delta sync
 
-- `GET /v1/changes?since=<token>[&types=...][&limit=n][&cursor=...]` →
-  `ChangePage { changes: { subscriptions?, content?, state? }, nextToken?, links? }`
-  (pre-release contract shape).
-  - One opaque token carries independent positions for `subscriptions`, `content`, and `state`.
-    Omit `since` for a baseline (initializes all stream positions at the server's current point,
-    even when `types` filters the empty response); `types` returns and advances only requested
-    streams and preserves unrequested positions in the final `nextToken`. Multi-page runs use
-    `links.next` on intermediate pages and `nextToken` only on the final page; continuation cursors
-    continue the same query without advancing the resumable token.
-  - Unknown or expired tokens return `410 Gone` with problem type
-    `urn:calmcolumn:problem:sync-token-expired`; the client performs a bounded full resync from
-    list endpoints and obtains a fresh baseline, never silently.
-  - **State/content split**: a state-only delta must not carry new article content — state
-    reconciliation does not fetch articles (corpus rule).
-  - Tombstones for removed subscriptions and articles preserve idempotent client cleanup.
-    **[Recommendation]** Article removal is explicit (deleted, retracted, or removed by backend
-    policy); omission from pagination, filter queries, source failure, or a rolling feed window is
-    not a removal. Across the entire delta run each article appears at most once in its final state
-    relative to the starting snapshot: unavailable at the end only in `removed`; available at the
-    end only in `added` if absent from the start, otherwise only in `updated`, even if removed and
-    re-added in between. No article appears in both `added`/`updated` and `removed`, so sections
-    apply in any order. Clients hide removed articles and drop cached summary/content availability
-    (content reads return `404 not-found`), while retaining durable reader state keyed by
-    `articleId` for a possible reappearance of the same stable ID; a removal needs no accompanying
-    state event. Tombstones remain representable for at least the delta token retention window, and
-    an expired token triggers a full list resync whose snapshot is authoritative for current
-    availability. This is reflected in the pre-release [OpenAPI contract](../../../../contracts/backend/openapi/README.md).
-- **[Proposal]** No push/long-poll in the initial contract (no notifications, pull-only). The
-  pre-release contract does not define event streaming or webhook resources; those optional
-  surfaces are deferred.
+- `GET /v1/changes?since=<token>[&type=state|content|subscriptions][&maxChanges=n]` →
+  `{ nextToken, hasMore, subscriptions: {created,updated,removed(tombstones)}, articles:
+  {newIds,updatedIds}, articleState: [{articleId, fields, changedAt}], preferencesChanged: bool? }`.
+  - Tokens opaque; server may return fewer changes and a new token (JMAP `maxChanges` pattern);
+    unknown/older tokens → `409`-style problem with `code: "syncTokenExpired"`; client does a
+    bounded resync (re-list + reconcile), never silently.
+  - **State/content split**: a `type=state` delta must not carry new article content — this makes
+    "quiet state reconciliation without fetching articles" expressible (corpus rule).
+  - Tombstones for removed subscriptions preserve idempotent client cleanup.
+- **[Proposal]** No push/long-poll in the initial contract (no notifications, pull-only). The contract leaves
+  streaming out entirely; OpenAPI callbacks/webhooks unused.
 
 ### 6.6 Preferences
 
-- Server-synced preferences are **deferred from the pre-release contract**. Preferences remain
-  per-user and device-local until a backend implements a concrete synced-preferences capability;
-  any later preferences resource is additive and capability-gated.
-- Client-owned view controls — Show read, Include in Feed, and First X per source — are applied
-  locally over article responses; they are not server query filters or preference resources.
+- `GET /v1/preferences` → collection of scoped documents (per Backend doc ownership lists:
+  gesture-hint, onboarding state, show-read per page, First-X global + per-source, include-in-feed,
+  reading typography/layout/accessibility presets, progress visibility, immersive mode, future
+  swipe mapping). `PUT /v1/preferences/{scope}` — whole-document, idempotent writes with a
+  `revision` for future migration/reconciliation flows described in the Backend doc.
+- Capability flag `serverPreferences=false` ⇒ app keeps everything device-local (contract defines
+  the shapes regardless, so adapters match).
 
 ### 6.7 Refresh (explicit only)
 
-- `POST /v1/refresh` `{ subscriptions?: [ids] }` → either:
-  - **200** `RefreshOutcome` (`{ failures: [...] }`) when the server completes synchronously,
-    with per-source failures inline and no links (per-source failures are partial outcomes); or
-  - **202** `{ jobId }` with `Location` and `Retry-After` when the server accepts asynchronous work,
-    followed by `GET /v1/refresh/{jobId}` → `running`/`completed`/`failed`. `completed` means work
-    finished and may carry per-source failures inline or a paged failure resource at
-    `/refresh/{jobId}/failures`; `failed` is a job-level failure carrying an RFC 9457 `problem`,
-    not a per-source failure list. Requests are validated before acceptance; failures during
-    execution are represented in the job status, not by changing the already-sent `202`.
-    Optional `Idempotency-Key` replays the stored outcome including the same `202` and job handle
-    with `Idempotency-Replayed: true`; a different body returns `422` and a concurrent duplicate
-    returns `409`.
+- `POST /v1/refresh` `{ subscriptions?: [ids] }` → **202** `{ jobId }`; `GET /v1/refresh/{jobId}`
+  → transient status (running/done, per-subscription fetch errors as structured problems).
   Contract states: refresh runs **only** when invoked; no scheduled/auto behavior is expressed or
   implied. (Server-side feed *fetching* scheduling is a server implementation matter outside the
-  wire contract; the client never receives unprompted content.) The client adapter accepts both
-  completion modes; the FreshRSS extension completes synchronously with `200` because it has no
-  background worker, while future asynchronous servers use the `202` job path. RFC 9110 §15.3.3
-  makes `202` non-committal and points at a status monitor; Azure's asynchronous request-reply
-  pattern and Google AIP-151 call for a durable operation/status resource, `Location`/`Retry-After`
-  polling, execution-phase errors in the operation, bounded polling, and expiry/retention.
+  wire contract; the client never receives unprompted content.)
 
 ### 6.8 Imports/exports & account lifecycle (extension points)
 
@@ -457,22 +410,18 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   doc (account ownership is backend-side). **[Flag]** not yet designed in the corpus — new design
   work, listed as open question.
 - **Not in user-facing contract**: unread-count fields or screens (internal server/adapter storage/use is allowed if useful), tag resources (deferred),
-  notification/webhook/event/WebSub surfaces (deferred and not defined in the current contract), GReader-compat aliases (compatibility stays in the GReader
+  notification/webhook surfaces, GReader-compat aliases (compatibility stays in the GReader
   adapter, outside this contract).
 
 ### 6.9 Errors
 
-- Every error response: RFC 9457 `application/problem+json` with required `type` (stable absolute
-  URI under `urn:calmcolumn:problem:<slug>`), `title`, and `status` matching the HTTP status,
-  optional `detail`/`instance`, and documented extension members `retryAfter` and `fields`; there
-  is no parallel `code` taxonomy. Per-item/target/job failures use the same problem-type registry;
-  clients fall back by HTTP status class for unknown types. `fields` carries field names only and
-  never echoes values.
-- 4xx/5xx documented per operation in OpenAPI via shared `components.responses` (Problem schema);
-  `If-Match` mismatch is `412` `precondition-failed`, unavailable capability is `404`
-  `unsupported-capability`, expired/unknown delta token is `410` `sync-token-expired`,
-  in-flight idempotency duplicate is `409` `conflict`, and same key with different payload is
-  `422` `idempotency-key-mismatch`.
+- Every error response: RFC 9457 `application/problem+json` with `type` URIs under a stable
+  namespace (e.g. `https://calmcolumn.example/contract/problems/permission-denied`) and an extension
+  member `code` drawn from a **closed registry** mapped to corpus error categories
+  (`unreachable`, `unauthorized`, `sessionExpired`, `invalidCredentials`-adjacent categories live in
+  Auth; data-side codes like `syncTokenExpired`, `feedFetchFailed`, `quotaExceeded`,
+  `validationFailed`).
+- 4xx/5xx documented per operation in OpenAPI via shared `components.responses` (Problem schema).
 
 ---
 
@@ -553,7 +502,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ## 10. Sources
 
-All accessed 2026-12-29; refresh follow-up sources accessed 2026-12-31. RFC links point to the stated sections; claims above cite inline.
+All accessed 2026-12-29. RFC links point to the stated sections; claims above cite inline.
 
 **Specs & RFCs**
 
@@ -592,8 +541,4 @@ All accessed 2026-12-29; refresh follow-up sources accessed 2026-12-31. RFC link
 24. Swagger 3.2 support — https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/
 25. Redocly 3.2 support (2026-03-11) — https://redocly.com/blog/openapi-3-2
 26. OpenAPI Generator issue #22728 — https://github.com/OpenAPITools/openapi-generator/issues/22728 · swagger-parser issue #2248 — https://github.com/swagger-api/swagger-parser/issues/2248
-27. Google AIP-151 (Long-running operations) — https://google.aip.dev/151
-28. Microsoft Azure Architecture Center — Asynchronous Request-Reply pattern — https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply
-29. PHP `max_execution_time` — https://www.php.net/manual/en/info.configuration.php#ini.max-execution-time · nginx `proxy_read_timeout` — https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout
-30. FreshRSS `feedController.php` — https://github.com/FreshRSS/FreshRSS/blob/1.31.0/app/Controllers/feedController.php · `actualize_script.php` — https://github.com/FreshRSS/FreshRSS/blob/1.31.0/app/actualize_script.php
 27. openapi.tools v3.2 early adopters — https://openapi.tools/collections/openapi-v3-2-early-adopters

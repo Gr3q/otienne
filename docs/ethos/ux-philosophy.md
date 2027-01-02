@@ -29,7 +29,7 @@ Three states: unread, in progress, read. Opening doesn't mark read/remove from F
 No tags/auto-tagging/tag UI/editing Version 0; Post-Version 0 research-first; do not reintroduce piecemeal.
 
 ### State is durable, per-user and honest about sync
-Reading state/progress, read later, starred, dismissed, preferences durable and scoped to signed-in user; consistent across sessions and devices where backend supports. Preferences (controls, gesture hint, Post-Version 0 onboarding/add-feed context) sync when backend stores server-side preferences (FreshRSS optional extension or future self-hosted); otherwise local per user on device. Immediate feedback, survive refreshes, undoable mistakes, Dismissed restore. See [Backend](../foundations/technical/design/backend.md).
+Reading state/progress, read later, starred, dismissed, and reader-app preferences are durable and scoped to the signed-in user; reader state is consistent across sessions and devices where the backend supports it, while reader-app preferences (controls, gesture hint, Post-Version 0 onboarding/add-feed context) stay local per user on device. Immediate feedback, survive refreshes, undoable mistakes, Dismissed restore. See [Backend](../foundations/technical/design/backend.md).
 
 ### Calm interaction
 No surprising movement. Opening/returning keeps place. Read card stays in place until next explicit refresh even when read hidden. Removals undoable. Destructive-looking confirmations reserved for account actions.

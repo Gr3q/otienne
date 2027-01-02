@@ -192,10 +192,12 @@ impl CalmColumnWireClient {
     /// Returns all currently available articles in the requested order, defaulting
     /// to newest-published first. Filters combine with AND: source, reading state,
     /// and optional read-later, starred, and dismissed flags. Omitted filters
-    /// impose no constraint; boolean flags constrain to the chosen value. Field
-    /// projection requires the sparse-fields capability, and cursors bind the
-    /// complete query including filters, sorting, and field selection. Absence is
-    /// not removal.
+    /// impose no constraint; boolean flags constrain to the chosen value. An
+    /// optional per-source cap limits each source's contribution under the
+    /// requested order before merging and pagination. Field projection requires
+    /// the sparse-fields capability, and cursors bind the complete query including
+    /// filters, sorting, per-source cap, and field selection. Absence is not
+    /// removal.
     ///
     /// * Path: `GET /articles`
     pub async fn list_articles(
@@ -233,10 +235,12 @@ impl CalmColumnWireClient {
     /// content, and state positions at the server's current point when no token is
     /// supplied. Requesting a subset of streams advances only those streams and
     /// preserves the others. Intermediate pages carry a continuation link; only the
-    /// final page advances the resumable next token. State changes never require
-    /// content reads. Removals are explicit and never inferred from omission;
-    /// expired or unknown tokens require a full resync from list endpoints. Requires
-    /// the delta-sync capability.
+    /// final page advances the resumable next token. Continuation cursors expire
+    /// after the published sync-session retention window; an expired or unknown
+    /// continuation cursor requires restarting from the original token. State
+    /// changes never require content reads. Removals are explicit and never
+    /// inferred from omission; expired or unknown tokens require a full resync
+    /// from list endpoints. Requires the delta-sync capability.
     ///
     /// * Path: `GET /changes`
     pub async fn get_changes(

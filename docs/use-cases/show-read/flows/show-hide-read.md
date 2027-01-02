@@ -13,5 +13,5 @@ flowchart TD
 
 1. Top-bar Show read toggle (mirrored in Feed controls) applies immediately without reload.
 2. Off hides finished/read, keeps unread/in-progress (progress line stays); on shows read dimmed + Read marker in chronological order; scroll anchors nearest remaining card.
-3. State remembered per page/synced where available; reading state never changed; dismissed never shown outside Dismissed.
+3. State remembered per page locally per user; reading state never changed; dismissed never shown outside Dismissed.
 4. Empty result shows calm empty state with Show read action; First X eligibility evaluated after Show read; no counts.

@@ -141,13 +141,7 @@ paths:
         is not a removal; explicit removals appear as subscription tombstones in
         the change feed.
       parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
+        - $ref: '#/components/parameters/PageLimit'
         - name: cursor
           in: query
           required: false
@@ -197,10 +191,12 @@ paths:
         Returns all currently available articles in the requested order, defaulting
         to newest-published first. Filters combine with AND: source, reading state,
         and optional read-later, starred, and dismissed flags. Omitted filters
-        impose no constraint; boolean flags constrain to the chosen value. Field
-        projection requires the sparse-fields capability, and cursors bind the
-        complete query including filters, sorting, and field selection. Absence is
-        not removal.
+        impose no constraint; boolean flags constrain to the chosen value. An
+        optional per-source cap limits each source's contribution under the
+        requested order before merging and pagination. Field projection requires
+        the sparse-fields capability, and cursors bind the complete query including
+        filters, sorting, per-source cap, and field selection. Absence is not
+        removal.
       parameters:
         - name: sourceId
           in: query
@@ -216,11 +212,7 @@ paths:
           schema:
             type: array
             items:
-              type: string
-              enum:
-                - unread
-                - inProgress
-                - read
+              $ref: '#/components/schemas/ReadingStateInput'
             uniqueItems: true
           description: Matches articles in any listed reading state; omission matches any state.
         - name: readLater
@@ -263,20 +255,20 @@ paths:
               - desc
             default: desc
           description: Direction for the primary sort; omission defaults to descending. Articles without the chosen timestamp follow those with one in either direction, and ties resolve by ascending article identifier.
-        - name: limit
+        - name: maxPerSource
           in: query
           required: false
           schema:
             type: integer
             minimum: 1
-            maximum: 200
-            default: 50
+          description: Caps matching articles to at most this many per source in the requested order before merging and paginating; omission applies no per-source cap.
+        - $ref: '#/components/parameters/PageLimit'
         - name: cursor
           in: query
           required: false
           schema:
             type: string
-          description: Opaque cursor from the previous page; bound to the complete query including all filters, sorting, and field selection.
+          description: Opaque cursor from the previous page; bound to the complete query including all filters, sorting, per-source cap, and field selection.
         - name: fields
           in: query
           required: false
@@ -349,10 +341,12 @@ paths:
         content, and state positions at the server's current point when no token is
         supplied. Requesting a subset of streams advances only those streams and
         preserves the others. Intermediate pages carry a continuation link; only the
-        final page advances the resumable next token. State changes never require
-        content reads. Removals are explicit and never inferred from omission;
-        expired or unknown tokens require a full resync from list endpoints. Requires
-        the delta-sync capability.
+        final page advances the resumable next token. Continuation cursors expire
+        after the published sync-session retention window; an expired or unknown
+        continuation cursor requires restarting from the original token. State
+        changes never require content reads. Removals are explicit and never
+        inferred from omission; expired or unknown tokens require a full resync
+        from list endpoints. Requires the delta-sync capability.
       parameters:
         - name: since
           in: query
@@ -371,20 +365,13 @@ paths:
               type: string
               enum: [subscriptions, content, state]
           description: Change streams to return and advance; omission requests all streams. Unrequested stream positions stay unchanged in the returned final token.
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
+        - $ref: '#/components/parameters/PageLimit'
         - name: cursor
           in: query
           required: false
           schema:
             type: string
-          description: Opaque continuation cursor; other query parameters must be omitted.
+          description: Opaque continuation cursor; other query parameters must be omitted. It expires after the published sync-session retention window.
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
@@ -765,14 +752,7 @@ paths:
         jobs are not found.
       parameters:
         - $ref: '#/components/parameters/JobId'
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
+        - $ref: '#/components/parameters/PageLimit'
         - name: cursor
           description: Opaque cursor from the previous page's next link.
           in: query
@@ -820,6 +800,14 @@ components:
       bearerFormat: opaque
       description: "Opaque bearer token for an authenticated session. Operations are scoped to the authenticated user; authentication flows are handled separately."
   parameters:
+    PageLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+      description: Page size; omit for the server-published default. Values above the server-published maximum are rejected.
     IfNoneMatch:
       name: If-None-Match
       in: header
@@ -1120,6 +1108,7 @@ components:
               type: integer
               minimum: 0
             syncSessionRetentionSeconds:
+              description: How long an in-progress delta continuation session remains valid before its continuation cursor expires.
               type: integer
               minimum: 0
             idempotencyRetentionSeconds:
@@ -1265,6 +1254,14 @@ components:
         state:
           description: Independent reader-state facets for this article.
           $ref: '#/components/schemas/ArticleState'
+    ReadingState:
+      description: Current reading state.
+      type: string
+      enum: [unread, inProgress, read]
+    ReadingStateInput:
+      description: Reading-state value accepted by article filters and state updates.
+      type: string
+      enum: [unread, inProgress, read]
     ArticleState:
       description: Independent reader-state facets for one article.
       type: object
@@ -1272,9 +1269,7 @@ components:
       required: [readingState, readLater, starred, dismissed]
       properties:
         readingState:
-          description: Current reading state.
-          type: string
-          enum: [unread, inProgress, read]
+          $ref: '#/components/schemas/ReadingState'
         progress:
           $ref: '#/components/schemas/ReadingProgress'
         lastReadAt:
@@ -1579,8 +1574,7 @@ components:
       properties:
         readingState:
           description: New reading state.
-          type: string
-          enum: [unread, inProgress, read]
+          $ref: '#/components/schemas/ReadingStateInput'
         progress:
           description: New progress marker; explicit null clears saved progress, while omission leaves it unchanged.
           anyOf:
@@ -1651,8 +1645,8 @@ components:
       additionalProperties: false
       properties:
         sourceIds:
+          description: Sources to refresh; omission refreshes all sources. Count is bounded by the published refresh-source limit.
           type: array
-          maxItems: 200
           items:
             type: string
     RefreshAccepted:

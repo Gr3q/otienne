@@ -222,7 +222,7 @@ Trigger: avatar/initial. Menu:
 - **Dismissed articles** → S-05 (top row; Dismissed is not a bottom-nav tab).
 - **Appearance:** System (default)/Light/Dark ([design-system.md](../foundations/visual/design-system.md)).
 - **Reading settings** → S-24.
-- Quiet note *"Preferences are saved on this device."* if server prefs unavailable.
+- Quiet note *"Preferences are saved on this device."*
 - **Help** — gestures, progress, Read later, Reading settings/immersive, Refresh (`r`), shortcuts; also `?` desktop.
 - **Sign out** destructive.
 Sign-out dialog: "Sign out?"; "Your saved sign-in will be removed from this device. Your cached articles, settings, and reader state stay on this device and stay hidden until you sign in again." If pending changes: *"These changes haven't synced yet. They'll stay on this device and sync after you sign in again."* + explicit scrollable list grouped by type naming affected article/preference (e.g. "Reading progress · The quiet architecture of a reading room", "Read later · Small sites, long memories", "Favourite · …", "Dismissed · …", "Feed controls · Newest per feed"); no counts/badges; **Keep me signed in** (safe default) / **Sign out anyway**. No forced block. Else Cancel/Sign out. Behavior F-02/AUTH-05/06 and [Auth](../foundations/technical/design/auth.md#sign-out); backend signs user out where supported; loading/error if backend sign-out fails (still remove saved sign-in and active connection, keep local data hidden, + explain). Settings stay in Account Version 0; future swipe/feeds later. Mock: M-91.

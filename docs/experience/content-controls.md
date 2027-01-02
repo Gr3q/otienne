@@ -4,7 +4,7 @@
 
 Evidence: [experience research](research/README.md#triage-content-controls-tags-and-gestures).
 
-State/preferences per-user durable; sync where server-side prefs available, else local per user Version 0 ([Backend](../foundations/technical/design/backend.md)).
+State and reader-app preferences per-user durable; preferences stay local per user on device ([Backend](../foundations/technical/design/backend.md)).
 
 ---
 
@@ -51,7 +51,7 @@ Six layers determine each list: **Dismissed** (permanent hiding every active lis
 ## Detailed behavior
 
 ### Show read
-Single top-bar filter; off hides finished/read, keeps **unread/in-progress** (progress line stays); on shows read dimmed + Read marker; label "Only unread" retired. Defaults above. Toggle immediate/no reload; anchors scroll nearest remaining card; never changes reading state; never shows dismissed outside Dismissed; per-page persisted/synced. Empty after toggle → calm state with Show read action.
+Single top-bar filter; off hides finished/read, keeps **unread/in-progress** (progress line stays); on shows read dimmed + Read marker; label "Only unread" retired. Defaults above. Toggle immediate/no reload; anchors scroll nearest remaining card; never changes reading state; never shows dismissed outside Dismissed; per-page persisted locally per user. Empty after toggle → calm state with Show read action.
 
 ### First X per feed
 At most **X** eligible non-dismissed non-deferred articles per source in Feed; eligibility after Dismissed/Read later/Show read: Show read off → newest X unread/in-progress eligible; on → newest X eligible regardless reading state; Feed merges included sources newest-first. Per-source cap; e.g. A First 5, B All, C First 3 → 5+all+3 merged.

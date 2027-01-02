@@ -71,7 +71,7 @@ jobs:
           pnpm android:apk:debug
       - uses: actions/upload-artifact@v7
         with:
-          name: otium-android-debug
+          name: calmcolumn-android-debug
           path: apps/reader/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -130,7 +130,7 @@ jobs:
           pnpm android:apk:release
       - uses: actions/upload-artifact@v7
         with:
-          name: otium-android-release
+          name: calmcolumn-android-release
           path: apps/reader/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
           if-no-files-found: error
           retention-days: 14

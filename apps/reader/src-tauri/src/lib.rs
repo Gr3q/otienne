@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use otium_greader_auth::GreaderAuthProvider;
-use otium_greader_runtime::GReaderRuntime;
-use otium_local_auth::LocalAuthProvider;
-use otium_reader_core::{
+use calmcolumn_greader_auth::GreaderAuthProvider;
+use calmcolumn_greader_runtime::GReaderRuntime;
+use calmcolumn_local_auth::LocalAuthProvider;
+use calmcolumn_reader_core::{
     AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthProvider,
     AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
     RedirectResult, Session, SignOutOutcome, SqliteAppStorage, UserPreferences,
@@ -191,7 +191,7 @@ pub fn run() {
             preferences_set_preference,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Otium");
+        .expect("error while building CalmColumn");
     app.run(|app_handle, event| {
         let retry_cleanup = matches!(
             event,

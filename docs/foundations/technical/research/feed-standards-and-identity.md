@@ -3,7 +3,7 @@
 # Feed formats, article identity, and HTTP fetching — standards research
 
 - **Date:** 2026-12-29
-- **Purpose:** cited findings on feed formats, stable article identity, content fields, and HTTP feed-fetching standards, to inform Otium's canonical article/feed domain model and the backend contract.
+- **Purpose:** cited findings on feed formats, stable article identity, content fields, and HTTP feed-fetching standards, to inform CalmColumn's canonical article/feed domain model and the backend contract.
 - **Method:** every primary source below was fetched on 2026-12-29 (RFCs from rfc-editor.org as plain text; RSS Advisory Board, JSON Feed, W3C, opml.org, IANA pages over HTTPS). Quotes are verbatim from the fetched texts; section numbers refer to the cited document. Items marked **[R]** are recommendations (not from specs); items marked **[U]** are unverified or ambiguous.
 - **Scope note:** this report is input material for canonical model discussion. Proposals below assume calm reader semantics (no user-visible unread counts, explicit refresh only); internal storage/use of counts is allowed.
 
@@ -334,12 +334,12 @@ Everything in this section is **[R]** (engineering synthesis of the facts above)
 
 ### 7.1 Canonical feed record
 
-- `feed_id` (Otium-assigned, stable), `subscribed_url` (user-entered; the OPML `xmlUrl`), `final_url` (post-redirect), `publisher_self_url` (from `atom:link rel="self"` / `feed_url` when present), publisher `feed atom:id` (Atom; stable across publisher-side moves — the most durable feed identity when present), display metadata (title, description, site URL, icon), format tag, validators (`etag`, `last_modified`), fetch bookkeeping (`last_fetch_at`, `last_status`, `last_error`).
-- Feed identity for user-facing state = the Otium `feed_id`; all URL/`self`/`id` columns are reconciled metadata. A moved feed (301 chain or RSS `<redirect>`) updates metadata, never creates a new feed record, and never orphans article state.
+- `feed_id` (CalmColumn-assigned, stable), `subscribed_url` (user-entered; the OPML `xmlUrl`), `final_url` (post-redirect), `publisher_self_url` (from `atom:link rel="self"` / `feed_url` when present), publisher `feed atom:id` (Atom; stable across publisher-side moves — the most durable feed identity when present), display metadata (title, description, site URL, icon), format tag, validators (`etag`, `last_modified`), fetch bookkeeping (`last_fetch_at`, `last_status`, `last_error`).
+- Feed identity for user-facing state = the CalmColumn `feed_id`; all URL/`self`/`id` columns are reconciled metadata. A moved feed (301 chain or RSS `<redirect>`) updates metadata, never creates a new feed record, and never orphans article state.
 
 ### 7.2 Canonical article record
 
-- Identity: `article_id` (Otium-assigned), `feed_id`, `native_id` (verbatim string; nullable only for guid-less RSS → weak hash per §3.7-3), `native_id_is_weak` flag, `permalink` (resolved absolute), plus optional syndication provenance (`source_feed_url` / `atom:source` metadata).
+- Identity: `article_id` (CalmColumn-assigned), `feed_id`, `native_id` (verbatim string; nullable only for guid-less RSS → weak hash per §3.7-3), `native_id_is_weak` flag, `permalink` (resolved absolute), plus optional syndication provenance (`source_feed_url` / `atom:source` metadata).
 - Content: `title_text`, `summary_text` (plain), `content_html` / `content_text` (nullable, mutually derived from source type), `content_completeness` ∈ {full, summary_only, link_only, unknown}, `language`, `authors[]`, `published_at`, `updated_at`, `categories_raw[]`, `attachments[]`, `preview_image`.
 - Derivations (computed, not stored as truth): word count / read-time estimate from `content_text`-equivalent sanitized text (WPM evidence in §4.8; never derived from missing/external-only content), sanitized render-ready HTML.
 - Reader state lives in separate per-user tables keyed by `article_id` (dismissed / read-state / position / starred / read-later), so re-parsing content on refresh can never touch state — mechanical enforcement of state independence.

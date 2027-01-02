@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use async_trait::async_trait;
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     AccountRef, AttemptId, AuthError, AuthErrorCategory, AuthOption, AuthOptionKind, AuthProvider,
     AuthStep, BackendConnection, BackendConnectionDraft, ConnectionId, CredentialField,
     CredentialValues, OptionId, RedirectResult, RemoteSignOut, Session, SessionRef, SignOutOutcome,

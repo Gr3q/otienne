@@ -20,7 +20,7 @@ Use cases are the parent layer for behaviour. Each use case has its own folder w
 - **Success moment:** dismisses noisy "weekly roundup"; gone and never returns.
 
 ### Jonas — the heavy self-hoster
-- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; the FreshRSS ClientAuth bridge extension supports native Form/HTTP auth and direct OIDC/SSO, while the FreshRSS (extension) service requires both the ClientAuth bridge and the Otium FreshRSS extension (full Otium HTTP backend: reader data, server-side state/preferences), currently an installable metadata stub whose reader API is not implemented yet.
+- **Context:** Runs FreshRSS with SSO/HTTP auth; 150+ feeds incl. authenticated, truncated, irregular/niche. Plain FreshRSS connects through the GReader backend; the FreshRSS ClientAuth bridge extension supports native Form/HTTP auth and direct OIDC/SSO, while the FreshRSS (extension) service requires both the ClientAuth bridge and the CalmColumn FreshRSS extension (full CalmColumn HTTP backend: reader data, server-side state/preferences), currently an installable metadata stub whose reader API is not implemented yet.
 - **Goal:** Keep setup powerful/accurate; configure feeds without hunting; trust state consistent across devices.
 - **Frustrations:** Feed settings powerful but buried; alternatives slow/bloated/give up control.
 - **Needs:** GReader API-password sign-in that works with plain FreshRSS regardless of its web access mode; fast reader; full feed settings behind progressive disclosure; durable synced state; FreshRSS-specific SSO/redirect through the FreshRSS ClientAuth bridge extension or self-hosted backend.
@@ -94,7 +94,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 | [J17](read-article/journeys/fit-viewport-proposed.md) | Maya opens a short article that fits the screen (proposed — OQ-42 validation) | [M-140–M-147](read-article/journeys/fit-viewport-proposed-mocks.html) |
 | [J18](read-article/journeys/external-link-only-proposed.md) | Sam follows a link-only article outside the app (proposed — OQ-42 validation) | [M-148–M-153](read-article/journeys/external-link-only-proposed-mocks.html) |
 | [J19](read-article/journeys/media-only-proposed.md) | Maya plays a media-only item (proposed — OQ-42 validation) | [M-154–M-157](read-article/journeys/media-only-proposed-mocks.html) |
-| [J20](read-article/journeys/excerpts-and-read-in-otium-proposed.md) | Maya meets excerpts, unavailable content, and Read in Otium (proposed — OQ-42 validation) | [M-158–M-163](read-article/journeys/excerpts-and-read-in-otium-proposed-mocks.html) |
+| [J20](read-article/journeys/excerpts-and-read-in-calmcolumn-proposed.md) | Maya meets excerpts, unavailable content, and Read in CalmColumn (proposed — OQ-42 validation) | [M-158–M-163](read-article/journeys/excerpts-and-read-in-calmcolumn-proposed-mocks.html) |
 
 ## Flow index
 
@@ -144,7 +144,7 @@ Each use case is from reader's view; main scenarios detailed as flow diagrams in
 | J17 Fit viewport (proposed — OQ-42) | Proposed fit flow, leave prompt, no-scroll indicator open, auto-read threshold, reclassification, manual overrides | OQ-42 (proposed; current canonical READ-01 content-fits rule unchanged) |
 | J18 External/link-only (proposed — OQ-42) | Proposed candidate links, Open original in progress, active-return confirmation, background/kill, comments candidate | OQ-42 (proposed) |
 | J19 Media-only (proposed — OQ-42) | Proposed explicit Play, verified natural end/manual finish, background/kill | OQ-42 (proposed) |
-| J20 Excerpts/unavailable/extraction (proposed — OQ-42) | Proposed excerpt/unavailable/loading rules, explicit Read in Otium candidate choice, success/failure fallback | OQ-42 (proposed) |
+| J20 Excerpts/unavailable/extraction (proposed — OQ-42) | Proposed excerpt/unavailable/loading rules, explicit Read in CalmColumn candidate choice, success/failure fallback | OQ-42 (proposed) |
 
 ## Original use-case index
 

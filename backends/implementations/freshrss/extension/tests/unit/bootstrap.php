@@ -13,7 +13,7 @@ final class FreshRSS_Context {
 
 require_once dirname(__DIR__, 2) . '/xExtension-ClientAuth/autoload.php';
 
-$dataPath = sys_get_temp_dir() . '/otium-client-auth-' . bin2hex(random_bytes(8));
+$dataPath = sys_get_temp_dir() . '/calmcolumn-client-auth-' . bin2hex(random_bytes(8));
 if (!mkdir($dataPath, 0700, true)) {
 	throw new RuntimeException('Could not create temp data directory');
 }

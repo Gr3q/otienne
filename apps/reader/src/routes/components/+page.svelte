@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-  <title>Components — Otium</title>
+  <title>Components — CalmColumn</title>
 </svelte:head>
 
 <main

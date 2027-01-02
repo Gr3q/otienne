@@ -11,7 +11,7 @@ $approvalServer = startPhpServer(
 	__DIR__ . '/../fixtures/approval-router.php',
 	[
 		'CLIENT_AUTH_CLIENTS' => TEST_CLIENT_AUTH_CLIENTS,
-		'OTIUM_TEST_DATA_PATH' => DATA_PATH,
+		'CALMCOLUMN_TEST_DATA_PATH' => DATA_PATH,
 	],
 );
 try {
@@ -48,9 +48,9 @@ try {
 		'authorize login preserves original request',
 	);
 
-	$approval = httpRequest('GET', $authorizeUrl, null, ['Cookie: otium_test_auth=1']);
+	$approval = httpRequest('GET', $authorizeUrl, null, ['Cookie: calmcolumn_test_auth=1']);
 	check($approval['status'] === 200, 'authorize page renders');
-	check(str_contains($approval['body'], 'Authorize Otium'), 'approval names client');
+	check(str_contains($approval['body'], 'Authorize CalmColumn'), 'approval names client');
 	check(str_contains($approval['body'], 'action="./?c=ClientAuth&amp;a=authorize"'), 'approval form action escaped once');
 	check(!str_contains($approval['body'], '&amp;amp;'), 'approval form action not double escaped');
 	check(str_contains($approval['body'], 'value="test-csrf-token"'), 'approval carries CSRF token');
@@ -60,7 +60,7 @@ try {
 	$postUrl = $approvalServer['base'] . '/?c=ClientAuth&a=authorize';
 	$postHeaders = [
 		'Content-Type: application/x-www-form-urlencoded',
-		'Cookie: otium_test_auth=1',
+		'Cookie: calmcolumn_test_auth=1',
 	];
 
 	$missingCsrf = httpRequest('POST', $postUrl, http_build_query($postFields + ['decision' => 'approve']), $postHeaders);
@@ -106,7 +106,7 @@ try {
 	check(is_array($approvedRecord) && ($approvedRecord['username'] ?? '') === 'alice', 'approval code exchanges');
 
 	$badRedirectFields = $postFields;
-	$badRedirectFields['redirect_uri'] = 'otium://auth/callback';
+	$badRedirectFields['redirect_uri'] = 'calmcolumn://auth/callback';
 	$badRedirect = httpRequest(
 		'POST',
 		$postUrl,

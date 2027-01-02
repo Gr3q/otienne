@@ -105,7 +105,7 @@
 </script>
 
 <svelte:head>
-  <title>Otium</title>
+  <title>CalmColumn</title>
 </svelte:head>
 
 <div

@@ -2,7 +2,7 @@
 
 # Credential storage, saved multi-account switching, and local device unlock
 
-Research report for Otium (Tauri 2 desktop + mobile, Rust core, client-only SvelteKit UI). Scope: where backend credentials/session material live per saved account, how account switching works without re-entering credentials, and how a local device gate (biometric/passcode) relates to backend auth. Backend auth itself (GReader API-password credentials, session lifecycle) is governed by `docs/foundations/technical/design/auth.md` and is deliberately kept separate here: **backend credentials are what we store; the device gate is only how/when the app may use them.**
+Research report for CalmColumn (Tauri 2 desktop + mobile, Rust core, client-only SvelteKit UI). Scope: where backend credentials/session material live per saved account, how account switching works without re-entering credentials, and how a local device gate (biometric/passcode) relates to backend auth. Backend auth itself (GReader API-password credentials, session lifecycle) is governed by `docs/foundations/technical/design/auth.md` and is deliberately kept separate here: **backend credentials are what we store; the device gate is only how/when the app may use them.**
 
 Written 2026-12-29. All external claims below were checked against official docs or source on this date unless explicitly marked **[UNVERIFIED]**. Fetched versions: Tauri plugins-workspace v2 branch, keyring 4.2.0 / keyring-core ecosystem (wiki documents 5.0+ direction), argon2 0.6.0, chacha20poly1305 0.11.0, zeroize 1.9.2, secrecy 0.10.3, rusqlite 0.44.0, androidx security-crypto 1.1.0.
 
@@ -92,7 +92,7 @@ The honest statement: OS stores defend the *at-rest* and *cross-app/cross-user* 
 | [`tauri-plugin-keyring-store` (s00d)](https://github.com/s00d/tauri-plugin-keyring-store) 0.3.2 | Stronghold-shaped API over `keyring-core`, no snapshot file | Single maintainer; recent (2026); promising shape, unproven. |
 | [`tauri-plugin-secure-storage`](https://crates.io/crates/tauri-plugin-secure-storage) 1.5.0 / [`tauri-plugin-secure-keystore`](https://crates.io/crates/tauri-plugin-secure-keystore) 0.0.2 | System-keyring wrapper / encrypted KV w/ optional biometric lock | Early/experimental versions. |
 
-None of these is needed if the Rust core talks to the keyring crates directly — which fits Otium's architecture better anyway (auth and storage belong in Rust core crates without Tauri types; the Tauri layer stays a thin bridge).
+None of these is needed if the Rust core talks to the keyring crates directly — which fits CalmColumn's architecture better anyway (auth and storage belong in Rust core crates without Tauri types; the Tauri layer stays a thin bridge).
 
 ### 3.3 Rust crates (versions verified on docs.rs/crates.io today)
 
@@ -114,7 +114,7 @@ None of these is needed if the Rust core talks to the keyring crates directly �
 
 ---
 
-## 4. Threat model for Otium's local vault
+## 4. Threat model for CalmColumn's local vault
 
 **What we protect:** per-account API passwords and session tokens (full read/write access to the reader backend, including marking, starring, feed management), for all saved accounts, on a device that may be shared (desktop) or stolen (mobile).
 
@@ -124,7 +124,7 @@ None of these is needed if the Rust core talks to the keyring crates directly �
 2. **Other local users / other apps on the same machine** — mitigated by OS store isolation (keychain ACLs, Credential Manager per-user, Keystore per-app, Secret Service per-user).
 3. **Backup extraction / device migration** — mitigated by `ThisDeviceOnly` classes and Android backup-rule hygiene; consequence is benign (re-sign-in), never data corruption.
 4. **Malware in the user's own unlocked session** — *not mitigated by anything here*; OS vendors' guidance accepts this boundary. Our duties: minimize lifetime in memory (zeroize), never log secrets (redaction via `secrecy` types), never pass secrets through the webview more than necessary, keep vault ops in Rust-core commands.
-5. **Otium bugs leaking secrets** (crash logs, error strings embedding credentials, future telemetry) — process mitigations: secrets typed as `Secret<…>` end-to-end, deny-by-default redaction, no debug prints of auth structs.
+5. **CalmColumn bugs leaking secrets** (crash logs, error strings embedding credentials, future telemetry) — process mitigations: secrets typed as `Secret<…>` end-to-end, deny-by-default redaction, no debug prints of auth structs.
 
 **Explicit non-goals:** protecting reader *content* caches at rest (out of scope; ordinary app data), defending against root/kernel attackers, hiding *which servers* the user has accounts on (metadata stays in the plain DB; if that is deemed sensitive later, revisit).
 

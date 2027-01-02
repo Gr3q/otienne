@@ -47,7 +47,7 @@ withFreshRSSFixture([], static function (array $fixture): void {
 	$plainErrorCases = [
 		'unregistered client' => ['client_id' => 'not-registered'],
 		'missing client' => ['client_id' => null],
-		'unregistered redirect' => ['redirect_uri' => 'otium://auth/callback'],
+		'unregistered redirect' => ['redirect_uri' => 'calmcolumn://auth/callback'],
 		'missing redirect' => ['redirect_uri' => null],
 	];
 	foreach ($plainErrorCases as $label => $overrides) {
@@ -66,7 +66,7 @@ withFreshRSSFixture([], static function (array $fixture): void {
 		$fixture,
 		freshAuthorizationParams($state, $pkce['challenge']),
 	);
-	check(str_contains($approval['response']['body'], 'Authorize Otium'), 'approval page names client');
+	check(str_contains($approval['response']['body'], 'Authorize CalmColumn'), 'approval page names client');
 	check(str_contains($approval['response']['body'], FRESHRSS_USERNAME), 'approval page names FreshRSS user');
 	check($approval['fields']['response_type'] === 'code', 'approval page keeps response type');
 	check($approval['fields']['client_id'] === TEST_CLIENT_ID, 'approval page keeps client ID');
@@ -139,7 +139,7 @@ withFreshRSSFixture([], static function (array $fixture): void {
 	checkPlainResponse($badDecision, 400, 'Bad Request!', 'approval with unknown decision');
 
 	$badRedirectFields = $denyApproval['fields'];
-	$badRedirectFields['redirect_uri'] = 'otium://auth/callback';
+	$badRedirectFields['redirect_uri'] = 'calmcolumn://auth/callback';
 	$badRedirectFields['decision'] = 'approve';
 	$badRedirect = formPost(
 		$base . '/i/?c=ClientAuth&a=authorize',

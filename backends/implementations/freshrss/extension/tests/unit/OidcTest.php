@@ -7,7 +7,7 @@ use Firebase\JWT\JWT;
 use FreshRssClientAuth\ApiError;
 use FreshRssClientAuth\Oidc;
 
-$oidcDirectory = sys_get_temp_dir() . '/otium-oidc-' . bin2hex(random_bytes(8));
+$oidcDirectory = sys_get_temp_dir() . '/calmcolumn-oidc-' . bin2hex(random_bytes(8));
 if (!mkdir($oidcDirectory, 0700, true)) {
 	throw new RuntimeException('Could not create temp OIDC directory');
 }
@@ -33,7 +33,7 @@ file_put_contents($oidcDirectory . '/jwks.json', json_encode([
 file_put_contents($oidcDirectory . '/methods.json', json_encode(['client_secret_basic'], JSON_THROW_ON_ERROR));
 
 $oidcServer = startPhpServer(__DIR__ . '/../fixtures/oidc-router.php', [
-	'OTIUM_TEST_DIR' => $oidcDirectory,
+	'CALMCOLUMN_TEST_DIR' => $oidcDirectory,
 ]);
 $oidcClientId = 'client:id+with/% space';
 $oidcClientSecret = 'secret:with+slash/% space';

@@ -1,6 +1,6 @@
-# Contributing to Otium
+# Contributing to CalmColumn
 
-Otium is in the implementation phase, preparing **Version 0**. Contributions to the design corpus, research, mocks, and implementation are welcome. This document explains how contributions are judged, what I require, and how to get started.
+CalmColumn is in the implementation phase, preparing **Version 0**. Contributions to the design corpus, research, mocks, and implementation are welcome. This document explains how contributions are judged, what I require, and how to get started.
 
 ## What I require
 

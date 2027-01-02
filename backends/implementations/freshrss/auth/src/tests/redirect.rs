@@ -30,7 +30,7 @@ async fn oidc_redirects_directly_to_identity_provider_and_exchanges_code() {
     assert_eq!(query.get("response_type").map(String::as_str), Some("code"));
     assert_eq!(
         query.get("client_id").map(String::as_str),
-        Some("otium-client")
+        Some("calmcolumn-client")
     );
     assert_eq!(
         query.get("redirect_uri").map(String::as_str),

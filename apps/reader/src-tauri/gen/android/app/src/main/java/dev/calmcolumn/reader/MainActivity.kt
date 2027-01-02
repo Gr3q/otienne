@@ -1,4 +1,4 @@
-package dev.otium.reader
+package dev.calmcolumn.reader
 
 import android.content.Context
 import android.os.Bundle
@@ -9,7 +9,7 @@ class MainActivity : TauriActivity() {
     init {
       // The secret-store context is captured before super.onCreate(); load the
       // shared native library before Tauri's Android bootstrap does.
-      System.loadLibrary("otium_reader_lib")
+      System.loadLibrary("calmcolumn_reader_lib")
     }
   }
 

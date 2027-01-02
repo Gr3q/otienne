@@ -310,6 +310,107 @@ dependencies = [
 ]
 
 [[package]]
+name = "calmcolumn-freshrss-auth"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "calmcolumn-reader-core",
+ "getrandom 0.4.4",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "calmcolumn-greader-adapter"
+version = "0.0.0"
+
+[[package]]
+name = "calmcolumn-greader-auth"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "calmcolumn-greader-runtime",
+ "calmcolumn-reader-core",
+ "keyring-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "wiremock",
+]
+
+[[package]]
+name = "calmcolumn-greader-runtime"
+version = "0.0.0"
+dependencies = [
+ "greader_api",
+ "reqwest",
+ "tokio",
+ "wiremock",
+]
+
+[[package]]
+name = "calmcolumn-local-auth"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "calmcolumn-reader-core",
+ "refinery",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "calmcolumn-reader"
+version = "0.0.0"
+dependencies = [
+ "android-native-keyring-store",
+ "apple-native-keyring-store",
+ "calmcolumn-greader-auth",
+ "calmcolumn-greader-runtime",
+ "calmcolumn-local-auth",
+ "calmcolumn-reader-core",
+ "jni 0.21.1",
+ "jni 0.22.4",
+ "keyring-core",
+ "rustls-platform-verifier",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tokio",
+ "windows-native-keyring-store",
+ "zbus-secret-service-keyring-store",
+]
+
+[[package]]
+name = "calmcolumn-reader-core"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "keyring-core",
+ "refinery",
+ "refinery-core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "camino"
 version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2519,107 +2620,6 @@ checksum = "7e27344bab6bd370563c941d3bc338c1af8c6b93245abbe4a9a75f7c03a8c41f"
 dependencies = [
  "futures-core",
  "pin-project-lite",
-]
-
-[[package]]
-name = "otium-freshrss-auth"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "getrandom 0.4.4",
- "otium-reader-core",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "tokio",
- "url",
- "wiremock",
-]
-
-[[package]]
-name = "otium-greader-adapter"
-version = "0.0.0"
-
-[[package]]
-name = "otium-greader-auth"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "keyring-core",
- "otium-greader-runtime",
- "otium-reader-core",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "wiremock",
-]
-
-[[package]]
-name = "otium-greader-runtime"
-version = "0.0.0"
-dependencies = [
- "greader_api",
- "reqwest",
- "tokio",
- "wiremock",
-]
-
-[[package]]
-name = "otium-local-auth"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "otium-reader-core",
- "refinery",
- "rusqlite",
- "serde_json",
- "tempfile",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "otium-reader"
-version = "0.0.0"
-dependencies = [
- "android-native-keyring-store",
- "apple-native-keyring-store",
- "jni 0.21.1",
- "jni 0.22.4",
- "keyring-core",
- "otium-greader-auth",
- "otium-greader-runtime",
- "otium-local-auth",
- "otium-reader-core",
- "rustls-platform-verifier",
- "serde_json",
- "tauri",
- "tauri-build",
- "tokio",
- "windows-native-keyring-store",
- "zbus-secret-service-keyring-store",
-]
-
-[[package]]
-name = "otium-reader-core"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "keyring-core",
- "refinery",
- "refinery-core",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "time",
- "tokio",
- "uuid",
 ]
 
 [[package]]

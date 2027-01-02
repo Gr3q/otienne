@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$dataPath = getenv('OTIUM_TEST_DATA_PATH');
+$dataPath = getenv('CALMCOLUMN_TEST_DATA_PATH');
 if (!is_string($dataPath) || $dataPath === '') {
 	http_response_code(500);
 	exit;
@@ -55,7 +55,7 @@ final class FreshRSS_Auth {
 
 	public static function hasAccess(): bool {
 		$cookie = is_string($_SERVER['HTTP_COOKIE'] ?? null) ? $_SERVER['HTTP_COOKIE'] : '';
-		return preg_match('/(?:^|;\s*)otium_test_auth=1(?:;|$)/', $cookie) === 1;
+		return preg_match('/(?:^|;\s*)calmcolumn_test_auth=1(?:;|$)/', $cookie) === 1;
 	}
 
 	public static function csrfToken(): string {

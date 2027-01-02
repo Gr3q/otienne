@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use otium_reader_core::storage::{migrate_database, open_sqlite_connection};
-use otium_reader_core::{AuthError, AuthErrorCategory};
+use calmcolumn_reader_core::storage::{migrate_database, open_sqlite_connection};
+use calmcolumn_reader_core::{AuthError, AuthErrorCategory};
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 

@@ -71,15 +71,15 @@ function startFreshRSSFixture(array $options = []): array {
 
 	$apiEnabled = $options['apiEnabled'] ?? true;
 	$authType = $options['authType'] ?? 'form';
-	$extensionsEnabled = $options['extensionsEnabled'] ?? ['ClientAuth' => true, 'Otium' => true];
-	$copyExtensions = $options['copyExtensions'] ?? ['ClientAuth', 'Otium'];
+	$extensionsEnabled = $options['extensionsEnabled'] ?? ['ClientAuth' => true, 'CalmColumn' => true];
+	$copyExtensions = $options['copyExtensions'] ?? ['ClientAuth', 'CalmColumn'];
 	$clients = $options['clients'] ?? TEST_CLIENT_AUTH_CLIENTS;
 
 	$token = bin2hex(random_bytes(8));
-	$container = 'otium-freshrss-it-' . $token;
+	$container = 'calmcolumn-freshrss-it-' . $token;
 	$port = freePort();
 	$base = 'http://127.0.0.1:' . $port;
-	$tempRoot = sys_get_temp_dir() . '/otium-freshrss-it-' . $token;
+	$tempRoot = sys_get_temp_dir() . '/calmcolumn-freshrss-it-' . $token;
 	$dataDirectory = $tempRoot . '/data';
 	$extensionsDirectory = $tempRoot . '/extensions';
 	$cookieFile = $tempRoot . '/cookies.txt';

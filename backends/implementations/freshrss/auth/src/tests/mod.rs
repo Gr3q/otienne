@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use otium_reader_core::{
+use calmcolumn_reader_core::{
     AppStorage, PendingSecretCleanup, SavedAccount, SecretStore, SessionSecretStore, StorageError,
     UserPreferences,
 };
@@ -23,7 +23,7 @@ struct FakeState {
     validation_unavailable: AtomicBool,
     api_disabled: AtomicBool,
     maintenance: AtomicBool,
-    otium_present: AtomicBool,
+    calmcolumn_present: AtomicBool,
     client_auth_present: AtomicBool,
     last_oidc_exchange: Mutex<Option<BTreeMap<String, String>>>,
     last_code_exchange: Mutex<Option<BTreeMap<String, String>>>,
@@ -52,7 +52,7 @@ impl FakeFreshRss {
             validation_unavailable: AtomicBool::new(false),
             api_disabled: AtomicBool::new(false),
             maintenance: AtomicBool::new(false),
-            otium_present: AtomicBool::new(true),
+            calmcolumn_present: AtomicBool::new(true),
             client_auth_present: AtomicBool::new(true),
             last_oidc_exchange: Mutex::new(None),
             last_code_exchange: Mutex::new(None),
@@ -129,8 +129,10 @@ impl FakeFreshRss {
         self.state.maintenance.store(maintenance, Ordering::SeqCst);
     }
 
-    fn set_otium_present(&self, present: bool) {
-        self.state.otium_present.store(present, Ordering::SeqCst);
+    fn set_calmcolumn_present(&self, present: bool) {
+        self.state
+            .calmcolumn_present
+            .store(present, Ordering::SeqCst);
     }
 
     fn set_client_auth_present(&self, present: bool) {
@@ -193,8 +195,8 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
     let extension = query.get("ext").map(String::as_str);
     let action = query.get("action").map_or("", String::as_str);
     match extension {
-        Some("Otium") => {
-            if !state.otium_present.load(Ordering::SeqCst) {
+        Some("CalmColumn") => {
+            if !state.calmcolumn_present.load(Ordering::SeqCst) {
                 return ResponseTemplate::new(404).set_body_string("Not Found!");
             }
             if action == "metadata" {
@@ -230,7 +232,7 @@ fn metadata_response(state: &FakeState) -> ResponseTemplate {
     let oidc = state.oidc.then(|| {
         serde_json::json!({
             "authorization_endpoint": format!("{}/idp/authorize", state.base_url),
-            "client_id": "otium-client",
+            "client_id": "calmcolumn-client",
             "scopes": ["openid", "profile"],
         })
     });

@@ -1,12 +1,12 @@
 [package]
-name = "otium-reader"
+name = "calmcolumn-reader"
 version = "0.0.0"
 edition = "2024"
 license.workspace = true
 publish = false
 
 [lib]
-name = "otium_reader_lib"
+name = "calmcolumn_reader_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -14,10 +14,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 keyring-core = "1.1"
-otium-greader-auth = { path = "../../../backends/implementations/greader/auth" }
-otium-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
-otium-local-auth = { path = "../../../backends/implementations/local/auth" }
-otium-reader-core = { path = "../core" }
+calmcolumn-greader-auth = { path = "../../../backends/implementations/greader/auth" }
+calmcolumn-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
+calmcolumn-local-auth = { path = "../../../backends/implementations/local/auth" }
+calmcolumn-reader-core = { path = "../core" }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["sync"] }

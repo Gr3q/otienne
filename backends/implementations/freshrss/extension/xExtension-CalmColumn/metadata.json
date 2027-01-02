@@ -1,0 +1,8 @@
+{
+  "name": "CalmColumn",
+  "entrypoint": "CalmColumn",
+  "author": "CalmColumn contributors",
+  "description": "CalmColumn FreshRSS backend extension.",
+  "version": "0.1.0",
+  "type": "system"
+}

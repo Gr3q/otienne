@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace OtiumFreshRssBackend;
+namespace CalmColumnFreshRssBackend;
 
 final class Api {
 	public static function handle(): void {

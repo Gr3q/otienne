@@ -6,5 +6,5 @@
 - **Main scenario:**
   1. Off hides finished/read cards immediately; unread + in-progress stay (progress line stays).
   2. On shows read cards dimmed with Read marker in chronological order.
-- **Extensions:** Toggling anchors scroll nearest remaining card; dismissed never shown outside Dismissed; empty result shows calm empty state + Show read action. State never changes reading state; persisted per page/synced where available.
+- **Extensions:** Toggling anchors scroll nearest remaining card; dismissed never shown outside Dismissed; empty result shows calm empty state + Show read action. State never changes reading state; persisted per page locally per user.
 - **Postconditions:** Chosen visibility state stored per page; no counts.

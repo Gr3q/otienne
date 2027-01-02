@@ -52,8 +52,9 @@ Sanitization, rendering, and style choices belong to the app/reader; content rep
 
 - `readingState`: `unread`, `in_progress`, or `read` (three-state reading model);
 - `progress`: optional reading position for resume/progress display, plus its update time; exact position representation is a reader/implementation detail stored opaquely;
-- `readLater` (deferred): boolean;
+- `readLater` (deferred): boolean, with optional `readLaterAt` when deferred (needed for Read later ordering);
 - `starred`: boolean;
+- optional `lastReadAt` for the most recent reading activity (needed for In progress ordering);
 - `dismissed`: boolean, and `dismissedAt` when dismissed (needed for Dismissed ordering).
 
 State semantics are fixed by the [Backend doc](../../../docs/foundations/technical/design/backend.md):
@@ -71,36 +72,23 @@ State semantics are fixed by the [Backend doc](../../../docs/foundations/technic
 
 - kind: `feed`, `laterReadLater`, `laterInProgress`, `favourites`, `dismissed`, or `source{sourceId}`;
 - optional `showRead` for the view (effective value from preferences/app control);
-- optional opaque `cursor` and page size.
+- optional per-source cap for client view controls such as First X;
+- optional sort order and opaque `cursor` and page size.
 
 Filtering, ordering, and exclusions are contract-fixed by the Backend doc. A backend adapter MAY compute lists remotely or locally; results MUST be identical. No list response contains user-facing counts. Pagination is stable and cursor-based; clients MUST NOT rely on offsets.
 
-### Preferences
-
-**`Preferences`** is the typed, per-user preference record, grouped semantically:
-
-- **Presentation controls:** `showRead` per page (Feed, Later, Favourites, Dismissed, Source view); First X global default (All/preset/custom) with per-source overrides (use default/All/number); Include in Feed per source.
-- **Reading preferences:** reading preset, text size, line spacing, page width, reading typeface (including accessible options), progress visibility, immersive mode.
-- **Account state:** gesture-hint dismissed state; Post-Version 0 onboarding state (`not_started` / `completed` / `skipped`) when in scope.
-
-Rules:
-
-- All preferences are per user and validated; invalid values return `validation` with field ids and leave prior values unchanged.
-- Writes are idempotent/replay-safe; repeated/out-of-order writes for quick toggles resolve by latest intent where applicable.
-- **Reset presentation settings** resets Include in Feed and First X/overrides only; it MUST NOT change reading state, progress, read later, starred, dismissed, gesture hint, or onboarding state.
-- When a backend supports server-side preferences, the Backend doc's Post-Version 0 migration/reconciliation rules apply (server empty → migrate local atomically; local uncustomized → adopt server; both customized/differ → one-time reader choice; failure/offline → keep local/retry; extension removal → keep last-synced local copy; extension active → reconcile; sign-out keeps per-user local cache/prefs hidden; sign-in pulls/reconciles server prefs). These are idempotent and per user, with no notifications/badges/counts.
-- `Capabilities` reports whether preferences sync server-side; when unavailable, prefs are device-local per user. The app may show the approved quiet device-local note.
+### Reader-app preferences (outside backend contract)
+Reader-app preferences — gesture-hint dismissed, onboarding state, Show read per page, First X global and per-source overrides, Include in Feed per source, reading typography/layout/accessibility presets, progress visibility, immersive mode, and future swipe mapping — are app-owned and stored locally per user in Version 0. They are not backend records or operations in the current contract. Backend queries support generic filters, sorting, and per-source caps so the app can apply view controls without server-side preference storage. Cross-device preference sync for the CalmColumn backend is a deferred target requiring a separate approved product/API design; for example, a per-user `/preferences/{app-id}` resource where the app owns validation, versioning, and migration of its own JSON payload. The Connect all-server data-location copy remains the target while Account shows the Version 0 device note.
 
 ### Capabilities
 
 **`Capabilities`** is an additive map of semantic capability ids to typed metadata, reported per scope before operations. Initial capability families come from the approved Backend doc:
 
-- `serverPreferences` — preferences are backend-synced vs device-local (observable Account note);
 - future/Post-Version 0 families: `addSources` (discovery/preview/advanced options), `feedOptions`, `feedDerivedFiltering`, `rules`, `subscriptionLevels`; deferred features such as tags/OPML remain absent until approved.
 
 Rules:
 
-- An unavailable capability means dependent affordances are hidden or explained plainly; core Version 0 reading, state, lists, preferences, and explicit refresh remain usable.
+- An unavailable capability means dependent affordances are hidden or explained plainly; core Version 0 reading, state, lists, app-local preferences, and explicit refresh remain usable.
 - Unknown capability ids are ignored by older clients; adding a capability is additive. Capability meaning is never reused.
 - Capability checks MUST NOT reintroduce user-visible counts, notifications, automatic refresh, or backend-specific concepts.
 - If a previously reported capability disappears, operations relying on it return `unsupported`; the app can call `describeCapabilities` again.
@@ -159,9 +147,6 @@ All operations are asynchronous in spirit; blocking/threading/transport choices 
 - **`getArticleReading(ArticleId) -> { state: ArticleState, signals: ReadingSignals }`**
   - Returns durable reader state and reading signals for resume/ordering/detection. Privacy restrictions apply.
 
-- **`getPreferences() -> Preferences`**
-  - Returns per-user preferences from the active authority (backend or device-local per capability).
-
 ### Commands
 
 - **`markRead(articleIds, operationId?) -> OperationOutcome`**
@@ -182,12 +167,6 @@ All operations are asynchronous in spirit; blocking/threading/transport choices 
 - **`setDismissed(articleIds, dismissed: bool, operationId?) -> OperationOutcome`**
   - Dismiss/restore. Does not change reading/progress/later/star.
 
-- **`updatePreferences(patch: PreferencesPatch, operationId?) -> Preferences`**
-  - Applies a validated partial update (omitted fields unchanged; explicit unset allowed where defined); returns resulting validated preferences. No-op on validation failure.
-
-- **`resetPresentationSettings(operationId?) -> Preferences`**
-  - Resets Include in Feed and First X/overrides only; never other preferences or reader state.
-
 - **`refresh(sourceIds?: [SourceId]) -> OperationOutcome`**
   - The only operation that may fetch new content. Runs only when explicitly invoked by the app/reader; returns per-source applied/rejected outcomes. No background/scheduled/automatic behavior is implied. After it returns, list/content queries reflect updated data; UI preserves scroll/calm updates.
 
@@ -198,11 +177,11 @@ Version 0 has no public delta or cross-device state-reconciliation operation. A 
 1. **Scope isolation.** Every record/operation is scoped to `(connectionId, userId)`. Cross-scope handles are rejected (`not_found`/`unauthorized` without leaking existence). Sign-out clears credentials/session and active connection but keeps per-user local data (caches, queues, preferences, reader state) isolated and inaccessible until the same user signs in again; account removal clears it. The next user never sees prior data.
 2. **Content vs state.** Identity is durable across content refresh; content updates never reset state; state mutations never mutate unrelated facets; missing/absent items do not delete state.
 3. **List semantics.** All lists use the contract-fixed precedence/filters/order above; filtering execution is implementation-defined; no list/error/record exposes user-visible counts.
-4. **Explicit refresh only.** Loading, launch/resume, reconnect, state queries/mutations, list queries, preference writes, and background timing MUST NOT fetch or insert new content. Only explicit `refresh` may do so. State changes from another device MAY reconcile quietly but MUST NOT insert/fetch content, change ordering, notify, or add counts.
+4. **Explicit refresh only.** Loading, launch/resume, reconnect, state queries/mutations, list queries, and background timing MUST NOT fetch or insert new content. Only explicit `refresh` may do so. State changes from another device MAY reconcile quietly but MUST NOT insert/fetch content, change ordering, notify, or add counts.
 5. **Offline/cache/queue.** Per-user cache and queued actions are app/core-owned; state changes apply optimistically, queue atomically with local state, replay idempotently, latest intent wins for quick toggles, failures roll back affected UI, and retries never duplicate effects. Backend remains source of truth for backend-synced state; local backend storage is source of truth. Queue replay is deterministic infrastructure, not attention automation.
 6. **Auth handoff.** Adapters consume the Auth session/data capability; they never read credentials, log in, handle redirects/cookies, or sign out. Any rejected session becomes `session_expired`; the app invokes the Auth flow and preserves context; failed/cancelled re-auth keeps cached content visible/read-only for synced actions.
-7. **Privacy.** No tracking/analytics/behavioural profiling; feeds/state/progress/preferences stay with the chosen backend/app cache. Reading signals are resume/detection only. No notifications of any kind. Word count/read time are quiet metadata, never countdowns/pressure.
-8. **Storage authority.** The Backend adapter routes each domain to its authority; the app never branches on backend kind. Authority is internal to the adapter except observable capabilities (e.g., `serverPreferences`). Cache/outbox are always app/local; backend-authoritative domains are rebuilt/kept per backend; device-authoritative domains are durable locally and exportable. Per-account storage is isolated; sign-out/removal policies follow Auth.
+7. **Privacy.** No tracking/analytics/behavioural profiling; feeds/state/progress stay with the chosen backend or app cache; reader-app preferences stay in app-local per-user storage in Version 0 (cross-device preference sync deferred). Reading signals are resume/detection only. No notifications of any kind. Word count/read time are quiet metadata, never countdowns/pressure.
+8. **Storage authority.** The Backend adapter routes each domain to its authority; the app never branches on backend kind. Authority is internal to the adapter except observable capabilities. Cache/outbox are always app/local; backend-authoritative domains are rebuilt/kept per backend; device-authoritative domains are durable locally and exportable. Per-account storage is isolated; sign-out/removal policies follow Auth.
 
 ## 4. Storage authority and variant mappings
 
@@ -213,16 +192,15 @@ The table records **authority** (where truth lives for durable reader data); it 
 | Sources/subscriptions, article content/metadata | Backend + device cache | Backend + cache | Backend (local DB) | Backend + cache |
 | Server-native read/starred | Backend | Backend | Backend (local DB) | Backend |
 | Three-state reading, progress, read later, dismissed, reading signals | Device-authoritative; adapter merges with server read/star | Backend | Backend (local DB) | Backend |
-| Preferences/content controls | Device (quiet device-local note) | Backend (migration rules apply) | Backend (local DB) | Backend |
 | Offline queue/outbox | App/local only | App/local only | App/local (no remote sync) | App/local only |
 | Credentials/sessions | Auth vault, separate | Auth vault/extension auth, separate | Auth local store, separate | Auth provider/server, separate |
 
 - **GReader (Version 0):** shared GReader adapter serving the FreshRSS over GReader representation (`freshrss-greader`) through FreshRSS's standard API; other representations added after testing. Server provides sources/articles/content/read/star; app-local durable storage provides app-only states, reading signals, prefs, cache/outbox (device-authoritative and exportable); adapter combines them. Labels/tags are unexposed and MUST NOT be used to encode CalmColumn app state. Identity uses local `ArticleId` + adapter bindings (native canonical forms, publisher ID if available, normalized permalink fallback); missing items retain state; ambiguous matches create new articles. All counts are internal-only; user-visible counts are prohibited. Explicit refresh fetches through the client; no remote logout/session invention.
-- **FreshRSS extension (Version 0 auth; Backend adapter pending):** native FreshRSS auth, direct OIDC/SSO redirect, and extension-enforced access/session rules are Version 0 through the generic FreshRSS ClientAuth bridge and `freshrss-extension`; the separate CalmColumn FreshRSS extension implementing the full CalmColumn HTTP backend (reader data, server-side state/preferences), Backend adapter, and migration from GReader/plain FreshRSS remain deferred; the service requires both extensions; the CalmColumn extension is currently an installable metadata stub with the reader API not implemented yet, and Version 0 keeps preferences device-local while the Connect all-server copy remains the completed-backend target. When implemented, all durable reader state and preferences are backend-authoritative server-side from the start; FreshRSS auth stays in the FreshRSS Auth provider; extensions enforce FreshRSS access rules; migration preserves stable article identity/state where matchable.
-- **Fully local backend (Version 0):** service representation `local` (`On this device`, no server address) serves the on-device backend; all data/users/preferences/state live in the per-user local backend database; multiple local users identified by username are isolated from start; no network required; Version 0 has no Add source flow (reads sources already present on the backend); cache/export/backup are product obligations; Auth handles local users/session per Auth contract and OQ-34 (provisional username-only sign-in, no password).
-- **Fully self-hosted backend (future):** server owns accounts/state/preferences per user from start; same approved semantics; HTTP wire contract is separate and later; no FreshRSS assumptions; Auth remains separate.
+- **FreshRSS extension (Version 0 auth; Backend adapter pending):** native FreshRSS auth, direct OIDC/SSO redirect, and extension-enforced access/session rules are Version 0 through the generic FreshRSS ClientAuth bridge and `freshrss-extension`; the separate CalmColumn FreshRSS extension implementing the full CalmColumn HTTP backend (reader data and server-side state), Backend adapter, and migration from GReader/plain FreshRSS remain deferred; the service requires both extensions; the CalmColumn extension is currently an installable metadata stub with the reader API not implemented yet. When implemented, durable reader state is backend-authoritative server-side from the start; reader-app preferences stay client-local per user in Version 0 (cross-device preference sync is a separate deferred target); FreshRSS auth stays in the FreshRSS Auth provider; extensions enforce FreshRSS access rules; migration preserves stable article identity/state where matchable.
+- **Fully local backend (Version 0):** service representation `local` (`On this device`, no server address) serves the on-device backend; data and reader state live in the per-user local store; reader-app preferences stay client-local per user; multiple local users identified by username are isolated from start; no network required; Version 0 has no Add source flow (reads sources already present on the backend); cache/export/backup are product obligations; Auth handles local users/session per Auth contract and OQ-34 (provisional username-only sign-in, no password).
+- **Fully self-hosted backend (future):** server owns accounts and reader state per user from start; reader-app preferences are client-local per user in Version 0; cross-device preference sync is a deferred target requiring a separate approved design; same approved semantics; HTTP wire contract is separate and later; no FreshRSS assumptions; Auth remains separate.
 
-Other surveyed RSS/feed APIs are informative only; they are not approved variants or planned adapters. Their common core (subscriptions, entries, read/star, pagination) and optional features (folders, tags, prefs, search, rules, OPML, deltas, counts) map onto this contract via adapter-local storage and capability flags; details are in [the API survey](../../../docs/foundations/technical/research/reader-api-survey.md) and [Backend contract research](../../../docs/foundations/technical/research/backend-contract-architecture.md).
+Other surveyed RSS/feed APIs are informative only; they are not approved variants or planned adapters. Their common core (subscriptions, entries, read/star, pagination) and optional features (folders, tags, search, rules, OPML, deltas, counts) inform this contract; reader-app preferences stay client-local rather than backend records. Details are in [the API survey](../../../docs/foundations/technical/research/reader-api-survey.md) and [Backend contract research](../../../docs/foundations/technical/research/backend-contract-architecture.md).
 
 ## 5. Evolution and prohibitions
 

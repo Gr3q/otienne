@@ -28,7 +28,7 @@ Platform/framework-agnostic visual requirements for CalmColumn: tone, colour, th
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| VIS-06 | P0 | **Appearance: System (default) / Light / Dark** in Account/Settings. System follows OS live without restart. Never asked during onboarding; remembered per reader; same preference persistence/sync rules ([Backend](../technical/design/backend.md)). |
+| VIS-06 | P0 | **Appearance: System (default) / Light / Dark** in Account/Settings. System follows OS live without restart. Never asked during onboarding; remembered per reader; Version 0 persists locally per user and cross-device preference sync is a deferred target ([Backend](../technical/design/backend.md)). |
 | VIS-07 | P0 | Selected theme applied before first paint (no wrong-theme flash on launch/reload/navigation). Status bar, app window/theme colour, splash, app icon/home-screen appearance, offline shell match active theme. |
 | VIS-08 | P0 | Dark mode preserves hierarchy/tone roles/state clarity. Depth via surface tone/hairlines, not heavy shadows. WCAG AA both themes; read text legible; images not inverted/washed out; focus/pending visible. Theme changes calm (short crossfade or instant with reduced motion), never flash. |
 

@@ -8,4 +8,4 @@
   2. Changes immediate/persist; capped/excluded items stay unread/available in Source view/Favourites/Later; no counts.
   3. Source controls open from Your sources: Include switch, per-source Newest override, Open source view; source view shows all eligible no cap.
 - **Extensions:** No sources → "No sources yet." (no Add a feed row Version 0); save failure reverts + message; Source view limit/exclusion notes with Change/Include.
-- **Postconditions:** Presentation choices persisted/synced; no state mutation/deletion; no counts.
+- **Postconditions:** Presentation choices persisted locally per user; no state mutation/deletion; no counts.

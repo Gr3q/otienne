@@ -53,7 +53,7 @@ Mock frames from the [Version 0 mocks](mocks/index.html):
 - Direct feed filtering: feed-derived per-source options (authors, feed categories/tags, recurring title phrases, link domains, etc.) in plain language with preview — like FreshRSS filter actions but better.
 - Customisable swipe action mapping — [UC-17](docs/use-cases/customise-swipe-actions/use-case.md).
 - Faceted rule-based content controls and subscription levels ([Content controls](docs/experience/content-controls.md)).
-- Separate CalmColumn FreshRSS extension implementing the full CalmColumn HTTP backend contract (reader data, server-side state/preferences) and migration from GReader/plain FreshRSS; FreshRSS authentication including direct OIDC/SSO through the generic ClientAuth bridge extension is already Version 0.
+- Separate CalmColumn FreshRSS extension implementing the full CalmColumn HTTP backend contract (reader data and server-side state; server-side preference sync deferred target) and migration from GReader/plain FreshRSS; FreshRSS authentication including direct OIDC/SSO through the generic ClientAuth bridge extension is already Version 0.
 - Curated starter feed list (optional editorial list).
 - Feed health/broken-feed status and reading-quality features incl. search/full-text extraction (exploration).
 - Feed controls/Source view discoverability and First X default revisit (revisit only if evidence shows the control is not visible enough).

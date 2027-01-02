@@ -3,7 +3,7 @@
 Two FreshRSS extensions belong to the FreshRSS backend:
 
 - [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — generic OAuth 2.0-style client authentication bridge for FreshRSS's configured Form, HTTP/SSO, direct OIDC, and no-auth modes, with admin-registered public clients, exact redirect allowlists, PKCE S256, a browser approval page, opaque bearer access tokens with rotating refresh tokens, userinfo, and revocation. Its [README](xExtension-ClientAuth/README.md) is the canonical protocol, security, limit, and test document. CalmColumn authenticates with the `calmcolumn` client ID and `dev.calmcolumn.reader://auth/callback` redirect URI.
-- [`xExtension-CalmColumn`](xExtension-CalmColumn/README.md) — installable CalmColumn FreshRSS extension placeholder that will implement the full CalmColumn HTTP backend contract for FreshRSS: feeds and articles, reader data/state, server-side preferences, and sync. It relies on ClientAuth for authentication; the reader API is not implemented yet, but its metadata endpoint lets the app check that the extension is installed and enabled.
+- [`xExtension-CalmColumn`](xExtension-CalmColumn/README.md) — installable CalmColumn FreshRSS extension placeholder that will implement the full CalmColumn HTTP backend contract for FreshRSS: feeds and articles, reader data/state, and sync. It relies on ClientAuth for authentication; the reader API is not implemented yet, but its metadata endpoint lets the app check that the extension is installed and enabled.
 
 Both extensions are MIT-licensed and each carries its own `LICENSE` file so copied or mounted extension directories include it. The ClientAuth extension bundles `firebase/php-jwt` v6.11.1 under BSD-3-Clause (licence retained in `vendor/`).
 
@@ -14,9 +14,9 @@ Plain FreshRSS in Version 0 also works without either extension through the stan
 The `FreshRSS (extension)` service requires **both** FreshRSS extensions:
 
 - [`xExtension-ClientAuth`](xExtension-ClientAuth/README.md) — implemented; provides FreshRSS Form/HTTP/OIDC/no-auth authentication, session validation, refresh, and revocation.
-- [`xExtension-CalmColumn`](xExtension-CalmColumn/README.md) — installable placeholder, reader API not implemented yet; will implement the full CalmColumn HTTP backend contract (reader data, server-side state, and preferences) and relies on ClientAuth for authentication/access rules. Its current metadata endpoint lets the app detect a missing extension early.
+- [`xExtension-CalmColumn`](xExtension-CalmColumn/README.md) — installable placeholder, reader API not implemented yet; will implement the full CalmColumn HTTP backend contract (reader data and server-side state; server-side preference sync is a separate deferred target) and relies on ClientAuth for authentication/access rules. Its current metadata endpoint lets the app detect a missing extension early.
 
-**Storage note:** until the `xExtension-CalmColumn` reader API ships, FreshRSS (extension) keeps per-user preferences on the device even though the Connect screen shows the all-server data-location help for the completed backend. The help copy stays as the target behavior.
+**Storage note:** Version 0 FreshRSS (extension) keeps reader-app preferences local per user on the device even though the Connect screen shows the all-server data-location help for the completed backend; Account shows the device note. The all-server help copy stays as the target behavior, and server-side preference sync is a separate deferred target requiring approved design.
 
 ## Install
 

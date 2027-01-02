@@ -6,7 +6,7 @@ Frames owned by this use case: [open mock page](mocks.html).
 - **[M-93](mocks.html#M-93)** — S-01 credentials · representation-directed username + API password form.
 - **[M-164](mocks.html#M-164)** — S-01 connect · On this device (local backend) selected, all-local help, no server address.
 - **[M-165](mocks.html#M-165)** — S-01 credentials · local username-only sign-in (provisional, no password).
-- **[M-166](mocks.html#M-166)** — S-01 connect · FreshRSS (extension) service selected, all-server help, server address.
+- **[M-166](mocks.html#M-166)** — S-01 connect · FreshRSS (extension) service selected, all-server target help, server address; Version 0 preferences stay local per user (Account device note).
 - **[M-167](mocks.html#M-167)** — S-01 unreachable with local network access missing (Android 17+) · Allow local network, Try again, Change server.
 - **[M-168](mocks.html#M-168)** — S-01 unreachable with local network access blocked (Android 17+) · Open settings, Try again, Change server.
 - **[M-94](mocks.html#M-94)** — S-01 credential error · plain error, entered values kept (password masked).

@@ -52,3 +52,11 @@ This document tracks unresolved questions only. Resolved decisions live in the c
 **Open:** whether to add a sync check between `mocks/mock.css` and the DTCG tokens. Wanted: git-friendly, minimal build; mocks stay dependency-free.
 
 **Alternatives:** current app Terrazzo output + hand-mirrored mocks; a mock sync check or generated mock variables; static catalogue pages generated from shared partials; the chosen stack's component workbench after the app exists. Keep the design corpus canonical and framework-agnostic whichever is chosen.
+
+## OQ-44 — External redirect failure feedback presentation
+
+**Context:** Redirect sign-in can return externally with a failure (denied/error callback, failed exchange, or a callback after the pending attempt expired or was lost). The app now shows plain-language feedback instead of silently discarding that return when signed out, while explicit in-app Cancel/system Back/leaving `/redirect` stays quiet and ignores stale callbacks, including callbacks arriving while already signed in. The current implementation reuses the existing `/message` sign-in error screen with the existing "Sign-in wasn't completed" copy ("You can try again whenever you're ready.") and **Try again** / **Change server** actions, linking back to the last redirect connection when its non-secret metadata is available.
+
+**Proposed:** keep reusing the existing S-01 sign-in error screen for external redirect failures, consistent with cancelled/denied/network auth errors and needing no new component or copy. Confirm whether a modal/in-place notice over the current Connect/saved-accounts screen is preferred instead.
+
+**Alternatives:** (1) existing `/message` error screen and copy (implemented); (2) modal dialog over the preserved Connect/saved-accounts/waiting screen with the same copy/actions; (3) inline status banner on Connect/saved accounts with Try again. All must keep explicit in-app cancel quiet and stale callbacks ignored (including while already signed in), and avoid adding technical details to reader-facing copy.

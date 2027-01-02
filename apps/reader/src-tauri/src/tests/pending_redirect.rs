@@ -5,8 +5,10 @@ use tempfile::tempdir;
 
 use super::{CALLBACK_URL, sample_connection};
 use crate::redirect::{
-    PendingRedirectInfo, PendingRedirectRecord, pending_redirect_path, read_pending_redirect,
-    remove_pending_redirect, write_pending_redirect,
+    CancelledRedirectRecord, PendingRedirectInfo, PendingRedirectRecord, RedirectFailureInfo,
+    cancelled_redirect_path, clear_cancelled_redirect, pending_redirect_path,
+    read_cancelled_redirect, read_pending_redirect, remove_pending_redirect,
+    write_cancelled_redirect, write_pending_redirect,
 };
 
 fn sample_record(attempt_id: &str) -> PendingRedirectRecord {
@@ -99,4 +101,61 @@ fn removing_pending_redirect_only_removes_matching_attempt() {
     remove_pending_redirect(&path, None).expect("unconditional remove");
     assert!(!path.exists());
     remove_pending_redirect(&path, None).expect("missing remove is ok");
+}
+
+#[test]
+fn cancelled_redirect_marker_round_trips_non_secret_attempt_metadata() {
+    let directory = tempdir().expect("tempdir");
+    let path = cancelled_redirect_path(directory.path());
+
+    assert_eq!(read_cancelled_redirect(&path).expect("read absent"), None);
+
+    write_cancelled_redirect(&path, "attempt-1").expect("write marker");
+    assert_eq!(
+        read_cancelled_redirect(&path).expect("read marker"),
+        Some(CancelledRedirectRecord {
+            attempt_id: "attempt-1".to_string(),
+        })
+    );
+
+    let bytes = fs::read(&path).expect("bytes");
+    let value: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+    assert_eq!(value, json!({ "attemptId": "attempt-1" }));
+
+    clear_cancelled_redirect(&path).expect("clear marker");
+    assert_eq!(read_cancelled_redirect(&path).expect("read cleared"), None);
+    clear_cancelled_redirect(&path).expect("clear absent marker");
+}
+
+#[test]
+fn corrupt_cancelled_redirect_marker_is_removed() {
+    let directory = tempdir().expect("tempdir");
+    let path = cancelled_redirect_path(directory.path());
+    fs::write(&path, b"not-json").expect("write corrupt marker");
+
+    assert_eq!(read_cancelled_redirect(&path).expect("read corrupt"), None);
+    assert!(!path.exists());
+}
+
+#[test]
+fn redirect_failure_serializes_optional_retry_context() {
+    let missing = RedirectFailureInfo::missing_attempt();
+    assert_eq!(serde_json::to_value(&missing).expect("json"), json!({}));
+
+    let record = sample_record("attempt-1");
+    let with_context = RedirectFailureInfo::pending_attempt(&record);
+    let value = serde_json::to_value(&with_context).expect("json");
+    assert_eq!(
+        value,
+        json!({
+            "connection": {
+                "id": "freshrss:https://reader.example",
+                "serviceId": "freshrss-extension",
+                "backendKind": "freshrss",
+                "displayAddress": "https://reader.example",
+                "authOptions": []
+            },
+            "optionId": "freshrss-oidc"
+        })
+    );
 }

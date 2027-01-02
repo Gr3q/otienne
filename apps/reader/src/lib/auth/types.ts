@@ -65,6 +65,11 @@ interface PendingRedirect {
   readonly optionId: string;
 }
 
+interface RedirectFailure {
+  readonly connection?: Connection;
+  readonly optionId?: string;
+}
+
 interface AuthSnapshot {
   readonly accounts: readonly SavedAccount[];
   readonly activeSession?: Session;
@@ -157,6 +162,7 @@ export type {
   CredentialField,
   CredentialValues,
   PendingRedirect,
+  RedirectFailure,
   RedirectResult,
   RemoteSignOut,
   SavedAccount,

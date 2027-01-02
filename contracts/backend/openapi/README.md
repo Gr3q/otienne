@@ -7,6 +7,8 @@ It is the wire contract for backends that expose CalmColumn's HTTP backend, such
 - [openapi.yaml](openapi.yaml) — pre-release v1 contract revision 2: service and capability discovery, paginated subscriptions, view-filtered and sparse article summaries, bounded delta sync with explicit subscription and article-removal tombstones, content/state/preferences endpoints, explicit refresh (synchronous `200` outcome or asynchronous `202` job with status polling and failure paging), RFC 9457 problems, conditional ETags, and `Retry-After` signaling. Optional capability-gated slices cover counts, metrics, shared items, recommendations, rankings, event streaming/long-polling/SSE, webhook subscriptions, WebSub source metadata, and notification preferences.
 - [conformance.md](conformance.md) — wire conformance cases for clients and servers.
 
+OpenAPI `tags` and `x-tagGroups` order the core reader API before the optional capability-gated slices and webhooks; `info.description` is the Swagger UI reading guide for scope, conventions, errors, delta removals, and versioning.
+
 ## Versioning
 
 The major version lives in the URL path (`/v1/...`). Version `1` is pre-release: breaking changes are allowed inside `/v1` until the first formal v1 release, matching the pre-release storage-migration rule. Once v1 is formally released, evolution within `/v1` is additive-only; the path major is the breaking-change boundary and capability flags handle optional features. Unknown response members, unknown capability ids, and unknown vendor error codes must be ignored by clients.

@@ -156,6 +156,10 @@ paths:
     get:
       operationId: listArticles
       summary: List article summaries for one reader view with opaque cursor pagination.
+      description: |
+        Lists currently available article summaries. Absence from a page, a
+        filtered view, or a failed source is not a deletion; explicit removals
+        are reported as content removal tombstones by GET /changes.
       parameters:
         - name: view
           in: query
@@ -251,9 +255,17 @@ paths:
       description: |
         Omit since for a baseline token and no changes. Follow links.next to page
         through a change set; the final page carries nextToken. State changes are
-        independent of content changes. Unknown or expired tokens return 409 with
-        code syncTokenExpired, after which clients perform a full resync. When
-        cursor is supplied, other query parameters must be omitted.
+        independent of content changes. Content removals are explicit tombstones
+        for articles removed from the backend's article dataset (deleted,
+        retracted, or removed by backend policy), not articles merely absent from
+        a list page, filtered view, failed source, or rolling feed window.
+        Tombstones remain representable for at least the token retention window.
+        Removal may arrive with no accompanying state change. A full list resync
+        is authoritative for current availability; backends without deletion
+        knowledge must not fabricate removals from omission alone. Unknown or
+        expired tokens return 409 with code syncTokenExpired, after which clients
+        perform a full resync from list endpoints. When cursor is supplied, other
+        query parameters must be omitted.
       parameters:
         - name: since
           in: query
@@ -316,6 +328,8 @@ paths:
                           readLater: false
                           starred: false
                           dismissed: false
+                    removed:
+                      - articleId: art_9b2c4d5e6f708192a3b4c5d6e7f80910
                   state: []
                 nextToken: st_next_example
         '304':
@@ -336,6 +350,9 @@ paths:
     get:
       operationId: getArticleContent
       summary: Read full article content and metadata.
+      description: |
+        Returns content and metadata for an available article. Explicitly removed
+        articles are no longer served and return 404 notFound.
       parameters:
         - $ref: '#/components/parameters/ArticleId'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -1827,7 +1844,13 @@ components:
     ContentChanges:
       type: object
       additionalProperties: true
-      required: [added, updated]
+      required: [added, updated, removed]
+      description: |
+        Content changes since the delta token. removed lists explicit article
+        removals from the backend's article dataset, not articles merely absent
+        from a list page, filtered view, failed source, or rolling feed window.
+        Removals are independent of reader-state changes and may arrive with no
+        accompanying state event.
       properties:
         added:
           type: array
@@ -1837,6 +1860,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArticleSummary'
+        removed:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleRemoval'
+    ArticleRemoval:
+      type: object
+      additionalProperties: true
+      required: [articleId]
+      description: |
+        Explicit article removal (tombstone), such as deletion, retraction, or
+        removal by backend policy. It is not inferred from pagination, view
+        filtering, source failure, or absence from a single snapshot or list
+        response. Clients drop cached summary and content availability and hide
+        the article from lists; durable local reader state may remain keyed by
+        articleId and be restored if the same stable ID later reappears.
+        Tombstones remain representable for at least the delta token retention
+        window; expired tokens fall back to a full resync.
+      properties:
+        articleId:
+          type: string
+          description: Opaque, stable, user-scoped identifier of the removed article.
     ArticleStateChange:
       type: object
       additionalProperties: true

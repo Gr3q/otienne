@@ -373,14 +373,23 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 ### 6.5 Delta sync
 
 - `GET /v1/changes?since=<token>[&type=state|content|subscriptions][&maxChanges=n]` →
-  `{ nextToken, hasMore, subscriptions: {created,updated,removed(tombstones)}, articles:
-  {newIds,updatedIds}, articleState: [{articleId, fields, changedAt}], preferencesChanged: bool? }`.
+  `{ nextToken, hasMore, subscriptions: {added,updated,removed(tombstones)}, content:
+  {added,updated,removed(tombstones)}, state: [{articleId, state, changedAt}], preferencesChanged: bool? }`.
   - Tokens opaque; server may return fewer changes and a new token (JMAP `maxChanges` pattern);
     unknown/older tokens → `409`-style problem with `code: "syncTokenExpired"`; client does a
     bounded resync (re-list + reconcile), never silently.
   - **State/content split**: a `type=state` delta must not carry new article content — this makes
     "quiet state reconciliation without fetching articles" expressible (corpus rule).
-  - Tombstones for removed subscriptions preserve idempotent client cleanup.
+  - Tombstones for removed subscriptions and articles preserve idempotent client cleanup.
+    **[Recommendation]** Article removal is explicit (deleted, retracted, or removed by backend
+    policy), never inferred from pagination, view filtering, source failure, or a rolling feed
+    window; backends without deletion knowledge must not fabricate removals from omission.
+    Clients hide removed articles and drop cached summary/content availability (content reads
+    return `404 notFound`), while retaining durable reader state keyed by `articleId` for a
+    possible reappearance of the same stable ID; a removal needs no accompanying state event.
+    Tombstones remain representable for at least the delta token retention window, and an
+    expired token triggers a full list resync whose snapshot is authoritative for current
+    availability. This is reflected in the pre-release [OpenAPI contract](../../../../contracts/backend/openapi/README.md).
 - **[Proposal]** No push/long-poll in the initial contract (no notifications, pull-only). The approved
   pre-release contract defines optional capability-gated event streaming and webhook resources
   for other clients; the reader never consumes them.

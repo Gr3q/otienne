@@ -182,6 +182,10 @@ impl CalmColumnWireClient {
     }
     /// List article summaries for one reader view with opaque cursor pagination.
     ///
+    /// Lists currently available article summaries. Absence from a page, a
+    /// filtered view, or a failed source is not a deletion; explicit removals
+    /// are reported as content removal tombstones by GET /changes.
+    ///
     /// * Path: `GET /articles`
     pub async fn list_articles(
         &self,
@@ -216,9 +220,17 @@ impl CalmColumnWireClient {
     ///
     /// Omit since for a baseline token and no changes. Follow links.next to page
     /// through a change set; the final page carries nextToken. State changes are
-    /// independent of content changes. Unknown or expired tokens return 409 with
-    /// code syncTokenExpired, after which clients perform a full resync. When
-    /// cursor is supplied, other query parameters must be omitted.
+    /// independent of content changes. Content removals are explicit tombstones
+    /// for articles removed from the backend's article dataset (deleted,
+    /// retracted, or removed by backend policy), not articles merely absent from
+    /// a list page, filtered view, failed source, or rolling feed window.
+    /// Tombstones remain representable for at least the token retention window.
+    /// Removal may arrive with no accompanying state change. A full list resync
+    /// is authoritative for current availability; backends without deletion
+    /// knowledge must not fabricate removals from omission alone. Unknown or
+    /// expired tokens return 409 with code syncTokenExpired, after which clients
+    /// perform a full resync from list endpoints. When cursor is supplied, other
+    /// query parameters must be omitted.
     ///
     /// * Path: `GET /changes`
     pub async fn get_changes(
@@ -251,6 +263,9 @@ impl CalmColumnWireClient {
         Ok(GetChangesRequest::parse_response(response).await?)
     }
     /// Read full article content and metadata.
+    ///
+    /// Returns content and metadata for an available article. Explicitly removed
+    /// articles are no longer served and return 404 notFound.
     ///
     /// * Path: `GET /articles/{articleId}`
     pub async fn get_article_content(

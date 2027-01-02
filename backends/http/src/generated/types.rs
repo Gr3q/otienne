@@ -2246,6 +2246,17 @@ impl ListRefreshFailuresRequest {
                 body: None,
             }));
         }
+        if status == http::StatusCode::BAD_REQUEST {
+            if content_type.ends_with("/json") || content_type.ends_with("+json") {
+                let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;
+                let data = crate::parse_problem_response(req).await?;
+                return Ok(ApiResponse::BadRequest(WithHeaders {
+                    headers,
+                    body: Some(data),
+                }));
+            }
+            return Ok(ApiResponse::Other(Box::new(req)));
+        }
         if status == http::StatusCode::UNAUTHORIZED {
             if content_type.ends_with("/json") || content_type.ends_with("+json") {
                 let headers = ETagAndCacheControlAndRetryAfterHeaders::try_from(req.headers())?;

@@ -128,4 +128,46 @@ mod tests {
                 .contains_key("futureCapability")
         );
     }
+
+    #[test]
+    fn multi_value_query_parameters_use_comma_separated_encoding() {
+        let articles = ListArticlesRequestQuery {
+            reading_state: Some(
+                [
+                    ReadingStateInput::Unread,
+                    ReadingStateInput::InProgress,
+                    ReadingStateInput::Read,
+                ]
+                .into_iter()
+                .collect(),
+            ),
+            fields: Some(
+                [
+                    ListArticlesRequestQueryField::ArticleId,
+                    ListArticlesRequestQueryField::SourceId,
+                    ListArticlesRequestQueryField::Title,
+                ]
+                .into_iter()
+                .collect(),
+            ),
+            ..Default::default()
+        };
+        assert_eq!(
+            serde_html_form::to_string(&articles).expect("encode article query"),
+            "readingState=unread%2CinProgress%2Cread&sort=publishedAt&order=desc&fields=articleId%2CsourceId%2Ctitle"
+        );
+
+        let changes = GetChangesRequestQuery {
+            types: Some(vec![
+                GetChangesRequestQueryType::Subscriptions,
+                GetChangesRequestQueryType::Content,
+                GetChangesRequestQueryType::State,
+            ]),
+            ..Default::default()
+        };
+        assert_eq!(
+            serde_html_form::to_string(&changes).expect("encode changes query"),
+            "types=subscriptions%2Ccontent%2Cstate"
+        );
+    }
 }

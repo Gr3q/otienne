@@ -15,6 +15,6 @@ flowchart TD
 ```
 
 1. Account → Sign out.
-2. Pending offline changes? Dialog "Sign out?" explains changes stay on device and sync after signing in again; explicit scrollable list grouped by type + affected article/preference (no counts/badges); **Keep me signed in** default (cancels) / **Sign out anyway** (keeps queue, signs out). No silent loss/forced block.
+2. Pending offline changes? Dialog "Sign out?" explains changes stay on device and sync after signing in again; explicit scrollable list grouped by type + affected article/reader state (no counts/badges; Version 0 preferences are device-local and not pending synced changes); **Keep me signed in** default (cancels) / **Sign out anyway** (keeps queue, signs out). No silent loss/forced block.
 3. No pending: normal "Sign out?" confirmation; Cancel / Sign out.
 4. Loading; clear saved credentials/session and active connection; sign out at the backend where supported; keep per-user local data/prefs/queue hidden on device; return S-01 signed-out/Connect. If backend sign-out fails, still remove saved credentials/session and active connection, keep local data hidden + explain. A no-auth backend has no session to end but still clears session material.

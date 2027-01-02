@@ -24,7 +24,7 @@ Strict requests and tolerant clients:
 - Every error response uses RFC 9457 `application/problem+json` with a stable problem type, `title` matching the HTTP status, and optional `detail`, `instance`, `retryAfter`, and `fields` members.
 - Article content reads, single-article state writes, and batch state updates are capability-gated. When a capability is unavailable or absent, gated operations return `404` with `urn:calmcolumn:problem:unsupported-capability`.
 - Reader preferences are not stored by the API. Client-side view controls are composed from article query filters, sorting, and per-source limits.
-- A cross-device preference store is not part of this revision. If introduced, it would be a separate API decision, for example a per-user `/preferences/{app-id}` resource accepting an arbitrary JSON object, with the application owning validation, versioning, and migration.
+- Cross-device preference sync is not part of this revision; as a deferred separate API decision, it could expose a per-user `/preferences/{app-id}` resource accepting an arbitrary JSON object, with the application owning validation, versioning, and migration.
 - Optional resources such as counts, engagement metrics, shared items, recommendations, rankings, event streams, webhook subscriptions and delivery, WebSub metadata, notifications, and tags or labels are not defined in this revision.
 
 ## Capability registry

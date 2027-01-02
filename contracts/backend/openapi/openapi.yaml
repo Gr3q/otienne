@@ -782,6 +782,8 @@ paths:
               $ref: '#/components/headers/ETag'
         '304':
           $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

@@ -1425,7 +1425,7 @@
     </div>
     <figcaption>
       <span class="id">M-106</span><strong>Sheets — open states and focus</strong>
-      <p>Bottom sheet open states for Feed controls (S-19), Source controls (S-20, close button focus), Contents (S-06), Reading settings (S-24), and Account (S-09). Sheets present a scrim, top-rounded surface, header with title + close, scrollable body, neutral helper notes, and a sticky action area where needed. They trap focus, close on Escape/Back or scrim where safe, return focus to the opener, and respect reduced motion; no counts appear in any row or helper.</p>
+      <p>Bottom sheet open states for Feed controls (S-19), Source controls (S-20, close button focus), Contents (S-06), Reading settings (S-24), and Account (S-09). Sheets present a scrim, top-rounded surface, header with title + close, scrollable body, neutral helper notes, and a sticky action area where needed. They trap focus, close on Escape/Back or scrim where safe, return focus to the opener, and respect reduced motion; no counts appear in any row or helper. In Version 0 the Account preference note reflects device-local preferences; the all-server Connect help remains the completed-backend target.</p>
     </figcaption>
   </figure>
   <!-- ============ M-107 Dialogs ============ -->
@@ -1505,7 +1505,6 @@
                 <li>Read later · Small sites, long memories</li>
                 <li>Favourite · On rereading</li>
                 <li>Dismissed · A weekly roundup</li>
-                <li>Feed controls · Newest per feed</li>
               </ul>
               <div class="dialog-actions">
                 <span class="btn btn-ghost small is-focus">Keep me signed in</span>
@@ -1518,7 +1517,7 @@
     </div>
     <figcaption>
       <span class="id">M-107</span><strong>Dialogs — confirmations and interruptions</strong>
-      <p>Session expired, Reset Feed controls confirmation, Remove account confirmation, and Sign out with pending changes. Dialogs use a neutral scrim, centred surface, serif title, plain body, and explicit action labels; the safe default ("Not now", "Cancel", "Keep me signed in") carries the focus ring. Destructive outcomes explain what changes and what is preserved or removed; pending changes are listed by type and article/preference name with no counts. Focus traps inside, Escape/Back cancels where safe, and focus returns to the opener. The deferred Add feed discard prompt (S-10/S-12) uses the same dialog with Keep editing / Discard.</p>
+      <p>Session expired, Reset Feed controls confirmation, Remove account confirmation, and Sign out with pending changes. Dialogs use a neutral scrim, centred surface, serif title, plain body, and explicit action labels; the safe default ("Not now", "Cancel", "Keep me signed in") carries the focus ring. Destructive outcomes explain what changes and what is preserved or removed; pending changes are listed by type and article/reader-state name with no counts; Version 0 preferences are device-local and never listed as pending synced changes. Focus traps inside, Escape/Back cancels where safe, and focus returns to the opener. The deferred Add feed discard prompt (S-10/S-12) uses the same dialog with Keep editing / Discard.</p>
     </figcaption>
   </figure>
   <!-- ============ M-108 Reader content ============ -->

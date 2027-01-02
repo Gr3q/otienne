@@ -6,7 +6,7 @@
 
 > **Priority:** first-run/first-feed is a first-class calm, visual, effortless, respectful surface; reach value quickly; never force tutorial/personalisation gauntlet.
 
-Technology/implementation out of scope. Onboarding state and gesture-hint state are per user, durable, local per user on device ([Backend](../foundations/technical/design/backend.md)); backend preference storage is not part of the backend contract.
+Technology/implementation out of scope. Onboarding state and gesture-hint state are per user, durable, local per user on device in Version 0 ([Backend](../foundations/technical/design/backend.md)); backend preference storage is not part of the current contract, and cross-device preference sync is a deferred target.
 
 ---
 
@@ -118,7 +118,7 @@ Deferred design, not Version 0; if ever in Post-Version 0, **Import feeds** on W
 | Offline during onboarding | Welcome/S-18 viewable; Add feed errors normal retry; Skip works; offline banner |
 | Session expires on Welcome/S-18/Add feed | Preserve step/input; S-02; return same step |
 | Installs the app after onboarding | Platform app install/update flow handles installation; not an onboarding step or blocker |
-| Sign-in second device | Onboarding decisions/controls are local per user on this device; no repeat after completed/skipped here (cross-device preference sync is undecided) |
+| Sign-in second device | Onboarding decisions/controls are local per user on this device in Version 0; no repeat after completed/skipped here (cross-device preference sync is a deferred target) |
 
 ---
 

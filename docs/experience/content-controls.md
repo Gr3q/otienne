@@ -4,7 +4,7 @@
 
 Evidence: [experience research](research/README.md#triage-content-controls-tags-and-gestures).
 
-State and reader-app preferences per-user durable; preferences stay local per user on device ([Backend](../foundations/technical/design/backend.md)).
+State and reader-app preferences per-user durable; in Version 0 preferences stay local per user on device; cross-device preference sync is a deferred target ([Backend](../foundations/technical/design/backend.md)).
 
 ---
 

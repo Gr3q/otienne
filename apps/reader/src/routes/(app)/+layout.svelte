@@ -8,7 +8,7 @@
   import Dialog from '../../lib/components/blocks/dialog.svelte';
   import type { DialogAction } from '../../lib/components/blocks/types';
   import { i18n } from '../../lib/i18n';
-  import { AUTH_PATHS } from '../../lib/navigation/routes';
+  import { AUTH_PATHS, authLandingPath } from '../../lib/navigation/routes';
   import {
     applyAuthEvent,
     applyInitialAuthEvent,
@@ -20,10 +20,16 @@
   } from '../../lib/platform/app-navigation';
   import { createTauriAuthPlatform } from '../../lib/platform/tauri-auth';
   import { createTauriLocalState } from '../../lib/platform/tauri-local-state';
+  import { createTauriLocalNetwork } from '../../lib/platform/tauri-local-network';
 
   let { children } = $props();
 
-  const flow = new AuthFlow(createTauriAuthPlatform(), createTauriLocalState());
+  const flow = new AuthFlow(
+    createTauriAuthPlatform(),
+    createTauriLocalState(),
+    createTauriLocalNetwork(),
+  );
+
   provideAuthFlow(flow);
 
   let entered = $state(false);
@@ -98,7 +104,7 @@
   onMount(() => {
     void (async () => {
       const event = await flow.initialize();
-      await applyInitialAuthEvent(event);
+      await applyInitialAuthEvent(event, authLandingPath(flow.snapshot.accounts));
       entered = true;
     })();
   });

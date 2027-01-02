@@ -22,5 +22,18 @@
     "security": {
       "csp": null
     }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["dev.calmcolumn.reader"]
+      },
+      "mobile": [
+        {
+          "scheme": ["dev.calmcolumn.reader"],
+          "appLink": false
+        }
+      ]
+    }
   }
 }

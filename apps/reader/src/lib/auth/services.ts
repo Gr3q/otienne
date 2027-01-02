@@ -1,6 +1,9 @@
 type ServiceDataLocation = 'local' | 'mixed' | 'server';
 
-type ServiceLabelKey = 'auth.services.freshrssGreader.label' | 'auth.services.local.label';
+type ServiceLabelKey =
+  | 'auth.services.freshrssGreader.label'
+  | 'auth.services.freshrssExtension.label'
+  | 'auth.services.local.label';
 
 interface BackendService {
   readonly id: string;
@@ -16,6 +19,13 @@ const freshrssGreaderService: BackendService = {
   labelKey: 'auth.services.freshrssGreader.label',
 };
 
+const freshrssExtensionService: BackendService = {
+  backendKind: 'freshrss',
+  dataLocation: 'server',
+  id: 'freshrss-extension',
+  labelKey: 'auth.services.freshrssExtension.label',
+};
+
 const localService: BackendService = {
   backendKind: 'local',
   dataLocation: 'local',
@@ -23,12 +33,18 @@ const localService: BackendService = {
   labelKey: 'auth.services.local.label',
 };
 
-const services: readonly BackendService[] = [freshrssGreaderService, localService];
+const services: readonly BackendService[] = [
+  freshrssGreaderService,
+  freshrssExtensionService,
+  localService,
+];
 
 const defaultService = freshrssGreaderService;
 
 const serviceById = (serviceId: string): BackendService | undefined =>
   services.find((service) => service.id === serviceId);
+
+const isServerService = (serviceId: string): boolean => serviceId !== localService.id;
 
 const serviceLabelKey = (serviceId: string) =>
   serviceById(serviceId)?.labelKey ?? ('auth.connect.serviceValue' as const);
@@ -57,6 +73,7 @@ export {
   credentialHelpKey,
   dataLocationHelpKey,
   defaultService,
+  isServerService,
   serviceById,
   serviceLabelKey,
   services,

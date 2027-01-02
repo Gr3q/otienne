@@ -3,11 +3,10 @@ info:
   title: FreshRSS ClientAuth JSON API
   version: 3.0.0
   description: |-
-    JSON endpoints for authenticating clients through the FreshRSS ClientAuth
-    extension. Browser sign-in and consent use FreshRSS HTML pages and are outside
-    this document. Clients discover the wire protocol version from metadata and
-    reject unsupported versions. Breaking changes are allowed before a formal
-    release; additive response changes follow afterward.
+    Protocol 3 JSON API for authenticating clients through the FreshRSS
+    ClientAuth extension. Browser sign-in and consent are handled by FreshRSS
+    HTML pages and are outside this API. Breaking changes are allowed before a
+    formal release; additive response changes follow afterward.
 servers:
   - url: https://freshrss.example/api/misc.php/ClientAuth
     description: FreshRSS mount with the ClientAuth extension enabled
@@ -29,9 +28,11 @@ paths:
         - Token
       summary: Exchange an authorization grant or refresh token for a new token pair.
       description: |-
-        Uses form-encoded public-client requests without client authentication.
-        Unrecognized form fields are ignored. Successful responses contain a new
-        access token and a rotated refresh token.
+        Form-encoded public-client requests without client authentication. The
+        grant is selected by the grant type parameter and must be compatible with
+        the configured authentication mode. Unrecognized form parameters are
+        ignored. Successful responses contain a new access token and a rotated
+        refresh token.
       security: []
       requestBody:
         required: true
@@ -155,9 +156,10 @@ paths:
         - Revocation
       summary: Revoke an access or refresh token and its linked partner.
       description: |-
-        Accepts the token as a bearer credential or as the form token field when no
-        bearer credential is supplied. Unknown or malformed tokens succeed without
-        effect. A successful response has an empty body.
+        Accepts the token as a bearer credential or as the form token parameter
+        when no bearer credential is supplied. Unknown or malformed tokens succeed
+        without effect. Unrecognized form parameters are ignored. A successful
+        response has an empty body.
       security:
         - {}
         - bearerAuth: []
@@ -273,7 +275,7 @@ components:
         type: string
         const: no-store
     Pragma:
-      description: Legacy caching directive for sensitive responses.
+      description: No-cache directive sent with sensitive responses.
       schema:
         type: string
         const: no-cache
@@ -485,7 +487,7 @@ components:
             const: Not Found!
           example: Not Found!
     FreshRssExtensionNotLoadable:
-      description: The extension is enabled but has no available request handler.
+      description: The extension is enabled but cannot handle requests.
       content:
         text/plain:
           schema:
@@ -547,7 +549,7 @@ components:
             - http_auth
             - none
         grant_types:
-          description: Supported grant types in fixed order.
+          description: Supported grant types in fixed order; usability depends on the configured authentication mode.
           type: array
           prefixItems:
             - type: string
@@ -576,11 +578,11 @@ components:
         - scopes
       properties:
         authorization_endpoint:
-          description: Provider authorization endpoint for the browser redirect.
+          description: Identity-provider authorization endpoint for the browser redirect.
           type: string
           format: uri
         client_id:
-          description: Public provider client identifier used by the server-side code exchange.
+          description: Public identity-provider client identifier.
           type: string
           minLength: 1
         scopes:
@@ -611,7 +613,7 @@ components:
           maxLength: 128
           pattern: '^[A-Za-z0-9._-]{1,128}$'
         code:
-          description: Single-use authorization code issued by the browser approval flow.
+          description: Single-use authorization code issued by the browser authorization flow.
           type: string
           minLength: 32
           maxLength: 128
@@ -707,14 +709,14 @@ components:
           maxLength: 128
           pattern: '^[A-Za-z0-9._-]{1,128}$'
     TokenRequest:
-      description: Form-encoded token request selected by its grant type.
+      description: Form-encoded token request selected by its grant type. Unrecognized form parameters are ignored.
       oneOf:
         - $ref: '#/components/schemas/AuthorizationCodeTokenRequest'
         - $ref: '#/components/schemas/RefreshTokenTokenRequest'
         - $ref: '#/components/schemas/OidcTokenRequest'
         - $ref: '#/components/schemas/NoneTokenRequest'
     RevokeRequest:
-      description: Form-encoded token revocation request.
+      description: Form-encoded token revocation request. Unrecognized form parameters are ignored.
       type: object
       additionalProperties: true
       properties:
@@ -762,10 +764,10 @@ components:
           type: string
           minLength: 1
         preferred_username:
-          description: FreshRSS username for display and account mapping.
+          description: FreshRSS username, matching the subject.
           type: string
           minLength: 1
         name:
-          description: FreshRSS username presented as a display name.
+          description: FreshRSS username as a display name.
           type: string
           minLength: 1

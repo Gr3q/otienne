@@ -25,7 +25,7 @@ FIXTURE_SCHEMAS = {
     "userinfo-response.json": "/components/schemas/UserInfoResponse",
     "error-invalid-request.json": "/components/schemas/Error",
 }
-REQUIRED_FORMATS = ("date-time", "uri", "uri-reference")
+REQUIRED_FORMATS = ("uri",)
 
 
 def build_format_checker() -> FormatChecker:

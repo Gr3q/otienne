@@ -43,7 +43,7 @@ The admin owns the trust decision: only registered clients can use the bridge, a
 
 ## Protocol contract
 
-The [OpenAPI schema](../openapi/README.md) is the machine-readable contract for the JSON API endpoints (`metadata`, `token`, `userinfo`, and `revoke`). This document remains the canonical prose contract for the JSON API, the browser authorization flow, security, limits, and tests. The browser authorization flow is FreshRSS HTML/session/CSRF behavior and is documented here rather than forced into OpenAPI.
+The [OpenAPI schema](../openapi/README.md) is the machine-readable contract for the JSON API endpoints (`metadata`, `token`, `userinfo`, and `revoke`), with authoring, validation, and CI guidance in [openapi/MAINTAINING.md](../openapi/MAINTAINING.md). This document remains the canonical prose contract for the JSON API, the browser authorization flow, security, limits, and tests. The browser authorization flow is FreshRSS HTML/session/CSRF behavior and is documented here rather than forced into OpenAPI.
 
 ### Versioning and compatibility
 
@@ -389,7 +389,7 @@ For a registered redirect URI that already ends in `?` or `&`, the response appe
 
 ## Tests and verification
 
-The extension has PHP unit tests under `../tests/unit/`, isolated fixtures under `../tests/fixtures/`, and black-box integration tests under `../tests/integration/`. CI runs lint for all non-vendor PHP/PHTML files, every `tests/unit/*Test.php`, and every `tests/integration/*Test.php`. The JSON API schema and shared fixtures are validated with [the OpenAPI validation tooling](../openapi/README.md).
+The extension has PHP unit tests under `../tests/unit/`, isolated fixtures under `../tests/fixtures/`, and black-box integration tests under `../tests/integration/`. CI runs lint for all non-vendor PHP/PHTML files, every `tests/unit/*Test.php`, and every `tests/integration/*Test.php`. The JSON API schema and shared fixtures are validated with [the OpenAPI validation tooling](../openapi/MAINTAINING.md).
 
 Unit and fixture coverage:
 

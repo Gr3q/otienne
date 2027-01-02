@@ -1,6 +1,8 @@
 <script lang="ts">
+  // oxlint-disable eslint/max-lines -- The app shell layout coordinates auth overlays, focus/back handling, and redirect failure listeners together.
+
   import { page } from '$app/state';
-  import { onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { AuthFlow } from '../../lib/auth/auth-flow.svelte';
   import { provideAuthFlow } from '../../lib/auth/auth-flow-context';
   import { sameAccount } from '../../lib/auth/display';
@@ -34,11 +36,8 @@
 
   let { children } = $props();
 
-  const flow = new AuthFlow(
-    createTauriAuthPlatform(),
-    createTauriLocalState(),
-    createTauriLocalNetwork(),
-  );
+  const authPlatform = createTauriAuthPlatform();
+  const flow = new AuthFlow(authPlatform, createTauriLocalState(), createTauriLocalNetwork());
 
   provideAuthFlow(flow);
 
@@ -50,6 +49,8 @@
   let handledReauthReturnToken = flow.reauthCompletedToken;
   let sawExpiredSession = false;
   const focusReturn: { target?: HTMLElement | undefined } = {};
+  let stopped = false;
+  const stopRedirectFailureListeners: (() => void)[] = [];
 
   const reauthTitleId = $props.id();
   const overlay = $derived(currentOverlay());
@@ -279,12 +280,55 @@
     void flow.performRedirect();
   });
 
+  const redirectFailureEvent = async (): Promise<void> => {
+    const event = await flow.handleRedirectFailureEvent();
+
+    if (event !== undefined && flow.reauthStep === undefined) {
+      await applyAuthEvent(event);
+    }
+  };
+
+  const startRedirectFailureListener = async (): Promise<void> => {
+    if (stopped) {
+      return;
+    }
+
+    const stop = await authPlatform.listenForRedirectFailure?.(() => {
+      void redirectFailureEvent();
+    });
+
+    if (stopped) {
+      stop?.();
+      return;
+    }
+
+    if (stop !== undefined) {
+      stopRedirectFailureListeners.push(stop);
+    }
+
+    await redirectFailureEvent();
+  };
+
+  const start = async (): Promise<void> => {
+    const event = await flow.initialize();
+
+    await applyInitialAuthEvent(event, authLandingPath(flow.snapshot.accounts));
+    entered = true;
+    await startRedirectFailureListener();
+  };
+
   onMount(() => {
-    void (async () => {
-      const event = await flow.initialize();
-      await applyInitialAuthEvent(event, authLandingPath(flow.snapshot.accounts));
-      entered = true;
-    })();
+    void start();
+  });
+
+  onDestroy(() => {
+    stopped = true;
+
+    for (const stop of stopRedirectFailureListeners) {
+      stop();
+    }
+
+    stopRedirectFailureListeners.length = 0;
   });
 </script>
 

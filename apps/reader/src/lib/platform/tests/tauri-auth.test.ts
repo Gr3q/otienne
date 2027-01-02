@@ -1,11 +1,16 @@
+// oxlint-disable eslint/max-lines -- Auth platform wire tests share command fixtures.
+
 import { beforeEach, expect, test, vi } from 'vitest';
-import { parsePendingRedirect } from '../tauri-auth-codec';
+import { parsePendingRedirect, parseRedirectFailure } from '../tauri-auth-codec';
 import { createTauriAuthPlatform } from '../tauri-auth';
 
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
+const { invoke, listen } = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn() }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
+vi.mock('@tauri-apps/api/event', () => ({ listen }));
 
+const jsonNull: unknown = JSON.parse('null');
+const noop = (): void => {};
 const account = { connectionId: 'connection-1', userId: 'maya' };
 
 const session = {
@@ -16,6 +21,7 @@ const session = {
 
 beforeEach(() => {
   invoke.mockReset();
+  listen.mockReset();
 });
 
 test('sends camelCase account arguments', async () => {
@@ -259,4 +265,117 @@ test('parsePendingRedirect omits an absent callback URL and requires a handoff U
       optionId: 'freshrss-oidc',
     }),
   ).toThrow();
+});
+
+test('cancels redirect attempts with a marker only for explicit in-app cancellation', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce({ attemptId: 'attempt-1', step: 'cancelled' });
+  await platform.cancelAuth('attempt-1', 'user-cancel');
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_cancel', {
+    attemptId: 'attempt-1',
+    userCancelled: true,
+  });
+
+  invoke.mockResolvedValueOnce({ attemptId: 'attempt-1', step: 'cancelled' });
+  await platform.cancelAuth('attempt-1', 'cleanup');
+
+  expect(invoke).toHaveBeenLastCalledWith('auth_cancel', {
+    attemptId: 'attempt-1',
+    userCancelled: false,
+  });
+});
+
+test('loads an external redirect failure with its retry context', async () => {
+  const platform = createTauriAuthPlatform();
+
+  invoke.mockResolvedValueOnce(JSON.parse('null'));
+  expect(await platform.takeRedirectFailure?.()).toBeUndefined();
+  expect(invoke).toHaveBeenLastCalledWith('auth_take_redirect_failure');
+
+  const failure = {
+    connection: {
+      authOptions: [],
+      backendKind: 'freshrss',
+      displayAddress: 'https://reader.example',
+      id: 'freshrss:https://reader.example',
+      serviceId: 'freshrss-extension',
+    },
+    optionId: 'freshrss-oidc',
+  };
+
+  invoke.mockResolvedValueOnce(failure);
+  expect(await platform.takeRedirectFailure?.()).toEqual(failure);
+});
+
+test('parses an external redirect failure without attempt context', () => {
+  expect(parseRedirectFailure({})).toStrictEqual({});
+  expect(parseRedirectFailure({ connection: jsonNull, optionId: jsonNull })).toStrictEqual({});
+
+  expect(
+    parseRedirectFailure({
+      connection: {
+        authOptions: [],
+        backendKind: 'freshrss',
+        displayAddress: 'https://reader.example',
+        id: 'freshrss:https://reader.example',
+        serviceId: 'freshrss-extension',
+      },
+      optionId: 'freshrss-oidc',
+    }),
+  ).toStrictEqual({
+    connection: {
+      authOptions: [],
+      backendKind: 'freshrss',
+      displayAddress: 'https://reader.example',
+      id: 'freshrss:https://reader.example',
+      serviceId: 'freshrss-extension',
+    },
+    optionId: 'freshrss-oidc',
+  });
+});
+
+test('registers for runtime redirect failures and forwards the event', async () => {
+  const platform = createTauriAuthPlatform();
+  let called = false;
+
+  const handler = vi.fn(() => {
+    called = true;
+  });
+
+  let registered: () => void = noop;
+
+  listen.mockImplementationOnce((_event: string, callback: () => void) => {
+    registered = callback;
+
+    return Promise.resolve();
+  });
+
+  await platform.listenForRedirectFailure?.(handler);
+  expect(listen).toHaveBeenCalledWith('auth://redirect-failure', expect.any(Function));
+  registered();
+  expect(called).toBe(true);
+});
+
+test('cleans up runtime redirect failure listeners', async () => {
+  const platform = createTauriAuthPlatform();
+  const unlisten = vi.fn();
+
+  listen.mockResolvedValueOnce(unlisten);
+
+  const cleanup = await platform.listenForRedirectFailure?.(() => {});
+
+  cleanup?.();
+  expect(unlisten).toHaveBeenCalledOnce();
+});
+
+test('returns a no-op cleanup when runtime redirect listener registration fails', async () => {
+  const platform = createTauriAuthPlatform();
+  listen.mockRejectedValueOnce(new Error('unsupported'));
+
+  const cleanup = await platform.listenForRedirectFailure?.(noop);
+
+  expect(cleanup).toBeTypeOf('function');
+  cleanup?.();
 });

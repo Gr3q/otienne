@@ -12,7 +12,7 @@
     </mask>
   </defs>
   <circle cx="512" cy="512" r="512" fill="#171512"/>
-  <g transform="translate(512,500) scale(0.50) translate(-1024,-1024)">
+  <g transform="translate(512,500) scale(0.42) translate(-1024,-1024)">
     <g fill="#F3EFE8" mask="url(#column)">
       <rect x="504" y="496" width="1040" height="192" rx="96"/>
     <rect x="504" y="1360" width="1040" height="192" rx="96"/>

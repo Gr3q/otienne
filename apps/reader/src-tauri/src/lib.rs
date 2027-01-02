@@ -14,7 +14,7 @@ use calmcolumn_reader_core::{
 use local_network::{
     local_network_get_status, local_network_open_settings, local_network_request_permission,
 };
-use tauri::{Manager, RunEvent, State, WindowEvent};
+use tauri::{Emitter, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
@@ -29,18 +29,72 @@ mod secret_store;
 mod tests;
 
 use redirect::{
-    PendingRedirectInfo, PendingRedirectRecord, RedirectCallbacks, is_auth_callback,
-    parse_handoff_url, pending_redirect_path, read_pending_redirect, remove_pending_redirect,
-    write_pending_redirect,
+    CallbackArrival, PendingRedirectInfo, PendingRedirectRecord, RedirectCallbacks,
+    RedirectFailureInfo, cancelled_redirect_path, clear_cancelled_redirect, is_auth_callback,
+    parse_handoff_url, pending_redirect_path, read_cancelled_redirect, read_pending_redirect,
+    remove_pending_redirect, write_cancelled_redirect, write_pending_redirect,
 };
+
+const REDIRECT_FAILURE_EVENT: &str = "auth://redirect-failure";
 
 type AuthState = Arc<Mutex<AuthCoordinator>>;
 
-fn redirect_path(app: &tauri::AppHandle) -> Result<PathBuf, AuthError> {
-    app.path()
+fn redirect_paths(app: &tauri::AppHandle) -> Result<(PathBuf, PathBuf), AuthError> {
+    let directory = app
+        .path()
         .app_data_dir()
-        .map(|directory| pending_redirect_path(&directory))
-        .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+        .map_err(|_| AuthError::new(AuthErrorCategory::Internal))?;
+
+    Ok((
+        pending_redirect_path(&directory),
+        cancelled_redirect_path(&directory),
+    ))
+}
+
+fn handle_incoming_callback(
+    app: &tauri::AppHandle,
+    callbacks: &RedirectCallbacks,
+    raw: &str,
+    startup: bool,
+) {
+    if !is_auth_callback(raw) {
+        return;
+    }
+    let Ok(directory) = app.path().app_data_dir() else {
+        return;
+    };
+    let pending = read_pending_redirect(&pending_redirect_path(&directory))
+        .ok()
+        .flatten()
+        .is_some();
+    let cancelled = read_cancelled_redirect(&cancelled_redirect_path(&directory))
+        .ok()
+        .flatten()
+        .is_some();
+
+    if callbacks.receive_callback(raw, pending, cancelled) == CallbackArrival::ExternalFailure
+        && !startup
+    {
+        let _ = app.emit(REDIRECT_FAILURE_EVENT, ());
+    }
+}
+
+fn startup_auth_callback(app: &tauri::AppHandle) -> Option<String> {
+    let deep_link = app
+        .deep_link()
+        .get_current()
+        .ok()
+        .flatten()
+        .and_then(|urls| {
+            urls.into_iter()
+                .find_map(|url| is_auth_callback(url.as_str()).then(|| url.to_string()))
+        });
+
+    deep_link.or_else(|| {
+        std::env::args()
+            .skip(1)
+            .find(|argument| is_auth_callback(argument))
+    })
 }
 
 async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
@@ -79,7 +133,7 @@ async fn auth_begin(
     connection_id: String,
     option_id: String,
 ) -> Result<AuthStep, AuthError> {
-    let path = redirect_path(&app)?;
+    let (path, cancelled_path) = redirect_paths(&app)?;
     let previous = read_pending_redirect(&path)?;
     callbacks.reset();
     let mut coordinator = lock_auth(state.inner()).await;
@@ -87,14 +141,22 @@ async fn auth_begin(
         coordinator
             .discard_pending_redirect(&AttemptId(record.attempt_id.clone()), &record.connection)
             .await?;
-        let _ = remove_pending_redirect(&path, Some(&record.attempt_id));
     }
-    let step = coordinator
+    let step = match coordinator
         .begin_auth(
             &ConnectionId(connection_id.clone()),
             &OptionId(option_id.clone()),
         )
-        .await?;
+        .await
+    {
+        Ok(step) => step,
+        Err(error) => {
+            if let Some(record) = &previous {
+                let _ = remove_pending_redirect(&path, Some(&record.attempt_id));
+            }
+            return Err(error);
+        }
+    };
     if let AuthStep::RedirectRequired { attempt_id, .. } = &step
         && let Some(connection) = coordinator.connection(&ConnectionId(connection_id))
     {
@@ -110,6 +172,13 @@ async fn auth_begin(
             callbacks.reset();
             return Err(error);
         }
+        if let Err(error) = clear_cancelled_redirect(&cancelled_path) {
+            let _ = remove_pending_redirect(&path, Some(&attempt_id.0));
+            callbacks.reset();
+            return Err(error);
+        }
+    } else if let Some(record) = &previous {
+        let _ = remove_pending_redirect(&path, Some(&record.attempt_id));
     }
     Ok(step)
 }
@@ -120,9 +189,15 @@ async fn auth_pending_redirect(
     state: State<'_, AuthState>,
     callbacks: State<'_, RedirectCallbacks>,
 ) -> Result<Option<PendingRedirectInfo>, AuthError> {
-    let path = redirect_path(&app)?;
+    let (path, cancelled_path) = redirect_paths(&app)?;
     let Some(record) = read_pending_redirect(&path)? else {
-        let _ = callbacks.take_callback();
+        let leftover_callback = callbacks.take_callback().is_some();
+        let cancelled = read_cancelled_redirect(&cancelled_path)?.is_some();
+        if cancelled {
+            callbacks.clear_external_failure();
+        } else if leftover_callback {
+            callbacks.record_external_failure(RedirectFailureInfo::missing_attempt());
+        }
         return Ok(None);
     };
     let step = lock_auth(state.inner())
@@ -142,6 +217,7 @@ async fn auth_pending_redirect(
     } else {
         let _ = remove_pending_redirect(&path, Some(&record.attempt_id));
         let _ = callbacks.take_callback();
+        callbacks.record_external_failure(RedirectFailureInfo::pending_attempt(&record));
         Ok(None)
     }
 }
@@ -169,7 +245,7 @@ async fn auth_submit_redirect_result(
     mut result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
     let attempt = AttemptId(attempt_id);
-    let path = redirect_path(&app)?;
+    let (path, _) = redirect_paths(&app)?;
     let callbacks = callbacks.inner().clone();
     let generation = callbacks.current_generation();
     let Some(deadline) = callbacks.ensure_deadline(generation, &attempt.0) else {
@@ -215,10 +291,19 @@ async fn auth_cancel(
     state: State<'_, AuthState>,
     callbacks: State<'_, RedirectCallbacks>,
     attempt_id: String,
+    user_cancelled: bool,
 ) -> Result<AuthStep, AuthError> {
-    let path = redirect_path(&app)?;
+    let (path, cancelled_path) = redirect_paths(&app)?;
+    let marker_result = if user_cancelled {
+        write_cancelled_redirect(&cancelled_path, &attempt_id)
+    } else {
+        Ok(())
+    };
     let pending = read_pending_redirect(&path)?;
     callbacks.cancel_attempt(&attempt_id);
+    if user_cancelled {
+        callbacks.clear_external_failure();
+    }
     let matching = pending.filter(|record| record.attempt_id == attempt_id);
     let step = {
         let mut coordinator = lock_auth(state.inner()).await;
@@ -236,7 +321,22 @@ async fn auth_cancel(
         }
     };
     let _ = remove_pending_redirect(&path, Some(&attempt_id));
+    marker_result?;
     Ok(step)
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command]
+fn auth_take_redirect_failure(
+    app: tauri::AppHandle,
+    callbacks: State<'_, RedirectCallbacks>,
+) -> Result<Option<RedirectFailureInfo>, AuthError> {
+    let (_, cancelled_path) = redirect_paths(&app)?;
+    if read_cancelled_redirect(&cancelled_path)?.is_some() {
+        callbacks.clear_external_failure();
+        return Ok(None);
+    }
+    Ok(callbacks.take_external_failure())
 }
 
 #[tauri::command]
@@ -379,27 +479,15 @@ pub fn run() {
         .plugin(local_network::plugin())
         .manage(redirect_callbacks.clone())
         .setup(move |app| {
-            let startup_callback = app
-                .deep_link()
-                .get_current()
-                .ok()
-                .flatten()
-                .and_then(|urls| {
-                    urls.into_iter()
-                        .find_map(|url| is_auth_callback(url.as_str()).then(|| url.to_string()))
-                })
-                .or_else(|| {
-                    std::env::args()
-                        .skip(1)
-                        .find(|argument| is_auth_callback(argument))
-                });
-            if let Some(callback) = startup_callback {
-                redirect_callbacks.store_callback(&callback);
+            let app_handle = app.handle().clone();
+            if let Some(callback) = startup_auth_callback(&app_handle) {
+                handle_incoming_callback(&app_handle, &redirect_callbacks, &callback, true);
             }
             let open_callbacks = redirect_callbacks.clone();
+            let open_app = app_handle.clone();
             app.deep_link().on_open_url(move |event| {
                 for url in event.urls() {
-                    open_callbacks.store_callback(url.as_str());
+                    handle_incoming_callback(&open_app, &open_callbacks, url.as_str(), false);
                 }
             });
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -430,6 +518,7 @@ pub fn run() {
             auth_describe_connection,
             auth_begin,
             auth_pending_redirect,
+            auth_take_redirect_failure,
             auth_submit_credentials,
             auth_submit_redirect_result,
             auth_cancel,

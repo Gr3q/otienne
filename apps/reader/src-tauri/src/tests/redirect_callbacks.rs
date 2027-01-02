@@ -4,7 +4,7 @@ use calmcolumn_reader_core::{AuthErrorCategory, RedirectResult};
 use tokio::time::Instant;
 
 use super::CALLBACK_URL;
-use crate::redirect::{RedirectCallbacks, parse_handoff_url};
+use crate::redirect::{CallbackArrival, RedirectCallbacks, RedirectFailureInfo, parse_handoff_url};
 
 const ATTEMPT_ONE: &str = "attempt-1";
 const ATTEMPT_TWO: &str = "attempt-2";
@@ -276,4 +276,81 @@ fn stale_attempt_commands_cannot_claim_state_after_a_new_attempt_starts() {
             .ensure_deadline(new_generation, ATTEMPT_TWO)
             .is_some()
     );
+}
+
+#[test]
+fn callback_with_pending_attempt_is_delivered_instead_of_reported_as_failure() {
+    let callbacks = RedirectCallbacks::new();
+
+    assert_eq!(
+        callbacks.receive_callback(CALLBACK_URL, true, true),
+        CallbackArrival::Pending
+    );
+    assert_eq!(callbacks.take_callback().as_deref(), Some(CALLBACK_URL));
+    assert_eq!(callbacks.take_external_failure(), None);
+}
+
+#[test]
+fn callback_after_in_app_cancellation_is_ignored_silently() {
+    let callbacks = RedirectCallbacks::new();
+
+    assert_eq!(
+        callbacks.receive_callback(CALLBACK_URL, false, true),
+        CallbackArrival::IgnoredCancelled
+    );
+    assert_eq!(callbacks.take_callback(), None);
+    assert_eq!(callbacks.take_external_failure(), None);
+}
+
+#[test]
+fn callback_without_pending_attempt_reports_failure_without_retaining_url() {
+    let callbacks = RedirectCallbacks::new();
+
+    assert_eq!(
+        callbacks.receive_callback(CALLBACK_URL, false, false),
+        CallbackArrival::ExternalFailure
+    );
+    assert_eq!(callbacks.take_callback(), None);
+    assert_eq!(
+        callbacks.take_external_failure(),
+        Some(RedirectFailureInfo::missing_attempt())
+    );
+    assert_eq!(callbacks.take_external_failure(), None);
+}
+
+#[test]
+fn invalid_callback_is_ignored_without_reported_failure() {
+    let callbacks = RedirectCallbacks::new();
+
+    assert_eq!(
+        callbacks.receive_callback("https://reader.example/auth/callback", false, false),
+        CallbackArrival::Ignored
+    );
+    assert_eq!(callbacks.take_callback(), None);
+    assert_eq!(callbacks.take_external_failure(), None);
+}
+
+#[test]
+fn reset_and_cancellation_clear_reported_redirect_failure() {
+    let callbacks = RedirectCallbacks::new();
+
+    callbacks.receive_callback(CALLBACK_URL, false, false);
+    callbacks.reset();
+    assert_eq!(callbacks.take_external_failure(), None);
+
+    callbacks.receive_callback(CALLBACK_URL, false, false);
+    assert!(callbacks.cancel_attempt("attempt-1"));
+    assert_eq!(callbacks.take_external_failure(), None);
+}
+
+#[test]
+fn pending_restore_failure_metadata_is_preserved_until_consumed() {
+    let callbacks = RedirectCallbacks::new();
+    let failure = RedirectFailureInfo {
+        connection: None,
+        option_id: Some("freshrss-oidc".to_string()),
+    };
+
+    callbacks.record_external_failure(failure.clone());
+    assert_eq!(callbacks.take_external_failure(), Some(failure));
 }

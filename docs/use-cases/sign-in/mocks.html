@@ -84,7 +84,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-01</span><strong>Sign in — redirect</strong>
-      <p>Used when the backend reports redirect sign-in (SSO, OIDC, or reverse proxy). A brief handoff with no fields, passwords, or sign-up; while waiting, <strong>Open browser</strong> reopens the same pending handoff without starting over and <strong>Cancel</strong> cancels the attempt and returns to the previous Connect/accounts state (system Back has the same effect). Resuming after an app restart waits without reopening the browser automatically. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step.</p>
+      <p>Used when the backend reports redirect sign-in (SSO, OIDC, or reverse proxy). A brief handoff with no fields, passwords, or sign-up; while waiting, <strong>Open browser</strong> reopens the same pending handoff without starting over and <strong>Cancel</strong> cancels the attempt and returns to the previous Connect/accounts state (system Back has the same effect). Resuming after an app restart waits without reopening the browser automatically. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step. Returning from an external sign-in failure—denied/error callback, failed exchange, or a callback after the attempt expired or was lost—shows the same shell with "Sign-in wasn't completed", "You can try again whenever you're ready.", <strong>Try again</strong> and <strong>Change server</strong>; explicit in-app Cancel/system Back/leaving <code>/redirect</code> returns quietly and later stale callbacks are ignored.</p>
     </figcaption>
   </figure>
 

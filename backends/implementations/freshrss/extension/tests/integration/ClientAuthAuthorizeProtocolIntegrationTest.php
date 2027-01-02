@@ -62,9 +62,36 @@ withFreshRSSFixture([], static function (array $fixture): void {
 		check(($response['headers']['cache-control'] ?? '') === 'no-store', "{$label}: no-store plain error");
 	}
 
+	$trailingQueryResponse = httpRequest(
+		'GET',
+		freshAuthorizationUrl(
+			$base,
+			freshAuthorizationParams($state, $pkce['challenge'], [
+				'redirect_uri' => TEST_TRAILING_QUERY_REDIRECT_URI,
+				'response_type' => 'token',
+			]),
+		),
+		null,
+		[],
+		$fixture['cookieFile'],
+	);
+	$trailingQueryLocation = checkRedirectResponse($trailingQueryResponse, 'trailing query redirect');
+	check(
+		str_starts_with($trailingQueryLocation, TEST_TRAILING_QUERY_REDIRECT_URI . 'error=invalid_request'),
+		'approval does not add an extra separator after a trailing redirect query marker',
+	);
+	check(
+		(queryParams($trailingQueryLocation)['state'] ?? null) === $state,
+		'approval keeps state with trailing query redirect',
+	);
+
 	$approval = freshApprovalFields(
 		$fixture,
 		freshAuthorizationParams($state, $pkce['challenge']),
+	);
+	check(
+		($approval['response']['headers']['cache-control'] ?? '') === 'no-store',
+		'approval page is not cached',
 	);
 	check(str_contains($approval['response']['body'], 'Authorize CalmColumn'), 'approval page names client');
 	check(str_contains($approval['response']['body'], FRESHRSS_USERNAME), 'approval page names FreshRSS user');

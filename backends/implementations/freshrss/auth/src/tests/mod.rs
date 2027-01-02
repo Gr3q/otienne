@@ -15,6 +15,7 @@ struct FakeState {
     base_url: String,
     auth_type: String,
     oidc: bool,
+    protocol: AtomicU64,
     valid_tokens: Mutex<HashMap<String, String>>,
     refresh_tokens: Mutex<HashMap<String, String>>,
     token_pairs: Mutex<HashMap<String, String>>,
@@ -44,6 +45,7 @@ impl FakeFreshRss {
             base_url: base_url.clone(),
             auth_type: auth_type.to_string(),
             oidc,
+            protocol: AtomicU64::new(3),
             valid_tokens: Mutex::new(HashMap::new()),
             refresh_tokens: Mutex::new(HashMap::new()),
             token_pairs: Mutex::new(HashMap::new()),
@@ -115,6 +117,12 @@ impl FakeFreshRss {
         self.state.refresh_calls.load(Ordering::SeqCst)
     }
 
+    fn set_protocol(&self, protocol: u32) {
+        self.state
+            .protocol
+            .store(u64::from(protocol), Ordering::SeqCst);
+    }
+
     fn set_validation_unavailable(&self, unavailable: bool) {
         self.state
             .validation_unavailable
@@ -184,40 +192,37 @@ fn respond(state: &FakeState, request: &Request) -> ResponseTemplate {
     if state.maintenance.load(Ordering::SeqCst) {
         return ResponseTemplate::new(503).set_body_string("Temporarily unavailable");
     }
-    if request.url.path() != "/api/misc.php" {
-        return json_response(404, &serde_json::json!({"error": "unsupported"}));
+    let path = request.url.path();
+    if path == "/api/misc.php" {
+        let query: BTreeMap<String, String> = request
+            .url
+            .query_pairs()
+            .map(|(key, value)| (key.into_owned(), value.into_owned()))
+            .collect();
+        if query.get("ext").map(String::as_str) != Some("CalmColumn") {
+            return json_response(404, &serde_json::json!({"error": "unsupported"}));
+        }
+        if !state.calmcolumn_present.load(Ordering::SeqCst) {
+            return ResponseTemplate::new(404).set_body_string("Not Found!");
+        }
+        if query.get("action").map(String::as_str) == Some("metadata") {
+            return json_response(
+                200,
+                &serde_json::json!({
+                    "protocol": 1,
+                    "extension_version": "0.1.0",
+                    "implemented": false,
+                    "capabilities": [],
+                }),
+            );
+        }
+        return json_response(501, &serde_json::json!({"error": "not_implemented"}));
     }
-    let query: BTreeMap<String, String> = request
-        .url
-        .query_pairs()
-        .map(|(key, value)| (key.into_owned(), value.into_owned()))
-        .collect();
-    let extension = query.get("ext").map(String::as_str);
-    let action = query.get("action").map_or("", String::as_str);
-    match extension {
-        Some("CalmColumn") => {
-            if !state.calmcolumn_present.load(Ordering::SeqCst) {
-                return ResponseTemplate::new(404).set_body_string("Not Found!");
-            }
-            if action == "metadata" {
-                return json_response(
-                    200,
-                    &serde_json::json!({
-                        "protocol": 1,
-                        "extension_version": "0.1.0",
-                        "implemented": false,
-                        "capabilities": [],
-                    }),
-                );
-            }
-            return json_response(501, &serde_json::json!({"error": "not_implemented"}));
-        }
-        Some("ClientAuth") => {
-            if !state.client_auth_present.load(Ordering::SeqCst) {
-                return ResponseTemplate::new(404).set_body_string("Not Found!");
-            }
-        }
-        _ => return json_response(404, &serde_json::json!({"error": "unsupported"})),
+    let Some(action) = path.strip_prefix("/api/misc.php/ClientAuth/") else {
+        return json_response(404, &serde_json::json!({"error": "unsupported"}));
+    };
+    if !state.client_auth_present.load(Ordering::SeqCst) {
+        return ResponseTemplate::new(404).set_body_string("Not Found!");
     }
     match action {
         "metadata" => metadata_response(state),
@@ -239,7 +244,7 @@ fn metadata_response(state: &FakeState) -> ResponseTemplate {
     json_response(
         200,
         &serde_json::json!({
-            "protocol": 2,
+            "protocol": state.protocol.load(Ordering::SeqCst),
             "extension_version": "0.1.0",
             "fresh_rss_version": "1.31.0",
             "auth_type": state.auth_type,
@@ -287,7 +292,7 @@ fn issue_token(state: &FakeState, username: &str) -> ResponseTemplate {
 fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
     let form = parse_form(request);
     if form.get("client_id").map(String::as_str) != Some(CLIENT_ID) {
-        return json_response(401, &serde_json::json!({"error": "invalid_client"}));
+        return json_response(400, &serde_json::json!({"error": "invalid_client"}));
     }
     match form.get("grant_type").map(String::as_str) {
         Some(GRANT_NONE) => {
@@ -303,7 +308,7 @@ fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
             if form.get("code").map(String::as_str) != Some("oidc-code")
                 || form.get("redirect_uri").map(String::as_str) != Some(REDIRECT_URI)
             {
-                return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
+                return json_response(400, &serde_json::json!({"error": "invalid_grant"}));
             }
             *state.last_oidc_exchange.lock().expect("oidc exchange") = Some(form);
             issue_token(state, "alice")
@@ -317,7 +322,7 @@ fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
                 .expect("refresh tokens")
                 .remove(refresh_token);
             let Some(username) = username else {
-                return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
+                return json_response(400, &serde_json::json!({"error": "invalid_grant"}));
             };
             let old_access = state
                 .token_pairs
@@ -343,7 +348,7 @@ fn token_response(state: &FakeState, request: &Request) -> ResponseTemplate {
             if form.get("code").map(String::as_str) != Some("web-code")
                 || form.get("redirect_uri").map(String::as_str) != Some(REDIRECT_URI)
             {
-                return json_response(401, &serde_json::json!({"error": "invalid_grant"}));
+                return json_response(400, &serde_json::json!({"error": "invalid_grant"}));
             }
             *state.last_code_exchange.lock().expect("code exchange") = Some(form);
             issue_token(state, "alice")
@@ -427,7 +432,7 @@ fn revoke_response(state: &FakeState, request: &Request) -> ResponseTemplate {
             }
         }
     }
-    ResponseTemplate::new(204)
+    ResponseTemplate::new(200)
 }
 
 fn draft(model: &FakeFreshRss) -> BackendConnectionDraft {

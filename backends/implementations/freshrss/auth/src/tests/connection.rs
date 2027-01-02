@@ -1,6 +1,18 @@
 use super::*;
 
 #[tokio::test]
+async fn client_auth_protocol_mismatch_is_unsupported() {
+    let model = FakeFreshRss::start("form", false).await;
+    model.set_protocol(2);
+    let (mut provider, _) = provider();
+    let error = provider
+        .describe_connection(draft(&model))
+        .await
+        .expect_err("protocol mismatch");
+    assert_eq!(error.category, AuthErrorCategory::Unsupported);
+}
+
+#[tokio::test]
 async fn form_connection_uses_freshrss_browser_redirect() {
     let model = FakeFreshRss::start("form", false).await;
     let (mut provider, _) = provider();

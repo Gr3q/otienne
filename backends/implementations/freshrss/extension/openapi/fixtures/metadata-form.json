@@ -1,0 +1,13 @@
+{
+  "protocol": 3,
+  "extension_version": "0.1.0",
+  "fresh_rss_version": "1.31.0",
+  "auth_type": "form",
+  "grant_types": [
+    "authorization_code",
+    "refresh_token",
+    "urn:freshrss:client-auth:oidc",
+    "urn:freshrss:client-auth:none"
+  ],
+  "oidc": null
+}

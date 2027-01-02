@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace FreshRssClientAuth;
 
 final class Config {
-	public const PROTOCOL = 2;
+	public const PROTOCOL = 3;
 	public const GRANT_AUTHORIZATION_CODE = 'authorization_code';
 	public const GRANT_REFRESH_TOKEN = 'refresh_token';
 	public const GRANT_OIDC = 'urn:freshrss:client-auth:oidc';
@@ -12,6 +12,23 @@ final class Config {
 
 	public static function authType(): string {
 		return (string) (\FreshRSS_Context::systemConf()->auth_type ?? 'form');
+	}
+
+	public static function extensionVersion(): string {
+		$raw = @file_get_contents(dirname(__DIR__) . '/metadata.json');
+		if (!is_string($raw) || $raw === '') {
+			throw new ApiError(500, 'internal');
+		}
+		try {
+			$decoded = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+		} catch (\Throwable) {
+			throw new ApiError(500, 'internal');
+		}
+		$version = is_array($decoded) ? ($decoded['version'] ?? null) : null;
+		if (!is_string($version) || $version === '') {
+			throw new ApiError(500, 'internal');
+		}
+		return $version;
 	}
 
 	public static function grants(): array {
@@ -76,7 +93,7 @@ final class Config {
 	public static function requireClient(string $clientId): array {
 		$client = self::client($clientId);
 		if ($client === null) {
-			throw new ApiError(401, 'invalid_client');
+			throw new ApiError(400, 'invalid_client');
 		}
 		return $client;
 	}

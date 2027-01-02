@@ -7,6 +7,11 @@ final class FreshExtension_ClientAuth_Controller extends FreshRSS_ActionControll
 	}
 
 	public function authorizeAction(): void {
+		$requestMethod = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
+		if ($requestMethod !== 'GET' && $requestMethod !== 'POST') {
+			$this->plainError(405, 'Method Not Allowed!', ['Allow' => 'GET, POST']);
+			return;
+		}
 		if (!FreshRSS_Auth::hasAccess()) {
 			Minz_Request::forward([
 				'c' => 'auth',
@@ -15,6 +20,10 @@ final class FreshExtension_ClientAuth_Controller extends FreshRSS_ActionControll
 					'original_request' => Minz_Url::serialize(Minz_Request::modifiedCurrentRequest()),
 				],
 			]);
+			return;
+		}
+		if ($requestMethod === 'POST' && !FreshRSS_Auth::isCsrfOk()) {
+			$this->plainError(403, 'Bad Request!');
 			return;
 		}
 
@@ -55,12 +64,7 @@ final class FreshExtension_ClientAuth_Controller extends FreshRSS_ActionControll
 			return;
 		}
 
-		$requestMethod = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
 		if ($requestMethod === 'POST') {
-			if (!FreshRSS_Auth::isCsrfOk()) {
-				$this->plainError(403, 'Bad Request!');
-				return;
-			}
 			$decision = Minz_Request::paramString('decision', plaintext: true);
 			if ($decision === 'deny') {
 				$this->redirectError($redirectUri, $state, 'access_denied');
@@ -79,11 +83,8 @@ final class FreshExtension_ClientAuth_Controller extends FreshRSS_ActionControll
 			$this->redirect($redirectUri, http_build_query(['code' => $code, 'state' => $state], '', '&', PHP_QUERY_RFC3986));
 			return;
 		}
-		if ($requestMethod !== 'GET') {
-			$this->plainError(405, 'Method Not Allowed!');
-			return;
-		}
 
+		header('Cache-Control: no-store');
 		Minz_View::addBasePathname(dirname(__DIR__));
 		$this->view->client_name = $client['name'];
 		$this->view->username = $username;
@@ -107,16 +108,26 @@ final class FreshExtension_ClientAuth_Controller extends FreshRSS_ActionControll
 	}
 
 	private function redirect(string $redirectUri, string $query): void {
-		$separator = str_contains($redirectUri, '?') ? '&' : '?';
+		if (!str_contains($redirectUri, '?')) {
+			$separator = '?';
+		} elseif (str_ends_with($redirectUri, '?') || str_ends_with($redirectUri, '&')) {
+			$separator = '';
+		} else {
+			$separator = '&';
+		}
 		header('Cache-Control: no-store');
 		header('Location: ' . $redirectUri . $separator . $query, true, 302);
 		exit;
 	}
 
-	private function plainError(int $status, string $message): void {
+	/** @param array<string, string> $headers */
+	private function plainError(int $status, string $message, array $headers = []): void {
 		http_response_code($status);
 		header('Content-Type: text/plain; charset=UTF-8');
 		header('Cache-Control: no-store');
+		foreach ($headers as $name => $value) {
+			header($name . ': ' . $value);
+		}
 		echo $message;
 		exit;
 	}

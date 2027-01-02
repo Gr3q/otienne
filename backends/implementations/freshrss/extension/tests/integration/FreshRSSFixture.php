@@ -316,23 +316,23 @@ function issueFreshAuthorizationCode(
 }
 
 function freshTokenRequest(array $fixture, array $fields): array {
-	return formPost($fixture['base'] . '/api/misc.php?ext=ClientAuth&action=token', $fields);
+	return formPost($fixture['base'] . '/api/misc.php/ClientAuth/token', $fields);
 }
 
 function freshUserinfoRequest(array $fixture, ?string $token): array {
 	$headers = $token === null ? [] : ['Authorization: Bearer ' . $token];
-	return httpRequest('GET', $fixture['base'] . '/api/misc.php?ext=ClientAuth&action=userinfo', null, $headers);
+	return httpRequest('GET', $fixture['base'] . '/api/misc.php/ClientAuth/userinfo', null, $headers);
 }
 
 function freshRevokeBearer(array $fixture, string $token): array {
 	return httpRequest(
 		'POST',
-		$fixture['base'] . '/api/misc.php?ext=ClientAuth&action=revoke',
+		$fixture['base'] . '/api/misc.php/ClientAuth/revoke',
 		'',
 		['Authorization: Bearer ' . $token],
 	);
 }
 
 function freshRevokeFormToken(array $fixture, string $token): array {
-	return formPost($fixture['base'] . '/api/misc.php?ext=ClientAuth&action=revoke', ['token' => $token]);
+	return formPost($fixture['base'] . '/api/misc.php/ClientAuth/revoke', ['token' => $token]);
 }

@@ -449,11 +449,17 @@ impl FreshRssAuthProvider {
         probe: bool,
     ) -> Result<(StatusCode, Vec<u8>), AuthError> {
         let (extension, action) = endpoint;
-        let mut url = Url::parse(&format!("{base_url}/api/misc.php"))
-            .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
-        url.query_pairs_mut()
-            .append_pair("ext", extension)
-            .append_pair("action", action);
+        let url = if extension == CLIENT_AUTH_EXTENSION {
+            Url::parse(&format!("{base_url}/api/misc.php/{extension}/{action}"))
+                .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?
+        } else {
+            let mut url = Url::parse(&format!("{base_url}/api/misc.php"))
+                .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))?;
+            url.query_pairs_mut()
+                .append_pair("ext", extension)
+                .append_pair("action", action);
+            url
+        };
         let mut request = self.client.request(method, url);
         if let Some(token) = token {
             request = request.bearer_auth(token);
@@ -924,7 +930,7 @@ impl AuthProvider for FreshRssAuthProvider {
                 true,
             )
             .await?;
-        if metadata.protocol != 2 {
+        if metadata.protocol != 3 {
             return Err(AuthError::new(AuthErrorCategory::Unsupported));
         }
         let mode = match metadata.auth_type.as_str() {

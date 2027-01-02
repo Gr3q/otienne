@@ -48,8 +48,28 @@ try {
 		'authorize login preserves original request',
 	);
 
+	$unauthorizedInvalidClientUrl = $approvalServer['base'] . '/?' . http_build_query(
+		array_merge($authorizeParams, ['client_id' => 'not-registered']),
+		'',
+		'&',
+		PHP_QUERY_RFC3986,
+	);
+	$unauthorizedInvalidClient = httpRequest('GET', $unauthorizedInvalidClientUrl);
+	check($unauthorizedInvalidClient['status'] === 302, 'authorize checks session before client validation');
+	check(
+		str_contains((string) ($unauthorizedInvalidClient['headers']['location'] ?? ''), 'a=login'),
+		'authorize unauthenticated request forwards to login',
+	);
+
+	$unsupportedMethod = httpRequest('PUT', $authorizeUrl, null, ['Cookie: calmcolumn_test_auth=1']);
+	check($unsupportedMethod['status'] === 405, 'authorize rejects unsupported method');
+	check($unsupportedMethod['body'] === 'Method Not Allowed!', 'authorize unsupported method plain body');
+	check(($unsupportedMethod['headers']['allow'] ?? '') === 'GET, POST', 'authorize unsupported method Allow header');
+	check(($unsupportedMethod['headers']['cache-control'] ?? '') === 'no-store', 'authorize unsupported method no-store');
+
 	$approval = httpRequest('GET', $authorizeUrl, null, ['Cookie: calmcolumn_test_auth=1']);
 	check($approval['status'] === 200, 'authorize page renders');
+	check(($approval['headers']['cache-control'] ?? '') === 'no-store', 'approval page no-store');
 	check(str_contains($approval['body'], 'Authorize CalmColumn'), 'approval names client');
 	check(str_contains($approval['body'], 'action="./?c=ClientAuth&amp;a=authorize"'), 'approval form action escaped once');
 	check(!str_contains($approval['body'], '&amp;amp;'), 'approval form action not double escaped');
@@ -115,6 +135,27 @@ try {
 	);
 	check($badRedirect['status'] === 400, 'approval rejects unregistered redirect');
 	check($badRedirect['body'] === 'Bad Request!', 'approval plain error has no layout body');
+
+	$trailingQueryUrl = $approvalServer['base'] . '/?' . http_build_query(
+		array_merge($authorizeParams, [
+			'redirect_uri' => TEST_TRAILING_QUERY_REDIRECT_URI,
+			'response_type' => 'token',
+		]),
+		'',
+		'&',
+		PHP_QUERY_RFC3986,
+	);
+	$trailingQuery = httpRequest('GET', $trailingQueryUrl, null, ['Cookie: calmcolumn_test_auth=1']);
+	check($trailingQuery['status'] === 302, 'trailing query redirect status');
+	$trailingLocation = (string) ($trailingQuery['headers']['location'] ?? '');
+	check(
+		str_starts_with($trailingLocation, TEST_TRAILING_QUERY_REDIRECT_URI . 'error=invalid_request'),
+		'trailing query redirect adds no separator',
+	);
+	check(
+		(queryParams($trailingLocation)['state'] ?? '') === $approvalState,
+		'trailing query redirect keeps state',
+	);
 } finally {
 	stopPhpServer($approvalServer);
 	putenv('CLIENT_AUTH_CLIENTS');

@@ -6,9 +6,10 @@ const TEST_REDIRECT_URI = 'dev.calmcolumn.reader://auth/callback';
 const TEST_ALT_REDIRECT_URI = 'https://calmcolumn.example/callback';
 const TEST_SHARED_REDIRECT_URI = 'https://shared.example/callback';
 const TEST_QUERY_REDIRECT_URI = 'https://calmcolumn.example/callback?existing=1';
+const TEST_TRAILING_QUERY_REDIRECT_URI = 'https://calmcolumn.example/callback?';
 const TEST_SECOND_CLIENT_ID = 'other';
 const TEST_SECOND_REDIRECT_URI = 'https://other.example/callback';
-const TEST_CLIENT_AUTH_CLIENTS = '{"calmcolumn":{"name":"CalmColumn","redirectUris":["dev.calmcolumn.reader://auth/callback","https://calmcolumn.example/callback","https://shared.example/callback","https://calmcolumn.example/callback?existing=1"]},"other":{"name":"Other App","redirectUris":["https://other.example/callback","https://shared.example/callback"]}}';
+const TEST_CLIENT_AUTH_CLIENTS = '{"calmcolumn":{"name":"CalmColumn","redirectUris":["dev.calmcolumn.reader://auth/callback","https://calmcolumn.example/callback","https://shared.example/callback","https://calmcolumn.example/callback?existing=1","https://calmcolumn.example/callback?"]},"other":{"name":"Other App","redirectUris":["https://other.example/callback","https://shared.example/callback"]}}';
 
 set_exception_handler(static function (Throwable $error): void {
 	fwrite(STDERR, 'Failed: ' . $error->getMessage() . "\n");
@@ -188,7 +189,19 @@ function checkJsonResponse(array $response, int $status, string $label): array {
 
 function checkJsonError(array $response, int $status, string $error, string $label): void {
 	$body = checkJsonResponse($response, $status, $label);
+	check(
+		($response['headers']['pragma'] ?? '') === 'no-cache',
+		"{$label}: expected Pragma: no-cache",
+	);
 	check($body === ['error' => $error], "{$label}: expected error {$error}, got " . $response['body']);
+}
+
+function checkHeader(array $response, string $name, string $expected, string $label): void {
+	$value = $response['headers'][strtolower($name)] ?? null;
+	check(
+		$value === $expected,
+		"{$label}: expected {$name}: {$expected}, got " . ($value ?? 'missing'),
+	);
 }
 
 function checkPlainResponse(array $response, int $status, string $expectedBody, string $label): void {
@@ -220,15 +233,23 @@ function checkRedirectResponse(array $response, string $label, bool $expectNoSto
 	return $location;
 }
 
-function checkNoContentResponse(array $response, string $label): void {
+function checkEmptySuccessResponse(array $response, string $label): void {
 	check(
-		$response['status'] === 204,
-		"{$label}: expected HTTP 204, got " . responseSummary($response),
+		$response['status'] === 200,
+		"{$label}: expected HTTP 200, got " . responseSummary($response),
 	);
 	check($response['body'] === '', "{$label}: expected empty response body");
 	check(
+		!array_key_exists('content-type', $response['headers']),
+		"{$label}: expected empty response without Content-Type, got " . ($response['headers']['content-type'] ?? 'missing'),
+	);
+	check(
 		($response['headers']['cache-control'] ?? '') === 'no-store',
 		"{$label}: expected Cache-Control: no-store",
+	);
+	check(
+		($response['headers']['pragma'] ?? '') === 'no-cache',
+		"{$label}: expected Pragma: no-cache",
 	);
 	check(
 		($response['headers']['x-content-type-options'] ?? '') === 'nosniff',
@@ -238,6 +259,7 @@ function checkNoContentResponse(array $response, string $label): void {
 
 function checkTokenResponse(array $response, string $label): array {
 	$body = checkJsonResponse($response, 200, $label);
+	check(($response['headers']['pragma'] ?? '') === 'no-cache', "{$label}: expected Pragma: no-cache");
 	$keys = array_keys($body);
 	sort($keys);
 	check(
@@ -254,6 +276,7 @@ function checkTokenResponse(array $response, string $label): array {
 
 function checkUserinfoResponse(array $response, string $username, string $label): void {
 	$body = checkJsonResponse($response, 200, $label);
+	check(($response['headers']['pragma'] ?? '') === 'no-cache', "{$label}: expected Pragma: no-cache");
 	check(
 		$body === ['sub' => $username, 'preferred_username' => $username, 'name' => $username],
 		"{$label}: unexpected userinfo body " . $response['body'],

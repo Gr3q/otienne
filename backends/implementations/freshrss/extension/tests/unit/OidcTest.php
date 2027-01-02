@@ -114,7 +114,7 @@ try {
 		Oidc::exchange('auth-code-3', $oidcVerifier, 'expected-nonce', TEST_REDIRECT_URI);
 		check(false, 'OIDC token with wrong nonce rejected');
 	} catch (ApiError $error) {
-		check($error->status === 401 && $error->errorCode === 'invalid_grant', 'OIDC nonce error');
+		check($error->status === 400 && $error->errorCode === 'invalid_grant', 'OIDC nonce error');
 	}
 
 	$tokenErrorFile = $oidcDirectory . '/token-error.json';
@@ -155,7 +155,7 @@ try {
 		check(false, 'OIDC invalid grant rejected');
 	} catch (ApiError $error) {
 		check(
-			$error->status === 401 && $error->errorCode === 'invalid_grant',
+			$error->status === 400 && $error->errorCode === 'invalid_grant',
 			'OIDC invalid grant stays denied',
 		);
 	}
@@ -174,6 +174,42 @@ try {
 		);
 	}
 	@unlink($tokenErrorFile);
+
+	$jwksFile = $oidcDirectory . '/jwks.json';
+	$originalJwks = (string) file_get_contents($jwksFile);
+	$writeIdToken('nonce-basic');
+	foreach ([
+		'missing keys' => '{}',
+		'non-list keys' => '{"keys":"bad"}',
+		'empty keys' => '{"keys":[]}',
+		'non-object key' => '{"keys":["bad"]}',
+	] as $label => $jwksBody) {
+		file_put_contents($jwksFile, $jwksBody);
+		try {
+			Oidc::exchange('auth-code-jwks', $oidcVerifier, 'nonce-basic', TEST_REDIRECT_URI);
+			check(false, "OIDC {$label} rejected");
+		} catch (ApiError $error) {
+			check(
+				$error->status === 502 && $error->errorCode === 'network_failure',
+				"OIDC {$label} maps to network failure",
+			);
+		}
+	}
+	file_put_contents($jwksFile, $originalJwks);
+	$noMatchingKeyJwks = json_decode($originalJwks, true);
+	check(is_array($noMatchingKeyJwks), 'original JWKS decodes');
+	$noMatchingKeyJwks['keys'][0]['kid'] = 'other-key';
+	file_put_contents($jwksFile, json_encode($noMatchingKeyJwks, JSON_THROW_ON_ERROR));
+	try {
+		Oidc::exchange('auth-code-no-key', $oidcVerifier, 'nonce-basic', TEST_REDIRECT_URI);
+		check(false, 'OIDC unknown signing key rejected');
+	} catch (ApiError $error) {
+		check(
+			$error->status === 400 && $error->errorCode === 'invalid_grant',
+			'OIDC unknown signing key maps to invalid grant',
+		);
+	}
+	file_put_contents($jwksFile, $originalJwks);
 } finally {
 	@unlink($oidcDirectory . '/token-error.json');
 	stopPhpServer($oidcServer);

@@ -7,7 +7,7 @@ require_once __DIR__ . '/FreshRSSFixture.php';
 withFreshRSSFixture(['authType' => 'none'], static function (array $fixture): void {
 	$base = $fixture['base'];
 
-	$metadataResponse = httpRequest('GET', $base . '/api/misc.php?ext=ClientAuth&action=metadata');
+	$metadataResponse = httpRequest('GET', $base . '/api/misc.php/ClientAuth/metadata');
 	$metadata = checkJsonResponse($metadataResponse, 200, 'no-auth metadata');
 	$metadataKeys = array_keys($metadata);
 	sort($metadataKeys);
@@ -15,7 +15,7 @@ withFreshRSSFixture(['authType' => 'none'], static function (array $fixture): vo
 		$metadataKeys === ['auth_type', 'extension_version', 'fresh_rss_version', 'grant_types', 'oidc', 'protocol'],
 		'no-auth metadata exposes exact fields',
 	);
-	check($metadata['protocol'] === 2, 'no-auth metadata protocol');
+	check($metadata['protocol'] === 3, 'no-auth metadata protocol');
 	check(
 		is_string($metadata['extension_version'])
 			&& preg_match('/^\d+\.\d+\.\d+$/', $metadata['extension_version']) === 1,
@@ -45,7 +45,7 @@ withFreshRSSFixture(['authType' => 'none'], static function (array $fixture): vo
 			'grant_type' => 'urn:freshrss:client-auth:none',
 			'client_id' => 'unknown',
 		]),
-		401,
+		400,
 		'invalid_client',
 		'none grant unknown client',
 	);

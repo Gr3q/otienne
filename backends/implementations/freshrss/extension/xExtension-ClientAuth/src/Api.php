@@ -5,28 +5,69 @@ namespace FreshRssClientAuth;
 
 final class Api {
 	private const MAX_BODY_BYTES = 65_536;
+	private const EXTENSION = 'ClientAuth';
+	private const ACTIONS = ['metadata', 'token', 'userinfo', 'revoke'];
 
 	public static function handle(): void {
-		header('Content-Type: application/json; charset=UTF-8');
-		header('Cache-Control: no-store');
-		header('X-Content-Type-Options: nosniff');
 		try {
-			$action = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
-			$result = self::route($action);
+			$action = self::route();
+			$result = self::dispatch($action);
 			if ($result === null) {
-				http_response_code(204);
+				self::respondEmpty(200);
 				return;
 			}
-			self::respond(200, $result);
+			self::respondJson(200, $result);
 		} catch (ApiError $error) {
-			self::respond($error->status, ['error' => $error->errorCode]);
+			self::respondError($error);
 		} catch (\Throwable $error) {
 			\Minz_Log::warning('ClientAuth extension API failure: ' . $error::class);
-			self::respond(500, ['error' => 'internal']);
+			self::respondError(new ApiError(500, 'internal'));
 		}
 	}
 
-	private static function route(string $action): ?array {
+	private static function route(): string {
+		$path = self::requestPath();
+		$normalized = preg_replace('%^(/api)?(/misc\.php)?%', '', $path);
+		if (!is_string($normalized) || !str_starts_with($normalized, '/')) {
+			throw new ApiError(404, 'unsupported');
+		}
+		$parts = explode('/', substr($normalized, 1));
+		if (count($parts) !== 2 || $parts[0] !== self::EXTENSION) {
+			throw new ApiError(404, 'unsupported');
+		}
+		$action = $parts[1];
+		if (!in_array($action, self::ACTIONS, true)) {
+			throw new ApiError(404, 'unsupported');
+		}
+		return $action;
+	}
+
+	private static function requestPath(): string {
+		$scriptName = $_SERVER['SCRIPT_NAME'] ?? null;
+		foreach ([$_SERVER['PATH_INFO'] ?? null, $_SERVER['ORIG_PATH_INFO'] ?? null] as $pathInfo) {
+			if (is_string($pathInfo) && $pathInfo !== '' && $pathInfo !== $scriptName) {
+				return rawurldecode($pathInfo);
+			}
+		}
+
+		$requestUri = $_SERVER['REQUEST_URI'] ?? null;
+		$path = is_string($requestUri) ? parse_url($requestUri, PHP_URL_PATH) : null;
+		if (!is_string($path)) {
+			return '';
+		}
+		$path = rawurldecode($path);
+		if (is_string($scriptName) && $scriptName !== '' && str_starts_with($path, $scriptName)) {
+			return substr($path, strlen($scriptName));
+		}
+		$marker = '/api/misc.php';
+		$position = strpos($path, $marker);
+		if ($position !== false) {
+			return substr($path, $position + strlen($marker));
+		}
+		return $path;
+	}
+
+	private static function dispatch(string $action): ?array {
 		return match ($action) {
 			'metadata' => self::metadata(),
 			'token' => self::token(),
@@ -37,9 +78,10 @@ final class Api {
 	}
 
 	private static function metadata(): array {
+		self::requireMethod('GET');
 		return [
 			'protocol' => Config::PROTOCOL,
-			'extension_version' => '0.1.0',
+			'extension_version' => Config::extensionVersion(),
 			'fresh_rss_version' => defined('FRESHRSS_VERSION') ? (string) FRESHRSS_VERSION : null,
 			'auth_type' => Config::authType(),
 			'grant_types' => Config::grants(),
@@ -72,7 +114,7 @@ final class Api {
 		}
 		$record = Store::consumeCode($code, $verifier, $clientId, $redirectUri);
 		if ($record === null) {
-			throw new ApiError(401, 'invalid_grant');
+			throw new ApiError(400, 'invalid_grant');
 		}
 		$username = (string) $record['username'];
 		self::requireEnabledForToken($username);
@@ -83,7 +125,7 @@ final class Api {
 		$refreshToken = self::stringValue($body, 'refresh_token', true);
 		$issued = Store::rotateRefresh($refreshToken, $clientId);
 		if ($issued === null) {
-			throw new ApiError(401, 'invalid_grant');
+			throw new ApiError(400, 'invalid_grant');
 		}
 		try {
 			self::requireEnabledForToken((string) $issued['username']);
@@ -124,19 +166,23 @@ final class Api {
 		self::requireMethod('GET');
 		$username = Token::authenticate();
 		if ($username === null) {
-			throw new ApiError(401, 'session_expired');
+			throw new ApiError(401, 'session_expired', ['WWW-Authenticate' => 'Bearer']);
 		}
 		return User::identity($username);
 	}
 
 	private static function revoke(): ?array {
 		self::requireMethod('POST');
-		$token = Token::bearer();
-		if ($token === null) {
-			$body = self::formBody();
-			$token = is_string($body['token'] ?? null) && $body['token'] !== '' ? $body['token'] : null;
+		if (Token::hasBearerCredential()) {
+			$token = Token::bearer();
+			if ($token !== null) {
+				Store::revokeToken($token);
+			}
+			return null;
 		}
-		if ($token === null) {
+		$body = self::formBody();
+		$token = $body['token'] ?? null;
+		if (!is_string($token) || $token === '') {
 			throw new ApiError(400, 'invalid_request');
 		}
 		Store::revokeToken($token);
@@ -179,11 +225,23 @@ final class Api {
 		if (trim($raw) === '') {
 			return [];
 		}
+		self::requireFormContentType();
 		parse_str($raw, $decoded);
 		if (!is_array($decoded)) {
 			throw new ApiError(400, 'internal');
 		}
 		return $decoded;
+	}
+
+	private static function requireFormContentType(): void {
+		$contentType = $_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? null;
+		if (!is_string($contentType)) {
+			throw new ApiError(400, 'invalid_request');
+		}
+		$mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
+		if ($mediaType !== 'application/x-www-form-urlencoded') {
+			throw new ApiError(400, 'invalid_request');
+		}
 	}
 
 	private static function stringValue(array $body, string $key, bool $requireNonEmpty): string {
@@ -197,12 +255,36 @@ final class Api {
 	private static function requireMethod(string $method): void {
 		$actual = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
 		if ($actual !== $method) {
-			throw new ApiError(405, 'unsupported');
+			throw new ApiError(405, 'unsupported', ['Allow' => $method]);
 		}
 	}
 
-	private static function respond(int $status, array $payload): void {
+	private static function respondJson(int $status, array $payload): void {
 		http_response_code($status);
+		self::sendCommonHeaders();
+		header('Content-Type: application/json; charset=UTF-8');
 		echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+	}
+
+	private static function respondError(ApiError $error): void {
+		http_response_code($error->status);
+		self::sendCommonHeaders();
+		foreach ($error->headers as $name => $value) {
+			header($name . ': ' . $value);
+		}
+		header('Content-Type: application/json; charset=UTF-8');
+		echo json_encode(['error' => $error->errorCode], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+	}
+
+	private static function respondEmpty(int $status): void {
+		ini_set('default_mimetype', '');
+		http_response_code($status);
+		self::sendCommonHeaders();
+	}
+
+	private static function sendCommonHeaders(): void {
+		header('Cache-Control: no-store');
+		header('Pragma: no-cache');
+		header('X-Content-Type-Options: nosniff');
 	}
 }

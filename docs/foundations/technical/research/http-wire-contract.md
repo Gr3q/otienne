@@ -43,8 +43,9 @@ Auth doc, and app-facing semantics remain governed by the Backend doc. Implement
   (Matrix `/versions`, JMAP session, OData `$metadata`), and — from Fever's MD5 "api key" — avoid
   auth cleverness in the data API entirely (auth lives in the Auth doc).
 - **Proposed resource model (proposal, §6):** a small REST surface — service/capabilities metadata,
-  subscriptions, articles, per-article reader state with independent fields, preferences documents,
-  an explicit-refresh job, plus a `/changes` delta endpoint with opaque tokens and tombstones;
+  subscriptions, articles, per-article reader state with independent fields, an explicit-refresh
+  job, plus a `/changes` delta endpoint with opaque tokens and tombstones; server-synced
+  preferences are deferred until a backend implements them;
   all scoped per signed-in user, opaque IDs, no user-visible unread counts anywhere (internal storage/use is permitted).
 
 ---
@@ -317,7 +318,7 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 ### 6.1 Principles
 
 1. **Two planes, cleanly separated**: *metadata/discovery* (what can this server do) and *data*
-   (subscriptions, articles, state, preferences). Auth is a third plane and stays in the Auth doc;
+   (subscriptions, articles, state). Auth is a third plane and stays in the Auth doc;
    the wire contract only describes its HTTP trace (bearer tokens).
 2. **Everything user-scoped**: paths carry no user IDs; the authenticated session establishes the
    per-user scope (Backend doc: "All operations are scoped to the signed-in user").
@@ -350,12 +351,12 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
   `readingState` (comma-separated list; any listed value matches; absent = any state), and explicit
   booleans `readLater`, `starred`, `dismissed` (absent = unconstrained; true/false filters that
   value). No `view` or `showRead` screen taxonomy on the wire; clients assemble Feed, Later,
-  Favourites, Dismissed, and Source views from filters. Default returns all currently available
+  Favourites, Dismissed, and Source views from filters and local controls. Default returns all currently available
   articles; ordering is explicit newest-first (+ cursor), with `limit`, `cursor`, and optional
   `fields`; cursors bind the full query including filters and fields.
-  List rules (First-X per source, exclusion rules) are **server-computed where the backend owns
-  the rules** (self-hosted/extension), or client-computed over fetched pages for dumber backends —
-  the contract defines *query semantics*, adapters may pre-compute.
+  Client-owned view controls (Include in Feed, Show read, and First-X per source) are applied by
+  clients over fetched or cached article data; `/articles` exposes generic filters and ordering,
+  not view-specific rules or limits.
 - `GET /v1/articles/{id}` — full content: processed content, outline headings, footnote targets,
   word count/read-time only when derivable from available content (omitted otherwise), original
   link, enclosures.
@@ -416,13 +417,11 @@ All verified in **RFC 9110** (HTTP Semantics), **RFC 9111** (Caching), **RFC 945
 
 ### 6.6 Preferences
 
-- `GET /v1/preferences` → collection of scoped documents (per Backend doc ownership lists:
-  gesture-hint, onboarding state, show-read per page, First-X global + per-source, include-in-feed,
-  reading typography/layout/accessibility presets, progress visibility, immersive mode, future
-  swipe mapping). `PUT /v1/preferences/{scope}` — whole-document, idempotent writes with a
-  `revision` for future migration/reconciliation flows described in the Backend doc.
-- Capability flag `serverPreferences=false` ⇒ app keeps everything device-local (contract defines
-  the shapes regardless, so adapters match).
+- Server-synced preferences are **deferred from the pre-release contract**. Preferences remain
+  per-user and device-local until a backend implements a concrete synced-preferences capability;
+  any later preferences resource is additive and capability-gated.
+- Client-owned view controls — Show read, Include in Feed, and First X per source — are applied
+  locally over article responses; they are not server query filters or preference resources.
 
 ### 6.7 Refresh (explicit only)
 

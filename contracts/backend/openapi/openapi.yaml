@@ -1,15 +1,13 @@
 openapi: 3.1.0
 info:
-  title: CalmColumn Backend HTTP Contract
+  title: "CalmColumn HTTP API"
   version: 1.0.0-prerelease.2
-  summary: Versioned HTTP wire contract for CalmColumn backends that expose the semantic Backend contract over HTTP.
+  summary: "HTTP API for reading feeds and article state from a CalmColumn reader service."
   description: |
-    Pre-release v1 wire contract. Breaking changes are allowed within /v1
-    until the first formal v1 release; afterward evolution within /v1 is
-    additive. Authentication follows the Auth contract and reader
-    semantics follow the Backend contract. Contract boundaries, capability
-    registry, and HTTP behavior are in README.md; wire cases are in
-    conformance.md.
+    Pre-release v1 HTTP API. Breaking changes are allowed within /v1 until
+    the first formal v1 release; afterward evolution within /v1 is
+    additive. Data requests use the bearer session described by
+    bearerAuth; capability discovery is available from /capabilities.
 servers:
   - url: https://calmcolumn.example/v1
     description: Standalone server mount example
@@ -49,27 +47,21 @@ tags:
 
   - name: "Optional: Counts & metrics"
     description: |
-      `unreadCounts` and `engagementMetrics` for non-reader clients.
-
+      `unreadCounts` and `engagementMetrics`.
   - name: "Optional: Sharing & discovery"
     description: |
-      `socialSharing`, `recommendations`, and `ranking` for non-reader
-      clients.
-
+      `socialSharing`, `recommendations`, and `ranking`.
   - name: "Optional: Events & webhooks"
     description: |
-      `eventStream` and `webhookSubscriptions` for non-reader clients.
-
+      `eventStream` and `webhookSubscriptions`.
   - name: "Optional: Notifications"
     description: |
-      `notifications` preferences for non-reader clients.
-
+      `notifications`.
   - name: Webhooks
     description: |
-      Outbound callback delivery contract.
-
+      Outbound callback delivery.
 x-tagGroups:
-  - name: Core reader API
+  - name: "Core API"
     tags:
       - Service & capabilities
       - Subscriptions
@@ -78,7 +70,7 @@ x-tagGroups:
       - Reader state
       - Preferences
       - Refresh
-  - name: Optional capability-gated slices
+  - name: "Optional capabilities"
     tags:
       - "Optional: Counts & metrics"
       - "Optional: Sharing & discovery"
@@ -142,7 +134,7 @@ paths:
       tags:
         - Service & capabilities
       description: |
-        Check this before using an optional slice. Hide or explain a feature
+        Check this before using optional features. Hide or explain a feature
         when its capability is absent or false, and expect `unsupported` from
         calls to unavailable operations. Ignore unknown capability ids.
       security: []
@@ -242,11 +234,10 @@ paths:
       tags:
         - Articles
       description: |
-        The server applies the contract-fixed view filtering and ordering.
-        `readerViews` gates views other than `feed`; `sparseFields` gates
-        `fields`. Lower layers must treat an absent article as unavailable,
-        not deleted; explicit removals arrive only as `content.removed`
-        tombstones in `/changes`.
+        The server applies fixed view filtering and ordering. `readerViews`
+        gates views other than `feed`; `sparseFields` gates `fields`. Clients
+        must treat an absent article as unavailable, not deleted; explicit
+        removals arrive only as `content.removed` tombstones in `/changes`.
       parameters:
         - name: view
           in: query
@@ -255,7 +246,7 @@ paths:
             type: string
             enum: [feed, laterReadLater, laterInProgress, favourites, dismissed, source]
             default: feed
-          description: Reader view whose contract-fixed filtering and ordering apply.
+          description: "View whose server-defined filtering and ordering apply."
         - name: sourceId
           in: query
           required: false
@@ -346,15 +337,15 @@ paths:
         baseline token and no changes. Follow `links.next` until the final
         page's `nextToken`; use only `cursor` on continuation pages. State
         changes never require reading content. `content.removed` carries
-        explicit tombstones for articles removed from the backend dataset—not
-        omissions caused by pagination, view filtering, source failures, or
-        rolling feed windows—and stays representable for at least the token
-        retention window. Removed content is no longer served by content
-        reads; durable reader state keyed by `articleId` may be retained and
-        reapplied if the same stable ID later returns. Expired or unknown
-        tokens return `409 syncTokenExpired`, requiring a full resync from
-        list endpoints. Backends without deletion knowledge must not fabricate
-        removals.
+        explicit tombstones for articles removed from the server's stored
+        articles—not omissions caused by pagination, view filtering, source
+        failures, or rolling feed windows—and stays representable for at least
+        the token retention window. Removed content is no longer served by
+        content reads; durable reader state keyed by `articleId` may be
+        retained and reapplied if the same stable ID later returns. Expired or
+        unknown tokens return `409 syncTokenExpired`, requiring a full resync
+        from list endpoints. Servers without deletion knowledge must not
+        fabricate removals.
       parameters:
         - name: since
           in: query
@@ -886,13 +877,13 @@ paths:
       tags:
         - Refresh
       description: |
-        Explicit reader action only; clients must not call it on a schedule,
-        in the background, or implicitly on launch/resume. Optional
-        `sourceIds` narrows the refresh, and per-source failures do not
-        discard successful sources. Servers may complete synchronously (`200`)
-        or accept a job (`202`); poll the returned status link honoring
-        `Retry-After`. Retry the same attempt with the same `Idempotency-Key`
-        so a lost response does not repeat server work.
+        Explicit user action only; clients must not call it on a schedule, in
+        the background, or implicitly on launch/resume. Optional `sourceIds`
+        narrows the refresh, and per-source failures do not discard successful
+        sources. Servers may complete synchronously (`200`) or accept a job
+        (`202`); poll the returned status link honoring `Retry-After`. Retry
+        the same attempt with the same `Idempotency-Key` so a lost response
+        does not repeat server work.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1035,9 +1026,9 @@ paths:
       tags:
         - "Optional: Counts & metrics"
       description: |
-        Requires `unreadCounts`. Optional data for non-reader clients; the
-        CalmColumn reader must not use or display it, and this call must not
-        trigger a refresh.
+        Requires `unreadCounts`. Returns optional count data; clients must not
+        require it for core reading and must not treat this call as a refresh
+        trigger.
       parameters:
         - name: view
           description: Count view to summarize.
@@ -1080,13 +1071,13 @@ paths:
   /metrics:
     get:
       operationId: getMetrics
-      summary: Read backend-provided engagement metrics when the engagementMetrics capability is available.
+      summary: Read service-provided engagement metrics when the engagementMetrics capability is available.
       tags:
         - "Optional: Counts & metrics"
       description: |
-        Requires `engagementMetrics`. Optional backend data for non-reader
-        clients; it must not be used for core ordering, recommendations, or
-        display, and it never changes reader state.
+        Requires `engagementMetrics`. Returns optional server-defined metrics;
+        clients must not require them for core reading, use them to alter core
+        list ordering, or treat this call as a refresh trigger.
       parameters:
         - name: articleId
           description: Filter metric points to one article.
@@ -1130,7 +1121,7 @@ paths:
             type: string
       responses:
         '200':
-          description: Metric points defined by the backend; CalmColumn does not use them for ranking or display.
+          description: "Server-defined metric points."
           content:
             application/json:
               schema:
@@ -1159,8 +1150,7 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Requires `socialSharing`. Optional slice for non-reader clients; page
-        with the returned cursor.
+        Requires `socialSharing`. Page with the returned cursor.
       parameters:
         - name: limit
           in: query
@@ -1299,9 +1289,9 @@ paths:
       tags:
         - "Optional: Sharing & discovery"
       description: |
-        Requires `recommendations`. Backend-defined suggestions for non-reader
-        clients; reasons and order are backend-defined and must not affect
-        core Feed ordering.
+        Requires `recommendations`. Server-defined suggestions for clients
+        that opt in; reasons and order are server-defined and must not affect
+        core list ordering.
       parameters:
         - name: limit
           in: query
@@ -1319,7 +1309,7 @@ paths:
             type: string
       responses:
         '200':
-          description: Recommended article entries; order and reasons are backend-defined.
+          description: "Recommended article entries; order and reasons are server-defined."
           content:
             application/json:
               schema:
@@ -1691,8 +1681,8 @@ paths:
       tags:
         - "Optional: Notifications"
       description: |
-        Requires `notifications`. Optional delivery preferences for non-reader
-        clients; the CalmColumn app neither uses nor displays them.
+        Requires `notifications`. Optional delivery preferences for clients
+        that opt in.
       responses:
         '200':
           description: Notification preferences.
@@ -1724,8 +1714,7 @@ paths:
         - "Optional: Notifications"
       description: |
         Requires `notifications`. Replaces the full preferences document
-        atomically; optional `Idempotency-Key` replays the stored outcome. Not
-        used by the CalmColumn app.
+        atomically; optional `Idempotency-Key` replays the stored outcome.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1778,11 +1767,11 @@ webhooks:
         - Webhooks
       summary: Deliver one or more events to a registered webhook callback.
       description: |
-        Sent by the backend to a registered callback; not an endpoint hosted
-        by the backend. Clients must verify `CalmColumn-Signature` as
-        hex-encoded HMAC-SHA256 of the raw request body using the shared
-        secret before processing, and respond 2xx to acknowledge. Non-2xx or
-        network failures may be retried with backoff.
+        Sent by the server to a registered callback; not an endpoint hosted by
+        this API. Clients must verify `CalmColumn-Signature` as hex-encoded
+        HMAC-SHA256 of the raw request body using the shared secret before
+        processing, and respond 2xx to acknowledge. Non-2xx or network
+        failures may be retried with backoff.
       parameters:
         - name: CalmColumn-Signature
           in: header
@@ -1813,7 +1802,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: opaque
-      description: Opaque bearer session token established through the Auth contract. Data endpoints scope all operations to the authenticated user; no credentials or login flows are carried on data endpoints.
+      description: "Opaque bearer token for an authenticated session. Operations are scoped to the authenticated user; authentication flows are handled separately."
   parameters:
     IfNoneMatch:
       name: If-None-Match
@@ -1909,7 +1898,10 @@ components:
             $ref: '#/components/schemas/Problem'
   schemas:
     ServiceInfo:
-      description: Service identity, contract revision, implementation info, and published limits.
+      description: |
+        Service identity, API contract revision, implementation info, and
+        published limits.
+
       type: object
       additionalProperties: true
       required: [service, contract, implementation, limits]
@@ -1932,7 +1924,9 @@ components:
               type: integer
               minimum: 0
         implementation:
-          description: Backend implementation identity.
+          description: |
+            Service implementation identity.
+
           type: object
           required: [name, version]
           properties:
@@ -1987,7 +1981,10 @@ components:
               type: integer
               minimum: 0
         deprecated:
-          description: True when the service advertises that the current contract major is deprecated.
+          description: |
+            True when the service advertises that the current API major version is
+            deprecated.
+
           type: boolean
     Capabilities:
       description: Map of additive capability ids to availability entries; unknown ids must be ignored by clients.
@@ -1999,7 +1996,10 @@ components:
           type: object
           properties:
             serverPreferences:
-              description: Backend-synced preferences available per user; false keeps preferences device-local.
+              description: |
+                Preferences stored by the service per user; false means clients store
+                them locally.
+
               $ref: '#/components/schemas/Capability'
             deltaSync:
               description: GET /changes tokens and bounded delta pages are available.
@@ -2023,34 +2023,53 @@ components:
               description: PATCH /article-state bulk updates are available.
               $ref: '#/components/schemas/Capability'
             unreadCounts:
-              description: Optional GET /counts slice for non-reader clients; never used by the CalmColumn reader.
+              description: |
+                Optional GET /counts resources.
+
               $ref: '#/components/schemas/Capability'
             engagementMetrics:
-              description: Optional GET /metrics slice for non-reader clients.
+              description: |
+                Optional GET /metrics resources.
+
               $ref: '#/components/schemas/Capability'
             socialSharing:
-              description: Optional shared-items slice for non-reader clients.
+              description: |
+                Optional /shared-items resources.
+
               $ref: '#/components/schemas/Capability'
             recommendations:
-              description: Optional GET /recommendations slice for non-reader clients.
+              description: |
+                Optional GET /recommendations resource.
+
               $ref: '#/components/schemas/Capability'
             ranking:
-              description: Optional GET /rankings slice for non-reader clients.
+              description: |
+                Optional GET /rankings resource.
+
               $ref: '#/components/schemas/Capability'
             eventStream:
-              description: Optional GET /events slice for non-reader clients.
+              description: |
+                Optional GET /events resource.
+
               $ref: '#/components/schemas/Capability'
             webhookSubscriptions:
-              description: Optional /event-subscriptions management slice for non-reader clients.
+              description: |
+                Optional /event-subscriptions resources.
+
               $ref: '#/components/schemas/Capability'
             websub:
               description: Optional WebSub source push metadata.
               $ref: '#/components/schemas/Capability'
             notifications:
-              description: Optional /notification-preferences slice for non-reader clients; the CalmColumn reader has no notifications.
+              description: |
+                Optional /notification-preferences resource.
+
               $ref: '#/components/schemas/Capability'
             tags:
-              description: Reserved independent tags/labels slice; not implemented in Version 0.
+              description: |
+                Reserved for tags/labels resources; no resource definitions are
+                currently available.
+
               $ref: '#/components/schemas/Capability'
           additionalProperties:
             $ref: '#/components/schemas/Capability'
@@ -2124,7 +2143,9 @@ components:
       required: [items]
       properties:
         items:
-          description: Article summaries in contract-fixed view order.
+          description: |
+            Article summaries in the view's fixed order.
+
           type: array
           items:
             $ref: '#/components/schemas/ArticleSummary'
@@ -2280,11 +2301,11 @@ components:
       additionalProperties: true
       required: [added, updated, removed]
       description: |
-        Content changes since the delta token. removed lists explicit article
-        removals from the backend's article dataset, not articles merely absent
-        from a list page, filtered view, failed source, or rolling feed window.
-        Removals are independent of reader-state changes and may arrive with no
-        accompanying state event.
+        Content changes since the delta token. `removed` lists explicit
+        article removals from the server's stored articles, not articles
+        merely absent from a list page, filtered view, failed source, or
+        rolling feed window. Removals are independent of reader-state changes
+        and may arrive with no accompanying state event.
       properties:
         added:
           description: Newly available article summaries.
@@ -2307,13 +2328,13 @@ components:
       required: [articleId]
       description: |
         Explicit article removal (tombstone), such as deletion, retraction, or
-        removal by backend policy. It is not inferred from pagination, view
+        removal by server policy. It is not inferred from pagination, view
         filtering, source failure, or absence from a single snapshot or list
-        response. Clients drop cached summary and content availability and hide
-        the article from lists; durable local reader state may remain keyed by
-        articleId and be restored if the same stable ID later reappears.
-        Tombstones remain representable for at least the delta token retention
-        window; expired tokens fall back to a full resync.
+        response. Clients drop cached summary and content availability and
+        hide the article from lists; durable local reader state may remain
+        keyed by articleId and be restored if the same stable ID later
+        reappears. Tombstones remain representable for at least the delta
+        token retention window; expired tokens fall back to a full resync.
       properties:
         articleId:
           type: string
@@ -2360,7 +2381,10 @@ components:
         language:
           type: string
         content:
-          description: Readable content available from the backend; may contain html and/or text.
+          description: |
+            Readable content available from the server; may contain html and/or
+            text.
+
           type: object
           additionalProperties: true
           properties:
@@ -2527,7 +2551,9 @@ components:
           description: Registered error code for the rejected target.
           $ref: '#/components/schemas/ErrorCode'
         fields:
-          description: Field ids for validation failures; never raw backend text.
+          description: |
+            Field ids for validation failures; never raw server text.
+
           type: array
           items:
             type: string
@@ -2784,7 +2810,9 @@ components:
           description: Opaque source identifier that failed, when available.
           type: string
         code:
-          description: Registered failure code mapping to Backend error categories.
+          description: |
+            Registered failure code mapped to an error category.
+
           $ref: '#/components/schemas/ErrorCode'
     RefreshOutcome:
       description: Synchronous refresh result with per-source failures.
@@ -2832,13 +2860,18 @@ components:
           description: Relative pagination links; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
     Counts:
-      description: Optional unread/source count summary when unreadCounts is available; never used by the CalmColumn reader.
+      description: |
+        Optional unread/source count summary; available only when
+        `unreadCounts` is enabled.
+
       type: object
       additionalProperties: true
       required: [unread]
       properties:
         unread:
-          description: Unread count for the requested view (optional slice).
+          description: |
+            Unread count for the requested view.
+
           type: integer
           minimum: 0
         bySource:
@@ -2865,13 +2898,18 @@ components:
                 type: integer
                 minimum: 0
     MetricPoint:
-      description: Optional backend-defined metric point when engagementMetrics is available.
+      description: |
+        Optional server-defined metric point when `engagementMetrics` is
+        available.
+
       type: object
       additionalProperties: true
       required: [name, value]
       properties:
         name:
-          description: Metric name defined by the backend.
+          description: |
+            Metric name assigned by the server.
+
           type: string
         value:
           description: Metric value.
@@ -2895,13 +2933,17 @@ components:
           type: string
           format: date-time
     MetricPage:
-      description: Cursor-paged page of optional backend metric points.
+      description: |
+        Cursor-paged page of server-defined metric points.
+
       type: object
       additionalProperties: true
       required: [items]
       properties:
         items:
-          description: Metric points defined by the backend.
+          description: |
+            Metric points returned by the server.
+
           type: array
           items:
             $ref: '#/components/schemas/MetricPoint'
@@ -2909,7 +2951,9 @@ components:
           description: Relative pagination links; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
     SharedItem:
-      description: Optional shared item when socialSharing is available; not consumed by the CalmColumn reader.
+      description: |
+        Shared item; available only when `socialSharing` is enabled.
+
       type: object
       additionalProperties: true
       required: [sharedItemId, article, sharedBy, sharedAt]
@@ -2978,10 +3022,14 @@ components:
           description: Recommended article summary.
           $ref: '#/components/schemas/ArticleSummary'
         reason:
-          description: Backend-defined recommendation reason when available.
+          description: |
+            Server-defined recommendation reason when available.
+
           type: string
         score:
-          description: Backend-defined recommendation score when available.
+          description: |
+            Server-defined recommendation score when available.
+
           type: number
     RecommendationPage:
       description: Cursor-paged page of optional recommended articles.
@@ -3048,7 +3096,9 @@ components:
       required: [eventId, type, occurredAt]
       properties:
         eventId:
-          description: Opaque event identifier assigned by the backend.
+          description: |
+            Opaque event identifier assigned by the service.
+
           type: string
         type:
           description: Event type.
@@ -3064,7 +3114,9 @@ components:
           description: Related article identifier when applicable.
           type: string
         data:
-          description: Event-type-specific payload; schema is backend-defined and additive.
+          description: |
+            Event-type-specific payload; schema is server-defined and additive.
+
           type: object
           additionalProperties: true
     EventPage:
@@ -3074,7 +3126,9 @@ components:
       required: [events, nextToken]
       properties:
         events:
-          description: Events in contract order; empty on long-poll timeout.
+          description: |
+            Events in service order; empty on long-poll timeout.
+
           type: array
           items:
             $ref: '#/components/schemas/Event'
@@ -3177,7 +3231,10 @@ components:
           description: Relative pagination links; resolve against this response URL.
           $ref: '#/components/schemas/PageLinks'
     NotificationChannel:
-      description: Optional notification delivery channel for non-reader clients when notifications is available.
+      description: |
+        Optional notification delivery channel when `notifications` is
+        enabled.
+
       type: object
       additionalProperties: true
       required: [channelId, kind, enabled]
@@ -3187,7 +3244,9 @@ components:
           type: string
         kind:
           type: string
-          description: Backend-defined channel kind such as webhook, email, or push.
+          description: |
+            Server-defined channel kind such as webhook, email, or push.
+
         enabled:
           description: Whether this channel is enabled.
           type: boolean
@@ -3196,7 +3255,10 @@ components:
           type: object
           additionalProperties: true
     NotificationPreferences:
-      description: Optional notification delivery preferences for non-reader clients; never used by the CalmColumn app.
+      description: |
+        Optional notification delivery preferences; available only when
+        `notifications` is enabled.
+
       type: object
       additionalProperties: true
       required: [enabled, eventTypes]
@@ -3239,7 +3301,10 @@ components:
         - type: string
           pattern: '^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$'
     Problem:
-      description: RFC 9457 Problem Details envelope with CalmColumn error code and optional retry metadata.
+      description: |
+        RFC 9457 Problem Details envelope with an API error code and optional
+        retry metadata.
+
       type: object
       additionalProperties: true
       required: [type, title, status, code]
@@ -3262,7 +3327,9 @@ components:
           type: integer
           minimum: 0
         fields:
-          description: Field ids for validation failures; never raw backend text or values.
+          description: |
+            Field ids for validation failures; never raw server text or values.
+
           type: array
           items:
             type: string

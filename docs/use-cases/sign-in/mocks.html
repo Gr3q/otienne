@@ -99,20 +99,14 @@
         </div>
         <div class="form-field">
           <span class="label">Service</span>
-          <div class="select-row"><span>FreshRSS (GReader)</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
-          <p class="helper">Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported. Works without FreshRSS extensions.</p>
+          <div class="select-row"><span class="placeholder">Select a service</span><span class="chev"><svg class="icon small"><use href="#i-chevron-down"/></svg></span></div>
         </div>
-        <div class="form-field">
-          <span class="label">Server address</span>
-          <div class="input focus"><span>https://feeds.example.org</span><span class="caret"></span></div>
-          <p class="helper">The address you use to open your reader.</p>
-        </div>
-        <span class="btn btn-primary btn-full">Continue</span>
+        <span class="btn btn-primary btn-full is-disabled" aria-disabled="true">Continue</span>
       </div>
     </div></div>
     <figcaption>
       <span class="id">M-92</span><strong>Connect to your reader</strong>
-      <p>S-01 Connect state when no backend is configured, showing <code>FreshRSS (GReader)</code> selected. Version 0 also offers <code>FreshRSS (extension)</code> (M-166) and <code>On this device</code> (M-164). The service selector maps a reader-facing representation to its backend; the help below states where the selected service keeps data, and notes that FreshRSS (GReader) works without FreshRSS extensions. Server address is shown only for services that use one and is checked before the backend reports its sign-in method; a scheme-less address uses HTTPS, and plain HTTP requires an explicit <code>http://</code>. No private content.</p>
+      <p>S-01 default Connect state when no backend is configured and no service has been selected yet: the Service selector shows the disabled <code>Select a service</code> placeholder, data-location help and Server address are hidden, and Continue is disabled. Selecting a service shows its help and enables Continue once a required server address is present: <code>FreshRSS (GReader)</code> mixed help (notes that it works without FreshRSS extensions), <code>FreshRSS (extension)</code> all-server help (M-166), or <code>On this device</code> all-local help (M-164). Version 0 offers those three services and maps each reader-facing representation to its backend. Server address is shown only for services that use one and is checked before the backend reports its sign-in method; a scheme-less address uses HTTPS, and plain HTTP requires an explicit <code>http://</code>. Returning via Change server or a contextual reopen keeps the selected service and address prefilled. No private content.</p>
     </figcaption>
   </figure>
   <figure id="M-93" class="mock">
@@ -253,7 +247,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-164</span><strong>Connect — On this device</strong>
-      <p>S-01 Connect with the local service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>FreshRSS (extension)</code> (M-166); selecting <code>On this device</code> replaces the mixed data-location help with the all-local note and hides the server address. Continue opens username sign-in (M-165). Version 0 has no Add feed flow, so a new local account lands on the empty Feed ("No sources yet").</p>
+      <p>S-01 Connect with the local service selected. Fresh Connect starts unselected (M-92); the selector also offers <code>FreshRSS (GReader)</code> and <code>FreshRSS (extension)</code> (M-166). Selecting <code>On this device</code> shows the all-local note and hides the server address. Continue opens username sign-in (M-165). Version 0 has no Add feed flow, so a new local account lands on the empty Feed ("No sources yet").</p>
     </figcaption>
   </figure>
   <figure id="M-165" class="mock">
@@ -302,7 +296,7 @@
     </div></div>
     <figcaption>
       <span class="id">M-166</span><strong>Connect — FreshRSS (extension)</strong>
-      <p>S-01 Connect with the FreshRSS extension service selected. The selector also offers <code>FreshRSS (GReader)</code> (M-92) and <code>On this device</code> (M-164). The help states that data stays on the server and the address field remains because this service uses a server. FreshRSS (extension) requires both FreshRSS extensions installed and enabled: the ClientAuth bridge (implemented) and the CalmColumn extension metadata stub (reader API not implemented yet); missing extensions show an early error naming the extension to install and enable. Continue asks the installed ClientAuth bridge extension how the server is configured to authenticate: Form or HTTP opens FreshRSS's browser login/SSO flow and approval page, OIDC/SSO opens the direct identity-provider redirect handoff (M-01), and no authentication proceeds directly to the default FreshRSS user and empty Feed.</p>
+      <p>S-01 Connect with the FreshRSS extension service selected. Fresh Connect starts unselected (M-92); the selector also offers <code>FreshRSS (GReader)</code> and <code>On this device</code> (M-164). The help states that data stays on the server and the address field remains because this service uses a server. FreshRSS (extension) requires both FreshRSS extensions installed and enabled: the ClientAuth bridge (implemented) and the CalmColumn extension metadata stub (reader API not implemented yet); missing extensions show an early error naming the extension to install and enable. Continue asks the installed ClientAuth bridge extension how the server is configured to authenticate: Form or HTTP opens FreshRSS's browser login/SSO flow and approval page, OIDC/SSO opens the direct identity-provider redirect handoff (M-01), and no authentication proceeds directly to the default FreshRSS user and empty Feed.</p>
     </figcaption>
   </figure>
   <figure id="M-167" class="mock">

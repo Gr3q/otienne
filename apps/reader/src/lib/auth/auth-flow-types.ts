@@ -21,8 +21,8 @@ type AuthEvent =
 
 interface ConnectContext {
   readonly fromAccounts: boolean;
-  readonly serverAddress: string;
-  readonly serviceId: string;
+  readonly serverAddress?: string;
+  readonly serviceId?: string;
 }
 
 interface FlowContext {

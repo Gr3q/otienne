@@ -213,14 +213,34 @@ const createInvalidCredentialsFlow = () => {
   return { beginAuth, flow: new AuthFlow(fake.platform, fake.local, fake.localNetwork) };
 };
 
-test('empty snapshot lands on connect', async () => {
+const findChangeServerAction = (flow: Readonly<AuthFlow>) => {
+  const action = flow.message?.actions.find((entry) => entry.variant === 'ghost');
+
+  if (action === undefined) {
+    throw new Error('Expected a change server action');
+  }
+
+  return action;
+};
+
+test('empty snapshot lands on connect with no service selected', async () => {
   const fake = createFakeAuth({ accounts: [] });
   const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
 
   const event = await flow.initialize();
 
   expect(event).toEqual({ kind: 'connect', navigation: 'reset' });
+  expect(flow.connectContext).toEqual({ fromAccounts: false });
   expect(flow.ready).toBe(true);
+});
+
+test('opening connect from saved accounts starts with no service selected', async () => {
+  const { flow } = await createSavedAccountFlow(signedOutAccount);
+
+  flow.openConnect({ fromAccounts: true });
+
+  expect(flow.connectContext).toEqual({ fromAccounts: true });
+  expect(flow.connectFormKey).toBe(1);
 });
 
 test('saved accounts land on the saved-accounts screen', async () => {
@@ -410,9 +430,37 @@ test('changing server from credentials cancels the attempt and returns to connec
 
   expect(event).toEqual({ kind: 'connect', navigation: 'back' });
   expect(flow.credentials).toBeUndefined();
-  expect(flow.connectContext.serverAddress).toBe(SERVER_ADDRESS);
+
+  expect(flow.connectContext).toEqual({
+    fromAccounts: false,
+    serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-greader',
+  });
 
   expect(fake.platform.cancelAuth).toHaveBeenCalledWith('attempt-1');
+});
+
+test('change server after a connection error keeps the selected service and address', async () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  fake.platform.describeConnection = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+
+  const flow = new AuthFlow(fake.platform, fake.local, fake.localNetwork);
+
+  await flow.initialize();
+  const event = await flow.submitConnect(GREADER_DRAFT);
+
+  expect(event).toEqual({ kind: 'message' });
+
+  const nextEvent = await findChangeServerAction(flow).run();
+
+  expect(nextEvent).toEqual({ kind: 'connect', navigation: 'back' });
+
+  expect(flow.connectContext).toEqual({
+    fromAccounts: false,
+    serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-greader',
+  });
 });
 
 test('message actions run retries and report the next auth event', async () => {
@@ -448,7 +496,6 @@ test('connecting to the local service omits the server address and uses its opti
 
   expect(flow.connectContext).toEqual({
     fromAccounts: false,
-    serverAddress: '',
     serviceId: 'local',
   });
 

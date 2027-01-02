@@ -234,7 +234,7 @@ Key microcopy table:
 
 | Context | Copy |
 | --- | --- |
-| Connect to reader | "Connect to your reader" / "Choose your reader service." · "Continue" |
+| Connect to reader | "Connect to your reader" / "Choose your reader service." · Service placeholder "Select a service" · "Continue" |
 | Local sign-in | "Sign in to your reader" / "Enter a username. New usernames create a local user on this device." · "Sign in" · "Back" |
 | Invalid local username | "Enter a username to continue." |
 | Sign-in redirect | "Signing you in…" / "Taking you to your reader's sign-in. You'll come straight back here." · "Open browser" · "Cancel" |

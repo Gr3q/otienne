@@ -59,6 +59,7 @@ export const en = {
       serverHelp: 'The address you use to open your reader.',
       serverLabel: 'Server address',
       serviceLabel: 'Service',
+      servicePlaceholder: 'Select a service',
       serviceValue: 'GReader',
       title: 'Connect to your reader',
     },

@@ -54,7 +54,6 @@ tags:
     description: |
       Outbound callback delivery.
 x-tagGroups:
-x-tagGroups:
   - name: "Core API"
     tags:
       - Articles

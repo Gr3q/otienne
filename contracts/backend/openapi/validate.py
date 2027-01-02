@@ -35,6 +35,30 @@ def build_format_checker() -> FormatChecker:
 FORMAT_CHECKER = build_format_checker()
 
 
+class UniqueKeyLoader(yaml.SafeLoader):
+    """YAML loader that rejects duplicate mapping keys."""
+
+
+def _construct_unique_mapping(loader: UniqueKeyLoader, node: yaml.MappingNode, deep: bool = False) -> Any:
+    mapping: dict[Any, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            line = key_node.start_mark.line + 1
+            raise ValueError(
+                f"Duplicate mapping key {key!r} in {SPEC_PATH.name} at line {line}. "
+                "Remove or merge the duplicate entry; OpenAPI tooling rejects duplicate keys."
+            )
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_unique_mapping,
+)
+
+
 class SchemaResolver:
     def __init__(self, spec: dict[str, Any]) -> None:
         self.spec = spec
@@ -266,7 +290,11 @@ def main() -> int:
     parser.add_argument("--trace", type=Path, help="JSONL response trace from CalmColumnExtensionIntegrationTest.php")
     args = parser.parse_args()
 
-    spec = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
+    try:
+        spec = yaml.load(SPEC_PATH.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
+    except (ValueError, yaml.YAMLError) as error:
+        print(f"Schema validation failed: {error}", file=sys.stderr)
+        return 1
     resolver = SchemaResolver(spec)
     examples_checked, errors = validate_examples(spec, resolver)
     errors.extend(validate_fixture(spec, resolver))

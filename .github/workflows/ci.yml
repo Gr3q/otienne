@@ -91,6 +91,19 @@ jobs:
             php "$test"
           done
 
+  clientauth-schema:
+    name: ClientAuth OpenAPI schema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install schema validator dependencies
+        run: python3 -m pip install -r backends/implementations/freshrss/extension/openapi/requirements.txt
+      - name: Validate ClientAuth JSON API schema
+        run: python3 backends/implementations/freshrss/extension/openapi/validate.py
+
   freshrss-integration:
     name: FreshRSS Extension Integration
     runs-on: ubuntu-latest

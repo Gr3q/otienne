@@ -4,6 +4,7 @@ Rust implementation of the approved [Auth](../../../../docs/foundations/technica
 
 ## Behavior
 
+- Speaks ClientAuth protocol 3 over the extension's path-routed JSON endpoints (`/api/misc.php/ClientAuth/metadata|token|userinfo|revoke`).
 - Registers in the bridge as OAuth client `calmcolumn` with redirect URI `dev.calmcolumn.reader://auth/callback`.
 - `describe_connection` checks the CalmColumn extension metadata and probes the ClientAuth bridge metadata endpoint, then maps the FreshRSS auth mode to one auth option:
   - Form authentication -> **Redirect** through FreshRSS's `/i/` authorize endpoint and Form login page using the bridge authorization-code grant.

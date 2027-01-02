@@ -1,0 +1,771 @@
+openapi: 3.1.0
+info:
+  title: FreshRSS ClientAuth JSON API
+  version: 3.0.0
+  description: |-
+    JSON endpoints for authenticating clients through the FreshRSS ClientAuth
+    extension. Browser sign-in and consent use FreshRSS HTML pages and are outside
+    this document. Clients discover the wire protocol version from metadata and
+    reject unsupported versions. Breaking changes are allowed before a formal
+    release; additive response changes follow afterward.
+servers:
+  - url: https://freshrss.example/api/misc.php/ClientAuth
+    description: FreshRSS mount with the ClientAuth extension enabled
+security: []
+tags:
+  - name: Token
+    description: Obtain and refresh access tokens.
+  - name: User info
+    description: Read identity for an access token.
+  - name: Revocation
+    description: Revoke access and refresh tokens.
+  - name: Metadata
+    description: Discover protocol version, authentication mode, and supported grants.
+paths:
+  /token:
+    post:
+      operationId: createToken
+      tags:
+        - Token
+      summary: Exchange an authorization grant or refresh token for a new token pair.
+      description: |-
+        Uses form-encoded public-client requests without client authentication.
+        Unrecognized form fields are ignored. Successful responses contain a new
+        access token and a rotated refresh token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+            examples:
+              authorizationCode:
+                summary: Authorization code exchange
+                value:
+                  grant_type: authorization_code
+                  client_id: calmcolumn
+                  code: 7Jd3x9Yk2mQ8pR4tV6wZ8cF1hN5sL0bXaE3uG7iK9oM
+                  redirect_uri: dev.calmcolumn.reader://auth/callback
+                  code_verifier: 2vB8xK4mN9pQ7rS5tU3wY6zA1cD8eF0gH2jL4nM6oP8
+              refreshToken:
+                summary: Refresh token rotation
+                value:
+                  grant_type: refresh_token
+                  client_id: calmcolumn
+                  refresh_token: 9rT2yU4iO6pA8sD0fG2hJ4kL6zX8cV0bN1mQ3wE5AbC
+              oidc:
+                summary: Direct OpenID Connect exchange
+                value:
+                  grant_type: urn:freshrss:client-auth:oidc
+                  client_id: calmcolumn
+                  code: 4cV6bN8mQ2wE4rT6yU8iO0pA2sD4fG6hJ8kL0zX
+                  redirect_uri: dev.calmcolumn.reader://auth/callback
+                  code_verifier: 5tU3wY6zA1cD8eF0gH2jL4nM6oP8vB8xK4mN9pQ7rXyZ
+                  nonce: 8iK9oM7Jd3x9Yk2mQ8pR4tV6wZ8cF1hN5sL0bXaE3
+              none:
+                summary: No-authentication deployment
+                value:
+                  grant_type: urn:freshrss:client-auth:none
+                  client_id: calmcolumn
+      responses:
+        '200':
+          description: A new rotating access and refresh token pair.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            Pragma:
+              $ref: '#/components/headers/Pragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/ContentTypeOptions'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                access_token: 7Jd3x9Yk2mQ8pR4tV6wZ8cF1hN5sL0bXaE3uG7iK9oM
+                token_type: Bearer
+                expires_in: 3600
+                refresh_token: 9rT2yU4iO6pA8sD0fG2hJ4kL6zX8cV0bN1mQ3wE5AbC
+        '400':
+          $ref: '#/components/responses/TokenBadRequest'
+        '403':
+          $ref: '#/components/responses/TokenAccountUnavailable'
+        '404':
+          $ref: '#/components/responses/FreshRssExtensionNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedPost'
+        '409':
+          $ref: '#/components/responses/TokenAuthOptionsChanged'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '501':
+          $ref: '#/components/responses/FreshRssExtensionNotLoadable'
+        '502':
+          $ref: '#/components/responses/ProviderNetworkFailure'
+        '503':
+          $ref: '#/components/responses/FreshRssApiDisabled'
+  /userinfo:
+    get:
+      operationId: getUserInfo
+      tags:
+        - User info
+      summary: Read the FreshRSS identity bound to an access token.
+      description: |-
+        Requires a bearer access token. The FreshRSS account existence and enabled
+        state are checked on every request.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Identity of the FreshRSS account bound to the access token.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            Pragma:
+              $ref: '#/components/headers/Pragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/ContentTypeOptions'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfoResponse'
+              example:
+                sub: admin
+                preferred_username: admin
+                name: admin
+        '401':
+          $ref: '#/components/responses/UserInfoUnauthorized'
+        '404':
+          $ref: '#/components/responses/FreshRssExtensionNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedGet'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '501':
+          $ref: '#/components/responses/FreshRssExtensionNotLoadable'
+        '503':
+          $ref: '#/components/responses/FreshRssApiDisabled'
+  /revoke:
+    post:
+      operationId: revokeToken
+      tags:
+        - Revocation
+      summary: Revoke an access or refresh token and its linked partner.
+      description: |-
+        Accepts the token as a bearer credential or as the form token field when no
+        bearer credential is supplied. Unknown or malformed tokens succeed without
+        effect. A successful response has an empty body.
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RevokeRequest'
+            example:
+              token: 9rT2yU4iO6pA8sD0fG2hJ4kL6zX8cV0bN1mQ3wE5AbC
+      responses:
+        '200':
+          description: Token revoked or ignored without effect.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            Pragma:
+              $ref: '#/components/headers/Pragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/ContentTypeOptions'
+        '400':
+          $ref: '#/components/responses/RevokeBadRequest'
+        '404':
+          $ref: '#/components/responses/FreshRssExtensionNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedPost'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '501':
+          $ref: '#/components/responses/FreshRssExtensionNotLoadable'
+        '503':
+          $ref: '#/components/responses/FreshRssApiDisabled'
+  /metadata:
+    get:
+      operationId: getMetadata
+      tags:
+        - Metadata
+      summary: Read protocol version, authentication mode, grants, and public OIDC settings.
+      description: |-
+        Metadata is unauthenticated and identical for all callers. Clients reject an
+        unsupported protocol value and unknown authentication modes.
+      security: []
+      responses:
+        '200':
+          description: Current protocol metadata and public authentication configuration.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            Pragma:
+              $ref: '#/components/headers/Pragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/ContentTypeOptions'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metadata'
+              examples:
+                oidcAbsent:
+                  summary: Form authentication without OIDC metadata
+                  value:
+                    protocol: 3
+                    extension_version: 0.1.0
+                    fresh_rss_version: 1.31.0
+                    auth_type: form
+                    grant_types:
+                      - authorization_code
+                      - refresh_token
+                      - urn:freshrss:client-auth:oidc
+                      - urn:freshrss:client-auth:none
+                    oidc: null
+                oidcConfigured:
+                  summary: HTTP authentication with usable OIDC discovery
+                  value:
+                    protocol: 3
+                    extension_version: 0.1.0
+                    fresh_rss_version: 1.31.0
+                    auth_type: http_auth
+                    grant_types:
+                      - authorization_code
+                      - refresh_token
+                      - urn:freshrss:client-auth:oidc
+                      - urn:freshrss:client-auth:none
+                    oidc:
+                      authorization_endpoint: https://idp.example/authorize
+                      client_id: freshrss-web-client
+                      scopes:
+                        - openid
+                        - profile
+        '404':
+          $ref: '#/components/responses/FreshRssExtensionNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedGet'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '501':
+          $ref: '#/components/responses/FreshRssExtensionNotLoadable'
+        '503':
+          $ref: '#/components/responses/FreshRssApiDisabled'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Opaque access token presented as a bearer credential.
+  headers:
+    CacheControl:
+      description: Caching directive for sensitive responses.
+      schema:
+        type: string
+        const: no-store
+    Pragma:
+      description: Legacy caching directive for sensitive responses.
+      schema:
+        type: string
+        const: no-cache
+    ContentTypeOptions:
+      description: MIME-type sniffing protection.
+      schema:
+        type: string
+        const: nosniff
+    AllowGet:
+      description: Supported method for this resource.
+      schema:
+        type: string
+        const: GET
+    AllowPost:
+      description: Supported method for this resource.
+      schema:
+        type: string
+        const: POST
+    WwwAuthenticateBearer:
+      description: Bearer authentication challenge for the resource.
+      schema:
+        type: string
+        const: Bearer
+  responses:
+    TokenBadRequest:
+      description: The token request is malformed or its grant or client is rejected.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidRequest:
+              value:
+                error: invalid_request
+            invalidClient:
+              value:
+                error: invalid_client
+            invalidGrant:
+              value:
+                error: invalid_grant
+            unsupportedGrantType:
+              value:
+                error: unsupported_grant_type
+            unsupported:
+              value:
+                error: unsupported
+    RevokeBadRequest:
+      description: The revocation request does not supply a token or is malformed.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: invalid_request
+    TokenAccountUnavailable:
+      description: The FreshRSS account is missing, disabled, or unavailable.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: account_unavailable
+    TokenAuthOptionsChanged:
+      description: The requested grant is unavailable in the configured authentication mode.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: auth_options_changed
+    ProviderNetworkFailure:
+      description: The OpenID Connect provider or its metadata, keys, or token response failed.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: network_failure
+    UserInfoUnauthorized:
+      description: The bearer credential is absent, malformed, invalid, expired, revoked, or its account is unavailable.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+        WWW-Authenticate:
+          $ref: '#/components/headers/WwwAuthenticateBearer'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: session_expired
+    MethodNotAllowedGet:
+      description: The resource does not support the request method.
+      headers:
+        Allow:
+          $ref: '#/components/headers/AllowGet'
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: unsupported
+    MethodNotAllowedPost:
+      description: The resource does not support the request method.
+      headers:
+        Allow:
+          $ref: '#/components/headers/AllowPost'
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: unsupported
+    RequestTooLarge:
+      description: The form-encoded request body exceeds the size limit.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: internal
+    InternalError:
+      description: The request could not be completed because of a server failure or invalid client configuration.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+        Pragma:
+          $ref: '#/components/headers/Pragma'
+        X-Content-Type-Options:
+          $ref: '#/components/headers/ContentTypeOptions'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: internal
+    FreshRssApiDisabled:
+      description: The FreshRSS API is disabled on the server.
+      content:
+        text/plain:
+          schema:
+            type: string
+            const: Service Unavailable!
+          example: Service Unavailable!
+    FreshRssExtensionNotFound:
+      description: The extension is not enabled on the FreshRSS server.
+      content:
+        text/plain:
+          schema:
+            type: string
+            const: Not Found!
+          example: Not Found!
+    FreshRssExtensionNotLoadable:
+      description: The extension is enabled but has no available request handler.
+      content:
+        text/plain:
+          schema:
+            type: string
+            const: Not Implemented!
+          example: Not Implemented!
+  schemas:
+    Error:
+      description: Error response carrying a single stable error code.
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          description: Stable machine-readable error code.
+          type: string
+          enum:
+            - invalid_request
+            - invalid_client
+            - invalid_grant
+            - unsupported_grant_type
+            - unsupported
+            - session_expired
+            - account_unavailable
+            - auth_options_changed
+            - network_failure
+            - internal
+    Metadata:
+      description: Public protocol version, authentication configuration, and supported grants.
+      type: object
+      additionalProperties: false
+      required:
+        - protocol
+        - extension_version
+        - fresh_rss_version
+        - auth_type
+        - grant_types
+        - oidc
+      properties:
+        protocol:
+          description: Integer wire protocol version implemented by the server.
+          type: integer
+          const: 3
+        extension_version:
+          description: Informational version of the installed extension; not a compatibility gate.
+          type: string
+          pattern: '^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$'
+        fresh_rss_version:
+          description: Informational FreshRSS version when exposed by the server.
+          type:
+            - string
+            - 'null'
+        auth_type:
+          description: Configured FreshRSS authentication mode.
+          type: string
+          enum:
+            - form
+            - http_auth
+            - none
+        grant_types:
+          description: Supported grant types in fixed order.
+          type: array
+          prefixItems:
+            - type: string
+              const: authorization_code
+            - type: string
+              const: refresh_token
+            - type: string
+              const: urn:freshrss:client-auth:oidc
+            - type: string
+              const: urn:freshrss:client-auth:none
+          minItems: 4
+          maxItems: 4
+          items: false
+        oidc:
+          description: Public OpenID Connect authorization settings, or null when unavailable.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/PublicOidc'
+    PublicOidc:
+      description: Public OpenID Connect authorization settings.
+      type: object
+      additionalProperties: false
+      required:
+        - authorization_endpoint
+        - client_id
+        - scopes
+      properties:
+        authorization_endpoint:
+          description: Provider authorization endpoint for the browser redirect.
+          type: string
+          format: uri
+        client_id:
+          description: Public provider client identifier used by the server-side code exchange.
+          type: string
+          minLength: 1
+        scopes:
+          description: Scopes included in the provider authorization request.
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+    AuthorizationCodeTokenRequest:
+      description: Authorization code grant exchange using PKCE.
+      type: object
+      additionalProperties: true
+      required:
+        - grant_type
+        - client_id
+        - code
+        - redirect_uri
+        - code_verifier
+      properties:
+        grant_type:
+          type: string
+          const: authorization_code
+        client_id:
+          description: Registered public client identifier.
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '^[A-Za-z0-9._-]{1,128}$'
+        code:
+          description: Single-use authorization code issued by the browser approval flow.
+          type: string
+          minLength: 32
+          maxLength: 128
+          pattern: '^[A-Za-z0-9_-]{32,128}$'
+        redirect_uri:
+          description: Registered redirect URI bound to the authorization code.
+          type: string
+          minLength: 1
+          format: uri
+        code_verifier:
+          description: PKCE verifier matching the authorization code challenge.
+          type: string
+          minLength: 43
+          maxLength: 128
+          pattern: '^[A-Za-z0-9_-]{43,128}$'
+    RefreshTokenTokenRequest:
+      description: Refresh token rotation request.
+      type: object
+      additionalProperties: true
+      required:
+        - grant_type
+        - client_id
+        - refresh_token
+      properties:
+        grant_type:
+          type: string
+          const: refresh_token
+        client_id:
+          description: Registered public client identifier.
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '^[A-Za-z0-9._-]{1,128}$'
+        refresh_token:
+          description: Rotating refresh token bound to the client.
+          type: string
+          minLength: 1
+    OidcTokenRequest:
+      description: Direct OpenID Connect authorization code exchange.
+      type: object
+      additionalProperties: true
+      required:
+        - grant_type
+        - client_id
+        - code
+        - redirect_uri
+        - code_verifier
+        - nonce
+      properties:
+        grant_type:
+          type: string
+          const: urn:freshrss:client-auth:oidc
+        client_id:
+          description: Registered public client identifier.
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '^[A-Za-z0-9._-]{1,128}$'
+        code:
+          description: Provider authorization code received by the client.
+          type: string
+          minLength: 1
+        redirect_uri:
+          description: Registered redirect URI used in the provider authorization request.
+          type: string
+          minLength: 1
+          format: uri
+        code_verifier:
+          description: PKCE verifier used for the provider code exchange.
+          type: string
+          minLength: 43
+          maxLength: 128
+          pattern: '^[A-Za-z0-9_-]{43,128}$'
+        nonce:
+          description: Provider OpenID Connect nonce bound to the issued identity token.
+          type: string
+          minLength: 1
+    NoneTokenRequest:
+      description: No-authentication deployment token request.
+      type: object
+      additionalProperties: true
+      required:
+        - grant_type
+        - client_id
+      properties:
+        grant_type:
+          type: string
+          const: urn:freshrss:client-auth:none
+        client_id:
+          description: Registered public client identifier.
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '^[A-Za-z0-9._-]{1,128}$'
+    TokenRequest:
+      description: Form-encoded token request selected by its grant type.
+      oneOf:
+        - $ref: '#/components/schemas/AuthorizationCodeTokenRequest'
+        - $ref: '#/components/schemas/RefreshTokenTokenRequest'
+        - $ref: '#/components/schemas/OidcTokenRequest'
+        - $ref: '#/components/schemas/NoneTokenRequest'
+    RevokeRequest:
+      description: Form-encoded token revocation request.
+      type: object
+      additionalProperties: true
+      properties:
+        token:
+          description: Token to revoke; malformed or unknown tokens still succeed without effect.
+          type: string
+          minLength: 1
+    TokenResponse:
+      description: Rotating access and refresh token pair.
+      type: object
+      additionalProperties: false
+      required:
+        - access_token
+        - token_type
+        - expires_in
+        - refresh_token
+      properties:
+        access_token:
+          description: Opaque bearer access token.
+          type: string
+          minLength: 1
+        token_type:
+          description: Bearer token type.
+          type: string
+          const: Bearer
+        expires_in:
+          description: Access token lifetime in seconds.
+          type: integer
+          minimum: 1
+        refresh_token:
+          description: Opaque refresh token rotated on each successful refresh.
+          type: string
+          minLength: 1
+    UserInfoResponse:
+      description: Identity of the FreshRSS account bound to the access token.
+      type: object
+      additionalProperties: false
+      required:
+        - sub
+        - preferred_username
+        - name
+      properties:
+        sub:
+          description: Stable FreshRSS username.
+          type: string
+          minLength: 1
+        preferred_username:
+          description: FreshRSS username for display and account mapping.
+          type: string
+          minLength: 1
+        name:
+          description: FreshRSS username presented as a display name.
+          type: string
+          minLength: 1

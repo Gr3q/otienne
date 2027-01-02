@@ -23,7 +23,7 @@ import type {
 import { accountKey, sameAccount } from './display';
 import { errorCopy } from './error-copy';
 import { AuthCallError, toAuthCallError } from './errors';
-import { credentialHelpKey, defaultService, isServerService } from './services';
+import { credentialHelpKey, isServerService } from './services';
 import type {
   AccountRef,
   AuthErrorCategory,
@@ -98,11 +98,7 @@ class AuthFlow {
 
   ready = $state(false);
   snapshot = $state<AuthSnapshot>({ accounts: [] });
-  connectContext = $state<ConnectContext>({
-    fromAccounts: false,
-    serverAddress: '',
-    serviceId: defaultService.id,
-  });
+  connectContext = $state<ConnectContext>({ fromAccounts: false });
   connectFormKey = $state(0);
   connecting = $state(false);
   authContext = $state<FlowContext>();
@@ -188,14 +184,13 @@ class AuthFlow {
   }
 
   async submitConnect(draft: Readonly<ConnectionDraft>): Promise<AuthEvent> {
-    const serverAddress = draft.serverAddress ?? '';
-
-    this.connectContext = {
+    const context: ConnectContext = {
       fromAccounts: this.connectContext.fromAccounts,
-      serverAddress,
       serviceId: draft.serviceId,
+      ...(draft.serverAddress === undefined ? {} : { serverAddress: draft.serverAddress }),
     };
 
+    this.connectContext = context;
     this.connecting = true;
 
     try {
@@ -205,10 +200,8 @@ class AuthFlow {
         changeServer: () =>
           Promise.resolve(
             this.openConnectEvent({
-              fromAccounts: this.snapshot.accounts.length > 0,
+              ...context,
               navigation: 'back',
-              serverAddress,
-              serviceId: draft.serviceId,
             }),
           ),
         retry: () => this.submitConnect(draft),
@@ -324,7 +317,7 @@ class AuthFlow {
     return this.openConnectEvent({
       fromAccounts: this.snapshot.accounts.length > 0,
       navigation: 'replace',
-      serverAddress: context?.serverAddress ?? '',
+      serverAddress: context?.serverAddress ?? this.connectContext.serverAddress,
       serviceId: context?.serviceId ?? this.connectContext.serviceId,
     });
   }
@@ -462,8 +455,8 @@ class AuthFlow {
     return this.openConnectEvent({
       fromAccounts: this.snapshot.accounts.length > 0,
       navigation: this.connectNavigation(context),
-      serverAddress,
-      serviceId,
+      ...(serverAddress === undefined ? {} : { serverAddress }),
+      ...(serviceId === undefined ? {} : { serviceId }),
     });
   }
 
@@ -547,7 +540,7 @@ class AuthFlow {
     });
   }
 
-  openConnect(serviceId: string, serverAddress: string, fromAccounts: boolean): void {
+  openConnect(context: Readonly<ConnectContext>): void {
     if (this.redirect !== undefined) {
       void this.leaveRedirect(this.redirect.attemptId);
     }
@@ -557,7 +550,13 @@ class AuthFlow {
     this.message = undefined;
     this.savedAccountsError = undefined;
     this.savedAccountsBusyKey = undefined;
-    this.connectContext = { fromAccounts, serverAddress, serviceId };
+
+    this.connectContext = {
+      fromAccounts: context.fromAccounts,
+      ...(context.serverAddress === undefined ? {} : { serverAddress: context.serverAddress }),
+      ...(context.serviceId === undefined ? {} : { serviceId: context.serviceId }),
+    };
+
     this.connectFormKey += 1;
   }
 
@@ -570,11 +569,17 @@ class AuthFlow {
     options: Readonly<{
       fromAccounts: boolean;
       navigation: 'back' | 'replace' | 'reset';
-      serverAddress: string;
-      serviceId: string;
+      serverAddress?: string | undefined;
+      serviceId?: string | undefined;
     }>,
   ): AuthEvent {
-    this.openConnect(options.serviceId, options.serverAddress, options.fromAccounts);
+    const context: ConnectContext = {
+      fromAccounts: options.fromAccounts,
+      ...(options.serverAddress === undefined ? {} : { serverAddress: options.serverAddress }),
+      ...(options.serviceId === undefined ? {} : { serviceId: options.serviceId }),
+    };
+
+    this.openConnect(context);
     return { kind: 'connect', navigation: options.navigation };
   }
 
@@ -751,7 +756,9 @@ class AuthFlow {
           this.openConnectEvent({
             fromAccounts: this.snapshot.accounts.length > 0,
             navigation: this.connectNavigation(context),
-            serverAddress: context.serverAddress ?? '',
+            ...(context.serverAddress === undefined
+              ? {}
+              : { serverAddress: context.serverAddress }),
             serviceId: context.serviceId,
           }),
         ),
@@ -770,7 +777,9 @@ class AuthFlow {
             this.openConnectEvent({
               fromAccounts: this.snapshot.accounts.length > 0,
               navigation: this.connectNavigation(context),
-              serverAddress: context.serverAddress ?? '',
+              ...(context.serverAddress === undefined
+                ? {}
+                : { serverAddress: context.serverAddress }),
               serviceId: context.serviceId,
             }),
           ),
@@ -877,7 +886,9 @@ class AuthFlow {
           this.openConnectEvent({
             fromAccounts: this.snapshot.accounts.length > 0,
             navigation: 'replace',
-            serverAddress: account.displayAddress,
+            ...(account.displayAddress.length === 0
+              ? {}
+              : { serverAddress: account.displayAddress }),
             serviceId: account.serviceId,
           }),
         ),
@@ -1089,7 +1100,7 @@ class AuthFlow {
     return this.openConnectEvent({
       fromAccounts: false,
       navigation: 'back',
-      serverAddress: context.serverAddress ?? '',
+      ...(context.serverAddress === undefined ? {} : { serverAddress: context.serverAddress }),
       serviceId: context.serviceId,
     });
   }

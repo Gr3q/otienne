@@ -28,7 +28,7 @@ withFreshRSSFixture([
 	checkPlainResponse($clientAuth, 501, 'Not Implemented!', 'ClientAuth metadata when extension directory is missing');
 	$calmcolumn = httpRequest('GET', $fixture['base'] . '/api/misc.php?ext=CalmColumn&action=metadata');
 	$calmcolumnMetadata = checkJsonResponse($calmcolumn, 200, 'CalmColumn metadata with ClientAuth directory absent');
-	check(($calmcolumnMetadata['implemented'] ?? null) === false, 'CalmColumn metadata remains reachable');
+	check(($calmcolumnMetadata['implemented'] ?? null) === true, 'CalmColumn metadata remains reachable');
 });
 
 echo "ClientAuth installation integration passed.\n";

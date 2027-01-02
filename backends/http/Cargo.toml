@@ -1,0 +1,23 @@
+[package]
+name = "calmcolumn-http"
+version = "0.0.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0"
+http = "1.5"
+indexmap = { version = "2.14", features = ["serde"] }
+jiff = { version = "1.0", features = ["serde"] }
+oas3-gen-support = "0.29.1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls", "stream"] }
+secrecy = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_html_form = { version = "0.4", default-features = false, features = ["ser", "std"] }
+serde_json = "1"
+serde_with = { version = "3.25", default-features = false, features = ["base64", "macros", "std", "indexmap_2", "jiff_1"] }
+validator = { version = "0.21", features = ["derive", "indexmap"] }
+
+[lints]
+workspace = true

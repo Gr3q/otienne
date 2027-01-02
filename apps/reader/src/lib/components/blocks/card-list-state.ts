@@ -86,7 +86,37 @@ const EMPTY_STATES = {
   },
 } as const;
 
+const ESTIMATED_CARD_HEIGHT_PX = 148;
 const SKELETON_CARD_COUNT = 3;
+
+const arrivalViewportHeight = (measuredHeight: number | undefined): number => {
+  if (measuredHeight !== undefined && measuredHeight > 0) {
+    return measuredHeight;
+  }
+
+  return globalThis.innerHeight;
+};
+
+const cardArrivalMode = (
+  newArticleIds: readonly string[],
+  viewportHeight: number,
+): 'crossfade' | 'none' | 'slide' => {
+  if (newArticleIds.length === 0) {
+    return 'none';
+  }
+
+  const visibleCards = Math.max(1, Math.floor(viewportHeight / ESTIMATED_CARD_HEIGHT_PX));
+  return newArticleIds.length >= visibleCards ? 'crossfade' : 'slide';
+};
+
 const SKELETON_CARDS = Array.from({ length: SKELETON_CARD_COUNT }, (_value, index) => index);
 
-export { CONTEXT_TITLE_KEYS, EMPTY_KIND_BY_CONTEXT, EMPTY_STATES, SKELETON_CARDS };
+export {
+  arrivalViewportHeight,
+  CONTEXT_TITLE_KEYS,
+  EMPTY_KIND_BY_CONTEXT,
+  EMPTY_STATES,
+  ESTIMATED_CARD_HEIGHT_PX,
+  SKELETON_CARDS,
+  cardArrivalMode,
+};

@@ -137,10 +137,26 @@ function httpRequest(
 		[$name, $value] = explode(':', $line, 2);
 		$responseHeaders[strtolower(trim($name))] = trim($value);
 	}
+	$body = substr($raw, $headerSize);
+	$tracePath = getenv('CALMCOLUMN_SCHEMA_TRACE');
+	if (is_string($tracePath) && $tracePath !== '') {
+		$traceRecord = [
+			'method' => $method,
+			'path' => is_string(parse_url($url, PHP_URL_PATH)) ? parse_url($url, PHP_URL_PATH) : '',
+			'status' => $status,
+			'contentType' => $responseHeaders['content-type'] ?? '',
+			'body' => $body,
+		];
+		file_put_contents(
+			$tracePath,
+			json_encode($traceRecord, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n",
+			FILE_APPEND | LOCK_EX,
+		);
+	}
 	return [
 		'status' => $status,
 		'headers' => $responseHeaders,
-		'body' => substr($raw, $headerSize),
+		'body' => $body,
 	];
 }
 

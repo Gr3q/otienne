@@ -134,7 +134,7 @@ For the CalmColumn HTTP wire, each category maps to RFC 9457 problem types (`typ
 
 Authority levels: **Backend** (backend store is source of truth; device keeps cache), **Device** (device store is source of truth for that facet), **Device-only** (exists only on device, per-user).
 
-| Data class | GReader (V0) | FreshRSS extension (post-V0) | Fully local | Fully self-hosted |
+| Data class | GReader (V0) | FreshRSS extension (V0 auth + pre-release v1 read-only API) | Fully local | Fully self-hosted |
 | --- | --- | --- | --- | --- |
 | Subscriptions/sources | Backend (read-only V0) | Backend | Device | Backend |
 | Article content | Backend + device cache | Backend + cache | Device-only | Backend + cache |

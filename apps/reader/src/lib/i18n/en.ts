@@ -182,6 +182,7 @@ export const en = {
       openFeedControls: 'Open Feed controls',
       viewFeedControls: 'View Feed controls',
     },
+    backToTop: 'Back to top',
     banner: {
       offline: "Offline — showing saved articles. Changes will sync when you're back online.",
       refreshError: "Couldn't refresh. Showing saved articles.",
@@ -226,6 +227,17 @@ export const en = {
     error: {
       copy: 'Check your connection and try again.',
       heading: "Couldn't load your feed.",
+    },
+    loadMore: {
+      error: "Couldn't load more.",
+    },
+    pull: {
+      pull: 'Pull to refresh',
+      release: 'Release to refresh',
+    },
+    refresh: {
+      loading: 'Refreshing…',
+      upToDate: 'Up to date',
     },
     sections: {
       readLater: 'Read later',
@@ -272,6 +284,6 @@ export const en = {
     account: 'Account',
     accountInitialFallback: 'A',
     refreshArticles: 'Refresh articles',
-    refreshing: 'Refreshing',
+    refreshing: 'Refreshing…',
   },
 } as const;

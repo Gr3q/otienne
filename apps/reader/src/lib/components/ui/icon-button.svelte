@@ -71,6 +71,7 @@
   import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './icon.svelte';
+  import Spinner from './spinner.svelte';
   import type { IconName } from './icons';
 
   interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class' | 'type'> {
@@ -199,8 +200,7 @@
     }}
   >
     {#if pending}
-      <span class="icon-button-spinner animate-spin motion-reduce:animate-none" aria-hidden="true"
-      ></span>
+      <Spinner />
     {:else}
       <Icon name={icon} {size} filled={pressed === true || selected} />
     {/if}
@@ -239,16 +239,5 @@
     content: '';
     position: absolute;
     inset: -6px;
-  }
-
-  .icon-button-spinner {
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 999px;
-    opacity: 0.8;
   }
 </style>

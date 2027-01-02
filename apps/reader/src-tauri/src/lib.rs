@@ -1,15 +1,20 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use calmcolumn_freshrss_adapter::FreshRssBackendAdapter;
 use calmcolumn_freshrss_auth::FreshRssAuthProvider;
+use calmcolumn_greader_adapter::GreaderBackendAdapter;
 use calmcolumn_greader_auth::GreaderAuthProvider;
 use calmcolumn_greader_runtime::GReaderRuntime;
+use calmcolumn_local_adapter::LocalBackendAdapter;
 use calmcolumn_local_auth::LocalAuthProvider;
 use calmcolumn_reader_core::{
-    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError,
-    AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep, Connection, ConnectionDraft,
-    ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
-    SqliteAppStorage, UserPreferences,
+    AccountRef, AccountSelection, ActiveBackendContext, AppStorage, ArticlePage, AttemptId,
+    AuthCoordinator, AuthError, AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep,
+    BackendCoordinator, BackendError, BackendErrorCategory, BackendScope, Connection,
+    ConnectionDraft, ConnectionId, CredentialValues, FeedBackend, FeedQuery, FeedView, OptionId,
+    RedirectResult, RefreshOutcome, Session, SignOutOutcome, Source, SqliteAppStorage,
+    UserPreferences,
 };
 use local_network::{
     local_network_get_status, local_network_open_settings, local_network_request_permission,
@@ -38,6 +43,7 @@ use redirect::{
 const REDIRECT_FAILURE_EVENT: &str = "auth://redirect-failure";
 
 type AuthState = Arc<Mutex<AuthCoordinator>>;
+type BackendState = Arc<BackendCoordinator>;
 
 #[derive(Clone)]
 struct RedirectPaths {
@@ -485,6 +491,171 @@ async fn auth_forget_account(
         .await
 }
 
+fn map_auth_error(error: &AuthError) -> BackendError {
+    let category = match error.category {
+        AuthErrorCategory::Unreachable => BackendErrorCategory::Unreachable,
+        AuthErrorCategory::NetworkFailure => BackendErrorCategory::NetworkFailure,
+        AuthErrorCategory::AccountUnavailable | AuthErrorCategory::MissingServiceExtension => {
+            BackendErrorCategory::Unavailable
+        }
+        AuthErrorCategory::SessionExpired | AuthErrorCategory::InvalidCredentials => {
+            BackendErrorCategory::SessionExpired
+        }
+        AuthErrorCategory::Unauthorized | AuthErrorCategory::MissingAuthExtension => {
+            BackendErrorCategory::Unauthorized
+        }
+        AuthErrorCategory::Unsupported | AuthErrorCategory::AuthOptionsChanged => {
+            BackendErrorCategory::Unsupported
+        }
+        AuthErrorCategory::Cancelled | AuthErrorCategory::Denied => BackendErrorCategory::Cancelled,
+        AuthErrorCategory::MfaTimeout | AuthErrorCategory::Internal => {
+            BackendErrorCategory::Internal
+        }
+    };
+    BackendError::new(category)
+}
+
+fn require_active_session(coordinator: &AuthCoordinator) -> Result<(), BackendError> {
+    if coordinator.snapshot().active_session.is_none() {
+        return Err(BackendError::new(BackendErrorCategory::SessionExpired));
+    }
+    Ok(())
+}
+
+async fn active_backend_context(state: &AuthState) -> Result<ActiveBackendContext, BackendError> {
+    let coordinator = lock_auth(state).await;
+    require_active_session(&coordinator)?;
+    coordinator
+        .active_backend_context()
+        .map_err(|error| map_auth_error(&error))
+}
+
+async fn validated_backend_context(
+    state: &AuthState,
+) -> Result<ActiveBackendContext, BackendError> {
+    let mut coordinator = lock_auth(state).await;
+    require_active_session(&coordinator)?;
+    let context = coordinator
+        .active_backend_context()
+        .map_err(|error| map_auth_error(&error))?;
+    let session = coordinator
+        .validate_session(&context.session)
+        .await
+        .map_err(|error| map_auth_error(&error))?;
+    Ok(ActiveBackendContext { session, ..context })
+}
+
+#[tauri::command]
+async fn feed_list_sources(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+) -> Result<Vec<Source>, BackendError> {
+    let context = active_backend_context(state.inner()).await?;
+    backends
+        .list_sources(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+        )
+        .await
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command]
+async fn feed_list(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+    show_read: bool,
+    cursor: Option<String>,
+    limit: Option<u32>,
+) -> Result<ArticlePage, BackendError> {
+    let context = active_backend_context(state.inner()).await?;
+    backends
+        .list_feed(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+            &FeedQuery {
+                view: FeedView::Feed,
+                source_id: None,
+                show_read,
+                cursor,
+                limit,
+            },
+        )
+        .await
+}
+
+#[tauri::command]
+async fn feed_ensure_initial_snapshot(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+) -> Result<RefreshOutcome, BackendError> {
+    let context = validated_backend_context(state.inner()).await?;
+    backends
+        .ensure_initial_snapshot(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+        )
+        .await
+}
+
+#[tauri::command]
+async fn feed_refresh(
+    state: State<'_, AuthState>,
+    backends: State<'_, BackendState>,
+) -> Result<RefreshOutcome, BackendError> {
+    let context = validated_backend_context(state.inner()).await?;
+    backends
+        .refresh(
+            &context.backend_kind,
+            &BackendScope {
+                account: context.account,
+                session: context.session,
+            },
+        )
+        .await
+}
+
+fn build_state(data_directory: PathBuf) -> Result<(AuthState, BackendState), std::io::Error> {
+    let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
+    let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
+    let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
+    let secrets = secret_store::open();
+    let provider = GreaderAuthProvider::new(runtime.clone(), Arc::clone(&secrets));
+    let fresh_rss =
+        FreshRssAuthProvider::new(secrets, Arc::clone(&storage)).map_err(std::io::Error::other)?;
+    let fresh_rss_sessions = fresh_rss.session_access();
+    let providers: Vec<Box<dyn AuthProvider>> = vec![
+        Box::new(provider),
+        Box::new(fresh_rss),
+        Box::new(local_auth),
+    ];
+    let local_adapter = Arc::new(
+        LocalBackendAdapter::new(Arc::clone(&storage), cfg!(debug_assertions))
+            .map_err(std::io::Error::other)?,
+    );
+    let greader_adapter = Arc::new(GreaderBackendAdapter::new(runtime, Arc::clone(&storage)));
+    let fresh_rss_adapter = Arc::new(
+        FreshRssBackendAdapter::new(fresh_rss_sessions, Arc::clone(&storage))
+            .map_err(std::io::Error::other)?,
+    );
+    let adapters: Vec<Arc<dyn FeedBackend>> =
+        vec![local_adapter, greader_adapter, fresh_rss_adapter];
+    let backends = Arc::new(BackendCoordinator::new(adapters).map_err(std::io::Error::other)?);
+    let mut coordinator =
+        AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
+    tauri::async_runtime::block_on(coordinator.restore_active_account());
+    Ok((Arc::new(Mutex::new(coordinator)), backends))
+}
+
 #[tauri::command]
 async fn preferences_get(state: State<'_, AuthState>) -> Result<UserPreferences, AuthError> {
     lock_auth(state.inner()).await.load_preferences()
@@ -531,22 +702,9 @@ pub fn run() {
             if let Err(error) = app.deep_link().register_all() {
                 eprintln!("Could not register deep link scheme: {error}");
             }
-            let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
-            let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
-            let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
-            let secrets = secret_store::open();
-            let provider = GreaderAuthProvider::new(runtime, Arc::clone(&secrets));
-            let fresh_rss = FreshRssAuthProvider::new(secrets, Arc::clone(&storage))
-                .map_err(std::io::Error::other)?;
-            let providers: Vec<Box<dyn AuthProvider>> = vec![
-                Box::new(provider),
-                Box::new(fresh_rss),
-                Box::new(local_auth),
-            ];
-            let mut coordinator =
-                AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
-            tauri::async_runtime::block_on(coordinator.restore_active_account());
-            app.manage(Arc::new(Mutex::new(coordinator)));
+            let (auth_state, backends) = build_state(data_directory)?;
+            app.manage(auth_state);
+            app.manage(backends);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -570,6 +728,10 @@ pub fn run() {
             local_network_request_permission,
             preferences_get,
             preferences_set_preference,
+            feed_list_sources,
+            feed_list,
+            feed_ensure_initial_snapshot,
+            feed_refresh,
         ])
         .build(tauri::generate_context!())
         .expect("error while building CalmColumn");

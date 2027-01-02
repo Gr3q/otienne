@@ -36,6 +36,17 @@ jobs:
             libssl-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev
+      - name: Cache OpenAPI Rust client generator
+        id: cache-oas3-gen
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/oas3-gen
+          key: ${{ runner.os }}-oas3-gen-0.29.1
+      - name: Install OpenAPI Rust client generator
+        if: steps.cache-oas3-gen.outputs.cache-hit != 'true'
+        run: cargo install oas3-gen --version 0.29.1 --locked
+      - name: Check generated OpenAPI Rust client
+        run: contracts/backend/openapi/generate-rust-client.sh --check
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint
@@ -82,6 +93,11 @@ jobs:
           php-version: '8.4'
           extensions: curl, json, openssl
           coverage: none
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install schema validator dependencies
+        run: python3 -m pip install -r contracts/backend/openapi/requirements.txt
       - name: Lint
         run: find backends/implementations/freshrss/extension -type f \( -name '*.php' -o -name '*.phtml' \) -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
       - name: Test
@@ -90,6 +106,11 @@ jobs:
             echo "Running $test"
             php "$test"
           done
+          CALMCOLUMN_SCHEMA_TRACE="$RUNNER_TEMP/calmcolumn-schema-trace.jsonl" php backends/implementations/freshrss/extension/tests/integration/CalmColumnExtensionIntegrationTest.php
+      - name: Validate OpenAPI schemas
+        run: |
+          python3 contracts/backend/openapi/validate.py
+          python3 contracts/backend/openapi/validate.py --trace "$RUNNER_TEMP/calmcolumn-schema-trace.jsonl"
 
   freshrss-integration:
     name: FreshRSS Extension Integration

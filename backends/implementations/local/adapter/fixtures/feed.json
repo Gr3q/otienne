@@ -1,0 +1,40 @@
+{
+  "sources": [
+    {
+      "sourceId": "779b5a1f-cbda-5ba0-9a05-963c06d8dd16",
+      "title": "Ed Zitron's Where's Your Ed At",
+      "siteUrl": "https://www.wheresyoured.at/",
+      "feedUrl": "https://www.wheresyoured.at/rss"
+    },
+    {
+      "sourceId": "a14390ea-d548-521d-b894-9e51e68d2774",
+      "title": "Lobsters: Top Stories of the Past Week",
+      "siteUrl": "https://lobste.rs/",
+      "feedUrl": "https://lobste.rs/top/1w.rss"
+    },
+    {
+      "sourceId": "b2305b8d-0f71-5857-99bd-711133053a7b",
+      "title": "Hacker News: Best",
+      "siteUrl": "https://news.ycombinator.com/best",
+      "feedUrl": "https://hnrss.org/best"
+    },
+    {
+      "sourceId": "266654d9-08ab-582f-a07a-48e798448097",
+      "title": "It's FOSS",
+      "siteUrl": "https://itsfoss.com/",
+      "feedUrl": "https://feed.itsfoss.com/"
+    },
+    {
+      "sourceId": "78f25b4c-e297-5765-a04d-045d2d644fb6",
+      "title": "Partiz\u00e1n",
+      "siteUrl": "http://www.youtube.com/feeds/videos.xml?channel_id=UCEFpEvuosfPGlV1VyUF6QOA",
+      "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCEFpEvuosfPGlV1VyUF6QOA"
+    },
+    {
+      "sourceId": "4f69cf49-05bf-5e81-b945-73a4f2b88709",
+      "title": "Release notes from cosmic-epoch",
+      "siteUrl": "https://github.com/pop-os/cosmic-epoch/releases",
+      "feedUrl": "https://github.com/pop-os/cosmic-epoch/releases.atom"
+    }
+  ]
+}

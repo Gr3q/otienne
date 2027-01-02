@@ -10,7 +10,7 @@
 
 | Stage | What Maya does | What she sees / feels | Design response |
 | --- | --- | --- | --- |
-| Open | Taps app icon. | Feed appears fast, same cards as left; no badge/count. | Restore saved view; no auto-refresh; no counts. |
+| Open | Taps app icon. | Feed appears fast, same cards as left; no badge/count. | Restore saved snapshot; no auto-refresh of saved content; no counts. |
 | Scan | Scrolls newest-first. | Readable titles; source/time/metadata small; Show read off; in-progress quiet line. | Clear hierarchy; no thumbnails/metrics/percentages. |
 | Decide | Opens article, reads first screen, backs out. | Reader calm; first user-driven scroll → in progress with saved place; Back exact spot; card shows quiet line. | No mark-read-on-open; first user-driven scroll starts progress; preserve scroll/place. |
 | Dismiss | Swipes left on noisy "weekly roundup". | "Dismiss" underlay; card slides away; "Dismissed · Undo". | Threshold/underlay/undo; dismissal doesn't mark read. |

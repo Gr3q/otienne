@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use crate::storage::{AppStorage, PendingSecretCleanup, StorageError, UserPreferences};
-use crate::{AccountRef, SavedAccount};
+use crate::{AccountRef, FeedSnapshot, SavedAccount, SourceFetchState};
 
 #[derive(Default)]
 pub(crate) struct MemoryAppStorage {
@@ -15,6 +15,9 @@ struct MemoryStorageState {
     active_account: Option<AccountRef>,
     pending_secret_cleanups: Vec<PendingSecretCleanup>,
     preferences: HashMap<AccountRef, UserPreferences>,
+    feed_snapshots: HashMap<AccountRef, FeedSnapshot>,
+    adapter_states: HashMap<AccountRef, HashMap<String, serde_json::Value>>,
+    source_fetch_states: HashMap<AccountRef, HashMap<String, SourceFetchState>>,
 }
 
 impl MemoryAppStorage {
@@ -98,8 +101,80 @@ impl AppStorage for MemoryAppStorage {
         Ok(())
     }
 
+    fn load_feed_snapshot(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<FeedSnapshot>, StorageError> {
+        Ok(self.state()?.feed_snapshots.get(account).cloned())
+    }
+
+    fn save_feed_snapshot(
+        &self,
+        account: &AccountRef,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), StorageError> {
+        self.state()?
+            .feed_snapshots
+            .insert(account.clone(), snapshot.clone());
+        Ok(())
+    }
+
+    fn load_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+    ) -> Result<Option<serde_json::Value>, StorageError> {
+        Ok(self
+            .state()?
+            .adapter_states
+            .get(account)
+            .and_then(|states| states.get(key))
+            .cloned())
+    }
+
+    fn save_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+        value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        self.state()?
+            .adapter_states
+            .entry(account.clone())
+            .or_default()
+            .insert(key.to_string(), value.clone());
+        Ok(())
+    }
+
+    fn load_source_fetch_states(
+        &self,
+        account: &AccountRef,
+    ) -> Result<HashMap<String, SourceFetchState>, StorageError> {
+        Ok(self
+            .state()?
+            .source_fetch_states
+            .get(account)
+            .cloned()
+            .unwrap_or_default())
+    }
+
+    fn save_source_fetch_states(
+        &self,
+        account: &AccountRef,
+        states: &HashMap<String, SourceFetchState>,
+    ) -> Result<(), StorageError> {
+        self.state()?
+            .source_fetch_states
+            .insert(account.clone(), states.clone());
+        Ok(())
+    }
+
     fn delete_user_data(&self, account: &AccountRef) -> Result<(), StorageError> {
-        self.state()?.preferences.remove(account);
+        let mut state = self.state()?;
+        state.preferences.remove(account);
+        state.feed_snapshots.remove(account);
+        state.adapter_states.remove(account);
+        state.source_fetch_states.remove(account);
         Ok(())
     }
 }

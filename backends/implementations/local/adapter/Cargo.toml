@@ -1,0 +1,21 @@
+[package]
+name = "calmcolumn-local-adapter"
+version = "0.0.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+async-trait = "0.1"
+calmcolumn-reader-core = { path = "../../../../apps/reader/core" }
+calmcolumn-self-hosted-core = { path = "../../self-hosted/core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1", features = ["macros", "rt"] }
+wiremock = "0.6.5"
+
+[lints]
+workspace = true

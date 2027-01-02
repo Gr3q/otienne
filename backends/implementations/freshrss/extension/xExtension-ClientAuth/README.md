@@ -4,7 +4,7 @@ MIT-licensed; see [LICENSE](LICENSE).
 
 `xExtension-ClientAuth` is a generic FreshRSS system extension that exposes FreshRSS's configured authentication to trusted third-party clients through an OAuth 2.0-style authorization-code bridge. It supports FreshRSS Form, HTTP/SSO, direct OpenID Connect, and no-auth modes, with admin-registered public clients, exact redirect allowlists, mandatory PKCE S256, a browser approval page, opaque bearer access tokens with rotating refresh tokens, userinfo, and revocation. It also exposes a shared bearer-token validation helper (`Token.php`) that other FreshRSS extensions can use.
 
-The `FreshRSS (extension)` service in CalmColumn requires both this extension and the separate [xExtension-CalmColumn](../xExtension-CalmColumn/README.md) metadata stub; protocol and trust details live here, and the extension-set overview is in [the FreshRSS extensions README](../README.md).
+The `FreshRSS (extension)` service in CalmColumn requires both this extension and the separate [xExtension-CalmColumn](../xExtension-CalmColumn/README.md) extension (pre-release v1 read-only reader API); protocol and trust details live here, and the extension-set overview is in [the FreshRSS extensions README](../README.md).
 
 ## Installation and requirements
 
@@ -369,7 +369,7 @@ Unit and fixture coverage:
 
 Integration coverage against the pinned FreshRSS 1.31.0 Docker image (`freshrss/freshrss@sha256:31b0acfcb8e11600aa6ce697ff8d9d7ea620c85d766e5e764f487b433d20d066`):
 
-- `../tests/integration/FreshRSSExtensionIntegrationTest.php` — install/API-enabled metadata shape for Form mode, CalmColumn metadata stub, end-to-end Form login → approval → code exchange → userinfo → refresh rotation → revocation, and error shapes.
+- `../tests/integration/FreshRSSExtensionIntegrationTest.php` — install/API-enabled metadata shape for Form mode, CalmColumn metadata endpoint, end-to-end Form login → approval → code exchange → userinfo → refresh rotation → revocation, and error shapes.
 - `../tests/integration/ClientAuthAuthorizeProtocolIntegrationTest.php` — authorize validation/error redirects, PKCE/state/response_type/method rejection, unregistered client/redirect plain errors, approval page fields/CSRF requirement, denial/approval redirects and clean bodies, redirect query handling.
 - `../tests/integration/ClientAuthTokenProtocolIntegrationTest.php` — token endpoint method/body/field errors, unsupported grant, replay/single-use, wrong verifier/redirect/client, refresh rotation and wrong-client behavior, userinfo valid/missing/malformed/unknown/revoked, bearer and form revocation, idempotent/unknown revocation, linked pair invalidation, mode-incompatible grants.
 - `../tests/integration/ClientAuthAuthModesIntegrationTest.php` — live no-auth mode metadata (`auth_type: none`, all grants listed, `oidc: null`) and `urn:freshrss:client-auth:none` token issuance/refresh/userinfo.

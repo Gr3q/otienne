@@ -1,9 +1,11 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccountRef, AuthError, AuthErrorCategory, SavedAccount};
+use crate::{
+    AccountRef, AuthError, AuthErrorCategory, FeedSnapshot, SavedAccount, SourceFetchState,
+};
 
 #[cfg(test)]
 mod memory;
@@ -107,6 +109,71 @@ pub trait AppStorage: Send + Sync {
         account: &AccountRef,
         key: &str,
         value: &serde_json::Value,
+    ) -> Result<(), StorageError>;
+
+    /// Loads the cached feed snapshot for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when stored data cannot be read or understood.
+    fn load_feed_snapshot(
+        &self,
+        account: &AccountRef,
+    ) -> Result<Option<FeedSnapshot>, StorageError>;
+
+    /// Replaces the cached feed snapshot for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the snapshot cannot be written.
+    fn save_feed_snapshot(
+        &self,
+        account: &AccountRef,
+        snapshot: &FeedSnapshot,
+    ) -> Result<(), StorageError>;
+
+    /// Loads adapter-private state for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when stored data cannot be read or understood.
+    fn load_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+    ) -> Result<Option<serde_json::Value>, StorageError>;
+
+    /// Stores adapter-private state for one account.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the state cannot be written.
+    fn save_adapter_state(
+        &self,
+        account: &AccountRef,
+        key: &str,
+        value: &serde_json::Value,
+    ) -> Result<(), StorageError>;
+
+    /// Loads cached HTTP fetch state for one account's sources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when stored data cannot be read or understood.
+    fn load_source_fetch_states(
+        &self,
+        account: &AccountRef,
+    ) -> Result<HashMap<String, SourceFetchState>, StorageError>;
+
+    /// Replaces cached HTTP fetch state for one account's sources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the fetch state cannot be written.
+    fn save_source_fetch_states(
+        &self,
+        account: &AccountRef,
+        states: &HashMap<String, SourceFetchState>,
     ) -> Result<(), StorageError>;
 
     /// Deletes all local user data for one account.

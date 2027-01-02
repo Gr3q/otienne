@@ -6,7 +6,7 @@ type NavDestination = 'feed' | 'later' | 'favourites';
 
 type CardListContext = 'feed' | 'favourites' | 'later' | 'dismissed' | 'source';
 
-type CardListStatus = 'ready' | 'loading' | 'error';
+type CardListStatus = 'ready' | 'loading' | 'restoring' | 'error';
 
 type CardListEmptyKind =
   | 'feed-caught-up'
@@ -39,7 +39,7 @@ interface ArticleCardData {
   sourceName: string;
   sourceInitial?: string;
   faviconUrl?: string;
-  publishedLabel: string;
+  publishedAt: string;
   title: string;
   excerpt?: string;
   readingState: ReadingState;

@@ -14,9 +14,12 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 keyring-core = "1.1"
+calmcolumn-freshrss-adapter = { path = "../../../backends/implementations/freshrss/adapter" }
 calmcolumn-freshrss-auth = { path = "../../../backends/implementations/freshrss/auth" }
+calmcolumn-greader-adapter = { path = "../../../backends/implementations/greader/adapter" }
 calmcolumn-greader-auth = { path = "../../../backends/implementations/greader/auth" }
 calmcolumn-greader-runtime = { path = "../../../backends/implementations/greader/runtime" }
+calmcolumn-local-adapter = { path = "../../../backends/implementations/local/adapter" }
 calmcolumn-local-auth = { path = "../../../backends/implementations/local/auth" }
 calmcolumn-reader-core = { path = "../core" }
 serde = { version = "1", features = ["derive"] }

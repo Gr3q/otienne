@@ -38,7 +38,7 @@ No surprising movement. Opening/returning keeps place. Read card stays in place 
 No push/local/OS/badge/email/in-app alerts, no notification settings; nothing pulls reader back. Deliberate product stance, not claimed wellbeing cure (trials mixed).
 
 ### Your feed stays as you left it
-Open/resume restores same cards/order/filters/scroll/states. No automatic refresh on open/resume/reconnect/background; no freshness cue. New articles only on explicit refresh. Other-device state changes reconcile quietly, never fetch/insert content.
+Open/resume with a saved snapshot restores same cards/order/filters/scroll/states. No automatic refresh of a saved feed on open/resume/reconnect/background; no freshness cue. New articles only on explicit refresh once a snapshot exists; a first Feed load with no local snapshot pulls once automatically to establish it. Other-device state changes reconcile quietly, never fetch/insert content.
 
 ### Accessible and fast
 Every swipe has visible button + keyboard equivalent. Targets ≥44px. Motion respects reduce motion. Screen-reader/keyboard usable; responsive on mid-range phone.

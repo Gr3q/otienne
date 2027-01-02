@@ -478,6 +478,56 @@ impl AppStorage for FakeAppStorage {
         Ok(())
     }
 
+    fn load_feed_snapshot(
+        &self,
+        _account: &AccountRef,
+    ) -> Result<Option<calmcolumn_reader_core::FeedSnapshot>, StorageError> {
+        Ok(None)
+    }
+
+    fn save_feed_snapshot(
+        &self,
+        _account: &AccountRef,
+        _snapshot: &calmcolumn_reader_core::FeedSnapshot,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn load_adapter_state(
+        &self,
+        _account: &AccountRef,
+        _key: &str,
+    ) -> Result<Option<serde_json::Value>, StorageError> {
+        Ok(None)
+    }
+
+    fn save_adapter_state(
+        &self,
+        _account: &AccountRef,
+        _key: &str,
+        _value: &serde_json::Value,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
+    fn load_source_fetch_states(
+        &self,
+        _account: &AccountRef,
+    ) -> Result<
+        std::collections::HashMap<String, calmcolumn_reader_core::SourceFetchState>,
+        StorageError,
+    > {
+        Ok(std::collections::HashMap::new())
+    }
+
+    fn save_source_fetch_states(
+        &self,
+        _account: &AccountRef,
+        _states: &std::collections::HashMap<String, calmcolumn_reader_core::SourceFetchState>,
+    ) -> Result<(), StorageError> {
+        Ok(())
+    }
+
     fn delete_user_data(&self, _account: &AccountRef) -> Result<(), StorageError> {
         Ok(())
     }

@@ -3,11 +3,15 @@ resolver = "3"
 members = [
     "apps/reader/core",
     "apps/reader/src-tauri",
+    "backends/http",
     "backends/implementations/greader/adapter",
     "backends/implementations/greader/auth",
     "backends/implementations/greader/runtime",
+    "backends/implementations/freshrss/adapter",
     "backends/implementations/freshrss/auth",
+    "backends/implementations/local/adapter",
     "backends/implementations/local/auth",
+    "backends/implementations/self-hosted/core",
 ]
 
 [workspace.package]

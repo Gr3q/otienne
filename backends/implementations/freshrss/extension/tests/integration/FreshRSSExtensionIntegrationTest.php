@@ -49,11 +49,11 @@ withFreshRSSFixture([], static function (array $fixture): void {
 	check(
 		$calmcolumnMetadata === [
 			'protocol' => 1,
-			'extension_version' => '0.1.0',
-			'implemented' => false,
-			'capabilities' => [],
+			'extension_version' => '0.3.0',
+			'implemented' => true,
+			'capabilities' => ['deltaSync', 'readerViews', 'sparseFields'],
 		],
-		'CalmColumn metadata stub shape',
+		'CalmColumn metadata shape',
 	);
 
 	$unauthenticatedUserinfo = freshUserinfoRequest($fixture, null);

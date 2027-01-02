@@ -13,6 +13,8 @@
     onShowReadChange?: ((showRead: boolean) => void) | undefined;
     onrefresh?: (() => void) | undefined;
     refreshing?: boolean | undefined;
+    refreshDisabled?: boolean | undefined;
+    showReadDisabled?: boolean | undefined;
     oncontrols?: (() => void) | undefined;
     controlsLabel?: string | undefined;
     accountInitial?: string | undefined;
@@ -27,6 +29,8 @@
     onShowReadChange,
     onrefresh,
     refreshing = false,
+    refreshDisabled = false,
+    showReadDisabled = false,
     oncontrols,
     controlsLabel,
     accountInitial,
@@ -60,6 +64,7 @@
     {#if showRead !== undefined && onShowReadChange !== undefined}
       <TogglePill
         checked={showRead}
+        disabled={showReadDisabled}
         label={$i18n.t('common.showRead')}
         onchange={onShowReadChange}
       />
@@ -69,6 +74,7 @@
     {#if onrefresh}
       <IconButton
         appearance="subtle"
+        disabled={refreshDisabled}
         icon="refresh"
         label={refreshing ? $i18n.t('topBar.refreshing') : $i18n.t('topBar.refreshArticles')}
         pending={refreshing}

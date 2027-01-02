@@ -1,14 +1,29 @@
+// oxlint-disable eslint/max-lines -- Card list tests cover contexts, states, actions, and animation classes.
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
-import CardList from '../card-list.svelte';
+import { afterEach, expect, test, vi } from 'vitest';
+import CardListContent from '../card-list-content.svelte';
 import type { ArticleCardData } from '../types';
 
 const LAST_ITEM = -1;
+const FALLBACK_LIST_HEIGHT = 600;
+const FALLBACK_SCREENFUL_NEW_CARDS = 4;
+const originalClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+
+afterEach(() => {
+  if (originalClientHeight === undefined) {
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
+  } else {
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', originalClientHeight);
+  }
+});
+
+const CROSSFADE_CARD_COUNT = 6;
+const SCREENFUL_NEW_CARDS = 5;
 
 const baseCard: ArticleCardData = {
   id: 'article-1',
-  publishedLabel: '2h ago',
+  publishedAt: '2020-01-02T12:00:00Z',
   readLater: false,
   readingState: 'unread',
   sourceName: 'Field Notes',
@@ -30,13 +45,12 @@ const deferredCard: ArticleCardData = {
   title: 'A webring for the long haul',
 };
 
-test('CardList renders the shell and forwards card actions with the card', async () => {
+test('CardListContent forwards card actions with the card', async () => {
   const onopen = vi.fn();
   const user = userEvent.setup();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       cards: [baseCard],
       context: 'feed',
       onopen,
@@ -44,21 +58,32 @@ test('CardList renders the shell and forwards card actions with the card', async
     },
   });
 
-  expect(screen.getByRole('heading', { name: 'Feed' })).toBeInTheDocument();
-  expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
   await user.click(screen.getByRole('article', { name: baseCard.title }));
 
   expect(onopen).toHaveBeenCalledWith(baseCard);
 });
 
-test('CardList forwards mark read and mark unread with the card', async () => {
+test('CardListContent omits card actions when no handlers are provided', () => {
+  render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+    },
+  });
+
+  const article = screen.getByRole('article', { name: baseCard.title });
+
+  expect(article).not.toHaveAttribute('tabindex');
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+});
+
+test('CardListContent forwards mark read and mark unread with the card', async () => {
   const onmarkRead = vi.fn();
   const onmarkUnread = vi.fn();
   const user = userEvent.setup();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       cards: [progressCard],
       context: 'feed',
       onmarkRead,
@@ -76,10 +101,9 @@ test('CardList forwards mark read and mark unread with the card', async () => {
   expect(onmarkUnread).toHaveBeenCalledWith(progressCard);
 });
 
-test('CardList Later separates read-later and in-progress articles', () => {
-  render(CardList, {
+test('CardListContent Later separates read-later and in-progress articles', () => {
+  render(CardListContent, {
     props: {
-      activeTab: 'later',
       cards: [deferredCard, progressCard],
       context: 'later',
       showRead: true,
@@ -92,15 +116,13 @@ test('CardList Later separates read-later and in-progress articles', () => {
   expect(screen.getByRole('article', { name: progressCard.title })).toBeInTheDocument();
 });
 
-test('CardList Dismissed renders Restore and forwards restore', async () => {
+test('CardListContent Dismissed renders Restore and forwards restore', async () => {
   const onrestore = vi.fn();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       cards: [baseCard],
       context: 'dismissed',
-      onback: vi.fn(),
       onrestore,
     },
   });
@@ -109,15 +131,13 @@ test('CardList Dismissed renders Restore and forwards restore', async () => {
     name: `Restore article: ${baseCard.title}`,
   });
 
-  expect(screen.getByRole('heading', { name: 'Dismissed' })).toBeInTheDocument();
   await userEvent.setup().click(restore);
   expect(onrestore).toHaveBeenCalledWith(baseCard);
 });
 
-test('CardList loading state exposes busy skeleton without cards', () => {
-  const { container } = render(CardList, {
+test('CardListContent loading state exposes busy skeleton without cards', () => {
+  const { container } = render(CardListContent, {
     props: {
-      activeTab: 'feed',
       context: 'feed',
       status: 'loading',
     },
@@ -128,13 +148,12 @@ test('CardList loading state exposes busy skeleton without cards', () => {
   expect(screen.queryByRole('article')).not.toBeInTheDocument();
 });
 
-test('CardList Feed empty states follow Show read and report actions', async () => {
+test('CardListContent Feed empty states follow Show read and report actions', async () => {
   const onemptyaction = vi.fn();
   const user = userEvent.setup();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       context: 'feed',
       onemptyaction,
       showRead: false,
@@ -157,12 +176,11 @@ test('CardList Feed empty states follow Show read and report actions', async () 
   expect(onemptyaction).toHaveBeenCalledWith('show-read');
 });
 
-test('CardList explicit empty states render context copy and ordered actions', async () => {
+test('CardListContent explicit empty states render context copy and ordered actions', async () => {
   const onemptyaction = vi.fn();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       context: 'feed',
       emptyKind: 'feed-no-sources',
       onemptyaction,
@@ -181,12 +199,10 @@ test('CardList explicit empty states render context copy and ordered actions', a
   expect(onemptyaction).toHaveBeenCalledWith('refresh');
 });
 
-test('CardList source empty state uses the source name and hides Show read when on', () => {
-  render(CardList, {
+test('CardListContent source empty state uses the source name and hides Show read when on', () => {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       context: 'source',
-      onback: vi.fn(),
       showRead: true,
       title: 'Field Notes',
     },
@@ -194,16 +210,15 @@ test('CardList source empty state uses the source name and hides Show read when 
 
   expect(screen.getByRole('heading', { level: 2, name: 'Field Notes' })).toBeInTheDocument();
   expect(screen.getByText('No articles from this source right now.')).toBeInTheDocument();
-  expect(screen.getAllByRole('button', { name: 'Show read' })).toHaveLength(1);
-  expect(screen.getAllByRole('button', { name: 'Back' }).length).toBeGreaterThan(1);
+  expect(screen.queryByRole('button', { name: 'Show read' })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Back' })).toHaveLength(1);
 });
 
-test('CardList error state retries without cached cards', async () => {
+test('CardListContent error state retries without cached cards', async () => {
   const onretry = vi.fn();
 
-  const { container } = render(CardList, {
+  const { container } = render(CardListContent, {
     props: {
-      activeTab: 'feed',
       context: 'feed',
       onretry,
       status: 'error',
@@ -220,12 +235,11 @@ test('CardList error state retries without cached cards', async () => {
   expect(onretry).toHaveBeenCalledOnce();
 });
 
-test('CardList refresh-error banner offers retry with cached cards', async () => {
+test('CardListContent refresh-error banner offers retry with cached cards', async () => {
   const onretry = vi.fn();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       banner: { onretry, variant: 'refresh-error' },
       cards: [baseCard],
       context: 'feed',
@@ -237,14 +251,13 @@ test('CardList refresh-error banner offers retry with cached cards', async () =>
   expect(onretry).toHaveBeenCalledOnce();
 });
 
-test('CardList new-articles pill and snackbar wire actions', async () => {
+test('CardListContent new-articles pill and snackbar wire actions', async () => {
   const onaction = vi.fn();
   const onshownewarticles = vi.fn();
   const user = userEvent.setup();
 
-  render(CardList, {
+  render(CardListContent, {
     props: {
-      activeTab: 'feed',
       cards: [baseCard],
       context: 'feed',
       onshownewarticles,
@@ -258,4 +271,99 @@ test('CardList new-articles pill and snackbar wire actions', async () => {
 
   expect(onshownewarticles).toHaveBeenCalledOnce();
   expect(onaction).toHaveBeenCalledOnce();
+});
+
+test('CardListContent announces new articles in the polite live region', () => {
+  const { container } = render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+      showNewArticles: true,
+    },
+  });
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('New articles');
+});
+
+test('CardListContent announces load-more errors in the polite live region', () => {
+  const { container } = render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+      loadMoreError: true,
+    },
+  });
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent("Couldn't load more.");
+});
+
+test('CardListContent announces refreshing in the polite live region', () => {
+  const { container } = render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+      refreshing: true,
+    },
+  });
+
+  expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('Refreshing…');
+});
+
+test('CardListContent marks arriving cards for entry animation', () => {
+  const { container } = render(CardListContent, {
+    props: {
+      cards: [baseCard],
+      context: 'feed',
+      newArticleIds: [baseCard.id],
+    },
+  });
+
+  expect(container.querySelector('.card-entry')).toBeInTheDocument();
+});
+
+test('CardListContent crossfades when new cards fill a screen', () => {
+  const cards = Array.from({ length: CROSSFADE_CARD_COUNT }, (_value, index) => ({
+    ...baseCard,
+    id: `article-${index}`,
+    title: `Article ${index}`,
+  }));
+
+  const newArticleIds = cards
+    .slice(0, SCREENFUL_NEW_CARDS)
+    .map((card: Readonly<ArticleCardData>) => card.id);
+
+  const { container } = render(CardListContent, {
+    props: {
+      cards,
+      context: 'feed',
+      newArticleIds,
+    },
+  });
+
+  expect(container.querySelectorAll('.card-fade')).toHaveLength(cards.length);
+  expect(container.querySelector('.card-entry')).toBeNull();
+});
+
+test('CardListContent fallback arrival threshold uses the list height, not window height', () => {
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get: () => FALLBACK_LIST_HEIGHT,
+  });
+
+  const cards = Array.from({ length: FALLBACK_SCREENFUL_NEW_CARDS }, (_value, index) => ({
+    ...baseCard,
+    id: `fallback-${index}`,
+    title: `Fallback article ${index}`,
+  }));
+
+  const { container } = render(CardListContent, {
+    props: {
+      cards,
+      context: 'feed',
+      newArticleIds: cards.map((card: Readonly<ArticleCardData>) => card.id),
+    },
+  });
+
+  expect(container.querySelectorAll('.card-fade')).toHaveLength(FALLBACK_SCREENFUL_NEW_CARDS);
+  expect(container.querySelector('.card-entry')).toBeNull();
 });

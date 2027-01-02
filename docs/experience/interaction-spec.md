@@ -37,9 +37,9 @@ Reading has three states (unread → in progress → read); read later explicit,
 
 ## Card anatomy
 
-1. **Source line:** optional favicon + source name button (opens Source view) + relative publication time (e.g. "2h ago"; exact localised time in Reader meta, exposed on card via accessible label/optional desktop hover-focus tooltip; no long-press requirement). Source truncates first; source button separate accessible target/label, no nested clash with star/overflow. Deferred bookmark glyph and Read marker (on read) sit on this line.
+1. **Source line:** optional favicon + source name button (opens Source view) + relative publication time (e.g. "2h ago"; updates each minute while visible and immediately when returning to the app from the device clock without fetching content; exact localised time in Reader meta, exposed on card via accessible label/optional desktop hover-focus tooltip; no long-press requirement). Source truncates first; source button separate accessible target/label, no nested clash with star/overflow. Deferred bookmark glyph and Read marker (on read) sit on this line.
 2. **Title:** max 3 lines (clamped with ellipsis); long unbroken words wrap inside the card; serif/high-legibility; unread full contrast; read muted.
-3. **Optional excerpt:** max 2 lines (clamped with ellipsis); long unbroken words wrap inside the card; muted; may be omitted by feed.
+3. **Optional excerpt:** max 2 lines (clamped with ellipsis); long unbroken words wrap inside the card; muted; may be omitted by feed. Feed markup is flattened to clean plain text with preserved spacing and link labels, without bracket decorations or image alt text; excerpts are not inline links.
 4. **State/controls:** always-visible star button (filled/outline, monochrome) top-right; small bookmark glyph when deferred; overflow `⋯` menu: Read later/Remove from Later, Star/Unstar, Dismiss/Restore, and reading actions by state (unread: Mark as read only; in progress: Mark as read and Mark as unread; read: Mark as unread only); Restore on Dismissed; desktop hover/focus also reveals Dismiss/Read later/Star.
 5. **Reading footer:** below the excerpt (or title when there is no excerpt), when present — thin quiet progress line for in-progress cards followed by a quiet row with "In progress" label and/or compact reading metadata ("6 min · 1.2k words") when content is available. The "In progress" label remains visible when Show reading progress hides visual progress lines; never percentages, timers, countdowns, or time-left.
 
@@ -53,10 +53,11 @@ No numeric unread count/badge. **Thumbnails:** none Version 0; future optional s
 - Dismissed page: opened from Account → **Dismissed articles**; Back returns to the previous list preserving scroll/state.
 - Actions: Refresh ("Refresh articles"; Feed/Source only); Show read toggle (eye; pressed when on; off hides read, keeps unread/in-progress); Read later bookmark in Reader/right swipe/menu; Feed controls (sliders, opens S-19); Account (avatar/initial → menu with Help/Sign out). Narrow screens keep Show read/Feed controls/Refresh accessible; Account may collapse to overflow if needed. Desktop shows labels/tooltips.
 - Snackbar above bottom nav, inset, message + optional Undo; ~6s; doesn't block scroll; live region.
-- Restore exact list/cards/order/filters/scroll/states; no automatic refresh.
-- Refresh explicit only (Feed/Source via top bar, pull optional, `r` desktop, contextual empty-state). No refresh Later/Favourites/Dismissed or launch/resume/reconnect/background.
-- Refresh feedback: existing cards stay, busy control, announce "Refreshing…"; new cards insert calmly or while scrolled away keep position + text-only "New articles" pill (no number) scrolling top; zero new → transient "Up to date"; failure "Couldn't refresh. Showing saved articles." + Try again. Action-result status allowed; ambient freshness cues (timestamps/"new since last visit"/app-icon dots) forbidden.
-- Scroll anchored to card; pill only after explicit refresh while scrolled.
+- **Back to top:** floating labelled button (arrow-up icon + "Back to top") lower right after scrolling about three screens; stationary once visible; hides near top and moves above an active snackbar; returns to top smoothly and focuses the named list region with visible focus; title stays a non-interactive heading.
+- Restore exact list/cards/order/filters/scroll/states from the device snapshot; no automatic refresh when a saved snapshot exists. Restored scroll places the saved top card below a fixed 32px sliver of the previous card (about the last excerpt line) as position context; a top-of-list restore stays at the top.
+- Refresh explicit only (Feed/Source via top bar, pull-to-refresh at list top on touch/pen, `r` desktop, contextual empty-state). No refresh Later/Favourites/Dismissed or launch/resume/reconnect/background. An initial load with no local snapshot pulls once automatically to create it; failure shows error + Try again.
+- Refresh feedback: existing cards stay, busy control and pull indicator, announce "Refreshing…"; fewer than a screenful of new cards fade/settle in over the standard motion duration while existing cards slide down smoothly; a screenful or more crossfade the list instead of moving at high speed; restored content does not animate; reduced motion settles instantly. While scrolled away keep position + text-only "New articles" pill (no number) scrolling top; zero new → transient "Up to date"; failure "Couldn't refresh. Showing saved articles." + Try again. Action-result status allowed; ambient freshness cues (timestamps/"new since last visit"/app-icon dots) forbidden.
+- Scroll anchored to card; restored top card keeps the previous-card context sliver; pill only after explicit refresh while scrolled.
 
 ### Desktop / tablet
 Single centred column (~680–760px); whitespace not extra panels. Persistent top bar with left nav (Feed/Later/Favourites), title, Refresh (Feed/Source only), Show read, Feed controls, Account; Dismissed opens from Account → Dismissed articles; hover/focus reveals card actions; keyboard shortcuts. Reader centred page/overlay; Back returns preserving scroll.
@@ -86,6 +87,11 @@ RTL mirrors physical direction; logical slots: trailing = Dismiss/Restore, leadi
 8. **Reduced motion:** short fade/instant instead of slide/collapse while showing underlay/feedback; snackbar still appears.
 9. **Scroll vs swipe:** vertical scroll works from any card area incl. text.
 10. **Mouse/trackpad:** no drag-to-swipe requirement; hover/focus buttons + shortcuts primary; touch laptops optional.
+
+### Pull-to-refresh
+- Only Feed/Source view at list top; vertical downward drag with touch/pen, progressive resistance, and a release threshold (~64px indicator travel). Horizontal card swipes, scrolled lists, and multi-touch never trigger or leave a pull active.
+- Indicator appears behind the dragged list with monochrome arrow + text: **Pull to refresh** → **Release to refresh** → **Refreshing…**; content stays translated while a pull-triggered refresh runs, then settles back; top-bar Refresh is the visible non-gesture alternative.
+- Reduced motion: drag still tracks the finger; release/settle is instant, spinner motion stops, and the label still communicates state.
 
 ### Threshold feedback copy
 - Underlay left: **Dismiss**; commit snackbar *"Dismissed · Undo"*.
@@ -150,7 +156,7 @@ Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed control
 
 ### First launch & onboarding (summary)
 
-- Version 0 no first-run onboarding/Add feed. Direct Feed; no sources → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
+- Version 0 no first-run onboarding/Add feed. Direct Feed; initial load pulls once when no local snapshot exists; if no sources exist after that → empty Feed "No sources yet" + Refresh/Feed controls. No Welcome.
 - Post-Version 0 deferred: Welcome S-17 → Add feed → S-18 first-feed success. Version 0 keeps one quiet dismissible inline hint on first populated list: *"Swipe left to dismiss, right to read later — or use the buttons and card menu."* Once per account, never modal, recallable Help. Deferred details: [onboarding.md](onboarding.md).
 
 ---
@@ -180,7 +186,7 @@ Top bar of Feed/Later/Favourites/Dismissed/Source view (mirrored in Feed control
 Optimistic/instant UI; failures roll back with plain message; snackbar removals with Undo (~6s, live region, one at a time; recovery Dismissed/re-star). Copy: "Dismissed · Undo", "Restored · Undo", "Removed from favourites · Undo", "Saved to Later · Undo", "Removed from Later · Undo". Inline errors near failed control; toasts brief failure.
 
 ### Refresh feedback
-Only explicit refresh Feed/Source. Busy control + live "Refreshing…", existing cards stay. New at top insert calmly/announce "New articles"; scrolled away → text pill "New articles" (no number) scrolls top. Zero new → transient "Up to date" (~2–3s, live region; no timestamp/freshness marker). Failure with cache → persistent banner "Couldn't refresh. Showing saved articles." + Try again; no cache normal error. Offline keeps banner/cached cards and explains failure. Action-result feedback allowed; ambient/persistent freshness (last-updated, new-since-visit, icon dots) forbidden.
+Only explicit refresh Feed/Source once a saved snapshot exists; an initial load with no local snapshot pulls once automatically. Busy control, pull indicator where used, + live "Refreshing…", existing cards stay. Fewer than a screenful of new cards at top fade/settle in over the standard duration while existing cards transition down smoothly; a screenful or more crossfade the list instead of fast position movement; restored content does not animate; announce "New articles" when appropriate; scrolled away → text pill "New articles" (no number) scrolls top. Zero new → transient "Up to date" (~2–3s, live region; no timestamp/freshness marker). Failure with cache → persistent banner "Couldn't refresh. Showing saved articles." + Try again; partial source failure still applies successful updates and shows the same banner instead of "Up to date"; no cache normal error. Offline keeps banner/cached cards and explains failure. Action-result feedback allowed; ambient/persistent freshness (last-updated, new-since-visit, icon dots) forbidden.
 
 ### Empty states
 
@@ -201,7 +207,7 @@ Only explicit refresh Feed/Source. Busy control + live "Refreshing…", existing
 Lists: 3–5 skeleton cards matching real card dimensions only when no saved view; slow, low-contrast pulse (static under reduced motion); no spinner takeover; saved view restored exactly. Reader: skeleton title/body lines; cached immediate. Post-Version 0 add feed discovery: inline "Looking for a feed…" + activity, Cancel; submit button "Adding…" disabled/form visible. Never full-screen blocking spinner.
 
 ### Error states
-Calm plain language, no raw codes (optional expandable details). Feed/refresh fail with cache: slim banner "Couldn't refresh. Showing saved articles." + Try again. No cache/load fail: "Couldn't load your feed." + "Check your connection and try again." + Try again. Article content fail: metadata + "This article couldn't be loaded." + Retry + Open original. Action fail: rollback + brief toast "Couldn't save that change. Try again." (specific dismiss/star). Offline: banner "Offline — showing saved articles"; no blocking modal.
+Calm plain language, no raw codes (optional expandable details). Feed/refresh fail with cache: slim banner "Couldn't refresh. Showing saved articles." + Try again; partial source refresh failure uses the same banner while successful sources update. No cache/load fail: "Couldn't load your feed." + "Check your connection and try again." + Try again. Article content fail: metadata + "This article couldn't be loaded." + Retry + Open original. Action fail: rollback + brief toast "Couldn't save that change. Try again." (specific dismiss/star). Offline: banner "Offline — showing saved articles"; no blocking modal.
 
 ### Offline & pending
 Slim non-blocking banner below top bar; auto-clears reconnect. Queued actions update UI immediately with **no per-item pending marker**; banner copy **"Offline — showing saved articles. Changes will sync when you're back online."** No pending counts/badges/opacity (opacity ambiguous with read dimming). On reconnect sync queued actions in order; failures roll back with notice (F-15); reconnect never fetches new articles/refreshes. Uncached article offline: metadata + notice; no blank screen. Offline/rollback announced politely; Undo local.
@@ -267,6 +273,8 @@ Key microcopy table:
 | Refresh error cache | "Couldn't refresh. Showing saved articles." |
 | Uncached offline reader | "This article isn't available offline. Try again when you're connected." |
 | New articles pill | "New articles" (no number) |
+| Pull-to-refresh | "Pull to refresh" / "Release to refresh" / "Refreshing…" |
+| Back to top | "Back to top" |
 | First-populated hint | "Swipe left to dismiss, right to read later — or use the buttons and card menu." · Dismiss (once, recall Help) |
 | Feed empty (unread) | "You're all caught up" / "Nothing new right now. Take a break, or look back at what you've read." |
 | Feed no sources | "No sources yet" / "Feeds available to your account will appear here after you refresh." · Refresh · Feed controls |
@@ -287,10 +295,10 @@ Key microcopy table:
 - **Outline/footnotes:** Contents sheet traps/returns focus; headings buttons; selection scrolls; note views return focus/position; no counts.
 - **Immersive:** tap/keyboard/Escape reveal controls; focus never lost; screen readers keep access; hidden chrome never removes only control copy.
 - **Card/Reader:** cards expose title/source/time/reading state (unread/in progress/read)/read-later/star/progress without percentage; action labels include title; dismiss/restore/star/defer/undo via polite live region; custom accessibility actions where supported so swipe not required.
-- **Gestures:** no function requires swipe; overflow/visible buttons/bookmark parity; simple straight-line swipes, no path gestures; star visible; read later bookmark/menu/right swipe; Refresh visible + `r` + announcements; pull optional.
+- **Gestures:** no function requires swipe; overflow/visible buttons/bookmark parity; simple straight-line swipes, no path gestures; star visible; read later bookmark/menu/right swipe; Refresh visible + `r` + announcements; pull-to-refresh is available at Feed/Source top on touch/pen and never the only refresh path; Back to top is a labelled control after scrolling about three screens into a named list region with visible focus.
 - **Targets:** ≥44×44px incl. star/overflow/chips/nav.
 - **Colour/contrast:** WCAG AA both themes; states by weight/icon/label/progress + tone; chrome monochrome with sparse functional accents.
-- **Motion:** prefers-reduced-motion, no autoplay/animated GIFs, short subtle transitions.
+- **Motion:** prefers-reduced-motion, no autoplay/animated GIFs, short subtle transitions; new-card entry and existing-card shift animate on refresh when fewer than a screenful arrives, a screenful or more crossfade; restored content and reduced motion stay still/fade instantly; pull indicator tracks the finger and settles according to the motion preference.
 - **Text scaling:** 200% no clipping critical controls; titles wrap; no fixed-height truncating actions.
 - **Help:** durable Account item + `?` desktop explains gestures/read later/progress/refresh/shortcuts; no trap.
 - **Media:** alt text from source; missing images don't break layout.

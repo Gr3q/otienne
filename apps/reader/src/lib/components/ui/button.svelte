@@ -2,6 +2,7 @@
   import { cva } from 'class-variance-authority';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
+  import Spinner from './spinner.svelte';
   import { cn } from '../../utils/cn';
 
   interface Props extends Omit<HTMLButtonAttributes, 'children' | 'class'> {
@@ -101,7 +102,7 @@
   }}
 >
   {#if pending}
-    <span class="btn-spinner animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
+    <Spinner />
   {:else if leading}
     <span class="inline-flex shrink-0 items-center" aria-hidden="true">{@render leading()}</span>
   {/if}
@@ -120,16 +121,5 @@
     content: '';
     position: absolute;
     inset: -4px 0;
-  }
-
-  .btn-spinner {
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 999px;
-    opacity: 0.8;
   }
 </style>

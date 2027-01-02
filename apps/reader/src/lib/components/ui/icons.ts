@@ -1,4 +1,12 @@
 export const iconClasses = {
+  'arrow-down': {
+    filled: 'icon-[ph--arrow-down]',
+    outline: 'icon-[ph--arrow-down]',
+  },
+  'arrow-up': {
+    filled: 'icon-[ph--arrow-up]',
+    outline: 'icon-[ph--arrow-up]',
+  },
   back: {
     filled: 'icon-[ph--arrow-left]',
     outline: 'icon-[ph--arrow-left]',

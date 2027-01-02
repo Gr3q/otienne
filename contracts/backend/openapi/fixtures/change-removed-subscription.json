@@ -1,0 +1,14 @@
+{
+  "changes": {
+    "subscriptions": {
+      "added": [],
+      "updated": [],
+      "removed": [
+        {
+          "sourceId": "src_example"
+        }
+      ]
+    }
+  },
+  "nextToken": "st_example"
+}

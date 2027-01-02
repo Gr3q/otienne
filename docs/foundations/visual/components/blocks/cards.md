@@ -4,9 +4,9 @@ One article as shown in a list (Feed, Later, Favourites, Dismissed, Source view)
 
 ## Anatomy (in order)
 
-1. **Source line** — optional favicon (user content colour with monochrome initial fallback), source name button opening Source view, and relative publication time; source truncates first. Deferred bookmark glyph and Read marker (check + label) sit on this line. No Dismissed label: dismissed cards appear only on the Dismissed page, where the page title and Restore convey context.
+1. **Source line** — optional favicon (user content colour with monochrome initial fallback), source name button opening Source view, and relative publication time (updates each minute while visible and on returning to the app from the device clock without fetching content); source truncates first. Deferred bookmark glyph and Read marker (check + label) sit on this line. No Dismissed label: dismissed cards appear only on the Dismissed page, where the page title and Restore convey context.
 2. **Title** — up to 3 lines, reading-family serif; unread full contrast; read muted.
-3. **Optional excerpt** — up to 2 lines, muted; omitted when the feed has none.
+3. **Optional excerpt** — up to 2 lines, muted; plain text flattened from feed HTML with spacing and link labels kept, no bracket decorations or image alt text, and no inline links; omitted when the feed has none.
 4. **State and controls** — always-visible star top-right; bookmark glyph when deferred; Read marker (check + label) on read; overflow `⋯` menu with Read later/Remove from Later, Star/Unstar, Dismiss/Restore, and reading actions by state: unread offers Mark as read only; in progress offers both Mark as read (finish) and Mark as unread (clear saved progress, reset unread); read offers Mark as unread only; Restore button on Dismissed; desktop hover/focus reveals Dismiss/Read later/Star.
 5. **Reading footer** — below the excerpt (or title when there is no excerpt), when present: thin quiet progress line for in-progress cards followed by a quiet row with the "In progress" label and/or compact reading metadata ("6 min · 1.2k words") when content is available. The "In progress" label remains visible when Show reading progress hides visual progress lines; never percentages, countdowns, or time-left.
 

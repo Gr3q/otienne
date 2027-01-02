@@ -1,12 +1,15 @@
+// oxlint-disable eslint/max-lines -- Card tests cover rendering, actions, menus, and gesture directions.
+// oxlint-disable eslint/max-statements -- Card gesture tests perform pointer sequences and assert several states.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import Card from '../card.svelte';
+import { formatPublishedLabel } from '../../../utils/relative-time';
 import type { ArticleCardData } from '../types';
 
 const baseCard: ArticleCardData = {
   id: 'article-1',
-  publishedLabel: '2h ago',
+  publishedAt: '2020-01-02T12:00:00Z',
   readLater: false,
   readingState: 'unread',
   sourceName: 'Field Notes',
@@ -24,7 +27,7 @@ const makeCard = (overrides: Partial<ArticleCardData>): ArticleCardData => ({
 });
 
 test('Card renders article context, action labels, and unread state', () => {
-  render(Card, { card: baseCard });
+  render(Card, { card: baseCard, onsource: vi.fn(), ontoggleStar: vi.fn() });
 
   const article = screen.getByRole('article', { name: baseCard.title });
 
@@ -32,7 +35,7 @@ test('Card renders article context, action labels, and unread state', () => {
   expect(screen.getByRole('heading', { name: baseCard.title })).toHaveClass('line-clamp-3');
   expect(screen.getByText('Unread')).toHaveClass('sr-only');
   expect(screen.getByText(baseCard.sourceName)).toBeInTheDocument();
-  expect(screen.getByText(baseCard.publishedLabel)).toBeInTheDocument();
+  expect(screen.getByText(formatPublishedLabel(baseCard.publishedAt))).toBeInTheDocument();
 
   expect(
     screen.getByRole('button', { name: `Open source view: ${baseCard.sourceName}` }),
@@ -41,6 +44,22 @@ test('Card renders article context, action labels, and unread state', () => {
   expect(
     screen.getByRole('button', { name: `Star article: ${baseCard.title}` }),
   ).toBeInTheDocument();
+});
+
+test('Card without handlers renders no dead controls or focus target', async () => {
+  const { container } = render(Card, { card: baseCard });
+  const article = screen.getByRole('article', { name: baseCard.title });
+  const pointer = { button: 0, clientY: SWIPE_Y, pointerId: 1, pointerType: 'touch' };
+
+  expect(article).not.toHaveAttribute('tabindex');
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+  expect(container.querySelector('[role="menu"]')).toBeNull();
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_END_X });
+
+  expect(article.style.transform).toBe('translateX(0px)');
 });
 
 test('Card renders in-progress metadata without percentages', () => {
@@ -81,6 +100,8 @@ test('Card renders read, read-later, starred, and dismissed states independently
       readingState: 'read',
       starred: true,
     }),
+    onrestore: vi.fn(),
+    ontoggleStar: vi.fn(),
   });
 
   expect(screen.getByText('Read')).toBeInTheDocument();
@@ -132,6 +153,7 @@ test('Card menu reflects state, dismisses, and returns focus to its trigger', as
   render(Card, {
     card: makeCard({ readingState: 'read' }),
     ondismiss,
+    onmarkUnread: vi.fn(),
   });
 
   await user.click(screen.getByRole('button', { name: 'More actions' }));
@@ -233,7 +255,7 @@ test('Card supports right swipe to defer', async () => {
 test('Card menu renders in a portal and padding clicks stay inside it', async () => {
   const onopen = vi.fn();
 
-  render(Card, { card: baseCard, onopen });
+  render(Card, { card: baseCard, ondismiss: vi.fn(), onopen });
   await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }));
 
   const menu = screen.getByRole('menu');
@@ -260,7 +282,7 @@ test('Card desktop quick actions report read later and dismiss', async () => {
 test('Card menu closes when focus tabs out of the portaled panel', async () => {
   const user = userEvent.setup();
 
-  render(Card, { card: baseCard });
+  render(Card, { card: baseCard, ondismiss: vi.fn() });
   await user.click(screen.getByRole('button', { name: 'More actions' }));
 
   const menu = screen.getByRole('menu');
@@ -271,4 +293,56 @@ test('Card menu closes when focus tabs out of the portaled panel', async () => {
   await user.tab();
 
   expect(menu).not.toBeInTheDocument();
+});
+
+test('Card only exposes and arms the swipe direction that has a handler', async () => {
+  const ondismiss = vi.fn();
+
+  const { container } = render(Card, { card: baseCard, ondismiss });
+
+  const underlay = container.querySelector('.pointer-events-none.absolute');
+  const article = screen.getByRole('article', { name: baseCard.title });
+  const pointer = { button: 0, clientY: SWIPE_Y, pointerId: 1, pointerType: 'touch' };
+
+  expect(underlay).toHaveTextContent('Dismiss');
+  expect(underlay).not.toHaveTextContent('Read later');
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_START_X });
+
+  expect(article.style.transform).toBe('translateX(0px)');
+  expect(ondismiss).not.toHaveBeenCalled();
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_END_X });
+
+  expect(ondismiss).toHaveBeenCalledOnce();
+});
+
+test('Card hides the dismiss swipe label when only read later is available', async () => {
+  const ontoggleReadLater = vi.fn();
+
+  const { container } = render(Card, { card: baseCard, ontoggleReadLater });
+
+  const underlay = container.querySelector('.pointer-events-none.absolute');
+  const article = screen.getByRole('article', { name: baseCard.title });
+  const pointer = { button: 0, clientY: SWIPE_Y, pointerId: 1, pointerType: 'touch' };
+
+  expect(underlay).not.toHaveTextContent('Dismiss');
+  expect(underlay).toHaveTextContent('Read later');
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_END_X });
+
+  expect(article.style.transform).toBe('translateX(0px)');
+  expect(ontoggleReadLater).not.toHaveBeenCalled();
+
+  await fireEvent.pointerDown(article, { ...pointer, clientX: SWIPE_END_X });
+  await fireEvent.pointerMove(article, { ...pointer, clientX: SWIPE_START_X });
+  await fireEvent.pointerUp(article, { ...pointer, clientX: SWIPE_START_X });
+
+  expect(ontoggleReadLater).toHaveBeenCalledOnce();
 });

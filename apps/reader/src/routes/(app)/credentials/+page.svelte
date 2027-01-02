@@ -12,17 +12,22 @@
   const flow = useAuthFlow();
   // Keep the last rendered form while sign-in clears flow state so the transition captures it.
   let lastCredentials = $state<CredentialsState>();
+  let lastServiceId = $state<string>();
   const credentials = $derived(flow.credentials ?? lastCredentials);
+
+  const backLabel = $derived(
+    (flow.authContext?.serviceId ?? lastServiceId) === 'local' ? $i18n.t('common.back') : undefined,
+  );
 
   $effect(() => {
     if (flow.credentials !== undefined) {
       lastCredentials = flow.credentials;
     }
-  });
 
-  const backLabel = $derived(
-    flow.authContext?.serviceId === 'local' ? $i18n.t('common.back') : undefined,
-  );
+    if (flow.authContext !== undefined) {
+      lastServiceId = flow.authContext.serviceId;
+    }
+  });
 
   const submit = (values: CredentialValues): void => {
     void (async () => {

@@ -1,6 +1,7 @@
 <script lang="ts">
   // oxlint-disable eslint/max-lines -- The app shell layout coordinates auth overlays, focus/back handling, and redirect failure listeners together.
 
+  import { onNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { onDestroy, onMount, tick } from 'svelte';
   import { AuthFlow } from '../../lib/auth/auth-flow.svelte';
@@ -24,6 +25,7 @@
   import {
     applyAuthEvent,
     applyInitialAuthEvent,
+    applyNavigationTransition,
     currentOverlay,
     dismissOverlay,
     notifyPageChanged,
@@ -42,6 +44,15 @@
   provideAuthFlow(flow);
 
   let entered = $state(false);
+
+  onNavigate((navigation) => {
+    if (!entered) {
+      return;
+    }
+
+    return applyNavigationTransition(navigation);
+  });
+
   let reauthenticating = $state(false);
   let reauthOpening = $state(false);
   let reauthCancelling = $state(false);

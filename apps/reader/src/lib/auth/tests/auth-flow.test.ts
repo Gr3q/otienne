@@ -10,6 +10,7 @@ import type {
   AuthStep,
   Connection,
   CredentialField,
+  RedirectResult,
   SavedAccount,
   Session,
 } from '../types';
@@ -119,10 +120,16 @@ const createFakeAuth = (initial: AuthSnapshot, preferences?: ReaderPreferences) 
     describeConnection: vi.fn(() => Promise.resolve(connection)),
     forgetAccount: vi.fn(notSupported),
     getSnapshot: vi.fn(() => Promise.resolve(current)),
+    openRedirect: vi.fn(() => Promise.resolve()),
+    performRedirect: vi.fn(() => Promise.resolve({ result: 'cancelled' as const })),
     selectAccount: vi.fn(() => Promise.resolve({ result: 'signInRequired' as const })),
     signOut: vi.fn(notSupported),
     submitCredentials: vi.fn(() => Promise.resolve({ session, step: 'completed' as const })),
+    submitRedirectResult: vi.fn(() =>
+      Promise.resolve({ attemptId: 'attempt-1', step: 'cancelled' as const }),
+    ),
     validateSession: vi.fn(() => Promise.resolve(session)),
+    waitForRedirect: vi.fn(() => Promise.resolve({ result: 'cancelled' as const })),
   };
 
   const local: LocalStatePlatform = {
@@ -490,4 +497,445 @@ test('blank local usernames show the local username error copy', async () => {
 
   expect(event).toEqual({ kind: 'credentials' });
   expect(flow.credentials?.error).toBe('Enter a username to continue.');
+});
+
+const redirectConnection: Connection = {
+  authOptions: [
+    {
+      credentialFields: [],
+      help: 'Continue to your identity provider to sign in.',
+      id: 'freshrss-oidc',
+      kind: 'redirect',
+      label: 'Sign in with single sign-on',
+    },
+  ],
+  backendKind: 'freshrss',
+  displayAddress: SERVER_ADDRESS,
+  id: 'freshrss:https://reader.example',
+  serviceId: 'freshrss-extension',
+};
+
+const redirectSession: Session = {
+  connectionId: redirectConnection.id,
+  identity: { displayName: 'Alice', userId: 'alice', username: 'alice' },
+  sessionRef: 'redirect-session-1',
+};
+
+const REDIRECT_URL = 'https://idp.example/authorize?state=abc';
+const REDIRECT_CALLBACK = 'dev.calmcolumn.reader://auth/callback?code=code-1&state=abc';
+
+const createRedirectFlow = async () => {
+  const fake = createFakeAuth({ accounts: [] });
+
+  fake.platform.describeConnection = vi.fn(() => Promise.resolve(redirectConnection));
+
+  fake.platform.beginAuth = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'redirect-attempt-1',
+      handoffUrl: REDIRECT_URL,
+      step: 'redirectRequired' as const,
+    }),
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+
+  await flow.initialize();
+
+  const event = await flow.submitConnect({
+    serverAddress: SERVER_ADDRESS,
+    serviceId: 'freshrss-extension',
+  });
+
+  return { event, fake, flow };
+};
+
+test('redirect sign-in hands off through the platform and resumes after callback', async () => {
+  const { event, fake, flow } = await createRedirectFlow();
+
+  expect(event).toEqual({ kind: 'redirect' });
+
+  expect(flow.redirect).toEqual({
+    attemptId: 'redirect-attempt-1',
+    handoffUrl: REDIRECT_URL,
+    waitOnly: false,
+  });
+
+  fake.platform.performRedirect = vi.fn(() =>
+    Promise.resolve({ result: 'callback' as const, url: REDIRECT_CALLBACK }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() =>
+    Promise.resolve({ session: redirectSession, step: 'completed' as const }),
+  );
+
+  fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+
+  const signedInEvent = await flow.performRedirect();
+
+  expect(fake.platform.performRedirect).toHaveBeenCalledWith('redirect-attempt-1', REDIRECT_URL);
+
+  expect(fake.platform.submitRedirectResult).toHaveBeenCalledWith('redirect-attempt-1', {
+    result: 'callback',
+    url: REDIRECT_CALLBACK,
+  });
+
+  expect(signedInEvent).toEqual({ kind: 'signed-in' });
+});
+
+test('redirect handoff failure maps to the plain-language error screen', async () => {
+  const { fake, flow } = await createRedirectFlow();
+  fake.platform.performRedirect = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+  const event = await flow.performRedirect();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.redirect).toBeUndefined();
+  expect(flow.message?.title).toBe("Couldn't reach your reader");
+  expect(await flow.message?.actions[1]?.run()).toEqual({ kind: 'connect', navigation: 'back' });
+});
+
+const createPendingRedirectFlow = async (
+  accounts: readonly SavedAccount[] = [],
+  callbackUrl?: string,
+) => {
+  const fake = createFakeAuth({ accounts: [...accounts] });
+
+  const pendingConnection: Connection = {
+    authOptions: [
+      {
+        credentialFields: [],
+        help: 'Continue to your identity provider to sign in.',
+        id: 'freshrss-oidc',
+        kind: 'redirect',
+        label: 'Sign in with single sign-on',
+      },
+    ],
+    backendKind: 'freshrss',
+    displayAddress: SERVER_ADDRESS,
+    id: 'freshrss:https://reader.example',
+    serviceId: 'freshrss-extension',
+  };
+
+  fake.platform.getPendingRedirect = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'redirect-attempt-1',
+      ...(callbackUrl === undefined ? {} : { callbackUrl }),
+      connection: pendingConnection,
+      handoffUrl: REDIRECT_URL,
+      optionId: 'freshrss-oidc',
+    }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() =>
+    Promise.resolve({ session: redirectSession, step: 'completed' as const }),
+  );
+
+  const flow = new AuthFlow(fake.platform, fake.local);
+  const event = await flow.initialize();
+
+  return { event, fake, flow, pendingConnection };
+};
+
+test('pending redirect sign-in resumes after app restart without reopening the browser', async () => {
+  const { event, fake, flow, pendingConnection } = await createPendingRedirectFlow(
+    [],
+    REDIRECT_CALLBACK,
+  );
+
+  expect(event).toEqual({ kind: 'redirect' });
+
+  expect(flow.redirect).toEqual({
+    attemptId: 'redirect-attempt-1',
+    callbackUrl: REDIRECT_CALLBACK,
+    handoffUrl: REDIRECT_URL,
+    waitOnly: true,
+  });
+
+  expect(flow.authContext?.connection).toEqual(pendingConnection);
+
+  fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+  const completed = await flow.performRedirect();
+
+  expect(fake.platform.performRedirect).not.toHaveBeenCalled();
+
+  expect(fake.platform.submitRedirectResult).toHaveBeenCalledWith('redirect-attempt-1', {
+    result: 'callback',
+    url: REDIRECT_CALLBACK,
+  });
+
+  expect(completed).toEqual({ kind: 'signed-in' });
+});
+
+test('pending redirect failure keeps saved accounts loaded', async () => {
+  const { fake, flow } = await createPendingRedirectFlow([savedAccount], REDIRECT_CALLBACK);
+
+  fake.platform.submitRedirectResult = vi.fn(() => Promise.reject(new AuthCallError('denied')));
+  const event = await flow.performRedirect();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.snapshot.accounts).toEqual([savedAccount]);
+
+  expect(await flow.message?.actions[1]?.run()).toEqual({
+    kind: 'connect',
+    navigation: 'replace',
+  });
+});
+
+test('retrying a cold-start redirect keeps replacing on later failure', async () => {
+  const { fake, flow, pendingConnection } = await createPendingRedirectFlow([], REDIRECT_CALLBACK);
+
+  fake.platform.submitRedirectResult = vi
+    .fn()
+    .mockRejectedValueOnce(new AuthCallError('denied'))
+    .mockRejectedValueOnce(new AuthCallError('denied'));
+
+  fake.platform.describeConnection = vi.fn(() => Promise.resolve(pendingConnection));
+
+  fake.platform.beginAuth = vi.fn(() =>
+    Promise.resolve({
+      attemptId: 'redirect-attempt-2',
+      handoffUrl: REDIRECT_URL,
+      step: 'redirectRequired' as const,
+    }),
+  );
+
+  expect(await flow.performRedirect()).toEqual({ kind: 'message' });
+
+  expect(await flow.message?.actions[0]?.run()).toEqual({ kind: 'redirect' });
+  expect(flow.authContext?.resumedAfterRestart).toBe(true);
+  expect(await flow.performRedirect()).toEqual({ kind: 'message' });
+
+  expect(await flow.message?.actions[1]?.run()).toEqual({
+    kind: 'connect',
+    navigation: 'replace',
+  });
+});
+
+test('pending redirect without startup callback waits on the resumed attempt', async () => {
+  const { event, fake, flow } = await createPendingRedirectFlow();
+
+  expect({
+    connectContext: flow.connectContext,
+    event,
+    redirect: flow.redirect,
+  }).toEqual({
+    connectContext: {
+      fromAccounts: false,
+      serverAddress: SERVER_ADDRESS,
+      serviceId: 'freshrss-extension',
+    },
+    event: { kind: 'redirect' },
+    redirect: {
+      attemptId: 'redirect-attempt-1',
+      handoffUrl: REDIRECT_URL,
+      waitOnly: true,
+    },
+  });
+
+  fake.platform.waitForRedirect = vi.fn(() =>
+    Promise.resolve({ result: 'callback' as const, url: REDIRECT_CALLBACK }),
+  );
+
+  fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+  const completed = await flow.performRedirect();
+
+  expect(fake.platform.performRedirect).not.toHaveBeenCalled();
+  expect(fake.platform.waitForRedirect).toHaveBeenCalledWith('redirect-attempt-1');
+
+  expect(fake.platform.submitRedirectResult).toHaveBeenCalledWith('redirect-attempt-1', {
+    result: 'callback',
+    url: REDIRECT_CALLBACK,
+  });
+
+  expect(completed).toEqual({ kind: 'signed-in' });
+});
+
+const createWaitingRedirectFlow = async () => {
+  const { fake, flow } = await createPendingRedirectFlow();
+  const deferred = Promise.withResolvers<RedirectResult>();
+  fake.platform.waitForRedirect = vi.fn(() => deferred.promise);
+  const waiting = flow.performRedirect();
+  return { deferred, fake, flow, waiting };
+};
+
+test('reopening a resumed redirect keeps the same waiting attempt', async () => {
+  const { deferred, fake, flow, waiting } = await createWaitingRedirectFlow();
+  const state = flow.redirect;
+
+  expect(await flow.openRedirect()).toBeUndefined();
+  expect(fake.platform.openRedirect).toHaveBeenCalledWith('redirect-attempt-1', REDIRECT_URL);
+  expect(fake.platform.performRedirect).not.toHaveBeenCalled();
+  expect(fake.platform.beginAuth).not.toHaveBeenCalled();
+  expect(fake.platform.cancelAuth).not.toHaveBeenCalled();
+  expect(flow.redirect).toBe(state);
+
+  deferred.resolve({ result: 'cancelled' });
+  await waiting;
+});
+
+test('reopening browser failure recovers through the redirect error flow', async () => {
+  const { deferred, fake, flow, waiting } = await createWaitingRedirectFlow();
+  fake.platform.openRedirect = vi.fn(() => Promise.reject(new AuthCallError('unreachable')));
+
+  const event = await flow.openRedirect();
+
+  expect(event).toEqual({ kind: 'message' });
+  expect(flow.redirect).toBeUndefined();
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1');
+
+  deferred.resolve({ result: 'callback', url: REDIRECT_CALLBACK });
+  expect(await waiting).toEqual({ kind: 'none' });
+  expect(fake.platform.submitRedirectResult).not.toHaveBeenCalled();
+
+  expect(await flow.message?.actions[1]?.run()).toEqual({
+    kind: 'connect',
+    navigation: 'replace',
+  });
+});
+
+test('cancelling a waiting redirect returns to connect and cancels the attempt', async () => {
+  const { fake, flow } = await createRedirectFlow();
+
+  const event = await flow.cancelRedirect('redirect-attempt-1');
+
+  expect(event).toEqual({ kind: 'connect', navigation: 'replace' });
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1');
+  expect(flow.redirect).toBeUndefined();
+  expect(flow.authContext).toBeUndefined();
+});
+
+test('cancelling a resumed redirect with saved accounts returns to saved accounts', async () => {
+  const { fake, flow } = await createPendingRedirectFlow([savedAccount]);
+
+  const event = await flow.cancelRedirect('redirect-attempt-1');
+
+  expect(event).toEqual({ kind: 'accounts', navigation: 'reset' });
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1');
+  expect(flow.redirect).toBeUndefined();
+});
+
+test('cancelling a redirect during the final exchange reflects a completed session', async () => {
+  const { flow, pending } = await createDelayedExchangeFlow();
+
+  const event = await flow.cancelRedirect('redirect-attempt-1');
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(await pending).toEqual({ kind: 'none' });
+  expect(flow.redirect).toBeUndefined();
+});
+
+test('leaving redirect cancels and clears the current attempt', async () => {
+  const { fake, flow } = await createRedirectFlow();
+  const deferred = Promise.withResolvers<RedirectResult>();
+
+  fake.platform.performRedirect = vi.fn(() => deferred.promise);
+  const pending = flow.performRedirect();
+
+  await flow.leaveRedirect('redirect-attempt-1');
+
+  expect(fake.platform.cancelAuth).toHaveBeenCalledWith('redirect-attempt-1');
+  expect(flow.redirect).toBeUndefined();
+  expect(flow.authContext).toBeUndefined();
+
+  deferred.resolve({ result: 'cancelled' });
+  expect(await pending).toEqual({ kind: 'none' });
+});
+
+test('leaving redirect ignores a late callback', async () => {
+  const { fake, flow } = await createRedirectFlow();
+  const deferred = Promise.withResolvers<RedirectResult>();
+
+  fake.platform.performRedirect = vi.fn(() => deferred.promise);
+  const pending = flow.performRedirect();
+
+  await flow.leaveRedirect('redirect-attempt-1');
+  deferred.resolve({ result: 'callback', url: REDIRECT_CALLBACK });
+
+  expect(await pending).toEqual({ kind: 'none' });
+  expect(fake.platform.submitRedirectResult).not.toHaveBeenCalled();
+  expect(flow.message).toBeUndefined();
+  expect(flow.snapshot.activeSession).toBeUndefined();
+});
+
+test('leaving redirect ignores a late handoff error', async () => {
+  const { fake, flow } = await createRedirectFlow();
+  const deferred = Promise.withResolvers<RedirectResult>();
+
+  fake.platform.performRedirect = vi.fn(() => deferred.promise);
+  const pending = flow.performRedirect();
+
+  await flow.leaveRedirect('redirect-attempt-1');
+  deferred.reject(new AuthCallError('mfaTimeout'));
+
+  expect(await pending).toEqual({ kind: 'none' });
+  expect(flow.message).toBeUndefined();
+});
+
+test('leaving redirect ignores a late submit result', async () => {
+  const { fake, flow } = await createRedirectFlow();
+  const deferred = Promise.withResolvers<AuthStep>();
+
+  fake.platform.performRedirect = vi.fn(() =>
+    Promise.resolve({ result: 'callback' as const, url: REDIRECT_CALLBACK }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() => deferred.promise);
+  const pending = flow.performRedirect();
+
+  await vi.waitFor(() => {
+    expect(fake.platform.submitRedirectResult).toHaveBeenCalled();
+  });
+
+  await flow.leaveRedirect('redirect-attempt-1');
+  deferred.resolve({ session: redirectSession, step: 'completed' });
+
+  expect(await pending).toEqual({ kind: 'none' });
+  expect(flow.message).toBeUndefined();
+});
+
+const createDelayedExchangeFlow = async () => {
+  const { fake, flow } = await createRedirectFlow();
+  const deferred = Promise.withResolvers<AuthStep>();
+
+  fake.platform.performRedirect = vi.fn(() =>
+    Promise.resolve({ result: 'callback' as const, url: REDIRECT_CALLBACK }),
+  );
+
+  fake.platform.submitRedirectResult = vi.fn(() => deferred.promise);
+
+  fake.platform.cancelAuth = vi.fn(() => {
+    fake.setSnapshot({ accounts: [], activeSession: redirectSession });
+
+    deferred.resolve({ session: redirectSession, step: 'completed' });
+
+    return Promise.resolve({
+      attemptId: 'redirect-attempt-1',
+      step: 'cancelled' as const,
+    });
+  });
+
+  const pending = flow.performRedirect();
+
+  await vi.waitFor(() => {
+    expect(fake.platform.submitRedirectResult).toHaveBeenCalled();
+  });
+
+  return { flow, pending };
+};
+
+test('leaving redirect during the final exchange reflects a completed session', async () => {
+  const { flow, pending } = await createDelayedExchangeFlow();
+  const event = await flow.leaveRedirect('redirect-attempt-1');
+
+  expect(event).toEqual({ kind: 'signed-in' });
+  expect(await pending).toEqual({ kind: 'none' });
+  expect(flow.snapshot.activeSession).toEqual(redirectSession);
+});
+
+test('leaving redirect ignores a different current attempt', async () => {
+  const { fake, flow } = await createRedirectFlow();
+
+  await flow.leaveRedirect('other-attempt');
+
+  expect(fake.platform.cancelAuth).not.toHaveBeenCalled();
+  expect(flow.redirect?.attemptId).toBe('redirect-attempt-1');
 });

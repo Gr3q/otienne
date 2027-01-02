@@ -76,11 +76,15 @@
         <h2 class="auth-title">Signing you in…</h2>
         <p class="auth-copy">Taking you to your reader's sign-in. You'll come straight back here.</p>
         <div class="auth-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:2px;">
+          <span class="btn btn-primary btn-full">Open browser</span>
+          <span class="btn btn-ghost btn-full">Cancel</span>
+        </div>
       </div>
     </div></div>
     <figcaption>
       <span class="id">M-01</span><strong>Sign in — redirect</strong>
-      <p>Used when the backend reports redirect sign-in (SSO, OIDC, or reverse proxy). A brief handoff with no fields, passwords, or sign-up. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step.</p>
+      <p>Used when the backend reports redirect sign-in (SSO, OIDC, or reverse proxy). A brief handoff with no fields, passwords, or sign-up; while waiting, <strong>Open browser</strong> reopens the same pending handoff without starting over and <strong>Cancel</strong> cancels the attempt and returns to the previous Connect/accounts state (system Back has the same effect). Resuming after an app restart waits without reopening the browser automatically. Error variants (cancelled, not authorised, unreachable) reuse this minimal shell with a clear next step.</p>
     </figcaption>
   </figure>
 

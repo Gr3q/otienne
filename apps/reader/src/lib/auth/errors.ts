@@ -12,6 +12,8 @@ const authErrorCategorySchema = literal([
   'mfaTimeout',
   'authOptionsChanged',
   'unsupported',
+  'missingServiceExtension',
+  'missingAuthExtension',
   'sessionExpired',
   'internal',
 ]);

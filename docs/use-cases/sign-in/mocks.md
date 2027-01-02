@@ -1,7 +1,7 @@
 # Mocks — Connect to a reader and sign in
 
 Frames owned by this use case: [open mock page](mocks.html).
-- **[M-01](mocks.html#M-01)** — S-01 redirect sign-in · SSO/OIDC/reverse-proxy handoff; no fields.
+- **[M-01](mocks.html#M-01)** — S-01 redirect sign-in · SSO/OIDC/reverse-proxy handoff; waiting shows Open browser / Cancel; no fields.
 - **[M-92](mocks.html#M-92)** — S-01 connect · FreshRSS (GReader) service selected, data-location help, server address.
 - **[M-93](mocks.html#M-93)** — S-01 credentials · representation-directed username + API password form.
 - **[M-164](mocks.html#M-164)** — S-01 connect · On this device (local backend) selected, all-local help, no server address.

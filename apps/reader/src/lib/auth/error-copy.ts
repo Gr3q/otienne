@@ -31,6 +31,14 @@ const ERROR_KEYS = {
     copy: 'auth.errors.mfaTimeout.copy',
     title: 'auth.errors.mfaTimeout.title',
   },
+  missingAuthExtension: {
+    copy: 'auth.errors.missingAuthExtension.copy',
+    title: 'auth.errors.missingAuthExtension.title',
+  },
+  missingServiceExtension: {
+    copy: 'auth.errors.missingServiceExtension.copy',
+    title: 'auth.errors.missingServiceExtension.title',
+  },
   networkFailure: {
     copy: 'auth.errors.networkFailure.copy',
     title: 'auth.errors.networkFailure.title',

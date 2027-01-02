@@ -1,21 +1,43 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
+use calmcolumn_freshrss_auth::FreshRssAuthProvider;
 use calmcolumn_greader_auth::GreaderAuthProvider;
 use calmcolumn_greader_runtime::GReaderRuntime;
 use calmcolumn_local_auth::LocalAuthProvider;
 use calmcolumn_reader_core::{
-    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError, AuthProvider,
-    AuthSnapshot, AuthStep, Connection, ConnectionDraft, ConnectionId, CredentialValues, OptionId,
-    RedirectResult, Session, SignOutOutcome, SqliteAppStorage, UserPreferences,
+    AccountRef, AccountSelection, AppStorage, AttemptId, AuthCoordinator, AuthError,
+    AuthErrorCategory, AuthProvider, AuthSnapshot, AuthStep, Connection, ConnectionDraft,
+    ConnectionId, CredentialValues, OptionId, RedirectResult, Session, SignOutOutcome,
+    SqliteAppStorage, UserPreferences,
 };
 use tauri::{Manager, RunEvent, State, WindowEvent};
+use tauri_plugin_deep_link::DeepLinkExt;
+use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{Mutex, MutexGuard as AsyncMutexGuard};
 
 #[cfg(target_os = "android")]
 mod android;
+mod redirect;
 mod secret_store;
 
+#[cfg(test)]
+mod tests;
+
+use redirect::{
+    PendingRedirectInfo, PendingRedirectRecord, RedirectCallbacks, is_auth_callback,
+    parse_handoff_url, pending_redirect_path, read_pending_redirect, remove_pending_redirect,
+    write_pending_redirect,
+};
+
 type AuthState = Arc<Mutex<AuthCoordinator>>;
+
+fn redirect_path(app: &tauri::AppHandle) -> Result<PathBuf, AuthError> {
+    app.path()
+        .app_data_dir()
+        .map(|directory| pending_redirect_path(&directory))
+        .map_err(|_| AuthError::new(AuthErrorCategory::Internal))
+}
 
 async fn lock_auth(state: &AuthState) -> AsyncMutexGuard<'_, AuthCoordinator> {
     state.lock().await
@@ -47,14 +69,77 @@ async fn auth_describe_connection(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 async fn auth_begin(
+    app: tauri::AppHandle,
     state: State<'_, AuthState>,
+    callbacks: State<'_, RedirectCallbacks>,
     connection_id: String,
     option_id: String,
 ) -> Result<AuthStep, AuthError> {
-    lock_auth(state.inner())
+    let path = redirect_path(&app)?;
+    let previous = read_pending_redirect(&path)?;
+    callbacks.reset();
+    let mut coordinator = lock_auth(state.inner()).await;
+    if let Some(record) = &previous {
+        coordinator
+            .discard_pending_redirect(&AttemptId(record.attempt_id.clone()), &record.connection)
+            .await?;
+        let _ = remove_pending_redirect(&path, Some(&record.attempt_id));
+    }
+    let step = coordinator
+        .begin_auth(
+            &ConnectionId(connection_id.clone()),
+            &OptionId(option_id.clone()),
+        )
+        .await?;
+    if let AuthStep::RedirectRequired { attempt_id, .. } = &step
+        && let Some(connection) = coordinator.connection(&ConnectionId(connection_id))
+    {
+        callbacks.begin_attempt(&attempt_id.0);
+        if let Err(error) = write_pending_redirect(
+            &path,
+            &PendingRedirectRecord {
+                attempt_id: attempt_id.0.clone(),
+                connection,
+                option_id,
+            },
+        ) {
+            callbacks.reset();
+            return Err(error);
+        }
+    }
+    Ok(step)
+}
+
+#[tauri::command]
+async fn auth_pending_redirect(
+    app: tauri::AppHandle,
+    state: State<'_, AuthState>,
+    callbacks: State<'_, RedirectCallbacks>,
+) -> Result<Option<PendingRedirectInfo>, AuthError> {
+    let path = redirect_path(&app)?;
+    let Some(record) = read_pending_redirect(&path)? else {
+        let _ = callbacks.take_callback();
+        return Ok(None);
+    };
+    let step = lock_auth(state.inner())
         .await
-        .begin_auth(&ConnectionId(connection_id), &OptionId(option_id))
-        .await
+        .restore_redirect_attempt(&AttemptId(record.attempt_id.clone()), &record.connection)
+        .await?;
+    if let Some(AuthStep::RedirectRequired { handoff, .. }) = step {
+        callbacks.begin_attempt(&record.attempt_id);
+        let callback_url = callbacks.take_callback();
+        Ok(Some(PendingRedirectInfo {
+            attempt_id: record.attempt_id,
+            connection: record.connection,
+            option_id: record.option_id,
+            handoff_url: handoff.url,
+            callback_url,
+        }))
+    } else {
+        let _ = remove_pending_redirect(&path, Some(&record.attempt_id));
+        let _ = callbacks.take_callback();
+        Ok(None)
+    }
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -73,26 +158,144 @@ async fn auth_submit_credentials(
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 async fn auth_submit_redirect_result(
+    app: tauri::AppHandle,
     state: State<'_, AuthState>,
+    callbacks: State<'_, RedirectCallbacks>,
     attempt_id: String,
-    result: RedirectResult,
+    mut result: RedirectResult,
 ) -> Result<AuthStep, AuthError> {
-    lock_auth(state.inner())
-        .await
-        .submit_redirect_result(&AttemptId(attempt_id), result)
-        .await
+    let attempt = AttemptId(attempt_id);
+    let path = redirect_path(&app)?;
+    let callbacks = callbacks.inner().clone();
+    let generation = callbacks.current_generation();
+    let Some(deadline) = callbacks.ensure_deadline(generation, &attempt.0) else {
+        return Ok(AuthStep::Cancelled {
+            attempt_id: attempt,
+        });
+    };
+    loop {
+        let step = lock_auth(state.inner())
+            .await
+            .submit_redirect_result(&attempt, result)
+            .await;
+        match step {
+            Ok(AuthStep::RedirectRequired {
+                attempt_id: pending,
+                ..
+            }) if pending == attempt => {
+                let next = callbacks
+                    .wait_for_callback(generation, &attempt.0, deadline)
+                    .await;
+                if matches!(next, RedirectResult::Cancelled) {
+                    let _ = remove_pending_redirect(&path, Some(&attempt.0));
+                    callbacks.finish_attempt(generation, &attempt.0);
+                    return Ok(AuthStep::Cancelled {
+                        attempt_id: attempt,
+                    });
+                }
+                result = next;
+            }
+            other => {
+                let _ = remove_pending_redirect(&path, Some(&attempt.0));
+                callbacks.finish_attempt(generation, &attempt.0);
+                return other;
+            }
+        }
+    }
 }
 
 #[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
 async fn auth_cancel(
+    app: tauri::AppHandle,
     state: State<'_, AuthState>,
+    callbacks: State<'_, RedirectCallbacks>,
     attempt_id: String,
 ) -> Result<AuthStep, AuthError> {
-    lock_auth(state.inner())
-        .await
-        .cancel_auth(&AttemptId(attempt_id))
-        .await
+    let path = redirect_path(&app)?;
+    let pending = read_pending_redirect(&path)?;
+    callbacks.cancel_attempt(&attempt_id);
+    let matching = pending.filter(|record| record.attempt_id == attempt_id);
+    let step = {
+        let mut coordinator = lock_auth(state.inner()).await;
+        if let Some(record) = matching {
+            coordinator
+                .discard_pending_redirect(&AttemptId(attempt_id.clone()), &record.connection)
+                .await?;
+            AuthStep::Cancelled {
+                attempt_id: AttemptId(attempt_id.clone()),
+            }
+        } else {
+            coordinator
+                .cancel_auth(&AttemptId(attempt_id.clone()))
+                .await?
+        }
+    };
+    let _ = remove_pending_redirect(&path, Some(&attempt_id));
+    Ok(step)
+}
+
+#[tauri::command]
+async fn auth_redirect_handoff(
+    app: tauri::AppHandle,
+    callbacks: State<'_, RedirectCallbacks>,
+    attempt_id: String,
+    url: String,
+) -> Result<RedirectResult, AuthError> {
+    let Ok(parsed) = parse_handoff_url(&url) else {
+        return Ok(RedirectResult::Failed {
+            category: AuthErrorCategory::Unsupported,
+        });
+    };
+    let callbacks = callbacks.inner().clone();
+    let generation = callbacks.current_generation();
+    let Some(deadline) = callbacks.ensure_deadline(generation, &attempt_id) else {
+        return Ok(RedirectResult::Cancelled);
+    };
+    if app
+        .opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .is_err()
+    {
+        return Ok(RedirectResult::Failed {
+            category: AuthErrorCategory::Unreachable,
+        });
+    }
+    Ok(callbacks
+        .wait_for_callback(generation, &attempt_id, deadline)
+        .await)
+}
+
+#[allow(clippy::needless_pass_by_value)]
+#[tauri::command]
+fn auth_open_redirect(
+    app: tauri::AppHandle,
+    callbacks: State<'_, RedirectCallbacks>,
+    attempt_id: String,
+    url: String,
+) -> Result<(), AuthError> {
+    let parsed = parse_handoff_url(&url)?;
+    if !callbacks.is_current_attempt(&attempt_id) {
+        return Err(AuthError::new(AuthErrorCategory::AuthOptionsChanged));
+    }
+    app.opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .map_err(|_| AuthError::new(AuthErrorCategory::Unreachable))
+}
+
+#[tauri::command]
+async fn auth_wait_redirect(
+    callbacks: State<'_, RedirectCallbacks>,
+    attempt_id: String,
+) -> Result<RedirectResult, AuthError> {
+    let callbacks = callbacks.inner().clone();
+    let generation = callbacks.current_generation();
+    let Some(deadline) = callbacks.ensure_deadline(generation, &attempt_id) else {
+        return Ok(RedirectResult::Cancelled);
+    };
+    Ok(callbacks
+        .wait_for_callback(generation, &attempt_id, deadline)
+        .await)
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -160,16 +363,57 @@ async fn preferences_set_preference(
 /// Panics when Tauri cannot initialize or run the application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
-        .setup(|app| {
+    let redirect_callbacks = RedirectCallbacks::new();
+    #[cfg(desktop)]
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|_, _, _| {}));
+    #[cfg(not(desktop))]
+    let builder = tauri::Builder::default();
+    let app = builder
+        .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(redirect_callbacks.clone())
+        .setup(move |app| {
+            let startup_callback = app
+                .deep_link()
+                .get_current()
+                .ok()
+                .flatten()
+                .and_then(|urls| {
+                    urls.into_iter()
+                        .find_map(|url| is_auth_callback(url.as_str()).then(|| url.to_string()))
+                })
+                .or_else(|| {
+                    std::env::args()
+                        .skip(1)
+                        .find(|argument| is_auth_callback(argument))
+                });
+            if let Some(callback) = startup_callback {
+                redirect_callbacks.store_callback(&callback);
+            }
+            let open_callbacks = redirect_callbacks.clone();
+            app.deep_link().on_open_url(move |event| {
+                for url in event.urls() {
+                    open_callbacks.store_callback(url.as_str());
+                }
+            });
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            if let Err(error) = app.deep_link().register_all() {
+                eprintln!("Could not register deep link scheme: {error}");
+            }
             let data_directory = app.path().app_data_dir().map_err(std::io::Error::other)?;
             let local_auth = LocalAuthProvider::new(data_directory.join("local").join("auth.db"));
             let storage: Arc<dyn AppStorage> = Arc::new(SqliteAppStorage::new(data_directory));
             let runtime = GReaderRuntime::new().map_err(std::io::Error::other)?;
             let secrets = secret_store::open();
-            let provider = GreaderAuthProvider::new(runtime, secrets);
-            let providers: Vec<Box<dyn AuthProvider>> =
-                vec![Box::new(provider), Box::new(local_auth)];
+            let provider = GreaderAuthProvider::new(runtime, Arc::clone(&secrets));
+            let fresh_rss = FreshRssAuthProvider::new(secrets, Arc::clone(&storage))
+                .map_err(std::io::Error::other)?;
+            let providers: Vec<Box<dyn AuthProvider>> = vec![
+                Box::new(provider),
+                Box::new(fresh_rss),
+                Box::new(local_auth),
+            ];
             let mut coordinator =
                 AuthCoordinator::new(providers, storage).map_err(std::io::Error::other)?;
             tauri::async_runtime::block_on(coordinator.restore_active_account());
@@ -180,9 +424,13 @@ pub fn run() {
             auth_get_snapshot,
             auth_describe_connection,
             auth_begin,
+            auth_pending_redirect,
             auth_submit_credentials,
             auth_submit_redirect_result,
             auth_cancel,
+            auth_redirect_handoff,
+            auth_open_redirect,
+            auth_wait_redirect,
             auth_select_account,
             auth_validate_session,
             auth_sign_out,

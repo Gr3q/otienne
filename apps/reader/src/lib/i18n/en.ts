@@ -50,7 +50,7 @@ export const en = {
       dataLocation: {
         local: 'Everything is stored locally on this device.',
         mixed:
-          'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported.',
+          'Feeds, articles, and read state stay on your server. Reading progress, read later, dismissed articles, and settings stay on this device and can be exported. Works without FreshRSS extensions.',
         server: 'Everything is stored on your server.',
       },
       placeholder: 'https://…',
@@ -87,6 +87,14 @@ export const en = {
         copy: "Try again whenever you're ready.",
         title: 'Sign-in timed out',
       },
+      missingAuthExtension: {
+        copy: 'You need the ClientAuth extension to be able to log in to FreshRSS. Install and enable it on your FreshRSS server, then try again.',
+        title: 'FreshRSS sign-in extension needed',
+      },
+      missingServiceExtension: {
+        copy: 'You need the CalmColumn FreshRSS extension to use the native FreshRSS service. Install and enable it on your FreshRSS server, then try again.',
+        title: 'FreshRSS extension needed',
+      },
       networkFailure: {
         copy: 'Check your connection and try again.',
         title: 'Connection interrupted',
@@ -112,6 +120,12 @@ export const en = {
         title: "This reader isn't supported",
       },
     },
+    redirect: {
+      cancel: 'Cancel',
+      copy: "Taking you to your reader's sign-in. You'll come straight back here.",
+      openBrowser: 'Open browser',
+      title: 'Signing you in…',
+    },
     removeAccount: {
       body: "Your saved sign-in, local articles, settings, reader state, and connection for this account will be removed from this device. Other accounts stay. This can't be undone.",
       cancel: 'Cancel',
@@ -132,6 +146,9 @@ export const en = {
       title: 'Choose an account',
     },
     services: {
+      freshrssExtension: {
+        label: 'FreshRSS (extension)',
+      },
       freshrssGreader: {
         apiPasswordHelp: 'Enable API access in your FreshRSS profile and use its API password.',
         label: 'FreshRSS (GReader)',

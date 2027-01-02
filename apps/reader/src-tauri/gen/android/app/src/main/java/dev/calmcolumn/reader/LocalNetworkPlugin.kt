@@ -19,7 +19,7 @@ import app.tauri.plugin.Plugin
 
 private const val LOCAL_NETWORK_SDK = 37
 private const val LOCAL_NETWORK_ALIAS = "localNetwork"
-private const val LOCAL_NETWORK_PREFERENCES = "otium_local_network"
+private const val LOCAL_NETWORK_PREFERENCES = "calmcolumn_local_network"
 private const val LOCAL_NETWORK_REQUESTED = "requested"
 
 @TauriPlugin(

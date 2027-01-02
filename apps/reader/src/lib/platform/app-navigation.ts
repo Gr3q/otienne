@@ -1,11 +1,22 @@
+// oxlint-disable typescript/prefer-readonly-parameter-types -- SvelteKit navigation types include mutable DOM events.
 import { goto } from '$app/navigation';
+import type { OnNavigate } from '$app/navigation';
 import { page } from '$app/state';
 import type { AuthEvent, TabDestination } from '../auth/auth-flow-types';
 import { planAuthNavigation, planInitialAuthNavigation } from '../navigation/auth-navigation';
 import type { NavigationAction } from '../navigation/auth-navigation';
 import { AUTH_PATHS, READER_TAB_PATHS, planTabNavigation } from '../navigation/routes';
+import { resolveScreenMotion } from '../navigation/screen-motion';
+import type { ScreenMotion } from '../navigation/screen-motion';
 import { pageStateDepth, pageStateOverlay } from '../navigation/state';
 import type { AppOverlay } from '../navigation/state';
+import { runNavigationTransition, runScreenTransition } from './screen-transition';
+
+interface MotionRequest {
+  readonly motion: ScreenMotion;
+}
+
+const motionRequest: { current?: MotionRequest } = {};
 
 const pageChangeListeners = new Set<() => void>();
 
@@ -25,15 +36,33 @@ const onPageChanged = (listener: () => void): (() => void) => {
 
 const currentDepth = (): number => pageStateDepth(page.state);
 
+const withRequestedMotion = async (
+  motion: ScreenMotion,
+  navigate: () => Promise<void>,
+): Promise<void> => {
+  const request: MotionRequest = { motion };
+  motionRequest.current = request;
+
+  try {
+    await navigate();
+  } finally {
+    if (motionRequest.current === request) {
+      delete motionRequest.current;
+    }
+  }
+};
+
 const pushRoute = async (path: string): Promise<void> => {
-  await goto(path, { state: { depth: currentDepth() + 1 } });
+  await withRequestedMotion('push', () => goto(path, { state: { depth: currentDepth() + 1 } }));
 };
 
 const replaceRoute = async (path: string): Promise<void> => {
-  await goto(path, { replace: true, state: { depth: currentDepth() } });
+  await withRequestedMotion('crossfade', () =>
+    goto(path, { replace: true, state: { depth: currentDepth() } }),
+  );
 };
 
-const resetHistoryTo = async (path: string): Promise<void> => {
+const performHistoryReset = async (path: string): Promise<void> => {
   const depth = currentDepth();
 
   if (depth > 0) {
@@ -50,6 +79,25 @@ const resetHistoryTo = async (path: string): Promise<void> => {
   }
 
   await goto(path, { replace: true, state: { depth: 0 } });
+};
+
+const resetHistoryTo = async (path: string): Promise<void> => {
+  await runScreenTransition('crossfade', () => performHistoryReset(path));
+};
+
+const applyNavigationTransition = (navigation: Readonly<OnNavigate>): Promise<void> | undefined => {
+  const motion = resolveScreenMotion(
+    {
+      delta: navigation.type === 'popstate' ? navigation.delta : undefined,
+      fromPath: navigation.from?.url.pathname,
+      shallow: navigation.shallow,
+      toPath: navigation.to?.url.pathname,
+      type: navigation.type,
+    },
+    navigation.type === 'goto' ? motionRequest.current?.motion : undefined,
+  );
+
+  return runNavigationTransition(motion, navigation.complete);
 };
 
 const runNavigationAction = async (action: NavigationAction): Promise<void> => {
@@ -160,6 +208,7 @@ const dismissOverlay = (): void => {
 export {
   applyAuthEvent,
   applyInitialAuthEvent,
+  applyNavigationTransition,
   applyTabNavigation,
   currentOverlay,
   dismissOverlay,

@@ -45,7 +45,22 @@ test('auth screens push forward and replace the current failure screen', () => {
 });
 
 test('sign-in, sign-out, and account changes reset to one root entry', () => {
+  expect(planAuthNavigation({ kind: 'signed-in' }, AUTH_PATHS.redirect)).toEqual({
+    path: READER_TAB_PATHS.feed,
+    type: 'reset',
+  });
+
   expect(planAuthNavigation({ kind: 'signed-in' }, AUTH_PATHS.credentials)).toEqual({
+    path: READER_TAB_PATHS.feed,
+    type: 'reset',
+  });
+
+  expect(planAuthNavigation({ kind: 'signed-in' }, AUTH_PATHS.accounts)).toEqual({
+    path: READER_TAB_PATHS.feed,
+    type: 'reset',
+  });
+
+  expect(planAuthNavigation({ kind: 'signed-in' }, AUTH_PATHS.connect)).toEqual({
     path: READER_TAB_PATHS.feed,
     type: 'reset',
   });
@@ -60,6 +75,18 @@ test('sign-in, sign-out, and account changes reset to one root entry', () => {
   expect(
     planAuthNavigation({ destination: 'connect', kind: 'signed-out' }, READER_TAB_PATHS.feed),
   ).toEqual({
+    path: AUTH_PATHS.connect,
+    type: 'reset',
+  });
+
+  expect(
+    planAuthNavigation({ kind: 'accounts', navigation: 'reset' }, AUTH_PATHS.credentials),
+  ).toEqual({
+    path: AUTH_PATHS.accounts,
+    type: 'reset',
+  });
+
+  expect(planAuthNavigation({ kind: 'connect', navigation: 'reset' }, AUTH_PATHS.connect)).toEqual({
     path: AUTH_PATHS.connect,
     type: 'reset',
   });
@@ -83,13 +110,6 @@ test('server-change and cancellation transitions return or replace as needed', (
   ).toEqual({
     steps: 1,
     type: 'back',
-  });
-
-  expect(
-    planAuthNavigation({ kind: 'accounts', navigation: 'reset' }, AUTH_PATHS.credentials),
-  ).toEqual({
-    path: AUTH_PATHS.accounts,
-    type: 'reset',
   });
 });
 

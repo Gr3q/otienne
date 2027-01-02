@@ -55,9 +55,17 @@ Platform/framework-agnostic visual requirements for CalmColumn: tone, colour, th
 | --- | --- | --- |
 | VIS-16 | P0 | Nothing appears/vanishes abruptly. Transition startup, skeleton→content, cached content, new cards, removal/return (Dismiss/Restore/Undo), Show read, sheets/dialogs/snackbars, Reader open/close, pushed screens, tabs, star fill, read dimming, progress line, theme. |
 | VIS-17 | P0 | Calm but not slow: input feedback immediate; animation never blocks taps/typing/scrolling/navigation; interruptible. Provisional guidance: micro 100–150ms, standard 180–240ms, large surfaces ≤300ms; smooth decelerating entry, slightly faster exit; no bounce/overshoot/spring wobble/elastic. |
-| VIS-18 | P0 | Consistent choreography: sheets slide from edge + scrim fades; dialogs fade/minimal lift; pushed screens slide/reverse on Back; tab/list changes crossfade/settle; removals collapse/fade; undo reinserts calmly; scrim fades concurrently. Never move scroll unless explicitly requested ("New articles"). |
+| VIS-18 | P0 | Consistent choreography: sheets slide from edge + scrim fades; dialogs fade/minimal lift; pushed screens slide forward/reverse on Back; peer, replaced, and reset screens crossfade/settle; tab/list changes crossfade/settle; removals collapse/fade; undo reinserts calmly; scrim fades concurrently. Never move scroll unless explicitly requested ("New articles"). |
 | VIS-19 | P0 | Forbidden: ambient/looping animation, autoplay, parallax, confetti, flashing, shimmering skeletons, scroll hijacking, animated backgrounds. Loading skeletons may use one slow, low-contrast opacity pulse (no shimmer) and crossfade to content; reduced motion keeps them static. |
 | VIS-20 | P0 | Reduced motion: movement → instant or short fades; swipe drag still tracks finger, but commit/removal no slide/collapse; theme/dialog instant/fade; skeleton pulse stops. No information/task depends on animation. |
+
+### Full-screen route transitions
+
+- **Forward push:** auth steps and other pushed screens slide in from the trailing edge while the outgoing screen shifts slightly opposite beneath; Back reverses the slide.
+- **Peer and reset changes:** saved-account screens, tab changes, replaced auth/error steps, sign-in/sign-out/account changes, and route resets crossfade in place.
+- **Resets and automatic responses:** a history reset completes as one transition; intermediate routes and blank outgoing states are never painted (VIS-25).
+- **Reduced motion:** movement is removed and transitions complete instantly or with a short fade (VIS-20).
+- **Fallback:** where the platform cannot animate route changes, screens switch directly without changing navigation or state behavior.
 
 ## Interactive states and overlays
 
@@ -67,6 +75,12 @@ Platform/framework-agnostic visual requirements for CalmColumn: tone, colour, th
 | VIS-22 | P0 | Overlays use plain translucent neutral scrim, no heavy blur. Sheets anchored with drag/close; dialogs centred with clear title/actions; snackbars inset above bottom nav and never cover primary action. Overlays trap focus, close on Escape/Back/scrim where safe, return focus to opener. No blocking modal spinner. |
 | VIS-23 | P0 | System surfaces match theme: status bar, safe areas, keyboard-avoiding sheets, app window title/theme colour, offline banner, empty/error states. Article images responsive max-width, stable layout while loading, calm fallback; missing favicon → monochrome initial. |
 | VIS-24 | P0 | State changes never shift layout: pending, selected, status, helper, and error feedback update in place or within reserved space; cards, rows, and controls keep stable dimensions unless the reader explicitly expands/collapses content or removes an item. |
+
+### Automatic and delayed responses
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| VIS-25 | P0 | Automatic, non-user-initiated, or delayed UI responses must transition calmly and must not appear or vanish abruptly or paint intermediate or blank screens; flashes during these responses are defects. This includes auth completion after browser handoff or an async wait, delayed error feedback, and route/history resets. Other transitions remain governed by VIS-16, VIS-17, VIS-18, and VIS-20. |
 
 ## Iconography
 

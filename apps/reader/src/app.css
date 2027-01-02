@@ -2,6 +2,92 @@
 @import './lib/styles/tokens.generated.css';
 @plugin '@iconify/tailwind4';
 
+@keyframes view-transition-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes view-transition-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes view-transition-push-out {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+@keyframes view-transition-push-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes view-transition-back-out {
+  to {
+    transform: translateX(25%);
+  }
+}
+
+@keyframes view-transition-back-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+::view-transition-old(root) {
+  animation: view-transition-fade-out var(--motion-duration-standard) ease-out both;
+  mix-blend-mode: plus-lighter;
+}
+
+::view-transition-new(root) {
+  animation: view-transition-fade-in var(--motion-duration-standard) ease-out both;
+  mix-blend-mode: plus-lighter;
+}
+
+:root[data-screen-transition='push']::view-transition-old(root) {
+  animation: view-transition-push-out var(--motion-duration-large) ease-out both;
+  mix-blend-mode: normal;
+}
+
+:root[data-screen-transition='push']::view-transition-new(root) {
+  animation: view-transition-push-in var(--motion-duration-large) ease-out both;
+  mix-blend-mode: normal;
+}
+
+:root[data-screen-transition='back']::view-transition-old(root) {
+  animation: view-transition-back-out var(--motion-duration-large) ease-out both;
+  mix-blend-mode: normal;
+}
+
+:root[data-screen-transition='back']::view-transition-new(root) {
+  animation: view-transition-back-in var(--motion-duration-large) ease-out both;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  :root[data-screen-transition]::view-transition-old(root) {
+    animation-name: view-transition-fade-out;
+    animation-duration: 0s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+    mix-blend-mode: plus-lighter;
+  }
+
+  ::view-transition-new(root),
+  :root[data-screen-transition]::view-transition-new(root) {
+    animation-name: view-transition-fade-in;
+    animation-duration: 0s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+    mix-blend-mode: plus-lighter;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light;

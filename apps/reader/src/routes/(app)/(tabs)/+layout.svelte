@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { useAuthFlow } from '../../../lib/auth/auth-flow-context';
   import { identityInitial } from '../../../lib/auth/display';
+  import type { Session } from '../../../lib/auth/types';
   import BottomNav from '../../../lib/components/blocks/bottom-nav.svelte';
   import TopBar from '../../../lib/components/blocks/top-bar.svelte';
   import { i18n } from '../../../lib/i18n';
@@ -23,7 +24,16 @@
 
   const flow = useAuthFlow();
   const activeSession = $derived(flow.snapshot.activeSession);
+  // Keep the last rendered reader shell while sign-out clears the session so the transition captures it.
+  let lastSession = $state<Session>();
+  const session = $derived(activeSession ?? lastSession);
   const tab = $derived(readerTabForPath(page.url.pathname) ?? 'feed');
+
+  $effect(() => {
+    if (activeSession !== undefined) {
+      lastSession = activeSession;
+    }
+  });
 
   onMount(() => {
     if (flow.snapshot.activeSession === undefined) {
@@ -32,12 +42,9 @@
   });
 </script>
 
-{#if activeSession !== undefined}
+{#if session !== undefined}
   <TopBar
-    accountInitial={identityInitial(
-      activeSession.identity,
-      $i18n.t('topBar.accountInitialFallback'),
-    )}
+    accountInitial={identityInitial(session.identity, $i18n.t('topBar.accountInitialFallback'))}
     onaccount={() => {
       void openOverlay('account-menu');
     }}

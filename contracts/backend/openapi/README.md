@@ -93,7 +93,7 @@ contracts/backend/openapi/generate-rust-client.sh --check
 
 ## Schema validation
 
-[validate.py](validate.py) validates every inline request/response example in `openapi.yaml` and the shared fixture in [fixtures/change-removed-subscription.json](fixtures/change-removed-subscription.json), and validates a JSONL response trace recorded by the extension integration test when `CALMCOLUMN_SCHEMA_TRACE` is set. It uses JSON Schema Draft 2020-12 through the standard Python `jsonschema` package, enforces the contract's `date-time`, `uri`, and `uri-reference` formats, and pins all validator dependencies in [requirements.txt](requirements.txt). Run it from the repository root:
+[validate.py](validate.py) validates the OpenAPI 3.1 document with `openapi-spec-validator` 0.9.0, loads it with `ruamel.yaml` strict duplicate-key rejection, validates every inline request/response example in `openapi.yaml` and the shared fixture in [fixtures/change-removed-subscription.json](fixtures/change-removed-subscription.json), and validates a JSONL response trace recorded by the extension integration test when `CALMCOLUMN_SCHEMA_TRACE` is set. Example validation uses JSON Schema Draft 2020-12 through the standard Python `jsonschema` package, enforces the contract's `date-time`, `uri`, and `uri-reference` formats, and pins all validator dependencies in [requirements.txt](requirements.txt). Run it from the repository root:
 
 ```sh
 python3 contracts/backend/openapi/validate.py

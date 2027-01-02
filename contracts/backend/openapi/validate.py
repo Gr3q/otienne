@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate OpenAPI examples, fixtures, and recorded extension responses."""
+"""Validate the OpenAPI document, examples, fixtures, and recorded extension responses."""
 
 from __future__ import annotations
 
@@ -11,8 +11,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+from openapi_spec_validator import validate as validate_openapi_spec
+from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
 ROOT = Path(__file__).resolve().parent
 SPEC_PATH = ROOT / "openapi.yaml"
@@ -35,28 +37,27 @@ def build_format_checker() -> FormatChecker:
 FORMAT_CHECKER = build_format_checker()
 
 
-class UniqueKeyLoader(yaml.SafeLoader):
-    """YAML loader that rejects duplicate mapping keys."""
-
-
-def _construct_unique_mapping(loader: UniqueKeyLoader, node: yaml.MappingNode, deep: bool = False) -> Any:
-    mapping: dict[Any, Any] = {}
-    for key_node, value_node in node.value:
-        key = loader.construct_object(key_node, deep=deep)
-        if key in mapping:
-            line = key_node.start_mark.line + 1
-            raise ValueError(
-                f"Duplicate mapping key {key!r} in {SPEC_PATH.name} at line {line}. "
-                "Remove or merge the duplicate entry; OpenAPI tooling rejects duplicate keys."
-            )
-        mapping[key] = loader.construct_object(value_node, deep=deep)
-    return mapping
-
-
-UniqueKeyLoader.add_constructor(
-    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
-    _construct_unique_mapping,
-)
+def load_spec() -> tuple[dict[str, Any] | None, list[str]]:
+    """Load the spec with strict YAML parsing and validate it as OpenAPI 3.1."""
+    try:
+        spec = YAML(typ="safe").load(SPEC_PATH.read_text(encoding="utf-8"))
+    except YAMLError as error:
+        return None, [
+            f"{SPEC_PATH.name}: invalid YAML: {error}. "
+            "Fix the YAML syntax or duplicate mapping keys; strict YAML parsers reject them."
+        ]
+    if not isinstance(spec, dict):
+        return None, [f"{SPEC_PATH.name}: document root must be an object."]
+    try:
+        validate_openapi_spec(spec)
+    except ValidationError as error:
+        where = ".".join(str(part) for part in getattr(error, "absolute_path", ()))
+        location = f" at {where}" if where else ""
+        return None, [
+            f"{SPEC_PATH.name}: invalid OpenAPI 3.1 document{location}: {error.message}. "
+            "Fix the schema to conform to https://spec.openapis.org/oas/v3.1.0."
+        ]
+    return spec, []
 
 
 class SchemaResolver:
@@ -290,11 +291,12 @@ def main() -> int:
     parser.add_argument("--trace", type=Path, help="JSONL response trace from CalmColumnExtensionIntegrationTest.php")
     args = parser.parse_args()
 
-    try:
-        spec = yaml.load(SPEC_PATH.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
-    except (ValueError, yaml.YAMLError) as error:
-        print(f"Schema validation failed: {error}", file=sys.stderr)
+    spec, spec_errors = load_spec()
+    if spec_errors:
+        for error in spec_errors:
+            print(f"Schema validation failed: {error}", file=sys.stderr)
         return 1
+    assert spec is not None
     resolver = SchemaResolver(spec)
     examples_checked, errors = validate_examples(spec, resolver)
     errors.extend(validate_fixture(spec, resolver))

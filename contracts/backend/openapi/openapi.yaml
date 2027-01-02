@@ -1453,7 +1453,7 @@ paths:
             text/event-stream:
               schema:
                 type: string
-              description: Server-sent event frames with id, event type, and JSON data matching Event.
+                description: Server-sent event frames with id, event type, and JSON data matching Event.
         '304':
           $ref: '#/components/responses/NotModified'
         '400':

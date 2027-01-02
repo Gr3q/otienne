@@ -11,6 +11,7 @@
 
 ## conventions
 
+- For the author's self-review, runtime-verification, pair manual testing, and PR-splitting workflow, see [AI-assisted PR review and testing](../../docs/guides/ai-assisted-review-and-testing.md); this skill remains the review method.
 - Read `CONTRIBUTING.md` and `AGENTS.md` first. `CONTRIBUTING.md` sets contribution standards: understand your change, fit Version 0, evidence for claims, design review for features/UX changes, AI-assisted contributions judged as the author's own, squash-merged PRs. `AGENTS.md` holds the read-gate, implementation rules, product rules, design-sync checklist, mock rules, language/tone, and research requirement.
 - Read-gate: read `.agents/conventions/maintenance.md` always, `.agents/conventions/testing.md` for mocks, checks, or tests, and `.agents/conventions/conventional-commits.md` for PR titles.
 - Start at `docs/README.md`; read the affected docs and mocks before judging a change.

@@ -938,9 +938,10 @@ class AuthFlow {
   private async resolveSelectedAccount(account: Readonly<SavedAccount>): Promise<AuthEvent> {
     const previousSnapshot = this.snapshot;
     const selection = await this.#auth.selectAccount(account.account);
-    const nextSnapshot = await this.refreshSnapshot();
+    const nextSnapshot = await this.#auth.getSnapshot();
 
     if (selection.result === 'active') {
+      this.snapshot = nextSnapshot;
       await this.loadPreferencesForActiveAccount();
 
       if (this.#reauthing) {
@@ -950,14 +951,12 @@ class AuthFlow {
       return { kind: 'signed-in', validation: selection.validation };
     }
 
-    if (this.#reauthing && nextSnapshot.activeSession === undefined) {
-      this.snapshot = {
-        ...nextSnapshot,
-        ...(previousSnapshot.activeSession === undefined
-          ? {}
-          : { activeSession: previousSnapshot.activeSession }),
-      };
-    }
+    this.snapshot =
+      this.#reauthing &&
+      nextSnapshot.activeSession === undefined &&
+      previousSnapshot.activeSession !== undefined
+        ? { ...nextSnapshot, activeSession: previousSnapshot.activeSession }
+        : nextSnapshot;
 
     return this.startConnectionAuth(
       {

@@ -210,7 +210,7 @@
     class="relative h-80 overflow-hidden rounded-card border border-border-default bg-background-screen"
   >
     <Dialog actions={sessionActions} oncancel={noop} open title="Your session expired">
-      Sign in again to continue where you left off. Your current place is saved.
+      Sign in again to continue where you left off.
     </Dialog>
   </div>
   <div

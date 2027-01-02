@@ -16,10 +16,12 @@
 
 ::view-transition-old(root) {
   animation: view-transition-fade-out var(--motion-duration-standard) ease-out both;
+  mix-blend-mode: plus-lighter;
 }
 
 ::view-transition-new(root) {
   animation: view-transition-fade-in var(--motion-duration-standard) ease-out both;
+  mix-blend-mode: plus-lighter;
 }
 
 @media (prefers-reduced-motion: reduce) {

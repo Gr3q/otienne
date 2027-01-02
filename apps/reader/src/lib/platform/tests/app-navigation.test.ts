@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 test('resets history directly when view transitions are unavailable', async () => {
-  await resetHistoryTo('/');
+  await resetHistoryTo('/', { transition: true });
 
   expect(goto).toHaveBeenCalledWith('/', { replace: true, state: { depth: 0 } });
 });
@@ -33,9 +33,26 @@ test('runs the reset inside a view transition so intermediate routes are not pai
     value: startViewTransition,
   });
 
-  await resetHistoryTo('/');
+  await resetHistoryTo('/', { transition: true });
 
   expect(startViewTransition).toHaveBeenCalledOnce();
+  expect(goto).toHaveBeenCalledOnce();
+  expect(goto).toHaveBeenCalledWith('/', { replace: true, state: { depth: 0 } });
+});
+
+test('immediate resets bypass view transitions even when available', async () => {
+  const startViewTransition = vi.fn(() => {
+    throw new Error('view transition should not run for immediate resets');
+  });
+
+  Object.defineProperty(document, 'startViewTransition', {
+    configurable: true,
+    value: startViewTransition,
+  });
+
+  await resetHistoryTo('/', { transition: false });
+
+  expect(startViewTransition).not.toHaveBeenCalled();
   expect(goto).toHaveBeenCalledOnce();
   expect(goto).toHaveBeenCalledWith('/', { replace: true, state: { depth: 0 } });
 });

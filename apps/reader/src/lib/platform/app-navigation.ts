@@ -52,8 +52,11 @@ const performHistoryReset = async (path: string): Promise<void> => {
   await goto(path, { replace: true, state: { depth: 0 } });
 };
 
-const resetHistoryTo = async (path: string): Promise<void> => {
-  if (typeof document.startViewTransition !== 'function') {
+const resetHistoryTo = async (
+  path: string,
+  options: { readonly transition: boolean },
+): Promise<void> => {
+  if (!options.transition || typeof document.startViewTransition !== 'function') {
     await performHistoryReset(path);
     return;
   }
@@ -82,7 +85,7 @@ const runNavigationAction = async (action: NavigationAction): Promise<void> => {
       return;
     }
     case 'reset': {
-      await resetHistoryTo(action.path);
+      await resetHistoryTo(action.path, { transition: action.transition });
     }
   }
 };

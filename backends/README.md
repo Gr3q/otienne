@@ -7,4 +7,4 @@ Backend implementations and the shared app-side adapter, separate from the [cont
 | [`http/`](http/README.md) | Shared HTTP wire client over the OpenAPI contract (`calmcolumn-http`; semantic adapter pending) |
 | [`implementations/`](implementations/README.md) | The backend variants: GReader, FreshRSS extension-only, local, self-hosted |
 
-The GReader, FreshRSS, and local auth providers, the FreshRSS ClientAuth bridge extension, and the generated HTTP wire client exist; Backend adapters and remaining variants remain placeholders/unbuilt.
+The GReader, FreshRSS, and local auth providers, the FreshRSS extensions (including the read-only v1 CalmColumn API), and the generated HTTP wire client exist; Backend adapters and remaining variants remain placeholders/unbuilt.

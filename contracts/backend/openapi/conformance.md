@@ -1,6 +1,6 @@
 # Wire conformance cases
 
-Executable coverage for the FreshRSS extension and Rust adapters lives in the extension integration tests and adapter tests; the Backend semantic cases live in [../design/conformance.md](../design/conformance.md). Inline OpenAPI examples are the canonical request/response fixtures.
+Executable coverage for the implemented FreshRSS extension lives in `tests/integration/CalmColumnExtensionIntegrationTest.php` and the Rust adapter tests; the Backend semantic cases live in [../design/conformance.md](../design/conformance.md). Inline OpenAPI examples are the canonical request/response fixtures.
 
 | ID | Scenario | Required outcome |
 | --- | --- | --- |

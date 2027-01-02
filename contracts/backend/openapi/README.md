@@ -17,7 +17,7 @@ The major version lives in the URL path (`/v1/...`). Version `1` is pre-release:
 - Responses carry opaque IDs and cursors, relative pagination links, and independent reader-state facets. They never carry unread, hidden, omitted, or total counts.
 - Every error response is `application/problem+json` with a stable `type` and `code`. Core codes are closed; vendors may add dot-namespaced codes (`vendor.code`), and unknown codes map to `internal` in clients. Refresh failures use the same registry per source.
 - Core read responses (`/subscriptions`, `/articles`, `/changes`, `/refresh`) never expose unread, hidden, omitted, or total counts. Optional capability-gated resources may expose counts, metrics, shared items, recommendations, rankings, events, webhooks, WebSub metadata, or notification preferences for other clients; the CalmColumn reader never consumes or displays them and they are never required for core reading.
-- The FreshRSS extension read path covers service/capabilities, paginated subscriptions, view-filtered sparse article summaries, delta sync, conditional reads, and explicit synchronous refresh with idempotency. Article content, state writes, preferences, batch state, add/edit sources, OPML import/export, tags, explicit export, and migration remain deferred or Post-Version 0; the extension advertises those capabilities unavailable, and optional count/social/recommendation/event/notification slices are contract-defined but unavailable.
+- The FreshRSS extension implements the read path: service/capabilities, paginated subscriptions, view-filtered sparse article summaries, delta sync, conditional reads, and explicit synchronous refresh with idempotency. Article content, state writes, preferences, batch state, add/edit sources, OPML import/export, tags, explicit export, and migration remain deferred or Post-Version 0; the extension advertises those capabilities unavailable, and optional count/social/recommendation/event/notification slices are contract-defined but unavailable.
 
 ## Capability registry
 
@@ -74,7 +74,7 @@ contracts/backend/openapi/generate-rust-client.sh
 contracts/backend/openapi/generate-rust-client.sh --check
 ```
 
-`--check` fails when the tracked generated files are stale and CI runs it. The generator is pinned with `cargo install oas3-gen --version 0.29.1 --locked`. Its post-processor works around `oas3-gen 0.29.1` serializing enum-array query parameters through its string-only comma-list alias instead of the typed separated list and routes problem parsing through the shared RFC 9457 fallback in `calmcolumn-http`. Adapters will depend on `calmcolumn-http` rather than generating or copying their own client; do not edit the generated files by hand.
+`--check` fails when the tracked generated files are stale and CI runs it. The generator is pinned with `cargo install oas3-gen --version 0.29.1 --locked`. Its post-processor works around `oas3-gen 0.29.1` serializing enum-array query parameters through its string-only comma-list alias instead of the typed separated list and routes problem parsing through the shared RFC 9457 fallback in `calmcolumn-http`. Adapters depend on `calmcolumn-http` rather than generating or copying their own client; do not edit the generated files by hand.
 
 ## Schema validation
 
@@ -86,4 +86,4 @@ CALMCOLUMN_SCHEMA_TRACE=/tmp/calmcolumn-schema-trace.jsonl php backends/implemen
 python3 contracts/backend/openapi/validate.py --trace /tmp/calmcolumn-schema-trace.jsonl
 ```
 
-CI runs schema validation of the inline examples and shared fixture in the PHP extension job; the traced extension test runs alongside the FreshRSS extension implementation.
+CI runs the traced extension test and schema validation in the PHP extension job.
